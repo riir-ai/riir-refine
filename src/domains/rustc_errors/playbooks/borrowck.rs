@@ -429,7 +429,11 @@ impl CompileProposer for E0502ReadRelocate {
         if !use_indent.trim().is_empty() {
             return Vec::new();
         }
-        let insert = format!("{indent}let {name} = {place};\n", indent = use_indent, name = rl.name);
+        let insert = format!(
+            "{indent}let {name} = {place};\n",
+            indent = use_indent,
+            name = rl.name
+        );
         let mut extras: Vec<SpanEdit> = Vec::with_capacity(1 + 1);
         extras.push(SpanEdit {
             byte_span: (use_line_start, use_line_start),

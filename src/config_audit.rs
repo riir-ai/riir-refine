@@ -32,19 +32,9 @@
 //! a hand-written `impl Default` whose EVERY candidate field has zero
 //! EXTERNAL reads — reads are confined to (a) test context (`#[cfg(test)]`
 //! mods, `#[test]`/`#[bench]` fns, `tests/`/`benches/` files, file-level
-//! `#![cfg(test)]`) and (b) the struct's own INHERENT validate-shaped
-//! methods — `bool`-returning or UNIT-`Result<(), E>`-returning checks
-//! (`validate()`, `is_ok()`); a PAYLOAD `Result<T, E>` carries the
-//! fields' influence out through the return type (the `SchurSolver` class:
-//! `solve(..) -> Result<Array1<f32>, E>` reads tolerance knobs to
-//! PRODUCE the answer — flow-out, riir-train 546's hand-verified FP). Reads
-//! inside `impl Trait for T` are EXTERNAL regardless of return shape —
-//! the impl'd trait IS the external contract: any generic/dyn caller
-//! dispatches through it (`Display`/`Debug` formatting, solver/verifier
-//! traits). The FP-class #3 refinement (2026-09-14): measured on
-//! katgpt-rs 772's three C2 FPs (`ColinearityBatchGate`/
-//! `RuleBasedVerifier`/`EntropyConflictDetector` — all probe-reproduced
-//! pre-fix) + riir-train 546's `SchurSolver`/`OpenEndedMetrics`. Classes A/B
+//! `#![cfg(test)]`) and (b) the struct's own validate-shaped methods
+//! (`bool`/`Result`-returning — `validate()`, `is_ok()`; a
+//! `fmt::Result`-returning trait impl reads the same way). Classes A/B
 //! require zero reads, so an internally-read, externally-orphaned config
 //! struct is invisible to them; `dead_code` cannot see it either (`pub` =
 //! assumed used). Also catches the never-plumbed literal default (zero reads
@@ -52,12 +42,10 @@
 //!
 //! C2 read attribution: a read inside `impl X` where X ≠ T (another type's
 //! method consuming the config) is EXTERNAL — it keeps T live. A read inside
-//! an INHERENT `impl T` is internal ONLY when the enclosing method is
-//! validate-shaped; any other return type (accessor `fn a(&self) -> f32 {
-//! self.a }`, builders) is FLOW-OUT and counts as external — the value
-//! leaves the struct through the method, so the field is honored. A read
-//! inside `impl Trait for T` is ALWAYS external (dispatchable through the
-//! trait — the FP-class #3 refinement). C2 is per-STRUCT and may co-fire
+//! `impl T` is internal ONLY when the enclosing method is validate-shaped;
+//! any other return type (accessor `fn a(&self) -> f32 { self.a }`, builders)
+//! is FLOW-OUT and counts as external — the value leaves the struct through
+//! the method, so the field is honored. C2 is per-STRUCT and may co-fire
 //! with per-field A/B on an all-inert struct; the row aggregates them (the
 //! whole struct is a deletion candidate, not just the one knob).
 //!
@@ -176,11 +164,6 @@ pub struct ConfigAuditReport {
     pub candidates: usize,
     pub inert_knobs: Vec<InertKnob>,
     pub assert_only: Vec<AssertOnly>,
-    /// The Issue-030-class intake downgrade: class-B rows whose FIELD doc
-    /// carries a deliberate-write-only marker. Weak severity, never hidden
-    /// (the detector cannot verify the doc's claim — the `[wire-const]`
-    /// precedent: downgrade-not-suppress).
-    pub documented_write_only: Vec<AssertOnly>,
     pub self_referential: Vec<SelfReferentialConfig>,
 }
 
@@ -215,8 +198,7 @@ type DefaultsByField = BTreeMap<String, Vec<(Option<String>, Option<String>)>>;
 #[must_use]
 pub fn audit_sources(sources: &[(String, String)]) -> ConfigAuditReport {
     let (candidates, ix, files) = scan_core(sources);
-    let field_docs = collect_field_docs(&files);
-    classify(&candidates, &ix, &field_docs, files.len())
+    classify(&candidates, &ix, files.len())
 }
 
 /// Fields whose reads are all test- or own-impl-confined (the C1 candidate
@@ -267,7 +249,11 @@ pub fn zero_external_read_fields(sources: &[(String, String)]) -> ZeroReadScan {
                 candidates.push(c);
             }
         }
-        candidates.sort_by(|a, b| a.struct_name.cmp(&b.struct_name).then(a.field_name.cmp(&b.field_name)));
+        candidates.sort_by(|a, b| {
+            a.struct_name
+                .cmp(&b.struct_name)
+                .then(a.field_name.cmp(&b.field_name))
+        });
     }
     // The measured serde boundary (Issue 934's `ConversationEntry` FP):
     // `skip_serializing_if` fields are conditionally-emitted output schema —
@@ -311,7 +297,11 @@ pub fn zero_external_read_fields(sources: &[(String, String)]) -> ZeroReadScan {
 /// current leg): parse → Default-impl candidates → interaction tally.
 fn scan_core(
     sources: &[(String, String)],
-) -> (Vec<FieldCandidate>, InteractionIndex, Vec<(String, syn::File)>) {
+) -> (
+    Vec<FieldCandidate>,
+    InteractionIndex,
+    Vec<(String, syn::File)>,
+) {
     let files: Vec<(String, syn::File)> = sources
         .iter()
         .filter_map(|(name, src)| syn::parse_file(src).ok().map(|f| (name.clone(), f)))
@@ -352,7 +342,6 @@ fn scan_core(
             file_is_test: file_is_test_path(name) || attrs_cfg_test(&file.attrs),
             test_depth: 0,
             impl_stack: Vec::new(),
-            impl_is_trait: Vec::new(),
             validate_depth: 0,
         };
         v.visit_file(file);
@@ -388,81 +377,28 @@ struct SerdeStructMarker<'a> {
     skip_ser_fields: &'a mut BTreeMap<String, BTreeSet<String>>,
 }
 
-/// Field-level doc index — (struct name, field name) → concatenated field
-/// doc text. The class-B downgrade evidence (Issue-030-class intake): a
-/// deliberate-write-only marker counts only on the FIELD doc; the struct's
-/// own doc speaks for the whole type, not for one write-only member.
-type FieldDocs = BTreeMap<(String, String), String>;
-
-fn collect_field_docs(files: &[(String, syn::File)]) -> FieldDocs {
-    let mut out = FieldDocs::new();
-    for (_name, file) in files {
-        let mut v = FieldDocVisitor { out: &mut out };
-        v.visit_file(file);
-    }
-    out
-}
-
-struct FieldDocVisitor<'a> {
-    out: &'a mut FieldDocs,
-}
-
-impl Visit<'_> for FieldDocVisitor<'_> {
-    fn visit_item_struct(&mut self, item: &syn::ItemStruct) {
-        for f in &item.fields {
-            let Some(fname) = &f.ident else { continue };
-            let mut doc = String::new();
-            for a in &f.attrs {
-                if a.path().is_ident("doc") {
-                    if let syn::Meta::NameValue(nv) = &a.meta {
-                        doc.push_str(&nv.value.to_token_stream().to_string());
-                    }
-                }
-            }
-            if !doc.is_empty() {
-                self.out
-                    .entry((item.ident.to_string(), fname.to_string()))
-                    .or_default()
-                    .push_str(&doc);
-            }
-        }
-        syn::visit::visit_item_struct(self, item);
-    }
-}
-
-/// The deliberate-write-only marker vocabulary (case-insensitive): the
-/// canonical token, the Issue-142 wording ("deliberate, not dead
-/// payload"), and the Issue-147 wording ("deliberate forward surface" /
-/// "GOAT-gate territory" — the adjudication the redirect field doc now
-/// carries). Matched on the field doc only, reported at weak severity.
-fn is_deliberate_write_only_marker(doc: &str) -> bool {
-    let d = doc.to_lowercase();
-    d.contains("documented-write-only")
-        || d.contains("deliberate")
-        || d.contains("forward surface")
-        || d.contains("goat-gate territory")
-}
-
 impl Visit<'_> for SerdeStructMarker<'_> {
     fn visit_item_struct(&mut self, item: &syn::ItemStruct) {
         let derives_deserialize = item.attrs.iter().any(|a| {
-            a.path().is_ident("derive")
-                && a.to_token_stream().to_string().contains("Deserialize")
+            a.path().is_ident("derive") && a.to_token_stream().to_string().contains("Deserialize")
         });
-        let has_serde_attr = item
-            .attrs
-            .iter()
-            .any(|a| a.path().is_ident("serde"))
-            || item.fields.iter().any(|f| {
-                f.attrs.iter().any(|a| a.path().is_ident("serde"))
-            });
+        let has_serde_attr = item.attrs.iter().any(|a| a.path().is_ident("serde"))
+            || item
+                .fields
+                .iter()
+                .any(|f| f.attrs.iter().any(|a| a.path().is_ident("serde")));
         if derives_deserialize || has_serde_attr {
             self.out.insert(item.ident.to_string());
-            let skip_fields = self.skip_ser_fields.entry(item.ident.to_string()).or_default();
+            let skip_fields = self
+                .skip_ser_fields
+                .entry(item.ident.to_string())
+                .or_default();
             for f in &item.fields {
                 if f.attrs.iter().any(|a| {
                     a.path().is_ident("serde")
-                        && a.to_token_stream().to_string().contains("skip_serializing_if")
+                        && a.to_token_stream()
+                            .to_string()
+                            .contains("skip_serializing_if")
                 }) {
                     skip_fields.insert(f.ident.as_ref().map_or_default(ToString::to_string));
                 }
@@ -570,7 +506,6 @@ fn dedup_candidates(candidates: &mut Vec<FieldCandidate>) {
 fn classify(
     candidates: &[FieldCandidate],
     ix: &InteractionIndex,
-    field_docs: &FieldDocs,
     files_scanned: usize,
 ) -> ConfigAuditReport {
     let mut report = ConfigAuditReport {
@@ -596,21 +531,10 @@ fn classify(
             }
         }
         if asserts > 0 {
-            let row = AssertOnly {
+            report.assert_only.push(AssertOnly {
                 candidate: cand.clone(),
                 assert_interactions: asserts,
-            };
-            let marked = field_docs
-                .get(&(cand.struct_name.clone(), cand.field_name.clone()))
-                .is_some_and(|d| is_deliberate_write_only_marker(d));
-            if marked {
-                // DOWNGRADE-not-suppress (the [wire-const] precedent): the
-                // row stays visible at annotation severity because the
-                // detector cannot verify the doc's deliberateness claim.
-                report.documented_write_only.push(row);
-            } else {
-                report.assert_only.push(row);
-            }
+            });
         }
     }
     classify_self_referential(candidates, ix, &mut report);
@@ -633,7 +557,10 @@ fn classify_self_referential(
         seen.push(cand.struct_name.clone());
         let mut fields: Vec<SelfRefField> = Vec::new();
         let mut all_confined = true;
-        for f in candidates.iter().filter(|c| c.struct_name == cand.struct_name) {
+        for f in candidates
+            .iter()
+            .filter(|c| c.struct_name == cand.struct_name)
+        {
             let total = ix.field_reads.get(&f.field_name).copied().unwrap_or(0);
             let tests = ix
                 .field_reads_tests
@@ -737,11 +664,10 @@ impl<'ast> Visit<'ast> for DefaultImplVisitor<'_> {
 }
 
 fn is_default_impl(impl_block: &syn::ItemImpl) -> bool {
-    impl_block.trait_.as_ref().is_some_and(|(_, p, _)| {
-        p.segments
-            .last()
-            .is_some_and(|s| s.ident == "Default")
-    })
+    impl_block
+        .trait_
+        .as_ref()
+        .is_some_and(|(_, p, _)| p.segments.last().is_some_and(|s| s.ident == "Default"))
 }
 
 /// Walks one `impl Default for T`, recording struct-literal fields.
@@ -786,10 +712,6 @@ struct InteractionVisitor<'a> {
     test_depth: usize,
     /// Self-type names of the enclosing impl blocks (innermost last).
     impl_stack: Vec<String>,
-    /// Whether each enclosing impl block is a TRAIT impl (`impl Trait for
-    /// T`), parallel to `impl_stack` (innermost last). Trait-impl reads are
-    /// external — dispatchable through the trait (FP-class #3).
-    impl_is_trait: Vec<bool>,
     /// Depth inside validate-shaped (`bool`/`Result`-returning) methods.
     validate_depth: usize,
 }
@@ -808,8 +730,7 @@ fn tally_field_read(
     if in_test {
         *ix.field_reads_tests.entry(name.to_string()).or_insert(0) += 1;
     } else if let Some(ty) = internal_impl {
-        *ix
-            .field_reads_in_impl
+        *ix.field_reads_in_impl
             .entry((name.to_string(), ty.to_string()))
             .or_insert(0) += 1;
     }
@@ -819,11 +740,7 @@ fn tally_field_read(
 /// not `not` — `cfg(not(test))` is production-only, not test).
 fn attr_is_cfg_test(attr: &syn::Attribute) -> bool {
     if let syn::Meta::List(list) = &attr.meta {
-        let is_cfg = list
-            .path
-            .segments
-            .last()
-            .is_some_and(|s| s.ident == "cfg");
+        let is_cfg = list.path.segments.last().is_some_and(|s| s.ident == "cfg");
         if is_cfg {
             let tok = list.tokens.to_string();
             return tok.contains("test") && !tok.contains("not");
@@ -856,16 +773,13 @@ fn file_is_test_path(name: &str) -> bool {
 
 impl InteractionVisitor<'_> {
     /// The C2 attribution of the current position (test context wins over
-    /// own-impl; own-impl requires a validate-shaped method frame INSIDE an
-    /// INHERENT impl — a trait impl's reads are dispatchable through the
-    /// trait, hence external). Returns OWNED data — callers pair it with a
-    /// mutable `ix` borrow.
+    /// own-impl; own-impl requires a validate-shaped method frame). Returns
+    /// OWNED data — callers pair it with a mutable `ix` borrow.
     fn read_ctx(&self) -> (bool, Option<String>) {
         let in_test = self.file_is_test || self.test_depth > 0;
-        let innermost_is_trait = self.impl_is_trait.last().is_some_and(|b| *b);
         let internal_impl = if in_test {
             None
-        } else if self.validate_depth > 0 && !innermost_is_trait {
+        } else if self.validate_depth > 0 {
             self.impl_stack.last().cloned()
         } else {
             None
@@ -928,10 +842,8 @@ impl<'ast> Visit<'ast> for InteractionVisitor<'_> {
             self.suppress_const = true;
         }
         self.impl_stack.push(type_name(&impl_block.self_ty));
-        self.impl_is_trait.push(impl_block.trait_.is_some());
         syn::visit::visit_item_impl(self, impl_block);
         self.impl_stack.pop();
-        self.impl_is_trait.pop();
         self.suppress_const = prev;
     }
 
@@ -994,7 +906,12 @@ impl<'ast> Visit<'ast> for InteractionVisitor<'_> {
             .unwrap_or_default();
         let is_assert = matches!(
             name.as_str(),
-            "assert" | "assert_eq" | "assert_ne" | "debug_assert" | "debug_assert_eq" | "debug_assert_ne"
+            "assert"
+                | "assert_eq"
+                | "assert_ne"
+                | "debug_assert"
+                | "debug_assert_eq"
+                | "debug_assert_ne"
         );
         let is_ne = name.ends_with("_ne");
         let suppress_const = self.suppress_const;
@@ -1025,9 +942,7 @@ impl<'ast> Visit<'ast> for InteractionVisitor<'_> {
                             match (comparator.as_deref(), init_token.as_deref()) {
                                 // assert_eq!(c.f, <init token/const>)
                                 (Some(c), Some(t)) => c == t,
-                                (Some(c), None) => {
-                                    const_last.as_deref() == Some(c)
-                                }
+                                (Some(c), None) => const_last.as_deref() == Some(c),
                                 // assert!(c.f) / assert!(!c.f): truthiness —
                                 // default-eq iff the bool default agrees.
                                 (None, Some(t)) => {
@@ -1187,7 +1102,9 @@ fn init_token_of(expr: &Expr) -> Option<String> {
 fn is_screaming(seg: &str) -> bool {
     !seg.is_empty()
         && seg.chars().any(char::is_alphabetic)
-        && seg.chars().all(|c| c.is_uppercase() || c == '_' || c.is_ascii_digit())
+        && seg
+            .chars()
+            .all(|c| c.is_uppercase() || c == '_' || c.is_ascii_digit())
 }
 
 fn path_string(path: &syn::Path) -> String {
@@ -1223,15 +1140,6 @@ fn type_name(ty: &syn::Type) -> String {
 /// type (accessors, builders, `Default::default`) is FLOW-OUT — the value
 /// leaves through the method, so the read stays external. Shared by free
 /// fns (`ItemFn`) and methods (`ImplItemMethod`).
-///
-/// `Result` is split by PAYLOAD (the `SchurSolver` class, riir-train 546's
-/// hand-verified FP): `Result<(), E>` is a check (unit payload — nothing
-/// derived from the fields can leave); `Result<Payload, E>` is COMPUTATION
-/// — the payload carries the fields' influence out through the return
-/// type (a solver's `solve(..) -> Result<Array1<f32>, E>` reads its
-/// tolerance knobs to PRODUCE the answer). Bare undecidable `Result`
-/// (non-angle-bracketed, or a non-type first arg) reads conservatively as
-/// a check (validate-shaped) — the quiet direction.
 fn sig_returns_validate_shape(sig: &syn::Signature) -> bool {
     let syn::ReturnType::Type(_, ty) = &sig.output else {
         return false;
@@ -1239,27 +1147,13 @@ fn sig_returns_validate_shape(sig: &syn::Signature) -> bool {
     let syn::Type::Path(tp) = ty.as_ref() else {
         return false;
     };
-    let Some(seg) = tp.path.segments.last() else {
-        return false;
-    };
-    match seg.ident.to_string().as_str() {
-        "bool" => true,
-        "Result" => result_payload_is_unit(seg),
-        _ => false,
-    }
-}
-
-/// The `Result` payload test: `Result<(), E>` (empty-tuple Ok type) is a
-/// unit check; any other payload type flows the field influence out.
-fn result_payload_is_unit(seg: &syn::PathSegment) -> bool {
-    let syn::PathArguments::AngleBracketed(args) = &seg.arguments else {
-        return true; // undecidable payload — conservative (check)
-    };
-    match args.args.first() {
-        Some(syn::GenericArgument::Type(syn::Type::Tuple(t))) => t.elems.is_empty(),
-        Some(syn::GenericArgument::Type(_)) => false, // real payload — flow-out
-        _ => true, // undecidable — conservative (check)
-    }
+    let last = tp
+        .path
+        .segments
+        .last()
+        .map(|s| s.ident.to_string())
+        .unwrap_or_default();
+    last == "bool" || last == "Result"
 }
 
 impl ConfigAuditReport {
@@ -1269,12 +1163,11 @@ impl ConfigAuditReport {
         let mut out = String::new();
         let _ = writeln!(
             out,
-            "config-audit: {} file(s) parsed, {} Default-impl field candidate(s): {} inert knob(s) [A], {} assert-only field(s) [B], {} documented-write-only (annotation), {} self-referential config struct(s) [C2]",
+            "config-audit: {} file(s) parsed, {} Default-impl field candidate(s): {} inert knob(s) [A], {} assert-only field(s) [B], {} self-referential config struct(s) [C2]",
             self.files_scanned,
             self.candidates,
             self.inert_knobs.len(),
             self.assert_only.len(),
-            self.documented_write_only.len(),
             self.self_referential.len()
         );
         for k in &self.inert_knobs {
@@ -1311,16 +1204,6 @@ impl ConfigAuditReport {
             let _ = writeln!(
                 out,
                 "      fix: replace the default-equality assert with a behavioral one"
-            );
-        }
-        for b in &self.documented_write_only {
-            let _ = writeln!(
-                out,
-                "  [documented-write-only] {} — {}.{} only ever asserted ({} assert touch(es), 0 reads) but the FIELD doc carries a deliberate-write-only marker (weak severity — the doc's claim is not verified; if it is NOT deliberate, drop the marker wording)",
-                b.candidate.origin,
-                b.candidate.struct_name,
-                b.candidate.field_name,
-                b.assert_interactions
             );
         }
         for s in &self.self_referential {
@@ -1361,8 +1244,7 @@ mod tests {
 
     #[test]
     fn inert_knob_fires() {
-        let r = one(
-            r"
+        let r = one(r"
 pub const AUDIT_RING_K: usize = 64;
 pub struct AuditConfig { pub ring_capacity: usize, pub live: usize }
 impl Default for AuditConfig {
@@ -1370,8 +1252,7 @@ impl Default for AuditConfig {
 }
 pub fn bound(_c: &AuditConfig) -> usize { AUDIT_RING_K }
 pub fn live(c: &AuditConfig) -> usize { c.live }
-",
-        );
+");
         assert_eq!(r.inert_knobs.len(), 1, "ring_capacity fires");
         assert_eq!(r.inert_knobs[0].candidate.field_name, "ring_capacity");
         assert!(r.inert_knobs[0].const_reads >= 1);
@@ -1380,65 +1261,62 @@ pub fn live(c: &AuditConfig) -> usize { c.live }
 
     #[test]
     fn live_via_field_silent() {
-        let r = one(
-            r"
+        let r = one(r"
 pub const K: usize = 4;
 pub struct C { pub f: usize }
 impl Default for C { fn default() -> Self { Self { f: K } } }
 pub fn use_it(c: &C) -> usize { c.f }
-",
-        );
+");
         assert!(r.inert_knobs.is_empty());
         assert!(r.assert_only.is_empty());
     }
 
     #[test]
     fn live_via_destructuring_silent_the_blind_spot_guard() {
-        let r = one(
-            r"
+        let r = one(r"
 pub const K: usize = 4;
 pub struct C { pub f: usize }
 impl Default for C { fn default() -> Self { Self { f: K } } }
 pub fn destructure(c: &C) -> usize { let C { f, .. } = c; f }
 pub fn also_const() -> usize { K }
-",
-        );
+");
         assert!(r.inert_knobs.is_empty(), "destructuring counts as a read");
     }
 
     #[test]
     fn live_via_macro_silent() {
-        let r = one(
-            r#"
+        let r = one(r#"
 pub const K: usize = 4;
 pub struct C { pub f: usize }
 impl Default for C { fn default() -> Self { Self { f: K } } }
 pub fn show(c: &C) { println!("{} {}", c.f, K); }
-"#,
+"#);
+        assert!(
+            r.inert_knobs.is_empty(),
+            "field read inside non-assert macro counts as a read"
         );
-        assert!(r.inert_knobs.is_empty(), "field read inside non-assert macro counts as a read");
     }
 
     #[test]
     fn array_length_use_fires_with_note() {
-        let r = one(
-            r"
+        let r = one(r"
 pub const RING_K: usize = 8;
 pub struct C { pub ring: usize }
 impl Default for C { fn default() -> Self { Self { ring: RING_K } } }
 pub struct Entry { pub v: u32 }
 pub fn slot(_c: &C) -> [Entry; RING_K] { [Entry { v: 0 }; RING_K] }
-",
-        );
+");
         assert_eq!(r.inert_knobs.len(), 1);
-        assert!(r.inert_knobs[0].array_len_uses >= 1, "array-length use detected");
+        assert!(
+            r.inert_knobs[0].array_len_uses >= 1,
+            "array-length use detected"
+        );
         assert!(r.render().contains("structurally un-honorable"));
     }
 
     #[test]
     fn assert_only_fires_class_b() {
-        let r = one(
-            r"
+        let r = one(r"
 pub struct C { pub sc: bool }
 impl Default for C { fn default() -> Self { Self { sc: true } } }
 pub fn consume(_c: &C) -> u32 { 1 }
@@ -1448,136 +1326,16 @@ mod t {
     #[test]
     fn fake_coverage() { let c = C::default(); assert!(c.sc); }
 }
-",
-        );
+");
         assert!(r.inert_knobs.is_empty());
         assert_eq!(r.assert_only.len(), 1, "assert-only field fires class B");
         assert_eq!(r.assert_only[0].candidate.field_name, "sc");
         assert!(r.render().contains("[B]"));
     }
 
-    /// The Issue-030-class intake downgrade: a class-B row whose FIELD doc
-    /// carries a deliberate-write-only marker reports at the weak
-    /// `[documented-write-only]` annotation instead (downgrade-not-suppress,
-    /// the `[wire-const]` precedent — still visible, never counted as [B]).
-    #[test]
-    fn documented_write_only_marker_downgrades_class_b() {
-        let r = one(
-            r"
-pub struct GuardVerdict {
-    /// Deliberate, not dead payload — the layout pin counts this field.
-    pub redirect: Option<u8>,
-}
-impl Default for GuardVerdict {
-    fn default() -> Self { Self { redirect: None } }
-}
-#[cfg(test)]
-mod t {
-    use super::*;
-    #[test]
-    fn pin() { let v = GuardVerdict::default(); assert_eq!(v.redirect, None); }
-}
-",
-        );
-        assert!(r.assert_only.is_empty(), "marked row downgrades out of [B]");
-        assert_eq!(r.documented_write_only.len(), 1);
-        let rendered = r.render();
-        assert!(rendered.contains("[documented-write-only]"));
-        assert!(rendered.contains("0 assert-only field(s) [B]"), "header [B] count is zero");
-    }
-
-    /// The Issue-147 field-doc wording ("GOAT-gate territory") — the
-    /// vocabulary the canonical specimen's field doc carries TODAY.
-    #[test]
-    fn goat_gate_territory_wording_downgrades() {
-        let r = one(
-            r"
-pub struct V {
-    /// Phase-6 GOAT-gate territory — the channel is live and pinned.
-    pub redirect: Option<u8>,
-}
-impl Default for V { fn default() -> Self { Self { redirect: None } } }
-#[cfg(test)]
-mod t {
-    use super::*;
-    #[test]
-    fn pin() { let v = V::default(); assert_eq!(v.redirect, None); }
-}
-",
-        );
-        assert!(r.assert_only.is_empty());
-        assert_eq!(r.documented_write_only.len(), 1, "the Issue-147 wording downgrades");
-    }
-
-    #[test]
-    fn canonical_token_downgrades() {
-        let r = one(
-            r"
-pub struct V {
-    /// documented-write-only: pinned wire surface.
-    pub f: bool,
-}
-impl Default for V { fn default() -> Self { Self { f: true } } }
-#[cfg(test)]
-mod t {
-    use super::*;
-    #[test]
-    fn pin() { let v = V::default(); assert!(v.f); }
-}
-",
-        );
-        assert!(r.assert_only.is_empty());
-        assert_eq!(r.documented_write_only.len(), 1);
-    }
-
-    /// The marker counts only on the FIELD doc — a struct-level doc speaks
-    /// for the whole type, not for one write-only member.
-    #[test]
-    fn struct_doc_marker_does_not_downgrade_field() {
-        let r = one(
-            r"
-/// Deliberate forward surface struct.
-pub struct V { pub f: bool }
-impl Default for V { fn default() -> Self { Self { f: true } } }
-#[cfg(test)]
-mod t {
-    use super::*;
-    #[test]
-    fn pin() { let v = V::default(); assert!(v.f); }
-}
-",
-        );
-        assert_eq!(r.assert_only.len(), 1, "struct doc does not speak for one field");
-        assert!(r.documented_write_only.is_empty());
-    }
-
-    /// A doc WITHOUT any marker vocabulary is just documentation — the row
-    /// stays a class-B finding.
-    #[test]
-    fn plain_doc_stays_class_b() {
-        let r = one(
-            r"
-pub struct V {
-    /// The redirect authority index.
-    pub f: bool,
-}
-impl Default for V { fn default() -> Self { Self { f: true } } }
-#[cfg(test)]
-mod t {
-    use super::*;
-    #[test]
-    fn pin() { let v = V::default(); assert!(v.f); }
-}
-",
-        );
-        assert_eq!(r.assert_only.len(), 1, "unmarked doc stays [B]");
-        assert!(r.documented_write_only.is_empty());
-    }
-
     #[test]
     fn class_a_precedence_over_b() {
-        let r = one(
-            r"
+        let r = one(r"
 pub const K: usize = 4;
 pub struct C { pub f: usize }
 impl Default for C { fn default() -> Self { Self { f: K } } }
@@ -1587,35 +1345,34 @@ mod t {
     #[test]
     fn a() { let c = C::default(); assert_eq!(c.f, K); }
 }
-",
+");
+        assert_eq!(
+            r.inert_knobs.len(),
+            1,
+            "A wins over B (K is read inside the assert macro tokens)"
         );
-        assert_eq!(r.inert_knobs.len(), 1, "A wins over B (K is read inside the assert macro tokens)");
         assert!(r.assert_only.is_empty());
     }
 
     #[test]
     fn non_const_default_silent() {
-        let r = one(
-            r"
+        let r = one(r"
 pub struct C { pub f: usize }
 impl Default for C { fn default() -> Self { Self { f: 7 } } }
 pub fn x() -> usize { 7 }
-",
-        );
+");
         assert!(r.inert_knobs.is_empty());
         assert!(r.assert_only.is_empty(), "no asserts, no const path");
     }
 
     #[test]
     fn default_own_const_read_does_not_satisfy_condition_3() {
-        let r = one(
-            r"
+        let r = one(r"
 pub const K: usize = 4;
 pub struct C { pub f: usize }
 impl Default for C { fn default() -> Self { Self { f: K } } }
 pub fn consume(_c: &C) -> u32 { 1 }
-",
-        );
+");
         assert!(
             r.inert_knobs.is_empty(),
             "the default's own RHS is not an external consumer"
@@ -1639,22 +1396,24 @@ impl Default for C { fn default() -> Self { Self { ring: RING_K } } }
                 r"pub fn bound() -> usize { crate::config::RING_K }".to_string(),
             ),
         ]);
-        assert_eq!(r.inert_knobs.len(), 1, "const read in another file satisfies condition 3");
+        assert_eq!(
+            r.inert_knobs.len(),
+            1,
+            "const read in another file satisfies condition 3"
+        );
         assert_eq!(r.files_scanned, 2);
     }
 
     #[test]
     fn qualified_default_no_cross_type_collision() {
-        let r = one(
-            r"
+        let r = one(r"
 pub struct A { pub n: usize }
 pub struct B { pub n: usize }
 impl Default for A { fn default() -> Self { Self { n: B::COUNT } } }
 impl Default for B { fn default() -> Self { Self { n: 1 } } }
 impl B { pub const COUNT: usize = 2; }
 pub fn other() -> usize { A::COUNT }
-",
-        );
+");
         // A::COUNT is read but is NOT B::COUNT — the qualified default must
         // not fire off a different type's const.
         assert!(r.inert_knobs.is_empty(), "no cross-type ::COUNT collision");
@@ -1662,14 +1421,12 @@ pub fn other() -> usize { A::COUNT }
 
     #[test]
     fn struct_update_silent() {
-        let r = one(
-            r"
+        let r = one(r"
 pub const K: usize = 4;
 pub struct C { pub f: usize, pub g: usize }
 impl Default for C { fn default() -> Self { Self { f: K, g: 1 } } }
 pub fn mk(base: C) -> C { C { g: 2, ..base } }
-",
-        );
+");
         // K is read only by the Default itself (suppressed) and the
         // functional-update `..base` is not a read of `f` — but condition 3
         // needs an EXTERNAL const read, which does not exist here.
@@ -1681,8 +1438,7 @@ pub fn mk(base: C) -> C { C { g: 2, ..base } }
         // The riir-chain shape that forced the precision clause: asserts
         // against COMPUTED expectations are behavioral coverage, not
         // default-equality fake coverage.
-        let r = one(
-            r"
+        let r = one(r"
 pub struct V { pub backoff_ticks: u32, pub other: u32 }
 impl Default for V { fn default() -> Self { Self { backoff_ticks: 0, other: 0 } } }
 pub fn severe() -> u32 { 9 }
@@ -1698,9 +1454,11 @@ mod t {
     }
 }
 fn None_other() -> u32 { 3 }
-",
+");
+        assert!(
+            r.assert_only.is_empty(),
+            "behavioral asserts (computed expectations) are reads"
         );
-        assert!(r.assert_only.is_empty(), "behavioral asserts (computed expectations) are reads");
         assert!(r.inert_knobs.is_empty());
     }
 
@@ -1708,8 +1466,7 @@ fn None_other() -> u32 { 3 }
     fn none_comparator_matches_none_default() {
         // assert_eq!(v.redirect, None) with a `None` default IS default-
         // equality — the riir-chain redirect row (accurate B).
-        let r = one(
-            r"
+        let r = one(r"
 pub struct V { pub redirect: Option<u8> }
 impl Default for V { fn default() -> Self { Self { redirect: None } } }
 pub fn make() -> V { V::default() }
@@ -1719,16 +1476,18 @@ mod t {
     #[test]
     fn a() { let v = make(); assert_eq!(v.redirect, None); }
 }
-",
+");
+        assert_eq!(
+            r.assert_only.len(),
+            1,
+            "None-comparator against None default is class B"
         );
-        assert_eq!(r.assert_only.len(), 1, "None-comparator against None default is class B");
         assert_eq!(r.assert_only[0].candidate.field_name, "redirect");
     }
 
     #[test]
     fn negated_bool_shape_tautological_fires() {
-        let r = one(
-            r"
+        let r = one(r"
 pub struct C { pub off: bool }
 impl Default for C { fn default() -> Self { Self { off: false } } }
 #[cfg(test)]
@@ -1737,9 +1496,12 @@ mod t {
     #[test]
     fn a() { let c = C::default(); assert!(!c.off); }
 }
-",
+");
+        assert_eq!(
+            r.assert_only.len(),
+            1,
+            "assert!(!c.off) with default false is tautological"
         );
-        assert_eq!(r.assert_only.len(), 1, "assert!(!c.off) with default false is tautological");
     }
 
     // ── Class C2 — the self-referential config struct (Plan 125) ──
@@ -1748,8 +1510,7 @@ mod t {
     fn self_referential_validate_plus_tests_fires_c2() {
         // The PlasmaConfig shape: own validate() reads + test reads, nothing
         // external. Classes A/B are blind here (reads > 0).
-        let r = one(
-            r"
+        let r = one(r"
 pub struct P { pub a: f32, pub b: f32 }
 impl Default for P { fn default() -> Self { Self { a: 0.5, b: 0.25 } } }
 impl P {
@@ -1761,8 +1522,7 @@ mod t {
     #[test]
     fn smoke() { let p = P::default(); assert!(p.a > p.b); }
 }
-",
-        );
+");
         assert_eq!(r.self_referential.len(), 1, "confined reads fire C2");
         assert_eq!(r.self_referential[0].struct_name, "P");
         assert_eq!(r.self_referential[0].fields.len(), 2);
@@ -1773,28 +1533,27 @@ mod t {
     fn never_plumbed_literal_default_fires_c2() {
         // Zero reads anywhere, literal init — A needs a const, B needs an
         // assert; only C2 sees the dead struct.
-        let r = one(
-            r"
+        let r = one(r"
 pub struct Dead { pub x: u32 }
 impl Default for Dead { fn default() -> Self { Self { x: 3 } } }
 pub fn make() -> Dead { Dead::default() }
-",
-        );
+");
         assert_eq!(r.self_referential.len(), 1);
         assert!(r.inert_knobs.is_empty() && r.assert_only.is_empty());
     }
 
     #[test]
     fn external_read_suppresses_c2() {
-        let r = one(
-            r"
+        let r = one(r"
 pub struct P { pub a: f32 }
 impl Default for P { fn default() -> Self { Self { a: 0.5 } } }
 impl P { pub fn validate(&self) -> bool { self.a > 0.0 } }
 pub fn consume(c: &P) -> f32 { c.a * 2.0 }
-",
+");
+        assert!(
+            r.self_referential.is_empty(),
+            "one external read keeps the struct live"
         );
-        assert!(r.self_referential.is_empty(), "one external read keeps the struct live");
     }
 
     #[test]
@@ -1802,160 +1561,47 @@ pub fn consume(c: &P) -> f32 { c.a * 2.0 }
         // A read inside impl Engine (bool-returning, validate-SHAPED even) is
         // an EXTERNAL consumer of P — the impl-type check precedes the
         // method-shape check.
-        let r = one(
-            r"
+        let r = one(r"
 pub struct P { pub a: f32 }
 impl Default for P { fn default() -> Self { Self { a: 0.5 } } }
 pub struct Engine { pub p: P }
 impl Engine {
     fn enabled(&self) -> bool { self.p.a > 0.0 }
 }
-",
-        );
-        assert!(r.self_referential.is_empty(), "impl Engine reading .a is external for P");
-    }
-
-    #[test]
-    fn trait_impl_reads_are_external_no_c2() {
-        // FP-class #3 (2026-09-14): reads inside `impl Display for X` are
-        // externally dispatchable — the impl'd trait IS the external
-        // contract. Pre-fix these counted as validate-shaped internal reads
-        // (`fmt::Result`'s last path segment is `Result`) and fired C2 —
-        // the katgpt-rs 772 three-FP class, probe-reproduced at HEAD
-        // (ColinearityBatchGate / RuleBasedVerifier / EntropyConflictDetector).
-        let r = one(
-            r#"
-pub struct Gate { pub threshold: f32 }
-impl Default for Gate { fn default() -> Self { Self { threshold: 0.5 } } }
-impl core::fmt::Display for Gate {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        write!(f, "{}", self.threshold)
-    }
-}
-"#,
-        );
+");
         assert!(
             r.self_referential.is_empty(),
-            "Display-impl reads are dispatchable, not self-referential: {:?}",
-            r.self_referential
+            "impl Engine reading .a is external for P"
         );
-    }
-
-    #[test]
-    fn trait_impl_validate_shaped_reads_are_external() {
-        // The RuleBasedVerifier/SchurSolver shape: a custom TRAIT's
-        // bool-returning method reading the config's fields — validate-
-        // shaped, but a trait impl: any generic/dyn caller dispatches
-        // through it, so the reads are external.
-        let r = one(
-            r"
-pub trait Verifier { fn accepts(&self) -> bool; }
-pub struct RuleBased { pub limit: u32 }
-impl Default for RuleBased { fn default() -> Self { Self { limit: 8 } } }
-impl Verifier for RuleBased {
-    fn accepts(&self) -> bool { self.limit > 0 }
-}
-",
-        );
-        assert!(
-            r.self_referential.is_empty(),
-            "trait-impl validate-shaped reads are dispatchable: {:?}",
-            r.self_referential
-        );
-    }
-
-    #[test]
-    fn payload_result_reads_are_flow_out_no_c2() {
-        // The SchurSolver class (riir-train 546's hand-verified FP): an
-        // inherent method returning a PAYLOAD Result — the payload carries
-        // the fields' influence out through the return type. Pre-fix the
-        // last-segment "Result" heuristic read these as validate-shaped
-        // internal checks and fired C2.
-        let r = one(
-            r#"
-pub struct Solver { pub eps_reg: f32 }
-impl Default for Solver { fn default() -> Self { Self { eps_reg: 1e-8 } } }
-impl Solver {
-    pub fn solve(&self, n: usize) -> Result<Vec<f32>, String> {
-        if self.eps_reg > 0.0 { Ok(vec![0.0; n]) } else { Err("bad".into()) }
-    }
-}
-"#,
-        );
-        assert!(
-            r.self_referential.is_empty(),
-            "payload-Result reads flow the value out: {:?}",
-            r.self_referential
-        );
-    }
-
-    #[test]
-    fn unit_result_reads_still_confine_c2() {
-        // The boundary pin: `Result<(), E>` is a CHECK (unit payload —
-        // nothing derived from the fields can leave) and stays
-        // validate-shaped internal. The canonical C2 shape keeps firing.
-        let r = one(
-            r#"
-pub struct Chk { pub tol: f32 }
-impl Default for Chk { fn default() -> Self { Self { tol: 0.5 } } }
-impl Chk {
-    pub fn check(&self) -> Result<(), String> {
-        if self.tol < 0.0 { Err("neg".into()) } else { Ok(()) }
-    }
-}
-"#,
-        );
-        assert_eq!(r.self_referential.len(), 1, "unit-Result checks stay internal");
-    }
-
-    #[test]
-    fn inherent_validate_still_fires_alongside_trait_impl() {
-        // The boundary discipline: an INHERENT validate() keeps counting as
-        // internal when it is the ONLY confinement left (the C2 canonical
-        // shape unchanged by the refinement).
-        let r = one(
-            r"
-pub struct P { pub a: f32, pub b: f32 }
-impl Default for P { fn default() -> Self { Self { a: 0.5, b: 0.25 } } }
-impl P {
-    pub fn validate(&self) -> bool { self.a > self.b }
-}
-#[cfg(test)]
-mod t {
-    use super::*;
-    #[test]
-    fn smoke() { let p = P::default(); assert!(p.a > p.b); }
-}
-",
-        );
-        assert_eq!(r.self_referential.len(), 1, "inherent-only confinement still fires C2");
     }
 
     #[test]
     fn accessor_method_is_flow_out_not_internal() {
         // `fn a(&self) -> f32 { self.a }` exposes the value — the field IS
         // honored through the accessor; only validate-shaped returns confine.
-        let r = one(
-            r"
+        let r = one(r"
 pub struct P { pub a: f32 }
 impl Default for P { fn default() -> Self { Self { a: 0.5 } } }
 impl P { pub fn a(&self) -> f32 { self.a } }
-",
+");
+        assert!(
+            r.self_referential.is_empty(),
+            "accessor return = flow-out = external"
         );
-        assert!(r.self_referential.is_empty(), "accessor return = flow-out = external");
     }
 
     #[test]
     fn external_destructuring_suppresses_c2() {
-        let r = one(
-            r"
+        let r = one(r"
 pub struct P { pub a: f32 }
 impl Default for P { fn default() -> Self { Self { a: 0.5 } } }
 impl P { pub fn validate(&self) -> bool { self.a > 0.0 } }
 pub fn take(c: &P) -> f32 { let P { a, .. } = c; a }
-",
+");
+        assert!(
+            r.self_referential.is_empty(),
+            "external destructuring reads the fields"
         );
-        assert!(r.self_referential.is_empty(), "external destructuring reads the fields");
     }
 
     #[test]
@@ -1963,16 +1609,17 @@ pub fn take(c: &P) -> f32 { let P { a, .. } = c; a }
         // Name-matching: an unrelated struct's same-named field read
         // externally suppresses T's finding — the documented under-reporting
         // direction (never a false positive).
-        let r = one(
-            r"
+        let r = one(r"
 pub struct P { pub a: f32 }
 impl Default for P { fn default() -> Self { Self { a: 0.5 } } }
 pub struct Other { pub a: f32 }
 impl Default for Other { fn default() -> Self { Self { a: 1.0 } } }
 pub fn consume(o: &Other) -> f32 { o.a }
-",
+");
+        assert!(
+            r.self_referential.is_empty(),
+            "name-masking = false negative, pinned"
         );
-        assert!(r.self_referential.is_empty(), "name-masking = false negative, pinned");
     }
 
     #[test]
@@ -1995,6 +1642,10 @@ fn t() { let p = P::default(); assert!(p.a > 0.0); }"
                     .to_string(),
             ),
         ]);
-        assert_eq!(r.self_referential.len(), 1, "tests/-file reads are test-context");
+        assert_eq!(
+            r.self_referential.len(),
+            1,
+            "tests/-file reads are test-context"
+        );
     }
 }

@@ -1169,10 +1169,9 @@ pub fn main() {
 fn decide() -> Verdict { Verdict::default() }
 "#;
         let wire = wire_of(src);
-        assert!(
-            wire.cleared
-                .contains(&("EpochSummary".to_string(), "advisory".to_string()))
-        );
+        assert!(wire
+            .cleared
+            .contains(&("EpochSummary".to_string(), "advisory".to_string())));
     }
 
     /// The `payload_json` shape (the wrapping clause): the INNER type has NO
@@ -1425,12 +1424,10 @@ impl Default for BehaviorConfig {
                 .any(|f| f.candidate.field_name == "calm"),
             "calm was never read — stillborn"
         );
-        assert!(
-            report
-                .stillborn
-                .iter()
-                .all(|f| f.candidate.field_name != "alarm_radius")
-        );
+        assert!(report
+            .stillborn
+            .iter()
+            .all(|f| f.candidate.field_name != "alarm_radius"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

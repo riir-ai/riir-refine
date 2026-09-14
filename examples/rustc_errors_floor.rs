@@ -661,9 +661,19 @@ fn ordering_ab_section() {
             }
             println!("    discord {la} vs {lb}: {aw} wins / {al} losses");
         };
-        discord(&neo_shared_arm.3, &shape_arm.3, "nonergodic shared", "shape");
+        discord(
+            &neo_shared_arm.3,
+            &shape_arm.3,
+            "nonergodic shared",
+            "shape",
+        );
         discord(&per_run_arm.3, &shape_arm.3, "nonergodic per-run", "shape");
-        discord(&per_run_arm.3, &static_arm.3, "nonergodic per-run", "static");
+        discord(
+            &per_run_arm.3,
+            &static_arm.3,
+            "nonergodic per-run",
+            "static",
+        );
 
         let multi = static_arm.4 + shape_arm.4 + neo_shared_arm.4 + per_run_arm.4;
         println!(
@@ -687,15 +697,20 @@ fn ordering_ab_section() {
         static_arm.0,
         shape_arm.2,
         static_arm.2,
-        match (shape_arm.0.cmp(&static_arm.0), shape_arm.2.cmp(&static_arm.2)) {
+        match (
+            shape_arm.0.cmp(&static_arm.0),
+            shape_arm.2.cmp(&static_arm.2)
+        ) {
             // Improvement must hold BOTH axes: Issue 099 T4 measured a
             // corpus where the learned arm reverts less but cleans 12 FEWER
             // cases (keeps that strand the run unfixable) — a reverts-only
             // verdict printed "IMPROVEMENT" over a regression.
-            (std::cmp::Ordering::Greater, _) | (std::cmp::Ordering::Equal, std::cmp::Ordering::Less) => {
+            (std::cmp::Ordering::Greater, _)
+            | (std::cmp::Ordering::Equal, std::cmp::Ordering::Less) => {
                 "IMPROVEMENT (T4.2 earns its keep)"
             }
-            (std::cmp::Ordering::Equal, std::cmp::Ordering::Equal) => "no difference on this corpus",
+            (std::cmp::Ordering::Equal, std::cmp::Ordering::Equal) =>
+                "no difference on this corpus",
             (std::cmp::Ordering::Equal, std::cmp::Ordering::Greater)
             | (std::cmp::Ordering::Less, _) => {
                 "WORSE (record honest negative; keep static)"
@@ -721,7 +736,10 @@ fn ordering_ab_section() {
 /// empty block or a reordered-but-equivalent program reads as diverged), and
 /// the two are only separable by looking. Off by default (0) — this prints
 /// whole source files.
-fn dump_diverged(cases: &[riir_clippy::domains::rustc_errors::floor::HarnessCase<'static>], report: &FloorReport) {
+fn dump_diverged(
+    cases: &[riir_clippy::domains::rustc_errors::floor::HarnessCase<'static>],
+    report: &FloorReport,
+) {
     let k: usize = std::env::args()
         .position(|a| a == "--dump-diverged")
         .and_then(|i| std::env::args().nth(i + 1))
@@ -785,7 +803,9 @@ fn floor_case_list() -> Vec<riir_clippy::domains::rustc_errors::floor::HarnessCa
         cases.push(HarnessCase::generated(Box::leak(Box::new(g))));
     }
     for ix in riir_clippy::domains::rustc_errors::corpus_interacting::interacting_pairs() {
-        cases.push(HarnessCase::generated(Box::leak(Box::new(ix.as_generated()))));
+        cases.push(HarnessCase::generated(Box::leak(Box::new(
+            ix.as_generated(),
+        ))));
     }
     cases
 }

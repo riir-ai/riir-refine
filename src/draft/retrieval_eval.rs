@@ -1138,7 +1138,12 @@ pub fn print_rerank_sweep(rows: &[RerankSweepRow]) {
 // on the clippy+perf blend (blended floors sit ABOVE clippy-only precision),
 // and per_domain rows are positional (0=clippy, 1=perf). A latent-only
 // build (the matcher refuses a domain-less build) correctly drops them.
-#[cfg(all(test, feature = "latent_retrieval", feature = "clippy_lints", feature = "rust_perf"))]
+#[cfg(all(
+    test,
+    feature = "latent_retrieval",
+    feature = "clippy_lints",
+    feature = "rust_perf"
+))]
 mod tests {
     use super::*;
 

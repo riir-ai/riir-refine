@@ -184,16 +184,16 @@ pub mod scope_model;
 // refill/consent need BOTH). Keepers below (sync_payload, pending
 // estimator, promotion) stay healer-side: they import traj_store/score_bench.
 #[cfg(feature = "kat_service")]
+pub use riir_kat::kat_units;
+#[cfg(feature = "kat_service")]
 pub use riir_kat::{
     kat_account, kat_account_client, kat_burn_client, kat_lease_client, kat_meter,
     kat_payreq_client, kat_protocol_account, kat_protocol_burn, kat_protocol_lease,
-    kat_protocol_payreq, kat_protocol_stake, kat_protocol_vote, kat_protocol_wetrun,
-    kat_redact, kat_service_config, kat_stake_client, kat_vote_client, kat_wetrun,
+    kat_protocol_payreq, kat_protocol_stake, kat_protocol_vote, kat_protocol_wetrun, kat_redact,
+    kat_service_config, kat_stake_client, kat_vote_client, kat_wetrun,
 };
 #[cfg(all(feature = "kat_service", feature = "kat_transport"))]
 pub use riir_kat::{kat_consent_client, kat_protocol_consent, kat_refill};
-#[cfg(feature = "kat_service")]
-pub use riir_kat::kat_units;
 // The ungated machine-local trio + the free-tier protocol plumbing: the
 // member keeps them behind `client`, but riir-clippy's contract is
 // UNGATED (--unmine must work in every feature build; the consent-module
@@ -289,8 +289,6 @@ pub mod frontier_report;
 // features. Report-first, gates nothing (the frontier-report law).
 pub mod config_audit;
 pub mod orphan_report;
-pub mod scope_hint;
-pub mod downstream_hint;
 
 // The KAT run footer (2026-09-13 redesign): the glanceable 3-line billing
 // readout that replaced the two `summary_line()` walls in bin/heal.rs —

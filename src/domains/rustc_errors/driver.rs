@@ -522,8 +522,7 @@ impl CompileDriver {
             // the default (no hook) keeps the shipped never-revive retain.
             let revive = self.revive.clone();
             candidates.retain(|c| {
-                !tried.contains(&tried_key(c))
-                    || revive.as_ref().is_some_and(|r| r(c))
+                !tried.contains(&tried_key(c)) || revive.as_ref().is_some_and(|r| r(c))
             });
             let Some(best) = candidates.first().cloned() else {
                 break; // no untried candidates left — stop (misses recorded)
@@ -887,8 +886,7 @@ mod tests {
         // deserializes as (0, 0): the old rule's keeps all had a strict
         // count decrease at masking 0, so the default read is consistent,
         // never a misclassification.
-        let old =
-            r#"{"seq":0,"code":"E0502","span_hash":"x","strategy_id":"s","outcome":"Kept","errors":[2,1]}"#;
+        let old = r#"{"seq":0,"code":"E0502","span_hash":"x","strategy_id":"s","outcome":"Kept","errors":[2,1]}"#;
         let legacy: AttemptRecord = serde_json::from_str(old).unwrap();
         assert_eq!(legacy.masking, (0, 0));
         assert_eq!(legacy.errors, (2, 1));

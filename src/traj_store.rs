@@ -3108,13 +3108,19 @@ mod tests {
             provenance: crate::frontier_pairs::PROVENANCE_ORGANIC.into(),
         };
         store
-            .put_row_if_changed(&TrajStore::pair_key("E0597", "organic_probe_case"), &organic)
+            .put_row_if_changed(
+                &TrajStore::pair_key("E0597", "organic_probe_case"),
+                &organic,
+            )
             .unwrap();
         assert_eq!(store.pair_rows().unwrap().len(), n_construction + 1);
 
         let (fit, rated) = store.rate_pairs(50).unwrap();
         // Count: the fence rated exactly the construction rows.
-        assert_eq!(rated, n_construction, "fence must pass construction rows only");
+        assert_eq!(
+            rated, n_construction,
+            "fence must pass construction rows only"
+        );
         // Players: the organic row's strategies never enter the fit.
         assert!(!fit.contains_key("organic-winner-probe"));
         assert!(!fit.contains_key("organic-loser-probe"));

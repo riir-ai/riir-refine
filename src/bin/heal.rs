@@ -40,9 +40,7 @@ use std::path::{Path, PathBuf};
 use riir_clippy::domains::clippy_lints::proposers::FIXABLE_LINTS;
 use riir_clippy::domains::rust_perf::proposers::FIXABLE_RULES;
 use riir_clippy::draft::span_source::collect_source_files;
-use riir_clippy::draft::{
-    parse_clippy_feed, paths_ref_match, ClippyDiagnostic, DomainId, LatentMatcher, SpanSuggestion,
-};
+use riir_clippy::draft::{DomainId, LatentMatcher, SpanSuggestion};
 use riir_clippy::edit_emitter::RuleEdit;
 use riir_clippy::EvolveRecorder;
 
@@ -2817,7 +2815,7 @@ fn usage() -> ! {
 USAGE:
     cargo heal                                        <- DRY RUN: review what would be fixed (no edits)
     cargo heal --fix [--top-k <N>] [--no-fmt] <path>...  <- REAL FIX: writes (compile-gated on fix_verify builds)
-    cargo heal --suggest [--domain <auto|clippy|perf|kernel|sec|docker|dist>] [--top-k <N>] [--clippy-json <path>] <path>...
+    cargo heal --suggest [--domain <auto|clippy|perf|kernel|sec|docker|dist>] [--top-k <N>] <path>...
     cargo heal --fix-compile [--write] [--max-iters <N>] [--verify-args <s>] <path>...
     cargo heal --mine                                 <- what mining is + policy + how to earn KAT
     cargo heal --unmine                               <- opt OUT of contributing (healing keeps working)
@@ -3039,14 +3037,6 @@ USAGE:
                     (unencrypted only) instead of generating one.
 {}{}    --domain        Filter suggest output to one domain (default: auto — all enabled).
     --top-k <N>     Rules per span per domain (default 3).
-    --clippy-json <path>  Feed real clippy findings into --suggest / the dry
-                    run / the --fix review pass: `cargo clippy
-                    --message-format=json > f.json`, then pass f.json here.
-                    Spans at real diagnostics are force-included AHEAD of
-                    similarity ranking (marked [oracle]); lints with no
-                    corpus rule are marked [no corpus rule] (a live gap
-                    signal); feed-covered spans without a diagnostic are
-                    marked [heuristic]. Never spawns clippy itself.
     <path>...       Files or directories to scan. `.rs` always; with the
                     kernel_heal feature, `--suggest` ALSO scans `.wgsl` files
                     + `#[cube]` kernel bodies in `.rs` files (Issue 025 —
@@ -3133,14 +3123,6 @@ struct Args {
     /// it encodes). Dry runs always report the fmt plan.
     no_fmt: bool,
     domain: Option<DomainId>,
-    /// `--clippy-json <path>` (2026-09-13 retrieval-miss intake): feed a
-    /// real `cargo clippy --message-format=json` stream into the suggest
-    /// pass — spans at real diagnostics are force-included AHEAD of
-    /// similarity ranking (`[oracle]`), lints with no corpus rule surface
-    /// as a gap signal (`[no corpus rule]`), and feed-covered spans with
-    /// no diagnostic are marked `[heuristic]`. Augments `--suggest` /
-    /// the bare dry run / the `--fix` review pass; never spawns clippy.
-    clippy_json: Option<String>,
     top_k: usize,
     verify: bool,
     /// `--no-verify`: opt out of the compile gate that --fix now defaults
@@ -3323,7 +3305,6 @@ fn parse_args() -> Args {
         quiet: false,
         no_fmt: false,
         domain: None,
-        clippy_json: None,
         top_k: 3,
         verify: false,
         no_verify: false,
@@ -3436,13 +3417,6 @@ fn parse_args() -> Args {
                     eprintln!("--limit expects a number, got {value:?}");
                     usage();
                 }));
-            }
-            "--clippy-json" => {
-                let Some(value) = it.next() else {
-                    eprintln!("--clippy-json requires a value (a clippy JSON stream path)");
-                    usage();
-                };
-                args.clippy_json = Some(value);
             }
             "--generation" => {
                 let Some(value) = it.next() else {
@@ -3724,10 +3698,27 @@ fn parse_args() -> Args {
         usage();
     }
     if args.paths.is_empty()
+        && args.command.is_none()
         && !args.suggest
         && !args.fix
         && !args.fix_compile
-        && !standalone_mode(&args)
+        && !args.score_bench
+        && !args.score_report
+        && !args.dump_trajectories
+        && !args.memory_stats
+        && !args.mine
+        && !args.unmine
+        && !args.refill
+        && !args.misses
+        && !args.misses_report
+        && !args.recompute_elo
+        && !args.collapse_report
+        && !args.corpus_stats
+        && !args.import_series
+        && !args.frontier_report
+        && !args.config_audit
+        && !args.orphan_report
+        && args.candidates_path.is_none()
     {
         eprintln!("no paths given");
         usage();
@@ -3741,43 +3732,33 @@ fn parse_args() -> Args {
 
 /// The just-works `bare` posture: NO mode flag, NO standalone command, NO
 /// KAT command — the exact set that defaults to a dry-run suggest over `.`.
-/// Mirrors the paths guard via the shared [`standalone_mode`] predicate;
-/// the two hand-mirrored lists drifted exactly as the --misses regression
-/// predicted (see [`standalone_mode`] for the --version casualty).
+/// Mirrors the standalone-mode list the paths guard keeps; a standalone
+/// mode missing here silently breaks that mode's own guard (the --misses
+/// regression: bare set `suggest=true` under it, its strict standalone
+/// check refused, exit 2 from 2026-09-08 until the list was completed).
 fn is_bare_posture(args: &Args) -> bool {
-    !args.suggest && !args.fix && !args.fix_compile && !standalone_mode(args)
-}
-
-/// Every standalone early-return mode — the flags that need NO scan paths
-/// (`--version` answers before anything else; `--misses` prints queues; the
-/// KAT commands own their arg shapes). ONE source of truth consumed by BOTH
-/// the bare posture and the paths guard: before this predicate the two
-/// hand-mirrored lists drifted — the 2026-09-12 --misses fix completed
-/// `is_bare_posture` with `!args.version` while the paths guard kept its
-/// missing row, and `cargo heal --version` went exit-2 ("no paths given")
-/// from that day until the shared predicate landed (it had worked before
-/// only because the pre-09-12 bare default accidentally armed `suggest` +
-/// `paths=["."]` under it, which the --misses fix correctly removed).
-fn standalone_mode(args: &Args) -> bool {
-    args.dump_trajectories
-        || args.refill
-        || args.score_bench
-        || args.score_report
-        || args.memory_stats
-        || args.mine
-        || args.unmine
-        || args.version
-        || args.misses
-        || args.misses_report
-        || args.recompute_elo
-        || args.collapse_report
-        || args.corpus_stats
-        || args.import_series
-        || args.frontier_report
-        || args.config_audit
-        || args.orphan_report
-        || args.candidates_path.is_some()
-        || args.command.is_some()
+    !args.suggest
+        && !args.fix
+        && !args.fix_compile
+        && !args.dump_trajectories
+        && !args.refill
+        && !args.score_bench
+        && !args.score_report
+        && !args.memory_stats
+        && !args.mine
+        && !args.unmine
+        && !args.version
+        && !args.misses
+        && !args.misses_report
+        && !args.recompute_elo
+        && !args.collapse_report
+        && !args.corpus_stats
+        && !args.import_series
+        && !args.frontier_report
+        && !args.config_audit
+        && !args.orphan_report
+        && args.candidates_path.is_none()
+        && args.command.is_none()
 }
 
 /// Plan 019 T1.5: the mode-flag validation matrix, extracted so every
@@ -3930,43 +3911,12 @@ fn truncate(s: &str, n: usize) -> String {
     }
 }
 
-fn print_suggestion(
-    s: &SpanSuggestion,
-    matcher: &LatentMatcher,
-    domain_filter: Option<DomainId>,
-    feed_present: bool,
-) {
+fn print_suggestion(s: &SpanSuggestion, matcher: &LatentMatcher, domain_filter: Option<DomainId>) {
     let routed = s.routed_domain.label();
-    let anchored = !s.anchored_rules.is_empty() || !s.anchored_missing.is_empty();
-    let mark = if anchored {
-        " [oracle]"
-    } else if feed_present && s.heuristic_only {
-        " [heuristic]"
-    } else {
-        ""
-    };
     println!(
-        "{}:{}-{} (routed: {routed}){mark}",
+        "{}:{}-{} (routed: {routed})",
         s.path, s.start_line, s.end_line
     );
-    // Oracle-anchored rules first: these are KNOWN findings — force-included
-    // ahead of similarity ranking (the 2026-09-13 intake's miss mechanism
-    // cannot eat them).
-    for (domain, lint) in &s.anchored_rules {
-        if domain_filter.is_some_and(|want| want != *domain) {
-            continue;
-        }
-        let info = matcher.rule_book(lint);
-        let fixed = info.map_or("?", |i| snippet_head(&i.fixed_code));
-        println!(
-            "  [{:<6}] {:<32} oracle finding  →  {fixed}",
-            domain.label(),
-            lint
-        );
-    }
-    for lint in &s.anchored_missing {
-        println!("  [oracle] {:<32} NO CORPUS RULE (gap signal)", lint);
-    }
     for (domain, rules) in &s.by_domain {
         if domain_filter.is_some_and(|want| want != *domain) {
             continue;
@@ -6140,14 +6090,6 @@ fn main() {
         };
         let report = riir_clippy::config_audit::audit_paths(&targets);
         print!("{}", report.render());
-        let hint = riir_clippy::scope_hint::unscanned_roots_hint(&targets);
-        if !hint.is_empty() {
-            println!("{hint}");
-        }
-        let cross = riir_clippy::downstream_hint::downstream_consumers_hint(&targets);
-        if !cross.is_empty() {
-            println!("{cross}");
-        }
         return;
     }
 
@@ -6170,14 +6112,6 @@ fn main() {
             &riir_clippy::orphan_report::DEFAULT_PROBE_DEPTHS,
         );
         print!("{}", report.render());
-        let hint = riir_clippy::scope_hint::unscanned_roots_hint(&targets);
-        if !hint.is_empty() {
-            println!("{hint}");
-        }
-        let cross = riir_clippy::downstream_hint::downstream_consumers_hint(&targets);
-        if !cross.is_empty() {
-            println!("{cross}");
-        }
         if report.blind.is_some() {
             std::process::exit(1);
         }
@@ -7005,32 +6939,6 @@ fn main() {
     let mut n_chunks = 0usize;
     let mut n_suggestions = 0usize;
     let mut n_fixed_files = 0usize;
-    // ── the clippy-fed oracle anchors (2026-09-13 retrieval-miss intake):
-    // a real clippy JSON stream force-includes its diagnostic spans/rules
-    // AHEAD of similarity ranking — the top-N gate must never eat a span
-    // real clippy flagged. Loaded once; anchors are matched per file.
-    let clippy_feed: Option<Vec<ClippyDiagnostic>> = args.clippy_json.as_ref().map(|path| {
-        match std::fs::read_to_string(path) {
-            Ok(text) => {
-                let diags = parse_clippy_feed(&text);
-                if diags.is_empty() {
-                    eprintln!(
-                        "clippy feed: parsed 0 diagnostics from {path} — every span will be marked heuristic"
-                    );
-                }
-                diags
-            }
-            Err(e) => {
-                // A requested oracle that cannot be read is a hard error:
-                // silently falling back to ranking-only would re-create the
-                // confident miss this flag exists to prevent.
-                eprintln!("clippy feed: cannot read {path}: {e}");
-                std::process::exit(2);
-            }
-        }
-    });
-    let mut n_oracle_spans = 0usize;
-    let mut n_anchored_missing = 0usize;
     let mut n_fixed_edits = 0usize;
     // P12: re-proposal suppression. Default-on; the kill-switch re-enables
     // unconditional re-proposal (force retry of previously-reverted edits).
@@ -7458,37 +7366,13 @@ fn main() {
         // source — suggestions reference the user's current file; the fix
         // review above is the change record.
         if args.suggest || (args.fix && !args.quiet) {
-            // Feed-file matching is tail-based (component boundary): clippy
-            // prints workspace-relative paths, scan paths are whatever the
-            // caller typed (clippy_feed::paths_ref_match).
-            let file_anchors: Vec<ClippyDiagnostic> = clippy_feed
-                .as_ref()
-                .map(|feed| {
-                    feed.iter()
-                        .filter(|d| paths_ref_match(&d.file, &display))
-                        .cloned()
-                        .collect()
-                })
-                .unwrap_or_default();
-            let suggestions = if clippy_feed.is_some() {
-                matcher.suggest_file_anchored(&src, &display, args.top_k, &file_anchors)
-            } else {
-                matcher.suggest_file(&src, &display, args.top_k)
-            };
-            for s in suggestions {
+            for s in matcher.suggest_file(&src, &display, args.top_k) {
                 n_chunks += 1;
-                if s.all_rules().is_empty()
-                    && s.anchored_rules.is_empty()
-                    && s.anchored_missing.is_empty()
-                {
+                if s.all_rules().is_empty() {
                     continue;
                 }
-                if !s.anchored_rules.is_empty() || !s.anchored_missing.is_empty() {
-                    n_oracle_spans += 1;
-                    n_anchored_missing += s.anchored_missing.len();
-                }
                 n_suggestions += 1;
-                print_suggestion(&s, &matcher, args.domain, clippy_feed.is_some());
+                print_suggestion(&s, &matcher, args.domain);
             }
         }
 
@@ -7686,58 +7570,6 @@ fn main() {
                 (reverted_lines, whole)
             })
             .collect();
-
-        // ── the post-heal cfg audit (2026-09-10 intake, two recorded
-        // casualties: the E0631 point-free closure behind `score_bench`
-        // 2026-09-09 + the P13 `pvp_karma` mut under a partial --verify-args
-        // set). The compile gate ran at THIS invocation's feature state, so
-        // kept edits inside cfg-gated regions it did not compile carry a
-        // FALSE "verified" claim. Per-edit honesty, report-only: name each
-        // such edit + the exact re-run that would cover it. This ALSO fires
-        // when --verify-args passed a partial set — the case the coarse
-        // Issue-031-H3 warning correctly stays silent on.
-        {
-            let mut marks: Vec<riir_clippy::fix_verify::CfgUnverified> = Vec::new();
-            let mut sets: std::collections::HashMap<PathBuf, riir_clippy::fix_verify::FeatureSet> =
-                std::collections::HashMap::new();
-            for (b, (reverted_lines, whole)) in verify_batches.iter().zip(&batch_state) {
-                if *whole {
-                    continue;
-                }
-                let Some(pkg) = riir_clippy::fix_verify::owning_package_root(&b.path) else {
-                    continue;
-                };
-                if !sets.contains_key(&pkg) {
-                    let Ok(text) = std::fs::read_to_string(pkg.join("Cargo.toml")) else {
-                        continue;
-                    };
-                    sets.insert(
-                        pkg.clone(),
-                        riir_clippy::fix_verify::feature_set_from_args(
-                            &text,
-                            args.verify_args.as_deref(),
-                        ),
-                    );
-                }
-                let Some(set) = sets.get(&pkg) else {
-                    continue;
-                };
-                marks.extend(
-                    riir_clippy::fix_verify::cfg_unverified_edits(
-                        std::slice::from_ref(b),
-                        set,
-                    )
-                    .into_iter()
-                    .filter(|m| !reverted_lines.contains(&m.line)),
-                );
-            }
-            if !marks.is_empty() {
-                eprint!(
-                    "{}",
-                    riir_clippy::fix_verify::render_cfg_audit(&marks, args.verify_args.as_deref())
-                );
-            }
-        }
 
         // ── 037-T2: the lint-resolution oracle (clippy_verify builds). For
         // kept edits whose rule is one of OUR clippy lints, one
@@ -8104,17 +7936,9 @@ fn main() {
     } else {
         "suggestions"
     };
-    let oracle_note = if clippy_feed.is_some() {
-        format!(
-            " · {} oracle-anchored · {} no-corpus-rule",
-            n_oracle_spans, n_anchored_missing
-        )
-    } else {
-        String::new()
-    };
     println!(
         "\nscanned {} {file_pl} · {} {span_pl} · {} with {sugg_pl} (top-{} per \
-         domain){mode}{non_syn_note}{fmt_note}{oracle_note}",
+         domain){mode}{non_syn_note}{fmt_note}",
         files.len(),
         n_chunks,
         n_suggestions,
@@ -9080,19 +8904,14 @@ mod mode_flag_tests {
 
     /// The --misses regression pin: the 2026-09-08 just-works bare default
     /// fired under EVERY standalone mode (only the four primary modes were
-    /// excluded), setting `suggest=true` — and `--misses`'s strict standalone
-    /// guard then refused it, so `cargo heal --misses` exited 2 from 09-08
-    /// until the exclusion list was completed. Every standalone mode must
-    /// stay out of the bare posture AND count as standalone for the paths
-    /// guard — the 2026-09-12 --misses fix completed `is_bare_posture`
-    /// (adding `!version`) but not the paths guard, so `cargo heal
-    /// --version` went exit-2 ("no paths given") from 09-12 until the two
-    /// lists were merged into the shared `standalone_mode` predicate; every
-    /// new standalone mode adds a row here in the same commit.
+    /// excluded), setting `suggest=true` — and `--misses`'s strict
+    /// standalone guard then refused it, so `cargo heal --misses` exited 2
+    /// from 09-08 until the exclusion list was completed. Every standalone
+    /// mode must stay out of the bare posture; every new standalone mode
+    /// adds a row here in the same commit.
     #[test]
     fn standalone_modes_are_never_bare() {
         use super::is_bare_posture as bare;
-        use super::standalone_mode;
         type ModeSetter = Box<dyn Fn(&mut Args)>;
         let cases: Vec<(&str, ModeSetter)> = vec![
             ("--misses", Box::new(|m| m.misses = true)),
@@ -9103,7 +8922,6 @@ mod mode_flag_tests {
             ("--mine", Box::new(|m| m.mine = true)),
             ("--unmine", Box::new(|m| m.unmine = true)),
             ("--version", Box::new(|m| m.version = true)),
-            ("-V", Box::new(|m| m.version = true)),
             ("--recompute-elo", Box::new(|m| m.recompute_elo = true)),
             ("--collapse-report", Box::new(|m| m.collapse_report = true)),
             ("--corpus-stats", Box::new(|m| m.corpus_stats = true)),
@@ -9121,14 +8939,9 @@ mod mode_flag_tests {
             let mut m = Args::default();
             set(&mut m);
             assert!(!bare(&m), "{label} must not take the bare suggest default");
-            assert!(
-                standalone_mode(&m),
-                "{label} must pass the paths guard (no paths required)"
-            );
         }
         // The bare posture itself still fires for a no-flag invocation.
         assert!(bare(&Args::default()));
-        assert!(!standalone_mode(&Args::default()));
         // And the primary modes still count as modes.
         assert!(!bare(&a(true, false, false, false)), "--suggest");
         assert!(!bare(&a(false, true, false, false)), "--fix");
