@@ -1,6 +1,6 @@
 # Issue 263 — i722 T1 slice: the `ev:` landing-evidence capture writer (train 722 is the spec of record)
 
-**Status:** IN IMPLEMENTATION — the T1 slice of riir-train Issue 722 (the design verdict AGREE'd there, 3 rounds, session `d541dc4a`; commits `5c92f2bc7` → `2cd242438` → `aeaa5104e`). **This issue is the refine-side tracking pointer, not a second spec** — the mechanism, constraints, field set, caps, gate pins and posture all live in `../riir-train/.issues/722_i677_successor_store_write_time_freeze.md`; where the two disagree, train 722 wins.
+**Status:** T1 LANDED 2026-11-29 — refine `eead6660fc9` (the capture writer + gates + the heal-bin seam; 17/17 module gates + 46/46 traj_store gates; clippy-clean on the touched surface; default + seam postures green). Train 722 remains the spec of record; where the two disagree, train 722 wins. T2 (the train builder's `ev:` arm + the verdict ledger) is the next slice — train-side, spec complete.
 
 **Claimed:** zed-dc9b67d4@4090, 1796009540, expires 2026-12-01T06:00:00+00:00
 
@@ -24,4 +24,5 @@ One new module `src/traj_evidence.rs` (behind `latent_retrieval`, beside `traj_s
 ## Tasks
 
 - [x] T0 design verdict — CLOSED AGREE at train 722 (3 rounds; the falsifier never fired).
-- [ ] T1 the capture writer + gates + seam wiring (this issue's implementation; the acceptance gates are the module tests above + the T1 pins recorded in train 722: byte cap 4096, KEEP_FIRST 16, RESERVOIR 16, context 3 lines, format version 1).
+- [x] T1 the capture writer + gates + seam wiring (this issue's implementation; the acceptance gates are the module tests above + the T1 pins recorded in train 722: byte cap 4096, KEEP_FIRST 16, RESERVOIR 16, context 3 lines, format version 1). **LANDED `eead6660fc9` 2026-11-29** — src/traj_evidence.rs (the module: identity, span mapping incl. the segment-walk inverse, hunks, overlap groups, caps, write-once) + TrajStore::record_evidence (single-writer writer, traj: untouched gate-tested) + the heal-bin seam (EditSpans side table at FixEdit construction; capture at the batch_state post-last-verify site) + demote `RIIR_REFINE_TRAJ_EVIDENCE=0`. T1 pins recorded: byte cap 4096, KEEP_FIRST 16, RESERVOIR 16, context 3, FORMAT_VERSION 1; event ids digest the edit's own CORE hunk texts (the applied restore/replacement pair — per-edit inside overlap groups, context lines never enter the id); the write-once divergence compare excludes `seq` (writer-assigned bookkeeping, not evidence).
+- [ ] T2 (train-side, next slice): the builder's `ev:` reader arm — merge-base ordered walk of default-branch commits touching `path`, the three verdict classes (PENDING maturity included), verdicts appended to `.i722/verdicts.jsonl` (append-only, one row per event_id, refuse-on-duplicate); fixture gates against synthetic `ev:` stores before any real-window run.
