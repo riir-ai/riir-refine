@@ -698,6 +698,13 @@ pub mod kat_promotion;
 #[cfg(feature = "latent_retrieval")]
 pub mod traj_store;
 
+// riir-train Issue 722 T1: the landing-evidence `ev:` capture — the
+// store-write-time freeze the i677 successor verdict adopted. Same store,
+// same gate, own key family; the demote env + the write-once/cap laws live
+// in the module doc.
+#[cfg(feature = "latent_retrieval")]
+pub mod traj_evidence;
+
 // Issue 232 T1 (Research 495): the consumed-window ledger — which outcome
 // windows each selection consumed + the reuse counter, report-only (a
 // reused window's re-validation verdict is UNDECIDABLE, never a refusal).

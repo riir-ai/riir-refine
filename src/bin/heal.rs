@@ -17023,6 +17023,12 @@ fn main() {
     #[cfg(feature = "fix_verify")]
     let mut verify_fmt: Vec<(PathBuf, riir_refine::fmt::FmtDecision, String)> = Vec::new();
 
+    // i722 T1 (train issue 722): per-file edit spans (original + final
+    // coordinates) for the landing-evidence capture — index-aligned with
+    // verify_batches, pushed exactly when verify_batches pushes.
+    #[cfg(all(feature = "fix_verify", feature = "latent_retrieval"))]
+    let mut evidence_spans_by_file: Vec<Vec<riir_refine::traj_evidence::EditSpans>> = Vec::new();
+
     // Native fmt pass: default-on with --fix (--no-fmt disables). Decisions
     // only compute when rustfmt is reachable; one warning otherwise.
     let fmt_enabled = args.fix && !args.no_fmt;
@@ -18125,6 +18131,11 @@ fn main() {
             }
         }
 
+        // i722 T1: the per-edit spans collected alongside the FixEdits —
+        // cfg-gated with the capture (the whole trio must arm together or
+        // the vec stays undeclared).
+        #[cfg(all(feature = "fix_verify", feature = "latent_retrieval"))]
+        let mut ev_spans: Vec<riir_refine::traj_evidence::EditSpans> = Vec::new();
         let all_edits: Vec<FixEdit> = all_edits
             .into_iter()
             .map(|(pass, rule_id, start, end, replacement)| {
@@ -18166,6 +18177,26 @@ fn main() {
                 #[cfg(not(feature = "latent_retrieval"))]
                 let rejected: Vec<String> = Vec::new();
                 let _ = pass_line;
+                // i722 T1: the edit's span mapped to the pre-run file's
+                // coordinates (inverse through EARLIER passes) and to the
+                // final file's coordinates (the same forward chain as
+                // `pos` above) — the applied-edit record the evidence
+                // capture builds hunks from (never a final-file diff).
+                #[cfg(all(feature = "fix_verify", feature = "latent_retrieval"))]
+                ev_spans.push(riir_refine::traj_evidence::EditSpans {
+                    orig: riir_refine::traj_evidence::span_to_original(
+                        (start, end),
+                        &pass_splices,
+                        pass,
+                    ),
+                    fin: riir_refine::traj_evidence::span_to_final(
+                        (start, end),
+                        &pass_splices,
+                        pass,
+                    ),
+                });
+                #[cfg(not(all(feature = "fix_verify", feature = "latent_retrieval")))]
+                let _ = (start, end);
                 (rule_id, line, replacement, restore, note, rejected)
             })
             .collect();
@@ -18201,6 +18232,10 @@ fn main() {
                         })
                         .collect(),
                 });
+                // i722 T1: index-aligned with verify_batches (pushed exactly
+                // when it pushes).
+                #[cfg(feature = "latent_retrieval")]
+                evidence_spans_by_file.push(ev_spans);
                 if let Some((decision, edition)) = &fmt_decision {
                     verify_fmt.push((file.clone(), *decision, edition.clone()));
                 }
@@ -18749,6 +18784,28 @@ fn main() {
                         restore: e.restore.clone(),
                         replacement: e.replacement.clone(),
                     });
+                }
+            }
+        }
+
+        // ── i722 T1: the landing-evidence capture — AFTER the last verify
+        // round's per-batch kept/reverted derivation (batch_state), BEFORE
+        // the reviews touch the state. Capture-off = the exact literal
+        // demote; the store's single writer stays refine. Best-effort: a
+        // refusal logs and the fix lane continues.
+        #[cfg(all(feature = "fix_verify", feature = "latent_retrieval"))]
+        if let Some(store) = &traj_store {
+            if riir_refine::traj_evidence::evidence_enabled() && !verify_batches.is_empty() {
+                match riir_refine::traj_evidence::capture_and_record(
+                    store,
+                    &heal_run_id,
+                    &verify_batches,
+                    &batch_state,
+                    &evidence_spans_by_file,
+                ) {
+                    Ok(s) if !s.is_empty() => eprintln!("traj-evidence: {}", s.line()),
+                    Ok(_) => {}
+                    Err(e) => eprintln!("traj-evidence: {e}"),
                 }
             }
         }

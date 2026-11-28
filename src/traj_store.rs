@@ -1515,6 +1515,86 @@ impl TrajStore {
         self.len() == 0
     }
 
+    /// Write one capture batch of landing-evidence `ev:` records (train 722
+    /// T1; the module doc in [`crate::traj_evidence`] carries the laws).
+    /// Caps + write-once per (row, outcome-kind) family; a divergence
+    /// refusal errors the whole call loud. `traj:`/`learn:`/`corpus:`/
+    /// `scorerun:` families are never touched.
+    ///
+    /// # Errors
+    /// JSON encode failure, KV put/delete failure, or the write-once
+    /// divergence refusal.
+    pub fn record_evidence(
+        &self,
+        docs: &[crate::traj_evidence::EvidenceDoc],
+    ) -> Result<crate::traj_evidence::EvidenceWriteSummary, String> {
+        use crate::traj_evidence::{EvidenceDoc, EvidenceWriteSummary, enforce_caps};
+        use std::collections::BTreeMap;
+        let mut sum = EvidenceWriteSummary::default();
+        // Group the new docs by (row, kind) — caps are per family (N4).
+        let mut fams: BTreeMap<(&str, &'static str), Vec<&EvidenceDoc>> = BTreeMap::new();
+        for d in docs {
+            fams.entry((d.row_key12.as_str(), d.outcome.as_str()))
+                .or_default()
+                .push(d);
+        }
+        // One prefix scan per row (all kinds), decoded once per call.
+        let mut families: BTreeMap<String, Vec<(String, EvidenceDoc)>> = BTreeMap::new();
+        for (row12, _) in fams.keys() {
+            if families.contains_key(*row12) {
+                continue;
+            }
+            let prefix = format!("ev:{row12}:");
+            let raw = self.kv.scan_prefix(prefix.as_bytes());
+            let mut rows = Vec::with_capacity(raw.len());
+            for (k, v) in &raw {
+                match serde_json::from_slice::<EvidenceDoc>(v) {
+                    Ok(d) if d.v <= crate::traj_evidence::FORMAT_VERSION => {
+                        rows.push((String::from_utf8_lossy(k).to_string(), d));
+                    }
+                    _ => sum.undecodable_skipped += 1,
+                }
+            }
+            families.insert((*row12).to_string(), rows);
+        }
+        for ((row12, kind), new_docs) in fams {
+            let existing_all = families.entry((*row12).to_string()).or_default();
+            for new in new_docs {
+                let existing_of_kind: Vec<EvidenceDoc> = existing_all
+                    .iter()
+                    .filter(|(_, d)| d.outcome.as_str() == kind)
+                    .map(|(_, d)| d.clone())
+                    .collect();
+                let (puts, dels, idem) = enforce_caps(&existing_of_kind, new)?;
+                if idem {
+                    sum.idempotent_hits += 1;
+                    continue;
+                }
+                for p in puts {
+                    let key = format!("ev:{row12}:{}", p.event_id);
+                    let bytes = serde_json::to_vec(&p)
+                        .map_err(|e| format!("traj-evidence: encode: {e}"))?;
+                    self.kv
+                        .put(key.as_bytes(), &bytes)
+                        .map_err(|e| format!("traj-evidence: put: {e}"))?;
+                    sum.written += 1;
+                    // The family's live state gains the record — a later
+                    // new doc in the same call must see it.
+                    existing_all.push((key, p));
+                }
+                for ev_id in dels {
+                    let key = format!("ev:{row12}:{ev_id}");
+                    self.kv
+                        .delete(key.as_bytes())
+                        .map_err(|e| format!("traj-evidence: delete: {e}"))?;
+                    sum.evicted += 1;
+                    existing_all.retain(|(k, _)| k.as_str() != key.as_str());
+                }
+            }
+        }
+        Ok(sum)
+    }
+
     /// The store-side twin of `LatentFixMemory::stats_report` — full
     /// feature parity for the `--memory-stats` kv branch (rows, distinct
     /// rules, tier breakdown, outcomes, top-8 histogram, loop state) plus
