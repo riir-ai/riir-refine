@@ -124,6 +124,31 @@ cargo check --all-features      # ternary_inference OK since riir-ai 4bfe3b30 (a
 #   cargo run --example ruliology_search_demo --features ruliology_search --release
 ```
 
+### The parallel guard driver — full-gate verdicts (plan 663 / issue 264)
+
+`scripts/guard_parallel.sh` drives the guard in 5 lanes: concurrent
+`CARGO_TARGET_DIR=<own dir> ci_feature_guard.sh --layers <group>` runs (the
+seal-remake twin measured 3429 s parallel vs ~3 h serial on this shape).
+The guard grew `--layers <ids>` for this; a narrowed run ends with
+`SELECTED PASS COMPLETE` — never a whole-gate verdict. Routing (the one
+rule agents read before picking a driver):
+
+| Situation | Driver | Why |
+|---|---|---|
+| Full-gate verdict (landing, merge, whole-repo claim) | **guard_parallel** (quiet box) | the default — the corpus-test megas never share a lane |
+| Narrow iteration (`--layers`, a few layers) | the serial guard directly | faster there — lane-tree machinery is pure overhead for 1–3 layers |
+| Timing-sensitive rows | none exist here today | 5c's 3600 s is a wedge budget, not a bar; the exclusive lane is empty |
+| Busy/contended box, battery posture | serial | 5 concurrent cargo lanes + CoW lane trees is neither fast nor honest there |
+| Other repos | serial only, or their own driver | this driver exists HERE only (plan 663's fleet port) |
+
+One GROUPING LAW: layer 5d reads 5c's RUNLOG, so 5c+5d always share a lane.
+guard_parallel DRIVES the serial script (each lane =
+`ci_feature_guard.sh --layers <group>`) — deleting the serial script deletes
+the thing the driver runs. Never one without the other. Lane target trees
+tear down at gate close; `GUARD_PARALLEL_KEEP_TARGETS=1` keeps them. The v1
+groups are a FIRST BALANCE — rebalance `DEFAULT_GROUPS` from the ⏱ table
+the driver prints after the first full-gate run on a quiet box.
+
 ### CI enforcement (2026-09-02, katgpt-rs Issue 701 R2 self-apply)
 
 `.github/workflows/rust.yml` runs `scripts/ci_feature_guard.sh` — the same guard a developer runs, not a CI-only subset — plus a `standalone` job pinning the escaping-path-dep set (`scripts/standalone_dep_gate.sh`); private siblings via `SIBLING_REPOS_TOKEN` (hard error when absent), seven checkouts. Triggers: pushes to `main` + `workflow_dispatch` only (the `develop` cron is SUSPENDED — spending limit). `.github/workflows/release.yml` (Plan 105, Proposal 003) runs on `v*` tags (publish to the public dist repo + tap/bucket PRs) and `workflow_dispatch` (dry run); needs `SIBLING_REPOS_TOKEN` + `RELEASE_PAT` (Plan 105 T1.3). Toolchain from `rust-toolchain.toml` (never @stable); the Tier-2 `docker build --check` agreement degrades deterministically in CI via a dead `DOCKER_HOST`; layer-5c wedge budget 7200 s. (Runner notes: `HISTORY.md`.)

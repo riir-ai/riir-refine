@@ -1,6 +1,6 @@
 # Issue 264 — parallel guard port (plan-663 fleet rollout)
 
-**Status:** OPEN — unclaimed (fleet rollout; read the ported siblings before starting)
+**Status:** LANDED 2026-11-29 (zed@m3, session 1795933616): the port is on develop — guard machinery + `scripts/guard_parallel.sh` + the AGENTS.md routing row. Validated cheap per the task list below (bash -n ×2 · `--layers 6` green rc 0 · refusals rc 2 ×2 with NO GUARD REDS on refusals · red-path ×2 — guard-level AND driver-level, layer named · driver --dry-run coverage cross-check · one-lane e2e green with CoW clone + measured teardown, 17 GiB lane tree removed, no residue). The first full-gate balance run (rebalance DEFAULT_GROUPS from the ⏱ table) belongs on a quiet box — v1 groups are a declared FIRST BALANCE. Live finding disclosed: layer 8 reds on develop RIGHT NOW on `src/domains/kernel_opt/corpus/entries_gpu_175.rs` — that is the plan-421 tranche's `wip:` scaffold (`970380607`, zed-5426a3b4@amo's live lease), NOT a port defect; the port's red-path validation caught it working as intended. The port DID exercise the red path for real twice because of it.
 **Claimed:** zed@m3, 1795933616, expires 2026-12-01T06:26:56+00:00
 
 riir-ai plan 663 (`.plans/663_parallel_guard_driver.md`) ported seal-remake's
@@ -23,11 +23,11 @@ Guard carries 14 `=== Layer <id>:` banners (the 9 CI layers plus sub-rows) — t
 
 ## Tasks
 
-- [ ] read the landed siblings' diffs first (three files each: guard wrapper, driver, AGENTS.md routing row)
-- [ ] port the machinery (the banner regex varies per repo — keep every banner byte-identical; the label-uniqueness checks stay untouched)
-- [ ] port the driver (EXCLUSIVE_LAYERS empty until a wall-clock census finds rows; GROUPING-LAW comment for any cross-layer file dependency — the riir-kat 5c→5d RUNLOG precedent; sibling barrier + 20 GiB floor + teardown ride the template)
-- [ ] validate cheap (bash -n; `--layers <one text-only layer>` + refusals rc 2; driver --dry-run coverage cross-check; one-lane end-to-end) — the first full-gate balance run belongs on a quiet box; rebalance DEFAULT_GROUPS from the ⏱ table it prints
-- [ ] AGENTS.md routing row (fleet wording is in the siblings)
+- [x] read the landed siblings' diffs first (three files each: guard wrapper, driver, AGENTS.md routing row)
+- [x] port the machinery (the banner regex varies per repo — keep every banner byte-identical; the label-uniqueness checks stay untouched) — 14 banners wrapped; VALID_LAYERS = `1 2 3 4 5a 5b 5b2 5c 5d 5t 6 7 8 9`; the in-5c Issue-734 sentinel replaced by the unified whole-run trap (the riir-kat precedent), which carries the RUNLOG/GATELOG cleanup
+- [x] port the driver (EXCLUSIVE_LAYERS empty — the wall-clock census found no rows: 5c's 3600 s is a wedge budget, not a bar; GROUPING LAW pinned: layer 5d reads 5c's RUNLOG → 5c+5d share lane 1; sibling barrier + 20 GiB floor + teardown ride the template) — v1 groups `5c,5d|5b,5b2,5t|3|4,5a|1,2,6,7,8,9` (compile megas never share a lane)
+- [x] validate cheap (bash -n; `--layers <one text-only layer>` + refusals rc 2; driver --dry-run coverage cross-check; one-lane end-to-end) — done, see Status; the first full-gate balance run belongs on a quiet box; rebalance DEFAULT_GROUPS from the ⏱ table it prints
+- [x] AGENTS.md routing row (fleet wording is in the siblings)
 
 ## Expected gain
 

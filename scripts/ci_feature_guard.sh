@@ -54,22 +54,137 @@
 #                              required-features-hidden no-op combo (the
 #                              green-zero defence).
 #
+# `--layers <ids>` narrows the run to those layers (plan 663 / issue 264) —
+# scripts/guard_parallel.sh drives lanes of selected layers concurrently; a
+# narrowed run ends SELECTED PASS COMPLETE, never a whole-gate verdict.
+#
 # No Lean proof gate (this repo has no `.proofs/`).
 # No wasm32 gate (the `wasm_pruner` feature is deferred on rubrc maturity).
 #
 # Requires cargo-hack for layer 3: `cargo install cargo-hack --locked`.
 set -euo pipefail
 
+# ── layer selection + per-layer timing (plan 663 / issue 264 — the
+# parallel-driver port of seal-remake's sprint!023_guard_serial shape) ────
+# SELECTED_LAYERS empty = every layer runs (the whole-gate serial run — the
+# pre-port posture, byte-identical). `--layers <ids>` narrows the run to those
+# ids (comma list); scripts/guard_parallel.sh drives lanes of selected ids
+# concurrently and reads back this file's VALID_LAYERS line, the `if
+# want_layer` wrappers, the ⏱ lines, SELECTED PASS COMPLETE and GUARD REDS.
+# The fail-fast law is UNCHANGED: a red aborts the run; the EXIT trap names
+# the layer that aborted (a lane log names its red without keep-going —
+# keep-going is plan 663's filed follow-up).
+#
+# GROUPING LAW (the driver's lane pairing rests on this): Layer 5d parses
+# Layer 5c's RUNLOG tee — the two always share a lane; splitting them reds
+# 5d's instrument check against an empty log.
+VALID_LAYERS="1 2 3 4 5a 5b 5b2 5c 5d 5t 6 7 8 9"
+SELECTED_LAYERS=""
+CUR_LAYER=""
+GUARD_COMPLETED=0
+GUARD_REFUSED=0
+RUNLOG=""
+GATELOG=""
+refuse_usage() {
+    GUARD_REFUSED=1
+    echo "$1" >&2
+    exit 2
+}
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --layers)
+            [ $# -ge 2 ] || refuse_usage "✗ --layers needs an id list (valid: $VALID_LAYERS)"
+            SELECTED_LAYERS="$2"
+            shift ;;
+        --layers=*) SELECTED_LAYERS="${1#--layers=}" ;;
+        *) refuse_usage "✗ unknown argument: $1 (supported: --layers <ids>)" ;;
+    esac
+    shift
+done
+selected() {
+    # pure predicate (if-condition context: set -e safe)
+    if [ -z "$SELECTED_LAYERS" ]; then return 0; fi
+    local id
+    for id in $(printf '%s' "$SELECTED_LAYERS" | tr ',' ' '); do
+        [ "$id" = "$1" ] && return 0
+    done
+    return 1
+}
+want_layer() {
+    # the block gate: also marks $1 as the RUNNING layer, so the EXIT trap
+    # can name it when the run aborts inside it
+    selected "$1" || return 1
+    CUR_LAYER="$1"
+    return 0
+}
+validate_selection() {
+    [ -z "$SELECTED_LAYERS" ] && return 0
+    local id
+    for id in $(printf '%s' "$SELECTED_LAYERS" | tr ',' ' '); do
+        case " $VALID_LAYERS " in
+            *" $id "*) ;;
+            *) refuse_usage "✗ --layers: unknown layer id '$id' (valid: $VALID_LAYERS)" ;;
+        esac
+    done
+}
+validate_selection
+LAYER_T0=0
+# ── the unified completion sentinel (katgpt-rs Issues 734/735) ───────────
+# macOS /bin/bash 3.2 enters the EXIT trap with $? ALREADY 0 on an unbound
+# expansion (`set -u`) or an `eval` syntax error, so a cleanup trap whose
+# last command succeeds makes the abort exit 0 — the layers past the error
+# ran NOTHING while the caller reads a PASS. `trap 'rc=$?; cleanup; exit
+# $rc'` does not help: the rc it saves is itself 0. Only "did the script
+# reach its own verdict lines?" catches it. Deliberate refusals
+# (GUARD_REFUSED) pass through untouched; an abort never reads as a pass,
+# and the GUARD REDS line names the layer even without keep-going (the
+# driver's per-lane red readback). This trap replaces the 5c-local Issue-734
+# sentinel, which armed only from Layer 5c down — one trap, whole-run, and
+# it carries the RUNLOG/GATELOG cleanup the old one did.
+guard_exit_trap() {
+    gt_st=$?
+    rm -f "${RUNLOG:-}" "${GATELOG:-}" 2>/dev/null || true
+    if [ "$GUARD_REFUSED" = "1" ]; then
+        exit "$gt_st"
+    fi
+    if [ "$GUARD_COMPLETED" != "1" ]; then
+        if [ "$gt_st" = "0" ]; then
+            echo "✗ guard aborted while reporting success — it did not reach its" >&2
+            echo "  own verdict lines, so the layers past the error above ran NOTHING." >&2
+            echo "  A premature death must never read as a pass; forcing exit 1." >&2
+            gt_st=1
+        fi
+        echo "GUARD REDS: ${CUR_LAYER:-<before the first layer>} (ABORTED — fail-fast: layers after it in block order did not run)"
+    fi
+    exit "$gt_st"
+}
+trap guard_exit_trap EXIT
+
+echo
+if want_layer "1"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 1: zero-dep baseline (--no-default-features) ==="
 cargo check --no-default-features
 echo "✓ --no-default-features passes"
+echo "⏱ layer 1: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 1"
+fi
 
 echo
+if want_layer "2"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 2: default features (the production path) ==="
 cargo check
 echo "✓ default features compile"
+echo "⏱ layer 2: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 2"
+fi
 
 echo
+if want_layer "3"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 3: per-feature check (--each-feature) ==="
 if command -v cargo-hack &>/dev/null; then
     # `--keep-going`: without it the run aborts on the first broken feature, so
@@ -80,8 +195,14 @@ else
     echo "⚠ cargo-hack not installed, skipping per-feature check"
     echo "  install with: cargo install cargo-hack --locked"
 fi
+echo "⏱ layer 3: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 3"
+fi
 
 echo
+if want_layer "4"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 4: all-features combination check ==="
 # Catches combo-only bugs — the class where no single feature turns on both
 # sides of a regression simultaneously (the merkle_root/can_freeze lesson,
@@ -90,14 +211,26 @@ echo "=== Layer 4: all-features combination check ==="
 # drafter/pruner surface.
 cargo check --all-features
 echo "✓ --all-features compiles"
+echo "⏱ layer 4: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 4"
+fi
 
 echo
+if want_layer "5a"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 5a: clippy (no-default-features + all-features) ==="
 cargo clippy --all-targets --no-default-features -- -D warnings
 cargo clippy --all-targets --all-features -- -D warnings
 echo "✓ clippy clean (both feature extremes)"
+echo "⏱ layer 5a: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 5a"
+fi
 
 echo
+if want_layer "5b"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 5b: lib tests (default features) ==="
 # All-features lib tests are NOT run here: Layer 5c's `--tests` selects every
 # target with `test = true`, which includes the lib unittest binary, so
@@ -109,8 +242,14 @@ echo "=== Layer 5b: lib tests (default features) ==="
 # Layer 5c is all-features only.
 cargo test --lib
 echo "✓ lib tests pass (default features)"
+echo "⏱ layer 5b: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 5b"
+fi
 
 echo
+if want_layer "5b2"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 5b2: retrieval regression gate (the latent_retrieval posture) ==="
 # Issue 170: the whole `draft` tree — the retrieval-precision regression gate
 # included — compiles ONLY under `latent_retrieval`, so Layer 5b (default
@@ -145,8 +284,14 @@ grep -q "^test draft::retrieval_eval::tests::eval_report_is_deterministic ... ok
     || { echo "✗ Layer 5b2: eval_report_is_deterministic did not run — the filter drifted"; exit 1; }
 rm -f "$GATELOG"
 echo "✓ retrieval regression gate ran + passed at the latent_retrieval posture"
+echo "⏱ layer 5b2: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 5b2"
+fi
 
 echo
+if want_layer "5c"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 5c: every integration test + bin (all features minus the exclusive net pins, no allowlist) ==="
 # This layer used to name each test binary explicitly. That allowlist was an
 # omission-SILENT design, and it had already rotted: 39 of 51 test binaries
@@ -178,31 +323,10 @@ echo "=== Layer 5c: every integration test + bin (all features minus the exclusi
 # added test and a stale number in a comment reads as a spec. Nothing in this
 # script enforces them — Layer 5d's pin is derived from `tests/*.rs` on disk.
 RUNLOG="$(mktemp "${TMPDIR:-/tmp}/ci_feature_guard_5c.XXXXXX")"
-# ── Completion sentinel (katgpt-rs Issue 734) ──────────────────────────────
-# Measured on macOS `/bin/bash` 3.2.57 — and ONLY there (katgpt-rs Issue
-# 735): bash 4.4 through 5.3, dash and busybox ash all preserve the
-# status. When 3.2 aborts on an unbound expansion (`set -u`) or an `eval`
-# syntax error it enters the EXIT trap with `$?`
-# ALREADY 0 — so a cleanup trap whose last command succeeds makes the abort
-# exit 0, and everything after it silently did not run while the caller reads
-# a PASS. `trap 'rc=$?; cleanup; exit $rc'` does not help: the rc it saves is
-# itself 0. Only "did the script reach its own last line?" catches it.
-# Every deliberate `exit 1`/`exit 2` below passes through untouched — this arm
-# fires only on INCOMPLETE *and* claiming success.
-GUARD_COMPLETED=0
-guard_cleanup() {
-    guard_st=$?
-    rm -f "$RUNLOG"
-    rm -f "${GATELOG:-}" 2>/dev/null || true
-    if [ "$GUARD_COMPLETED" != "1" ] && [ "$guard_st" = "0" ]; then
-        echo "✗ guard ABORTED mid-run while reporting success — it did not reach its" >&2
-        echo "  own last line, so the layers past the error above ran NOTHING." >&2
-        echo "  A premature death must never read as a pass; forcing exit 1." >&2
-        exit 1
-    fi
-    exit "$guard_st"
-}
-trap guard_cleanup EXIT
+# (the Issue-734 completion sentinel + its cleanup trap moved to the script
+# top as the unified plan-663 exit trap — whole-run coverage, and it carries
+# this layer's RUNLOG + 5b2's GATELOG cleanup. Layer 5d parses RUNLOG below:
+# the GROUPING LAW — 5c and 5d always share a lane in the parallel driver.)
 
 # Layer 5c was the one UNBOUNDED step in this guard, and unbounded is exactly
 # how it failed. `--all-features` is a SUPERSET switch: it turns on every
@@ -290,8 +414,14 @@ else
     cargo test --features "$LAYER_5C_FEATURES" --tests 2>&1 | tee "$RUNLOG"
 fi
 echo "✓ all integration tests + bin unit tests pass"
+echo "⏱ layer 5c: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 5c"
+fi
 
 echo
+if want_layer "5d"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 5d: no test binary silently ran ZERO tests ==="
 # The failure mode Layer 5c's `--tests` cannot catch on its own. A test file
 # gated on a feature that `--all-features` does not turn on compiles to an
@@ -348,8 +478,14 @@ if [ -n "$ZERO_TEST_TARGETS" ]; then
     exit 1
 fi
 echo "✓ every tests/*.rs target ran at least one test"
+echo "⏱ layer 5d: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 5d"
+fi
 
 echo
+if want_layer "5t"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 5t: tier crates (issue 200) at their feature extremes ==="
 # The root-package workspace's tier members (crates/riir-refine-fixer +
 # crates/riir-refine-trainer) are NOT covered by Layers 1–5d: those are
@@ -371,8 +507,14 @@ for tier in riir-refine-fixer riir-refine-trainer; do
     cargo test -p "$tier" --all-features --tests
 done
 echo "✓ tier crates clean (both feature extremes + all-features tests)"
+echo "⏱ layer 5t: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 5t"
+fi
 
 echo
+if want_layer "6"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 6: deploy-token guard (the local dev-lane credential law) ==="
 # The owner deploy-token law (runbook: ../riir-deployer/.docs/02_runbooks/deploy_tokens.md):
 # local env files carry ONLY CLOUDFLARE_DEPLOY_API_TOKEN (dev-lane scoped) —
@@ -384,8 +526,14 @@ echo "=== Layer 6: deploy-token guard (the local dev-lane credential law) ==="
 GUARD="../riir-deployer/scripts/deploy_token_guard.sh"
 if [ -f "$GUARD" ]; then sh "$GUARD" --repo "$(pwd)" --static --quiet || exit 1
 else echo "  · ../riir-deployer absent — deploy-token guard SKIPPED (deferral, not a pass)"; fi
+echo "⏱ layer 6: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 6"
+fi
 
 echo
+if want_layer "7"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 7: corpus-pins manifest gate (plan 329 P1, issue 197) ==="
 # The committed `.benchmarks/pins_manifest.json` is the single count source
 # of truth; this layer re-derives the live counts from the compiled corpus
@@ -395,8 +543,14 @@ echo "=== Layer 7: corpus-pins manifest gate (plan 329 P1, issue 197) ==="
 # WITH the corpus change. The pins posture build is warm after Layers 2–5.
 python3 scripts/pins_manifest.py || exit 1
 echo "✓ pins manifest + prose agree with the compiled corpus"
+echo "⏱ layer 7: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 7"
+fi
 
 echo
+if want_layer "8"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 8: fmt gate (issue 223 T4 — rustfmt-clean, map-driven exclusions + tripwires) ==="
 # Zero cargo, warm ~1 min on a quiet box (batched per-chunk rustfmt; the
 # per-file fallback only fires on a refusing chunk). Missing rustfmt = loud
@@ -404,8 +558,14 @@ echo "=== Layer 8: fmt gate (issue 223 T4 — rustfmt-clean, map-driven exclusio
 # never writes: it flags; the fix is a bare `rustfmt <file>` + commit.
 python3 scripts/fmt_gate.py || exit 1
 echo "✓ fmt gate clean (drain list only shrinks — never pin new drift)"
+echo "⏱ layer 8: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 8"
+fi
 
 echo
+if want_layer "9"; then
+LAYER_T0=$SECONDS
 echo "=== Layer 9: bin-target feature-combo gate (issue 231) ==="
 # The cfg-union blind spot: Layers 3 (singles) and 4/5a/5c (--all-features)
 # share it — a union consumer whose producer stayed on one arm breaks only
@@ -413,7 +573,16 @@ echo "=== Layer 9: bin-target feature-combo gate (issue 231) ==="
 # ~2–13 s incremental on the dev target). --canary proves the floor fires.
 sh scripts/bin_target_combo_gate.sh || exit 1
 echo "✓ bin-target combos compile (matrix: scripts/bin_target_combos.txt)"
+echo "⏱ layer 9: $(( SECONDS - LAYER_T0 ))s"
+else
+echo "·· skip layer 9"
+fi
 
 echo
-echo "=== All layers PASS ==="
-GUARD_COMPLETED=1  # the last line — see guard_cleanup above
+GUARD_COMPLETED=1  # the verdict lines — see the guard exit trap at the top
+if [ -n "$SELECTED_LAYERS" ]; then
+    echo "SELECTED PASS COMPLETE (layers: $SELECTED_LAYERS)"
+else
+    echo "=== All layers PASS ==="
+    echo "✓ feature guard passed"
+fi
