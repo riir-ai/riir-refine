@@ -49,7 +49,9 @@ The fixseq rings only appear after `cargo refine --fix-compile --write` runs (th
 
 ## Box state
 
-m3 (M3 Max, AC, `powermode 0`), load 3.8/16, 28.8/64 GiB RAM; all reads against this box's on-disk stores (`~/.cargo/bin/cargo-refine --dump-trajectories` 0.6.0 @ 6ff647380a0c; the sibling WALs byte-presence-scanned, never decrypted). The capture soak probe (amo, zone-1 vessel, 2 triggers) landed exactly 1 crossing in ~55 s of sim — consistent with the driven lane's ~2 s/crossing settle + the hero's post-crossing sleep drives (bench 053's 0-of-8 organic finding, same cause), and confirms the sink plumbing end-to-end (runetrace belt + crossing line) for the T0c lane.
+m3 (M3 Max, AC, `powermode 0`), load 3.8/16, 28.8/64 GiB RAM; all reads against this box's on-disk stores (`~/.cargo/bin/cargo-refine --dump-trajectories` 0.6.0 @ 6ff647380a0c; the sibling WALs byte-presence-scanned, never decrypted).
+
+**The game-side capture soak (amo `33dbde5b`, 30 min driven, overclock max, zone-1 vessel) — a DIFFERENT capture than T0c's, recorded here so the two never conflate:** 2,178 crossings (1→2 / 2→1 alternating 1089/1089; exactly ONE trigger fire — the other 2,177 were the hero's own UseWarpGate drive), 59,366 belt-tick manifest rows (brain pod per tick: state/goal/emotion axes), only the last 600 belt docs retained on disk (the sink's `KEEP_DOCS=600` prune — 10 min at the belt's cadence). Hero brain: 98.5% SeekingSleep/Rest, emotion scalars FLAT (1 distinct tuple across the whole soak), 4 FSM states total. **The behavior finding this capture names (seal-arc material, not this census's): with every gate authored `cooldown_ms = 0` (the seal-gate default — the content rows carry no cooldown), the wander/sleep drives produce a ~2/sim-minute warp ping-pong; the re-warp dampers exist in code (`seal-gate::Gate::cooldown_ms`, riir-games-mmorpg `REWARP_COOLDOWN_TICKS` for the wanderlust lane) but the authored rows hold 0, so the organic loop never damps.** T0c's corpus (the fixseq rings) stays fix-compile-only — this soak produced none, as expected; the soak confirms only that the vessel→viewer→sink plumbing works end to end.
 
 ## Provenance
 
