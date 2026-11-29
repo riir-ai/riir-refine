@@ -1,6 +1,7 @@
 # Issue 264 — parallel guard port (plan-663 fleet rollout)
 
 **Status:** OPEN — unclaimed (fleet rollout; read the ported siblings before starting)
+**Claimed:** zed@m3, 1795933616, expires 2026-12-01T06:26:56+00:00
 
 riir-ai plan 663 (`.plans/663_parallel_guard_driver.md`) ported seal-remake's
 parallel guard-lane shape (sprint!023_guard_serial; measured 3429 s parallel
