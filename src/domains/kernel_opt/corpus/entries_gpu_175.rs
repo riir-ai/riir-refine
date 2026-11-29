@@ -21,7 +21,7 @@ pub fn entries() -> Vec<KernelRule> {
 
         KernelRule {
             rule_id: "group-boundary-int8-mma-deferred-descaling".to_string(),
-            gpu_concept: r"MECHANISM (quantized-GEMM accumulator discipline; the int-exact-accumulate class): an affine-quantized GEMM keeps its hot
+            gpu_concept: r#"MECHANISM (quantized-GEMM accumulator discipline; the int-exact-accumulate class): an affine-quantized GEMM keeps its hot
             accumulation in EXACT integer MMA lanes — int8 operands into int32 accumulator fragments, no precision lost inside the group — and pays
             the dequantizing scalar ONCE per group boundary (the rescale point the loop already has), folding the integer fragment into the float
             output tile at the boundary; the affine offset rides as ONE extra MMA against precomputed operand sums at the end, never a per-element
@@ -51,7 +51,8 @@ pub fn entries() -> Vec<KernelRule> {
             affine NAX lane was confirmed ABSENT from B410-412's mlx members (all their landed slices are fp/Winograd/reduce — verified at the
             T0 diff, theBatch-409 prior-coverage lesson). UPSTREAM: ml-explore/mlx MIT, PRESENT at the pin — decision content only, never a PR.
             Source: ml-explore/mlx @ 9cb7f69b (T0 2026-11-28; every quote byte-verified at the clone). Batch 430-tranche / Plan 421 / Research
-            350's window.            ref_shape: r"// NAIVE: dequantize to float and accumulate in the float pipe —
+            "#.to_string(),
+            ref_shape: r"// NAIVE: dequantize to float and accumulate in the float pipe —
 // the int8 inputs pay a convert per element and the accumulator
 // never sees the integer MMA at all, or (the other naive arm)
 // rescales into the accumulator per element.
@@ -75,6 +76,6 @@ fn qmm_tile(acc: &mut Tile, x: &[i8], w: &[i8], sx: f32, sw: f32, f: f32, xsum: 
     acc.fold_in_bias(f * xsum as f32); // the affine term: one MMA vs sum(x)
 }".to_string(),
         },
-        // rule 2 and rule 3 follow
-    ],
+        // rules 2 and 3 follow in the next window's edit
+    ]
 }
