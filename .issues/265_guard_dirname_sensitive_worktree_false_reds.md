@@ -2,6 +2,7 @@
 
 **Status:** OPEN — filed 2026-11-29 (zed-2fe339bf@m3) from the i264 balance-run attempts 1+2 (evidence below). NOT a port defect: the guard_parallel driver mechanics worked end-to-end (lanes spawned, fail-fast per lane, wall 1316 s, teardown ~8 GiB clean). The reds are the tooling's posture sensitivity, precisely characterized.
 **Route:** the fix is split-owned — (a) the repo-id law belongs to riir-deployer (`deploy_token_guard.sh` resolving the scanned repo's identity from `git remote get-url origin` basename, dirname fallback outside a git repo), and (b) the sibling-barrier/root law belongs to the per-repo drivers (the sustainable fix is (a); alias pins per worktree name are unsustainable). Until one lands: full-gate balance runs go through the CANONICAL clone on a rig, in a coordinated window (mail the clone's live lane first), never a renamed checkout.
+**Delta 2026-11-29 ~19:0x+07 (zed-2fe339bf@m3, same lane):** the two WORKSPACE reds this same run surfaced (`riir-deployer/cloudflare/uring-probe/deploy.sh` + `riir-reframe/scripts/deploy_site.sh` — genuine pins debt in canonical clones, NOT the dirname class) are PINNED in riir-deployer `52ebc7b` (deploy_token_expected.txt: two REF rows with the fail-closed reasoning; workspace static scan back to 0 red, self-test 16/16). This issue's scope stays the dirname law; the workspace pins landed same-window, no further action.
 
 ## Evidence
 
