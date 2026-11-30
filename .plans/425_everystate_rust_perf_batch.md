@@ -1,6 +1,7 @@
 # Plan 425: everystate rust_perf batch (nominal Batch 432)
 
-**Status:** STAGED — unclaimed (Research 457 verdict YES B− corpus / lane-intel MEDIUM; fired on owner go or the next idle batch window)
+**Status:** IN FLIGHT — claimed 2026-11-30 (was STAGED — unclaimed (Research 457 verdict YES B− corpus / lane-intel MEDIUM; fired on owner go or the next idle batch window)
+**Claimed:** katgpt-rs-21@amo, 1796038496, expires 2026-12-02T12:00:00+00:00
 
 ## Source
 
