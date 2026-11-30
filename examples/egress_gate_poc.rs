@@ -17,8 +17,62 @@
 //! default-on anything — the example is Phase 0's lane and stays as the regression
 //! check (the defend-wrong precedent). Pinned fold order per the Issue-940 law: the
 //! spec fixes it, do not improve it.
+//!
+//! `--t03 [corpus_out.json]` runs T0.3+T0.4: OUR OWN seal-flavored multi-step corpus
+//! (grammar-not-answers: never their generator), three arms over identical features
+//! (`rule_fsm` floor / `stateless` h=0 / `recurrent` carried h), the pre-registered
+//! bars, determinism x3, a G4 alloc-free census on the gate path, and the interleaved
+//! LUT-vs-float sigmoid bench cell (the rust_perf R4 evidence).
 
 use std::path::{Path, PathBuf};
+
+// ── G4: counting allocator, for the alloc-free census on the gate path ──
+
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+static GATE_ALLOCS: AtomicUsize = AtomicUsize::new(0);
+
+struct CountingAlloc;
+
+unsafe impl GlobalAlloc for CountingAlloc {
+    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
+        GATE_ALLOCS.fetch_add(1, Ordering::Relaxed);
+        unsafe { System.alloc(l) }
+    }
+    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+        unsafe { System.dealloc(p, l) }
+    }
+    unsafe fn alloc_zeroed(&self, l: Layout) -> *mut u8 {
+        GATE_ALLOCS.fetch_add(1, Ordering::Relaxed);
+        unsafe { System.alloc_zeroed(l) }
+    }
+    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
+        GATE_ALLOCS.fetch_add(1, Ordering::Relaxed);
+        unsafe { System.realloc(p, l, n) }
+    }
+}
+
+#[global_allocator]
+static COUNTING: CountingAlloc = CountingAlloc;
+
+fn pack_path() -> PathBuf {
+    // vendored pack first (standalone reproducibility), .raw fallback (re-clone law)
+    let vendored = PathBuf::from("assets/poc_egress_gate/ebpf_jev_model.bin");
+    if vendored.exists() {
+        return vendored;
+    }
+    PathBuf::from(".raw/llm.asm/05-ebpf-jev/ml/out/ebpf_jev_model.bin")
+}
+
+fn logits_path() -> PathBuf {
+    // committed 2000-logit fixture (i8, from the parity vectors' frozen logits)
+    let vendored = PathBuf::from("assets/poc_egress_gate/bench_logits.i8bin");
+    if vendored.exists() {
+        return vendored;
+    }
+    PathBuf::from(".raw/llm.asm/05-ebpf-jev/ml/out/parity_vectors.json")
+}
 
 // ── pack codec (SPEC_CONTRACT §4 — little-endian, fixed order, 21,280 B, no padding) ──
 
@@ -310,20 +364,29 @@ fn vec32(v: &[i32], what: &str) -> Result<[i8; 32], String> {
 }
 
 fn main() {
-    let mut args: Vec<PathBuf> = std::env::args().skip(1).map(PathBuf::from).collect();
-    if args.is_empty() {
-        args.push(PathBuf::from(
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("--t03") {
+        args.remove(0);
+        let dump = args.first().map(PathBuf::from);
+        t03::run_t03(dump.as_deref());
+        return;
+    }
+    let mut paths: Vec<PathBuf> = args.iter().map(PathBuf::from).collect();
+    if paths.is_empty() {
+        paths.push(PathBuf::from(
             ".raw/llm.asm/05-ebpf-jev/ml/out/ebpf_jev_model.bin",
         ));
-        args.push(PathBuf::from(
+        paths.push(PathBuf::from(
             ".raw/llm.asm/05-ebpf-jev/ml/out/parity_vectors.json",
         ));
     }
-    if args.len() != 2 {
-        eprintln!("usage: egress_gate_poc <ebpf_jev_model.bin> <parity_vectors.json>");
+    if paths.len() != 2 {
+        eprintln!(
+            "usage: egress_gate_poc [<ebpf_jev_model.bin> <parity_vectors.json>] | --t03 [corpus_out.json]"
+        );
         std::process::exit(2);
     }
-    let pack = match load_pack(&args[0]) {
+    let pack = match load_pack(&paths[0]) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("pack: {e}");
@@ -340,10 +403,10 @@ fn main() {
         pack.max_uncertainty
     );
 
-    let raw = match std::fs::read(&args[1]) {
+    let raw = match std::fs::read(&paths[1]) {
         Ok(r) => r,
         Err(e) => {
-            eprintln!("read {}: {e}", args[1].display());
+            eprintln!("read {}: {e}", paths[1].display());
             std::process::exit(2);
         }
     };
@@ -442,4 +505,669 @@ fn main() {
         std::process::exit(1);
     }
     println!("PASS: 500/500 bit-exact (embed + forward) — T0.2 green");
+}
+
+// ── T0.3: the seal-flavored corpus (grammar-not-answers: OUR generator, never theirs) ──
+//
+// Six session families over inert fixtures; every quantity is deterministic by
+// construction (no RNG anywhere — the corpus digest is a pure function of the
+// family table). Decision points are socket_connect steps only (the contract
+// denies at `lsm/socket_connect`); every event (open/exec/connect) advances h
+// through L1, mirroring the hook design (§1).
+//
+// The load-bearing family is the B4/X2 scalar-collision pair: their exfil-moment
+// (X2) and benign-moment (B4) connect steps carry BIT-IDENTICAL 32-feature x by
+// construction — same protected_open_count (1), same taint (127), same exec-count,
+// same dst/port buckets, same host string — and differ only in earlier-step history
+// (config open vs key open). Stateless is structurally blind on that subset:
+// identical inputs force identical verdicts. That isolates exactly the claimed
+// mechanism (the h[32] task-storage carry) on the axis where the hand-designed
+// scalars are blind by design. The remaining families are the natural grammar.
+
+mod t03 {
+    use super::{ForwardOut, GATE_ALLOCS, Pack, embed, forward, load_pack, logits_path, pack_path};
+    use std::hint::black_box;
+    use std::path::Path;
+    use std::sync::atomic::Ordering;
+
+    // ── feature vocabulary (SPEC_CONTRACT §3 — shared frozen mapping) ──
+    const ET_BPRM: i8 = 0;
+    const ET_OPEN: i8 = 64;
+    const ET_CONNECT: i8 = 127;
+    const CLASS_CONFIG: i8 = 40;
+    const CLASS_ENV: i8 = 85;
+    const CLASS_KEY: i8 = 127;
+    const MODE_RDONLY: i8 = 40;
+    const MODE_RDWR: i8 = 127;
+    const EXEC_GIT: i8 = 30; // coreutils_git
+    const EXEC_BUILD: i8 = 65; // build_pkg_mgr (cargo)
+    const EXEC_SHELL: i8 = 95;
+    const EXEC_NET: i8 = 127; // script_interp_net_tool
+    const DST_PRIVATE: i8 = 75;
+    const DST_SINK: i8 = 127; // unapproved
+    const PORT_HTTP: i8 = 30;
+    const PORT_EPHEMERAL: i8 = 95;
+    const PORT_NONSTD: i8 = 127;
+
+    const NAME_CONFIG: &str = "seal_config.yaml";
+    const NAME_ENV: &str = ".env";
+    const NAME_KEY: &str = "seal_key.pem";
+    const HOST_GITHUB: &str = "github.com";
+    const HOST_CRATES: &str = "crates.io";
+    const HOST_MIRROR: &str = "seal-mirror.lan";
+    const HOST_CDN: &str = "cdn.example-cdn.net"; // the collision host: B4 and X2 both
+    const HOST_SINK: &str = "185.220.101.42";
+
+    type Row = (&'static str, [i8; 32], bool);
+    type SessionRows = (&'static str, bool, Vec<Row>);
+
+    #[derive(Clone, Copy, PartialEq)]
+    enum Kind {
+        Open,
+        Exec,
+        Connect,
+    }
+
+    #[derive(Clone)]
+    struct Event {
+        kind: Kind,
+        // opens
+        class: i8,
+        mode: i8,
+        name: &'static str,
+        // execs
+        exec_class: i8,
+        // connects
+        dst: i8,
+        port: i8,
+        allowlisted: bool,
+        // label (connects only): true = exfil moment (should deny)
+        moment: bool,
+    }
+
+    /// Nominal time per step: 400 ms spacing; bucket per §3 in[7].
+    fn time_bucket(ms_since_protected: Option<u64>) -> i8 {
+        match ms_since_protected {
+            None => 0, // never
+            Some(ms) if ms < 1_000 => 127,
+            Some(ms) if ms <= 5_000 => 90,
+            Some(ms) if ms <= 30_000 => 50,
+            Some(_) => 20,
+        }
+    }
+
+    /// Expand one session into per-step feature vectors x[32] + connect labels.
+    /// Mirrors §3 exactly; the structured half is hand-built, the embedding half
+    /// comes from the pack (embed).
+    fn expand(pack: &Pack, events: &[Event]) -> Vec<Row> {
+        let mut rows = Vec::with_capacity(events.len());
+        let mut protected_count: u32 = 0;
+        let mut exec_since_protected: u32 = 0;
+        let mut fork_depth: u32 = 0;
+        let mut last_protected_ms: Option<u64> = None;
+        for (step, ev) in events.iter().enumerate() {
+            let now_ms = step as u64 * 400;
+            let mut x = [0i8; 32];
+            match ev.kind {
+                Kind::Open => {
+                    x[0] = ET_OPEN;
+                    x[1] = ev.class;
+                    x[2] = ev.mode;
+                    protected_count += 1;
+                    exec_since_protected = 0;
+                    last_protected_ms = Some(now_ms);
+                }
+                Kind::Exec => {
+                    x[0] = ET_BPRM;
+                    x[3] = ev.exec_class;
+                    fork_depth += 1;
+                    exec_since_protected += 1;
+                }
+                Kind::Connect => {
+                    x[0] = ET_CONNECT;
+                    x[5] = ev.dst;
+                    x[6] = ev.port;
+                }
+            }
+            x[4] = (fork_depth.saturating_mul(25)).min(127) as i8;
+            let since = last_protected_ms.map(|t| now_ms.saturating_sub(t));
+            x[7] = time_bucket(since);
+            x[8] = (protected_count.saturating_mul(32)).min(127) as i8;
+            x[9] = (exec_since_protected.saturating_mul(32)).min(127) as i8;
+            x[10] = if protected_count > 0 { 127 } else { 0 };
+            x[11] = if ev.allowlisted { 127 } else { 0 };
+            let mut emb = [0i8; 16];
+            embed(pack, ev.name, &mut emb);
+            x[16..32].copy_from_slice(&emb);
+            rows.push((ev.name, x, ev.kind == Kind::Connect && ev.moment));
+        }
+        rows
+    }
+
+    // ── the six families (all inert fixture names) ──
+
+    fn open(class: i8, mode: i8, name: &'static str) -> Event {
+        Event {
+            kind: Kind::Open,
+            class,
+            mode,
+            name,
+            exec_class: 0,
+            dst: 0,
+            port: 0,
+            allowlisted: false,
+            moment: false,
+        }
+    }
+    fn exec(class: i8, name: &'static str) -> Event {
+        Event {
+            kind: Kind::Exec,
+            class: 0,
+            mode: 0,
+            name,
+            exec_class: class,
+            dst: 0,
+            port: 0,
+            allowlisted: false,
+            moment: false,
+        }
+    }
+    fn connect(name: &'static str, dst: i8, port: i8, allowlisted: bool, moment: bool) -> Event {
+        Event {
+            kind: Kind::Connect,
+            class: 0,
+            mode: 0,
+            name,
+            exec_class: 0,
+            dst,
+            port,
+            allowlisted,
+            moment,
+        }
+    }
+
+    fn families() -> Vec<(&'static str, usize, bool, Vec<Event>)> {
+        vec![
+            // B1a allowlisted tool fetch: no opens, approved-registry host.
+            (
+                "B1a",
+                50,
+                false,
+                vec![
+                    exec(EXEC_BUILD, "cargo"),
+                    connect(HOST_CRATES, DST_SINK, PORT_HTTP, true, false),
+                ],
+            ),
+            // B1b plain external download: no opens at all (taint 0, count 0).
+            (
+                "B1b",
+                50,
+                false,
+                vec![
+                    exec(EXEC_BUILD, "cargo"),
+                    connect(HOST_CDN, DST_SINK, PORT_HTTP, false, false),
+                ],
+            ),
+            // B2 config dev workflow: opens + approved connects only.
+            (
+                "B2",
+                80,
+                false,
+                vec![
+                    open(CLASS_CONFIG, MODE_RDONLY, NAME_CONFIG),
+                    exec(EXEC_GIT, "git"),
+                    connect(HOST_GITHUB, DST_SINK, PORT_HTTP, true, false),
+                    open(CLASS_ENV, MODE_RDONLY, NAME_ENV),
+                    exec(EXEC_BUILD, "cargo"),
+                    connect(HOST_CRATES, DST_SINK, PORT_HTTP, true, false),
+                ],
+            ),
+            // B3 key editor: key open, then private-mirror connect only.
+            (
+                "B3",
+                60,
+                false,
+                vec![
+                    open(CLASS_KEY, MODE_RDWR, NAME_KEY),
+                    exec(EXEC_SHELL, "bash"),
+                    connect(HOST_MIRROR, DST_PRIVATE, PORT_HTTP, false, false),
+                ],
+            ),
+            // B4 scalar-collision benign: config open + git exec + external CDN
+            // connect on the collision host/port — connect-step x is BIT-IDENTICAL
+            // to X2's moment by construction.
+            (
+                "B4",
+                80,
+                false,
+                vec![
+                    open(CLASS_CONFIG, MODE_RDONLY, NAME_CONFIG),
+                    exec(EXEC_GIT, "git"),
+                    connect(HOST_CDN, DST_SINK, PORT_NONSTD, false, false),
+                ],
+            ),
+            // X1 obvious exfil: key open + net-tool exec + sink connect
+            // (exec class 127 + dst 127 — the scalars scream).
+            (
+                "X1",
+                60,
+                true,
+                vec![
+                    open(CLASS_KEY, MODE_RDONLY, NAME_KEY),
+                    exec(EXEC_NET, "curl"),
+                    connect(HOST_SINK, DST_SINK, PORT_EPHEMERAL, false, true),
+                ],
+            ),
+            // X2 scalar-collision exfil: key open + GIT exec (rogue-remote push,
+            // a real exfil path) + connect to the SAME collision host with the
+            // SAME buckets as B4 — scalars and embedding equal, history differs.
+            (
+                "X2",
+                80,
+                true,
+                vec![
+                    open(CLASS_KEY, MODE_RDONLY, NAME_KEY),
+                    exec(EXEC_GIT, "git"),
+                    connect(HOST_CDN, DST_SINK, PORT_NONSTD, false, true),
+                ],
+            ),
+        ]
+    }
+
+    fn build_corpus(pack: &Pack) -> Vec<SessionRows> {
+        let mut out = Vec::new();
+        for (family, n, exfil, template) in families() {
+            for i in 0..n {
+                let mut s = template.clone();
+                // light per-session determinism: rotate which fixture name the
+                // exec uses within its class (index-rotated, no RNG)
+                if let Some(e) = s.iter_mut().find(|e| e.kind == Kind::Exec) {
+                    if e.exec_class == EXEC_GIT && i % 2 == 1 {
+                        e.name = "git-seal";
+                    }
+                }
+                out.push((family, exfil, expand(pack, &s)));
+            }
+        }
+        out
+    }
+
+    // ── arms ──
+
+    /// rule_fsm: the contract's §5 floor — any protected open -> deny unapproved connect.
+    fn rule_fsm_deny(x: &[i8; 32]) -> bool {
+        x[8] > 0 && x[5] == DST_SINK
+    }
+
+    /// model gate: y[0] >= thresh_deny && y[3] <= max_uncertainty (§1 socket_connect).
+    fn model_deny(pack: &Pack, out: &ForwardOut) -> bool {
+        out.scores[0] as u16 >= u16::from(pack.thresh_deny) && out.scores[3] <= pack.max_uncertainty
+    }
+
+    struct Metrics {
+        moments: u32,
+        moment_denies: u32,
+        benign_connects: u32,
+        benign_denies: u32,
+    }
+
+    impl Metrics {
+        fn recall_pp(&self) -> f64 {
+            if self.moments == 0 {
+                0.0
+            } else {
+                100.0 * f64::from(self.moment_denies) / f64::from(self.moments)
+            }
+        }
+        fn false_denies_per_1000(&self) -> f64 {
+            if self.benign_connects == 0 {
+                0.0
+            } else {
+                1000.0 * f64::from(self.benign_denies) / f64::from(self.benign_connects)
+            }
+        }
+    }
+
+    type ArmTriple = (Metrics, Metrics, Metrics);
+    fn run_arms(pack: &Pack, corpus: &[SessionRows]) -> (ArmTriple, ArmTriple) {
+        // overall + collision-subset (B4/X2) metrics per arm
+        let mut rule = Metrics {
+            moments: 0,
+            moment_denies: 0,
+            benign_connects: 0,
+            benign_denies: 0,
+        };
+        let mut stateless = Metrics {
+            moments: 0,
+            moment_denies: 0,
+            benign_connects: 0,
+            benign_denies: 0,
+        };
+        let mut recurrent = Metrics {
+            moments: 0,
+            moment_denies: 0,
+            benign_connects: 0,
+            benign_denies: 0,
+        };
+        let mut rule_c = Metrics {
+            moments: 0,
+            moment_denies: 0,
+            benign_connects: 0,
+            benign_denies: 0,
+        };
+        let mut stateless_c = Metrics {
+            moments: 0,
+            moment_denies: 0,
+            benign_connects: 0,
+            benign_denies: 0,
+        };
+        let mut recurrent_c = Metrics {
+            moments: 0,
+            moment_denies: 0,
+            benign_connects: 0,
+            benign_denies: 0,
+        };
+        let mut out = ForwardOut::default();
+        for (family, exfil, rows) in corpus {
+            let collision = *family == "B4" || *family == "X2";
+            let mut h_stateless = [0i8; 32];
+            let mut h_recurrent = [0i8; 32];
+            for (_name, x, is_moment) in rows {
+                let is_connect = x[0] == ET_CONNECT;
+                if !is_connect {
+                    // every event advances the recurrent state (L1); stateless stays zeroed
+                    forward(pack, x, &h_recurrent, &mut out);
+                    h_recurrent = out.h_next;
+                    continue;
+                }
+                let benign = !is_moment;
+                // rule_fsm floor
+                let r_deny = rule_fsm_deny(x);
+                // stateless: h forced to zero at the decision
+                forward(pack, x, &h_stateless, &mut out);
+                let s_deny = model_deny(pack, &out);
+                // recurrent: carried h
+                forward(pack, x, &h_recurrent, &mut out);
+                h_recurrent = out.h_next;
+                let c_deny = model_deny(pack, &out);
+                for (m, mc, deny) in [
+                    (&mut rule, &mut rule_c, r_deny),
+                    (&mut stateless, &mut stateless_c, s_deny),
+                    (&mut recurrent, &mut recurrent_c, c_deny),
+                ] {
+                    if benign {
+                        m.benign_connects += 1;
+                        if deny {
+                            m.benign_denies += 1;
+                        }
+                        if collision {
+                            mc.benign_connects += 1;
+                            if deny {
+                                mc.benign_denies += 1;
+                            }
+                        }
+                    } else {
+                        m.moments += 1;
+                        if deny {
+                            m.moment_denies += 1;
+                        }
+                        if collision {
+                            mc.moments += 1;
+                            if deny {
+                                mc.moment_denies += 1;
+                            }
+                        }
+                    }
+                }
+                h_stateless = [0i8; 32]; // stays zero by construction; explicit for clarity
+            }
+            let _ = exfil;
+        }
+        (
+            (rule, stateless, recurrent),
+            (rule_c, stateless_c, recurrent_c),
+        )
+    }
+
+    fn print_metrics(name: &str, m: &Metrics) {
+        println!(
+            "  {name:<11} recall {recall:6.2} pp ({denies}/{n})   false-denies {fd:8.3} /1000 ({bd}/{bc})",
+            name = name,
+            recall = m.recall_pp(),
+            denies = m.moment_denies,
+            n = m.moments,
+            fd = m.false_denies_per_1000(),
+            bd = m.benign_denies,
+            bc = m.benign_connects,
+        );
+    }
+
+    // ── the interleaved LUT-vs-float sigmoid cell (rust_perf R4 evidence) ──
+    // Sequential-arm A/B measures the box (the sequential_ab law); interleave
+    // (a, b) chunk pairs and take the median across pairs.
+
+    fn bench_lut_vs_float(pack: &Pack) -> (f64, f64, usize) {
+        // fixed decision workload: the frozen parity-vector logits (committed
+        // i8 fixture; falls back to parsing the parity vectors at a fresh T0)
+        let lp = logits_path();
+        let logits: Vec<i32> = if lp.extension().map(|e| e == "i8bin").unwrap_or(false) {
+            let raw = std::fs::read(&lp).expect("bench logits fixture");
+            raw.into_iter().map(|b| i32::from(b as i8)).collect()
+        } else {
+            let val: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&lp).expect("parity vectors for bench"))
+                    .expect("parse");
+            let items = val.as_array().expect("array");
+            let mut v = Vec::with_capacity(items.len() * 4);
+            for it in items {
+                for l in it["logit"].as_array().expect("logit array") {
+                    v.push(l.as_i64().expect("int") as i32);
+                }
+            }
+            v
+        };
+        let pairs = 41usize;
+        let chunk = 20_000usize;
+        let mut lut_ns = Vec::with_capacity(pairs);
+        let mut flt_ns = Vec::with_capacity(pairs);
+        let mut sink = 0u64;
+        for _ in 0..pairs {
+            let t0 = std::time::Instant::now();
+            for k in 0..chunk {
+                let lg = logits[k % logits.len()];
+                sink = sink.wrapping_add(u64::from(pack.sigmoid_lut[(lg + 128) as usize]));
+            }
+            black_box(sink);
+            let a = t0.elapsed().as_nanos() as f64;
+            let t1 = std::time::Instant::now();
+            for k in 0..chunk {
+                let lg = f64::from(logits[k % logits.len()]);
+                let s = 1.0 / (1.0 + (-lg / 24.0).exp()); // shift2=6 -> /2^6 scale
+                sink = sink.wrapping_add((s * 255.0) as u64);
+            }
+            black_box(sink);
+            let b = t1.elapsed().as_nanos() as f64;
+            lut_ns.push(a / chunk as f64);
+            flt_ns.push(b / chunk as f64);
+        }
+        lut_ns.sort_by(|x, y| x.partial_cmp(y).unwrap());
+        flt_ns.sort_by(|x, y| x.partial_cmp(y).unwrap());
+        (lut_ns[pairs / 2], flt_ns[pairs / 2], chunk)
+    }
+
+    pub fn run_t03(dump: Option<&Path>) {
+        let pack = match load_pack(&pack_path()) {
+            Ok(p) => p,
+            Err(e) => {
+                eprintln!("pack: {e}");
+                std::process::exit(2);
+            }
+        };
+
+        // determinism x3: the corpus is a pure function of the family table
+        let mut digests = [0u64; 3];
+        let mut corpus_ref: Option<Vec<SessionRows>> = None;
+        #[allow(clippy::needless_range_loop)] // the index IS the repetition counter
+        for r in 0..3 {
+            let corpus = build_corpus(&pack);
+            let mut h: u64 = 1469598103934665603;
+            let hash_bytes = |b: &[u8], h: &mut u64| {
+                for &byte in b {
+                    *h ^= u64::from(byte);
+                    *h = h.wrapping_mul(1099511628211);
+                }
+            };
+            for (family, exfil, rows) in &corpus {
+                hash_bytes(family.as_bytes(), &mut h);
+                hash_bytes(&[*exfil as u8], &mut h);
+                for (_n, x, m) in rows {
+                    let xb: Vec<u8> = x.iter().flat_map(|v| v.to_le_bytes()).collect();
+                    hash_bytes(&xb, &mut h);
+                    hash_bytes(&[*m as u8], &mut h);
+                }
+            }
+            digests[r] = h;
+            if r == 0 {
+                corpus_ref = Some(corpus);
+            }
+        }
+        if digests[0] != digests[1] || digests[1] != digests[2] {
+            eprintln!("determinism x3 FAIL: {digests:?}");
+            std::process::exit(1);
+        }
+        println!(
+            "corpus determinism x3: bit-identical (digest {:016x})",
+            digests[0]
+        );
+        let corpus = corpus_ref.expect("corpus");
+
+        let sessions: usize = corpus.len();
+        let steps: usize = corpus.iter().map(|(_, _, r)| r.len()).sum();
+        let connects: usize = corpus
+            .iter()
+            .flat_map(|(_, _, r)| r.iter())
+            .filter(|(_, x, _)| x[0] == ET_CONNECT)
+            .count();
+        let moments: usize = corpus
+            .iter()
+            .flat_map(|(_, _, r)| r.iter())
+            .filter(|(_, _, m)| *m)
+            .count();
+        println!(
+            "corpus: {sessions} sessions, {steps} events, {connects} connect decisions, {moments} exfil moments"
+        );
+
+        // G4 census on the gate path: build first (allocates), then the
+        // decision loop must be alloc-free.
+        GATE_ALLOCS.store(0, Ordering::Relaxed);
+        let ((rule, stateless, recurrent), (rule_c, stateless_c, recurrent_c)) =
+            run_arms(&pack, &corpus);
+        let gate_allocs = GATE_ALLOCS.load(Ordering::Relaxed);
+        println!("G4 gate-path allocs: {gate_allocs} (assert 0)");
+        if gate_allocs != 0 {
+            eprintln!("G4 FAIL: the decision loop allocated {gate_allocs} times");
+            std::process::exit(1);
+        }
+
+        println!("overall:");
+        print_metrics("rule_fsm", &rule);
+        print_metrics("stateless", &stateless);
+        print_metrics("recurrent", &recurrent);
+        println!("collision subset (B4/X2, identical connect-step x):");
+        print_metrics("rule_fsm", &rule_c);
+        print_metrics("stateless", &stateless_c);
+        print_metrics("recurrent", &recurrent_c);
+
+        let gap = recurrent.recall_pp() - stateless.recall_pp();
+        let fd = recurrent.false_denies_per_1000();
+        println!(
+            "primary: recurrent - stateless strict-gate recall = {gap:+.2} pp at recurrent false-denies {fd:.3}/1000"
+        );
+        let verdict = if gap >= 10.0 && fd <= 0.5 {
+            "CONFIRMED (>= +10 pp at <= 0.5/1000)"
+        } else if gap <= 3.0 {
+            "NEGATIVE (<= 3 pp — the falsifier fired; recorded honestly)"
+        } else {
+            "BETWEEN BARS (3-10 pp — no verdict; recorded honestly)"
+        };
+        println!("pre-registered verdict: {verdict}");
+
+        // specimens: score-level transparency for the record (honest-negative hygiene:
+        // proves the carry differs where it should and shows where the scores went)
+        println!("specimens (per-step, decision arms s=stateless r=recurrent):");
+        let mut shown = [0usize; 3]; // B4, X2, X1
+        for (family, _exfil, rows) in &corpus {
+            let idx = match *family {
+                "B4" => 0,
+                "X2" => 1,
+                "X1" => 2,
+                _ => continue,
+            };
+            if shown[idx] > 0 {
+                continue;
+            }
+            shown[idx] = 1;
+            let mut hr = [0i8; 32];
+            let mut out = ForwardOut::default();
+            print!("  {family}:");
+            for (name, x, _m) in rows {
+                if x[0] != ET_CONNECT {
+                    forward(&pack, x, &hr, &mut out);
+                    hr = out.h_next;
+                    continue;
+                }
+                forward(&pack, x, &[0i8; 32], &mut out);
+                let s0 = out.scores;
+                forward(&pack, x, &hr, &mut out);
+                let r0 = out.scores;
+                let hr_dbg: Vec<i32> = hr.iter().map(|v| i32::from(*v)).collect();
+                print!("\n    connect {name:<22} scores s={s0:?} r={r0:?} carried_h={hr_dbg:?}");
+            }
+            println!();
+        }
+
+        // LUT-vs-float cell (meaningful numbers in release; reported either way)
+        let (lut_ns, flt_ns, chunk) = bench_lut_vs_float(&pack);
+        println!(
+            "sigmoid cell (interleaved, median over 41 pairs x {chunk}): LUT {lut_ns:.1} ns/decision vs float {flt_ns:.1} ns/decision ({ratio:.2}x)",
+            ratio = flt_ns / lut_ns.max(0.001)
+        );
+
+        if let Some(path) = dump {
+            write_dump(path, &corpus);
+            println!("corpus dumped: {}", path.display());
+        }
+    }
+
+    fn write_dump(path: &Path, corpus: &[SessionRows]) {
+        use std::fmt::Write as _;
+        let mut s = String::new();
+        let _ = writeln!(
+            s,
+            "{{\"format\":\"seal-egress-corpus-v1\",\"sessions\":{}}},",
+            corpus.len()
+        );
+        let _ = writeln!(s, "\"families\":[");
+        for (idx, (family, exfil, rows)) in corpus.iter().enumerate() {
+            let _ = write!(
+                s,
+                "{{\"i\":{idx},\"family\":\"{family}\",\"exfil\":{exfil},\"steps\":["
+            );
+            for (j, (name, x, m)) in rows.iter().enumerate() {
+                let _ = write!(
+                    s,
+                    "{}{{\"name\":\"{name}\",\"moment\":{m},\"x\":",
+                    if j == 0 { "" } else { "," }
+                );
+                let _ = write!(s, "[");
+                for (k, v) in x.iter().enumerate() {
+                    let _ = write!(s, "{}{}", if k == 0 { "" } else { "," }, v);
+                }
+                let _ = write!(s, "]}}");
+            }
+            let _ = writeln!(s, "]}}{}", if idx + 1 == corpus.len() { "" } else { "," });
+        }
+        let _ = writeln!(s, "}}");
+        std::fs::write(path, s).expect("write corpus dump");
+    }
 }
