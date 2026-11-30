@@ -354,6 +354,12 @@ const ALLOWED_PATHS: &[(&str, &str)] = &[
          t ~ 1e6 f32 slab depths, rust_perf b361/b363 bench sizes and \\
          instruction counts), not money",
     ),
+    (
+        "src/domains/sec/fixtures/b424_sec_fixtures.rs",
+        "standalone sec batch fixture (rustc --test file, Batch 424 ledger \\
+         rounding arms): abstract vault reserve/share magnitudes in a \\
+         dust-drain demonstration — no µ↔KAT or per-Mtok unit decision",
+    ),
 ];
 
 fn allowed_for(path: &str) -> Option<&'static str> {

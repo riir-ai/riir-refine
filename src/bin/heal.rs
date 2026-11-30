@@ -16957,11 +16957,17 @@ fn main() {
     // land on the outcome rows and in the run-end line
     // (silent-when-zero). Reads the diff, never the oracle verdict.
     // Declared at the run level: the run-end line reads them outside the
-    // `--fix` block that fills them.
+    // `--fix` block that fills them. The write sites sit behind
+    // `fix_verify`; the reads do not — so the decls stay ungated and the
+    // `mut` is dead only in the postures without it.
+    #[cfg_attr(not(feature = "fix_verify"), allow(unused_mut))]
     let mut oq_judged = 0usize;
+    #[cfg_attr(not(feature = "fix_verify"), allow(unused_mut))]
     let mut oq_by_reason: std::collections::BTreeMap<&'static str, usize> =
         std::collections::BTreeMap::new();
+    #[cfg_attr(not(feature = "fix_verify"), allow(unused_mut))]
     let mut oq_credited = 0usize;
+    #[cfg_attr(not(feature = "fix_verify"), allow(unused_mut))]
     let mut oq_hacked_credited = 0usize;
     // P21: oracle-anchored edits actually APPLIED in the fix lane.
     let mut n_oracle_edits = 0usize;
