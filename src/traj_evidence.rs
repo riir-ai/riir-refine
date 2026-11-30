@@ -624,6 +624,7 @@ pub fn build_docs_for_file(
             seq: 0, // assigned by the writer
         });
     }
+    docs.shrink_to_fit();
     docs
 }
 
@@ -902,11 +903,13 @@ mod tests {
         assert_eq!(unmap_span_through_splices((2, 8), &splices), (2, 8));
     }
 
+    use std::fmt::Write as _;
+
     #[test]
     fn hunk_context_and_cap() {
         let mut text = String::new();
         for i in 0..20 {
-            text.push_str(&format!("line{i:02}\n"));
+            let _ = writeln!(text, "line{i:02}");
         }
         let (h, digest, trunc, first) = build_hunk(&text, 10, 10);
         assert!(!trunc);
@@ -1014,7 +1017,7 @@ mod tests {
         assert!(docs[0].pre_hunk.contains("alpha"));
         assert!(docs[0].post_hunk.contains("REPLACED"));
         assert!(!docs[0].disclosed);
-        assert!(docs[0].shared_with.is_empty());
+        assert_eq!(docs[0].shared_with, [] as [std::string::String; 0]);
     }
 
     #[test]
@@ -1022,7 +1025,7 @@ mod tests {
         // 30 lines of 28 bytes; line 10 (0-based) spans bytes 280..308.
         let mut original = String::new();
         for i in 0..30 {
-            original.push_str(&format!("orig{i:02} filler filler filler\n"));
+            let _ = writeln!(original, "orig{i:02} filler filler filler");
         }
         let fixed = original.replace("orig10 filler", "EDIT10-ONE EDIT10-TWO");
         // Edit 1 replaced "orig10 filler" (orig 280..293) → its 21-byte
@@ -1233,7 +1236,8 @@ mod tests {
     #[test]
     fn idempotent_rewrite_and_divergence_refusal() {
         let base = test_doc("same", OutcomeKind::Kept);
-        let (puts, dels, idem) = enforce_caps(&[base.clone()], &base).expect("idempotent");
+        let (puts, dels, idem) =
+            enforce_caps(std::slice::from_ref(&base), &base).expect("idempotent");
         assert!(idem && puts.is_empty() && dels.is_empty());
         let mut other = test_doc("same", OutcomeKind::Kept);
         other.post_hunk = "CHANGED".into();

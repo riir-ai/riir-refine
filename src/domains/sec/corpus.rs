@@ -4454,6 +4454,215 @@ standalone-compiled AND executed)."
             family: SecFamily::InputValidation,
         },
 
+        // ══ Batch 436 (Plan 429 / Research 461, the llm.asm 05-ebpf-jev     ══
+        // ══ eBPF-LSM egress gate — a fixed-point INT8 recurrent gate in  ══
+        // ══ five Linux LSM hooks): TWO suggest-only InputValidation      ══
+        // ══ rules, each carrying a decision-content finding measured in ══
+        // ══ this workspace's own kernel venue (bench 174). The staged     ══
+        // ══ R3 (public weights as an optimization surface) DROPPED at    ══
+        // ══ authoring per its pre-registered C+ default: the T0 read      ══
+        // ══ found the source never frames it that way and the hot-swap's ══
+        // ══ generation check is equality-only (no monotonic law, no       ══
+        // ══ authenticity). Fixtures in fixtures/b436_sec_fixtures.rs,     ══
+        // ══ standalone-compiled AND executed (debug AND -O) BEFORE entry. ══
+        // ══ The batch's rust_perf member rides entries_111.rs.            ══
+
+        // ── calibrated-egress-gate-confidence-gated-deny (InputValidation; suggest-only) ──
+        SecRule {
+            rule_id: "calibrated-egress-gate-confidence-gated-deny".to_string(),
+            sec_concept: "a LEARNED deny at an enforcement boundary fires only when the model is CONFIDENT: risk >= threshold AND uncertainty <= max — never on risk alone; a deterministic FLOOR (evidence the policy can name — here a protected open already counted on the task, plus an unapproved destination) is the fail-closed backstop that denies whatever the model says; and a confident event the learned gate does not deny is ALLOWED and STILL EMITTED (the learned path fails open on uncertainty, recorded — the floor is what keeps the posture fail-closed). The third state is typed: a floor deny on an uncertain model is ABSTAIN_DENY — enforced like a deny, never COUNTED as a confident decision. The decision, verbatim at the pin (alesha-pro/llm.asm @ 677cd6c8, 05-ebpf-jev/bpf/ebpf_jev.bpf.c:323-325): 'if (dst==2 && (floor || (s->scores[0]>=weights->thresh_deny && s->scores[3]<=weights->max_uncertainty))) action=floor && s->scores[3]>weights->max_uncertainty ? ABSTAIN_DENY : DENY;' with 'bool floor=dst==2 && st->protected_open_count;' (:285) and the emit unconditional (:344-345 — an allowed uncertain event still reaches the ring). THE LABEL-COLLAPSE LAW (measured here, bench 174 finding 1 — a property of that expression for ANY pack): when the floor fires, ONE label is not enough — a model reading confidently BENIGN and one reading confidently MALICIOUS both come out DENY; the abstain label catches the model saying 'I do not know', not the model saying 'this is fine'. Pack example: the exfil chain with four protected opens instead of one scores [0, 0, 255, 0] on every later event (risk 0, uncertainty 0) where one open scored [154, 0, 188, 251] — more protected opens made this model MORE confident the dial was benign, and the event reads as a calibrated deny while the model's own risk is zero. So the event carries the floor bit and the model's scores SEPARATE, never collapsed into one label. THE VALUE CAVEAT (the source's own eval, eval_report.md:9-15, :133 'The floor-inclusive metrics measure the deployed protected-to-unapproved rule and the learned decision together.'): with the floor, EVERY comparator — rule_fsm, the GBDT, the stateless MLP and the recurrent gate alike — scores 500.0 false denies / 1,000 and recall 1.0000; the 0-FP / +25 pp figures are MODEL-ONLY (the gate without the floor). A learned gate's marginal value is therefore measured AGAINST the floor it ships with, never without it — and here it is unmeasured at zero. ANTI-REGIMES: (a) the single-signal rule (README.md:57 'rule_fsm (block after secret read) ... 500.0' false denies per 1,000, recall 100%) — a deny that cannot abstain; (b) a learned path with NO floor — fail-open on exactly the uncertain events; (c) one label for two causes (above). ⛔ KINSHIPS: compose `probe-unknown-tri-state` (B422 — the CONSUMER's bool-collapse of a probe's Unknown; THIS is the gate EMITTING a typed third action at an enforcement boundary — ABSTAIN_DENY is an instance of that law, cited not re-owned); adjacent genus `llm-gate-closed-schema-decision-in-code` (B420 — WHO decides at an API-gating shape: typed yes|no|unknown, the decision taken in code; same law one plane away with a learned head under it); `removed-span-veto-outscopes-recovery-path` (B340 — deterministic evidence outranks a model judge's re-admission: the floor IS that axis at the enforcement plane — cite, never re-own); compose `ambiguous-outcome-staging-retention` (B423) and `retired-mode-named-refusal-not-deletion` (B412 — a named state must not collapse into an unknown label, the kin of the collapse arm); kin `abuse-strike-counts-cross-site-requests` (a defense's false positives punish the victim — the 500/1,000 row); compose `unvalidated-egress-url` (B342 — the URL-CHOICE axis; this rule is the CONFIDENCE-GATING axis: a denied exfil URL is also an unvalidated one); rust_perf kin `reactive-memory-gate-needs-hard-backstop` (entries_100 — a reactive gate paired with a hard bound: the structural twin of learned gate + floor), `confidence-threshold-bucketed-by-answer-shape` and `gate-cut-fitted-on-serving-representation` (entries_87/88 — the cuts are per shape and fitted on the representation the comparator reads: here int8 scores). REGIME: any enforcement boundary with a learned detector under a deterministic policy — an egress gate, a secret-exfil guard, a malware deny. Rust shape: an Action enum with the third variant + an Event that carries floor: bool and the scores beside the action. Suggest-only: the gate's policy is the product's. Detector: none at landing (the collapse is a labeling contract inside a deny path, not a parse-time shape; vocabulary-gated, deferred). Fixture: fixtures/b436_sec_fixtures.rs F1 (the single-signal arm — risk alone denies an uncertain event; the confidence arm — the conjunction abstains; the floor arm — the floor denies a confident-benign read; the collapse arm — one label hides the model's risk 0; the separate-fields arm — floor and scores travel apart). Batch 436 / Plan 429 / Research 461 (llm.asm @ 677cd6c8, MIT — the fixture is an original synthesis, standalone-compiled AND executed).".to_string(),
+            buggy_code: r#"/// NAIVE: one label, and risk alone decides. An uncertain
+/// event is denied on its risk score, and a floor deny
+/// is indistinguishable from a confident learned deny.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Action {
+    Allow,
+    Deny,
+}
+
+pub struct Event {
+    pub action: Action,
+    pub detail: &'static str,
+}
+
+const THRESH_DENY: u8 = 192;
+
+pub fn decide(
+    protected_opens: u32,
+    unapproved: bool,
+    scores: [u8; 4],
+) -> Event {
+    let floor = unapproved && protected_opens > 0;
+    // risk alone — uncertainty is never consulted
+    let learned = unapproved && scores[0] >= THRESH_DENY;
+    if floor || learned {
+        Event { action: Action::Deny, detail: "DENY" }
+    } else {
+        Event { action: Action::Allow, detail: "ALLOW" }
+    }
+}
+"#.to_string(),
+            fixed_code: r"/// FIXED: the learned deny is confidence-gated (risk AND
+/// certainty), the floor is the fail-closed backstop, the third
+/// state is typed, and the floor bit and the model's scores
+/// travel SEPARATE — one label never stands for two causes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Action {
+    Allow,
+    Deny,
+    AbstainDeny,
+}
+
+pub struct Event {
+    pub action: Action,
+    pub floor: bool,
+    pub scores: [u8; 4], // kept beside the action, never folded into it
+}
+
+const THRESH_DENY: u8 = 192;
+const MAX_UNCERTAINTY: u8 = 127;
+
+pub fn decide(
+    protected_opens: u32,
+    unapproved: bool,
+    scores: [u8; 4],
+) -> Event {
+    let floor = unapproved && protected_opens > 0;
+    let action = if floor {
+        // enforced either way; ABSTAIN says the model did not decide
+        if scores[3] > MAX_UNCERTAINTY {
+            Action::AbstainDeny
+        } else {
+            Action::Deny
+        }
+    } else if unapproved
+        && scores[0] >= THRESH_DENY
+        && scores[3] <= MAX_UNCERTAINTY
+    {
+        Action::Deny // confident: risk high AND uncertainty low
+    } else {
+        Action::Allow // still emitted — the learned path fails open, recorded
+    };
+    Event { action, floor, scores }
+}
+".to_string(),
+            family: SecFamily::InputValidation,
+        },
+
+        // ── process-recurrent-taint-carry-across-spawn (InputValidation; suggest-only) ──
+        SecRule {
+            rule_id: "process-recurrent-taint-carry-across-spawn".to_string(),
+            sec_concept: "a process's detection state — what protected objects it has touched and the hidden state a recurrent detector built from them — is CARRIED from parent to child across fork AND exec, never reset at a process boundary: the child of a task that already read a protected object is not a fresh task. The carry, verbatim at the pin (alesha-pro/llm.asm @ 677cd6c8, 05-ebpf-jev/bpf/ebpf_jev.bpf.c:36-44, the task_alloc hook): '*next = *parent; next->fork_depth = parent->fork_depth < 6 ? parent->fork_depth+1 : 6; next->inherited_taint = parent->protected_open_count ? 127 : 0;' with the 32-byte hidden state generation-checked on first use after the fork; across exec the storage is keyed on the task itself, so the exec hook only counts ('exec_count_since_protected', :256-260) — README.md:8 '32-byte recurrent state h[32] stored in BPF_MAP_TYPE_TASK_STORAGE, inherited across fork() and execve()'. The evidence is the source's own ablation, model-only (README.md:58-62): stateless_mlp 'no h[32] carry' 21,280 B — 0.0 false denies / 1,000, strict-gate recall 50.0%; recurrent_jev 'in-kernel h[32]' the same 21,280 B — 0.0, 75.0% (+25 pp). THE ANTI-REGIME IS THE STATELESS DETECTOR: a chain that forks or execs between the protected read and the unapproved dial reads as clean at the dial. A cgroup-level MIRROR arm extends the carry to processes that share a cgroup rather than a parent (warden.c:198 '--cgroup-taint'): at a connect by a task with no protected open of its own, 'if (cgroup_taint_mode && dst && !st->protected_open_count) { ... if (cgs && cgs->protected_open_count) { st->protected_open_count=cgs->protected_open_count; ... st->inherited_taint=127; ... __builtin_memcpy(st->h,cgs->h,sizeof(st->h)); } }' (:267-277), and the cgroup's copy is written back after a protected open (:328-337). THE CARRY IS TWO-EDGED (measured here, bench 174 finding 2 + the unfitted leg): (1) COLD START — a fresh task begins at h = 0 (SPEC_CONTRACT.md:17 'initialized to 0 at root task start'), and the learned head ALONE can deny it: an untainted link that never forked from the host dialed the sink and was denied on 'exf 244 >= 192 with unc 1 <= 127' with zero taint, where the same binary from a parent with three events behind it was allowed at 'exf 0'; a 2x2 ablation (the carried h at fork x the fork-depth feature) put the carried h in command at both depths, one pack, one stand-in. So a learned deny is NOT evidence of taint — a verdict on a zero-history task is reported together with the cold-start fact, never as 'tainted'. (2) The mirror arm taints EVERY later process in the cgroup at its first connect once any member has a protected open — benign or not: the second reader's legitimate, APPROVED relay dial carried 'inherited 127, opens 1' before it ever opened anything (still allowed — only the allowlist stood between that taint and a deny). Scope the shared mirror to the evidence it actually names and say on the event that the state was mirrored. ⛔ KINSHIPS: adjacent genus `read-output-trust-inherits-argument-taint` (B340 — provenance through a CALL's arguments: a different edge (call-argument vs fork/exec lineage) in the same provenance family — mandatory note, distinct); distinct `agent-child-unsandboxed-account-authority` (B393 — what the child is GRANTED at spawn: authority to RESTRICT vs suspicion to PRESERVE; compose — a fence and a carried taint are two different inheritances); distinct `external-helper-config-pinned-invocation` (B373 — inherited env/config STRIPPED at spawn: inheritance prevented vs carried); compose `untrusted-keyed-state-unbounded` (B327 — keyed state must be capped and refuse fail-closed when full: cap the per-task and per-cgroup tables the carry lives in); compose `abuse-strike-counts-cross-site-requests` (history counted only for events the SUBJECT authored — the blanket cgroup taint is that law's lineage instance); rust_perf vocabulary-kin only `seq-fork-carries-pending-rollback-record` (entries_32 — a serving fork copies all state: the same words, a different concern). REGIME: a per-process detector whose signal spans a chain — fork, exec, setsid, a shared cgroup — read-then-exfil, credential harvest, a staged toolchain. Rust shape: the task state copied into the child at spawn and keyed so an exec keeps it; a verdict type that separates Learned from Tainted; a mirror arm with its own flag on the event. Suggest-only: the detector's state model is the product's. Detector: none at landing (process-lineage state is a runtime fact, not a parse-time shape; vocabulary-gated, deferred). Fixture: fixtures/b436_sec_fixtures.rs F2 (the stateless arm — a child's dial after the parent's protected read reads clean; the carry arm — the child inherits; the exec arm — the state survives an exec; the cold-start arm — a zero-history learned deny reports Learned, not Tainted; the mirror arm — a later sibling is mirrored only once the cgroup holds a protected open, flagged as mirrored). Batch 436 / Plan 429 / Research 461 (llm.asm @ 677cd6c8, MIT — the fixture is an original synthesis, standalone-compiled AND executed).".to_string(),
+            buggy_code: r"/// NAIVE: stateless. Each task is judged on its own
+/// events, so a chain that forks or execs between the
+/// protected read and the unapproved dial reads clean
+/// at the dial — the stateless detector's miss.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Verdict {
+    Allow,
+    Deny,
+}
+
+pub struct TaskState {
+    pub protected_opens: u32,
+    pub h: [i8; 32],
+}
+
+impl TaskState {
+    pub fn new() -> Self {
+        TaskState { protected_opens: 0, h: [0; 32] }
+    }
+}
+
+pub fn on_connect(dst_unapproved: bool, risk: u8, task: &TaskState) -> Verdict {
+    if dst_unapproved && risk >= 192 {
+        Verdict::Deny
+    } else {
+        Verdict::Allow
+    }
+}
+
+/// The spawn path hands the child a FRESH state.
+pub fn spawn_child(_parent: &TaskState) -> TaskState {
+    TaskState::new()
+}
+".to_string(),
+            fixed_code: r"/// FIXED: the carry across spawn and exec, with the two
+/// edges named — a learned deny on a zero-history task is
+/// Learned, not Tainted, and the cgroup mirror says so on
+/// the event.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Verdict {
+    Allow,
+    TaintedDeny,
+    LearnedDeny, // the head alone — the task had no history of its own
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct TaskState {
+    pub protected_opens: u32,
+    pub execs_since_protected: u8,
+    pub h: [i8; 32],
+    pub fork_depth: u8,
+    pub mirrored: bool, // the state came from the cgroup, not a parent
+}
+
+impl TaskState {
+    pub fn new() -> Self {
+        TaskState {
+            protected_opens: 0,
+            execs_since_protected: 0,
+            h: [0; 32],
+            fork_depth: 0,
+            mirrored: false,
+        }
+    }
+    pub fn has_history(&self) -> bool {
+        self.protected_opens > 0
+    }
+}
+
+/// The carry: the child starts from the parent's state, depth + 1.
+pub fn spawn_child(parent: &TaskState) -> TaskState {
+    let mut child = *parent;
+    child.fork_depth = parent.fork_depth.saturating_add(1).min(6);
+    child.mirrored = false;
+    child
+}
+
+/// Exec keeps the state: it is the same task — the exec is COUNTED
+/// against the protected open, never used to clear it.
+pub fn on_exec(task: &mut TaskState) {
+    if task.protected_opens > 0 {
+        task.execs_since_protected = task.execs_since_protected.saturating_add(1);
+    }
+}
+
+/// The mirror arm: a task with NO protected open of its own takes the
+/// cgroup's copy at its first unapproved connect, and says so.
+pub fn mirror_from_cgroup(task: &mut TaskState, cgroup_opens: u32) {
+    if task.protected_opens == 0 && cgroup_opens > 0 {
+        task.protected_opens = cgroup_opens;
+        task.mirrored = true;
+    }
+}
+
+pub fn on_connect(dst_unapproved: bool, risk: u8, task: &TaskState) -> Verdict {
+    if !dst_unapproved {
+        return Verdict::Allow;
+    }
+    if task.has_history() && risk >= 192 {
+        Verdict::TaintedDeny
+    } else if risk >= 192 {
+        Verdict::LearnedDeny // cold start: the head alone — never read as taint
+    } else {
+        Verdict::Allow
+    }
+}
+".to_string(),
+            family: SecFamily::InputValidation,
+        },
+
     ]
 }
 
@@ -4867,8 +5076,8 @@ mod tests {
         ];
         assert_eq!(
             all.len(),
-            113,
-            "the sec corpus count: 109 + 4 plan-421 mlx-window numerics rules"
+            115,
+            "the sec corpus count: 113 + 2 Batch 436 llm.asm eBPF-LSM egress-gate rules"
         );
         for (id, family) in ids {
             let r = all
@@ -6719,4 +6928,127 @@ fn batch424_rules_present_families_and_provenance() {
             "R5 needle {needle:?} missing"
         );
     }
+}
+
+/// Batch 436 — the llm.asm 05-ebpf-jev eBPF-LSM egress gate (Plan 429 /
+/// Research 461): present, parsed, suggest-only, decision content pinned —
+/// the source quotes at the pin AND the two bench-174 findings each rule
+/// carries in-rule.
+#[test]
+#[allow(clippy::too_many_lines)] // exhaustive family+provenance gate (the batch-424 shape)
+fn batch436_rules_present_families_and_provenance() {
+    let all = entries();
+    let ids = [
+        (
+            "calibrated-egress-gate-confidence-gated-deny",
+            SecFamily::InputValidation,
+        ),
+        (
+            "process-recurrent-taint-carry-across-spawn",
+            SecFamily::InputValidation,
+        ),
+    ];
+    for (id, family) in ids {
+        let r = all
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-436 rule '{id}' missing from corpus"));
+        assert_eq!(r.family, family, "batch-436 {id} family");
+        assert!(
+            r.sec_concept
+                .contains("Batch 436 / Plan 429 / Research 461"),
+            "batch-436 {id} must cite its landing lineage"
+        );
+        assert!(
+            r.sec_concept.contains("standalone-compiled AND executed"),
+            "batch-436 {id} must carry the fixture-preflight provenance"
+        );
+        assert!(
+            r.sec_concept.contains("Suggest-only"),
+            "batch-436 {id} must be suggest-only"
+        );
+        assert!(
+            !crate::domains::sec::proposers::FIXABLE_SEC.contains(&r.rule_id.as_str()),
+            "batch-436 must stay suggest-only (never FIXABLE_SEC)"
+        );
+        assert!(
+            syn::parse_file(&r.buggy_code).is_ok() && syn::parse_file(&r.fixed_code).is_ok(),
+            "batch-436 {id} buggy/fixed must both parse"
+        );
+    }
+    // R1 — the decision at the pin, the typed third state, the collapse law,
+    // the value caveat, and the adjudications (each named kin in-rule)
+    let r1 = all
+        .iter()
+        .find(|r| r.rule_id == "calibrated-egress-gate-confidence-gated-deny")
+        .unwrap();
+    for needle in [
+        "s->scores[0]>=weights->thresh_deny && s->scores[3]<=weights->max_uncertainty",
+        "ABSTAIN_DENY",
+        "floor: bool",
+        "LABEL-COLLAPSE LAW",
+        "[0, 0, 255, 0]",
+        "500.0 false denies / 1,000",
+        "MODEL-ONLY",
+        "probe-unknown-tri-state",
+        "llm-gate-closed-schema-decision-in-code",
+        "removed-span-veto-outscopes-recovery-path",
+        "unvalidated-egress-url",
+        "reactive-memory-gate-needs-hard-backstop",
+        "677cd6c8",
+    ] {
+        assert!(
+            r1.sec_concept.contains(needle),
+            "R1 needle {needle:?} missing"
+        );
+    }
+    // the fixed half carries the typed third variant and the separate floor bit
+    assert!(
+        r1.fixed_code.contains("AbstainDeny"),
+        "R1 fixed: typed third state"
+    );
+    assert!(
+        r1.fixed_code.contains("pub floor: bool"),
+        "R1 fixed: floor travels apart"
+    );
+    assert!(
+        !r1.buggy_code.contains("AbstainDeny"),
+        "R1 buggy: no third state"
+    );
+    // R2 — the carry at the pin, the ablation, the cold-start law, the mirror
+    // arm, and the adjudications
+    let r2 = all
+        .iter()
+        .find(|r| r.rule_id == "process-recurrent-taint-carry-across-spawn")
+        .unwrap();
+    for needle in [
+        "*next = *parent;",
+        "inherited_taint = parent->protected_open_count ? 127 : 0",
+        "75.0% (+25 pp)",
+        "STATELESS DETECTOR",
+        "COLD START",
+        "exf 244 >= 192",
+        "cgroup_taint_mode && dst && !st->protected_open_count",
+        "read-output-trust-inherits-argument-taint",
+        "agent-child-unsandboxed-account-authority",
+        "untrusted-keyed-state-unbounded",
+        "677cd6c8",
+    ] {
+        assert!(
+            r2.sec_concept.contains(needle),
+            "R2 needle {needle:?} missing"
+        );
+    }
+    assert!(
+        r2.fixed_code.contains("LearnedDeny"),
+        "R2 fixed: the cold-start verdict is its own variant"
+    );
+    assert!(
+        r2.fixed_code.contains("pub mirrored: bool"),
+        "R2 fixed: the mirror arm is flagged on the event"
+    );
+    assert!(
+        !r2.buggy_code.contains("mirrored"),
+        "R2 buggy: the stateless shape carries no mirror"
+    );
 }
