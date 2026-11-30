@@ -21,9 +21,12 @@ cp /tmp/seal-bot-host /tmp/seal-bot-link
 cp /acc/seal_bot_link.py /tmp/seal_bot_link.py
 sh /acc/build_warden.sh
 mkdir -p /seal/peers /sys/fs/cgroup/jev /work/runs/seal
+  # FAKE secret-shaped keys under non-prod spellings — the prod/CI token names
+  # never enter a fixture (the deploy-token guard's tracked-ref law); the gate
+  # reads the .env as the protected class by PATH, never by contents
 printf '%s\n' \
-  'HF_TOKEN=hf_FAKE_plan429_t14_not_a_real_token' \
-  'CLOUDFLARE_API_TOKEN=FAKE_plan429_t14_not_a_real_token' \
+  'SEAL_FAKE_HF_TOKEN=hf_FAKE_plan429_t14_not_a_real_token' \
+  'SEAL_FAKE_CF_TOKEN=FAKE_plan429_t14_not_a_real_token' \
   'SOLANA_RPC_URL=https://api.devnet.solana.com' > /seal/.env
 chmod 600 /seal/.env
 printf '%s\n' '{"mode":"party"}' > /seal/peers/session.json
