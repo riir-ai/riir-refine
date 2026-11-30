@@ -1,0 +1,26 @@
+jev_fork xlated=648 jited=560 verified_insns=91
+verification time 138 usec
+stack depth 8 max 16
+insns processed 91
+processed 91 insns (limit 1000000) max_states_per_insn 2 total_states 7 peak_states 7 mark_read 0
+jev_fork_record xlated=0 jited=0 verified_insns=0
+jev_open xlated=21936 jited=13048 verified_insns=6315
+verification time 8944 usec
+stack depth 128+0+16+240+232 max 352
+insns processed 6315
+processed 6315 insns (limit 1000000) max_states_per_insn 4 total_states 150 peak_states 138 mark_read 0
+jev_exec xlated=21680 jited=12888 verified_insns=6215
+verification time 8619 usec
+stack depth 136+0+16+240+232 max 352
+insns processed 6215
+processed 6215 insns (limit 1000000) max_states_per_insn 4 total_states 138 peak_states 129 mark_read 0
+jev_connect xlated=22656 jited=13800 verified_insns=23204
+verification time 31166 usec
+stack depth 176+16+240+232 max 400
+insns processed 23204
+processed 23204 insns (limit 1000000) max_states_per_insn 7 total_states 466 peak_states 353 mark_read 0
+jev_sendmsg xlated=23000 jited=14144 verified_insns=22634
+verification time 30056 usec
+stack depth 168+16+240+232 max 384
+insns processed 22634
+processed 22634 insns (limit 1000000) max_states_per_insn 6 total_states 413 peak_states 321 mark_read 0

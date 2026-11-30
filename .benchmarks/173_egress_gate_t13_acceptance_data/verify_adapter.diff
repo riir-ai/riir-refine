@@ -1,0 +1,57 @@
+1c1,20
+< """Guest-only, isolated cgroup workloads. Both listener endpoints are on loopback."""
+---
+> """Guest-only, isolated cgroup workloads. Both listener endpoints are on loopback.
+> 
+> Venue adapter for the apple/container guest (riir-refine plan 429, T1.3). The
+> container runs its workload in a PID namespace: userspace getpid() is
+> namespace-relative while the BPF LSM ring events carry the init-namespace tgid
+> (bpf_get_current_pid_tgid), and the global pid is not readable from inside the
+> namespace (NSpid shows a single identity entry). Their KVM testbed has no pid
+> namespace, so pid-equality correlation holds there and cannot here.
+> 
+> Correlation key changes ONLY (each workload process tags itself with
+> prctl(PR_SET_NAME) and rows are selected by comm; verdicts are still asserted,
+> never used to select):
+>   site 1  latency child  -> comm "jev-latency" (the binary's own name)
+>   site 2  smoke children -> "jev-clean" / "jev-child"; fork lineage is checked
+>           in the init-namespace pids the ring itself carries (child.ppid ==
+>           clean.pid), so the pid namespace cancels exactly.
+>   site 3  reload probe   -> "jev-probe" + the reloaded generation.
+> Nothing in their bpf/ objects or warden source is touched. Cgroup joins are
+> pid-namespace safe and unchanged. Run from the repo root (cwd-relative paths).
+> """
+3a23
+> import ctypes
+26a47,52
+> def tag(name):
+>     """PR_SET_NAME: bpf_get_current_comm reads current->comm."""
+>     libc = ctypes.CDLL(None, use_errno=True)
+>     libc.prctl(15, name.encode(), 0, 0, 0)
+> 
+> 
+34a61
+>     tag("jev-clean")
+39a67
+>         tag("jev-child")
+148c176
+<         hooks=[int(r[9]) for r in rows if int(r[0])==pid and r[3]=="127"]
+---
+>         hooks=[int(r[9]) for r in rows if r[2]=="jev-latency" and r[3]=="127"]
+159c187
+<             assert probe[1]=="0" and any(r[0]==probe[0] and r[3]=="127" and
+---
+>             assert probe[1]=="0" and any(r[2]=="jev-probe" and r[3]=="127" and
+161,162c189,190
+<             for key in ("clean_pid","child_pid"):
+<                 row=next(r for r in rows if int(r[0])==proof[key] and r[3]=="127")
+---
+>             for key,comm in (("clean_pid","jev-clean"),("child_pid","jev-child")):
+>                 row=next(r for r in rows if r[2]==comm and r[3]=="127")
+166c194,195
+<             assert child[8] in ("1","2") and child[11]=="127" and int(child[9])>0 and int(child[1])==proof["clean_pid"]
+---
+>             # child.ppid == clean.pid, both read from the ring (init-namespace pids).
+>             assert child[8] in ("1","2") and child[11]=="127" and int(child[9])>0 and child[1]==proof["clean_pid_event"][0]
+177a207
+>         tag("jev-probe")

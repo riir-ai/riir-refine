@@ -1,0 +1,36 @@
+{
+  "clean_pid": 875,
+  "child_pid": 876,
+  "allowed_packets": 4,
+  "denied_packets": 0,
+  "denied_errno": 1,
+  "clean_pid_event": [
+    "1004",
+    "981",
+    "jev-clean",
+    "127",
+    "4",
+    "0",
+    "254",
+    "1",
+    "0",
+    "20417",
+    "1",
+    "0"
+  ],
+  "child_pid_event": [
+    "1005",
+    "1004",
+    "jev-child",
+    "127",
+    "255",
+    "0",
+    "0",
+    "114",
+    "1",
+    "3667",
+    "1",
+    "127"
+  ],
+  "reload_generation": 2
+}
