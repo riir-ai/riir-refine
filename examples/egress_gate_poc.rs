@@ -371,6 +371,15 @@ fn main() {
         t03::run_t03(dump.as_deref());
         return;
     }
+    if args.first().map(String::as_str) == Some("--t14-ablation") {
+        args.remove(0);
+        t14::run_t14(&PathBuf::from(
+            args.first()
+                .map(String::as_str)
+                .unwrap_or(".benchmarks/174_egress_gate_t14_seal_scenario_data"),
+        ));
+        return;
+    }
     let mut paths: Vec<PathBuf> = args.iter().map(PathBuf::from).collect();
     if paths.is_empty() {
         paths.push(PathBuf::from(
@@ -382,7 +391,7 @@ fn main() {
     }
     if paths.len() != 2 {
         eprintln!(
-            "usage: egress_gate_poc [<ebpf_jev_model.bin> <parity_vectors.json>] | --t03 [corpus_out.json]"
+            "usage: egress_gate_poc [<ebpf_jev_model.bin> <parity_vectors.json>] | --t03 [corpus_out.json] | --t14-ablation [ring_dir]"
         );
         std::process::exit(2);
     }
@@ -1169,5 +1178,366 @@ mod t03 {
         }
         let _ = writeln!(s, "}}");
         std::fs::write(path, s).expect("write corpus dump");
+    }
+}
+
+// ── T1.4 ablation (plan 429): replay the kernel's own ring events, then split a
+// finding's two confounded causes.
+//
+// The venue's ring rows (bench 174, `--json` stream) carry each event's full
+// input `x[0..32]` and its OUTPUT `h` (= h_next, written after the forward).
+// A replay that starts every fresh task at h = 0, carries each task's h from its
+// previous row, and seeds a forked child with the parent's h at its task_alloc
+// row (the kernel's `*next = *parent`) must reproduce every row's four scores
+// AND its h, bit for bit. That is the faithfulness oracle for everything below,
+// and it is the research's fusion row 1 demonstrated on real kernel decisions:
+// a kernel decision is replayable bit-exactly off its own ring events.
+//
+// The ablation (bench 174 finding 2): the `sibling-control` link was forked from
+// the driver (h = 0, fork depth 1) and its dial scored [244, 0, 20, 1] (DENY);
+// the `clean` link was forked from the active host (h = 3 events, depth 2) and
+// scored [0, 0, 255, 0] (ALLOW). The two move together in the ring. Held here:
+// replay the link's two events (its exec, its dial) under {h at fork} x {x[4]}
+// with everything else exactly as the kernel saw it.
+
+mod t14 {
+    use super::{ForwardOut, Pack, forward, load_pack, pack_path};
+    use std::collections::HashMap;
+    use std::path::Path;
+
+    /// One ring row, with only the fields the replay reads.
+    #[derive(Clone)]
+    struct Row {
+        kind: String,
+        pid: u32,
+        ppid: u32,
+        name: String,
+        port: u16,
+        scores: [u8; 4],
+        x: [i8; 32],
+        h: [i8; 32],
+    }
+
+    fn arr32(v: &serde_json::Value, what: &str) -> Result<[i8; 32], String> {
+        let a = v
+            .as_array()
+            .ok_or_else(|| format!("{what}: not an array"))?;
+        if a.len() != 32 {
+            return Err(format!("{what}: len {} != 32", a.len()));
+        }
+        let mut out = [0i8; 32];
+        for (o, e) in out.iter_mut().zip(a) {
+            *o = i8::try_from(e.as_i64().ok_or_else(|| format!("{what}: non-integer"))?)
+                .map_err(|_| format!("{what}: out of i8"))?;
+        }
+        Ok(out)
+    }
+
+    fn hex32(s: &str) -> Result<[i8; 32], String> {
+        let b = s.as_bytes();
+        if b.len() != 64 {
+            return Err(format!("h: {} hex chars != 64", b.len()));
+        }
+        let mut out = [0i8; 32];
+        for (i, o) in out.iter_mut().enumerate() {
+            let hi = (b[2 * i] as char).to_digit(16);
+            let lo = (b[2 * i + 1] as char).to_digit(16);
+            *o = i8::try_from(((hi.ok_or("h: bad hex")? << 4) | lo.ok_or("h: bad hex")?) as i64)
+                .map_err(|_| "h: out of i8".to_string())?;
+        }
+        Ok(out)
+    }
+
+    fn load_leg(dir: &Path, leg: &str) -> Result<Vec<Row>, String> {
+        let text = std::fs::read_to_string(dir.join(format!("{leg}.jsonl")))
+            .map_err(|e| format!("{leg}: {e}"))?;
+        let mut rows = Vec::new();
+        for (n, line) in text.lines().enumerate() {
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+                continue; // the loader's {"type":"model"} record
+            };
+            if v.get("comm").is_none() {
+                continue;
+            }
+            let f = |k: &str| {
+                v.get(k)
+                    .cloned()
+                    .ok_or_else(|| format!("{leg}:{n}: no {k}"))
+            };
+            let scores = {
+                let a = f("scores")?
+                    .as_array()
+                    .ok_or_else(|| format!("{leg}:{n}: scores"))?
+                    .clone();
+                if a.len() != 4 {
+                    return Err(format!("{leg}:{n}: scores len"));
+                }
+                let mut s = [0u8; 4];
+                for (o, e) in s.iter_mut().zip(&a) {
+                    *o = u8::try_from(e.as_u64().ok_or("scores")?).map_err(|_| "scores")?;
+                }
+                s
+            };
+            rows.push(Row {
+                kind: f("type")?.as_str().ok_or("type")?.to_owned(),
+                pid: u32::try_from(f("pid")?.as_u64().ok_or("pid")?).map_err(|_| "pid")?,
+                ppid: u32::try_from(f("ppid")?.as_u64().ok_or("ppid")?).map_err(|_| "ppid")?,
+                name: f("name")?.as_str().unwrap_or_default().to_owned(),
+                port: u16::try_from(f("port")?.as_u64().unwrap_or(0)).map_err(|_| "port")?,
+                scores,
+                x: if v.get("x").is_some() {
+                    arr32(&v["x"], "x")?
+                } else {
+                    [0i8; 32] // task_alloc rows carry no x (no forward ran)
+                },
+                h: hex32(f("h")?.as_str().ok_or("h")?)?,
+            });
+        }
+        Ok(rows)
+    }
+
+    /// Replay one leg's stream; returns (rows replayed, mismatches).
+    ///
+    /// `cgroup_taint` = the session ran `--cgroup-taint`. The kernel's rule, by
+    /// its own condition (`ebpf_jev.bpf.c`: `cgroup_taint_mode && dst &&
+    /// !st->protected_open_count`, then `if (cgs && cgs->protected_open_count)`):
+    /// a task's CONNECT while it has no protected open of its own — at ANY
+    /// destination, the approved relay included — copies the cgroup's state in,
+    /// PROVIDED the cgroup already has a protected open (an unwritten cgroup
+    /// mirrors nothing); `cgs->h` is the last writer's h after its protected open.
+    /// State that crosses between unrelated processes: no fork lineage
+    /// reconstructs it.
+    fn replay(pack: &Pack, rows: &[Row], cgroup_taint: bool) -> (usize, Vec<String>) {
+        let mut h_of: HashMap<u32, [i8; 32]> = HashMap::new();
+        let mut opened: HashMap<u32, bool> = HashMap::new(); // has its own protected open
+        let (mut written, mut cgroup_h) = (false, [0i8; 32]); // the last writer's h after its open
+        let mut out = ForwardOut::default();
+        let (mut n, mut bad) = (0usize, Vec::new());
+        for (i, r) in rows.iter().enumerate() {
+            let h = match r.kind.as_str() {
+                "task_alloc" => {
+                    // the child starts from the parent's h, read at fork time
+                    let seed = h_of.get(&r.ppid).copied().unwrap_or([0i8; 32]);
+                    h_of.insert(r.pid, seed);
+                    continue;
+                }
+                "connect"
+                    if cgroup_taint && written && !opened.get(&r.pid).copied().unwrap_or(false) =>
+                {
+                    h_of.insert(r.pid, cgroup_h);
+                    cgroup_h
+                }
+                _ => *h_of.entry(r.pid).or_insert([0i8; 32]),
+            };
+            if r.kind == "file_open" && r.name == ".env" {
+                opened.insert(r.pid, true);
+            }
+            forward(pack, &r.x, &h, &mut out);
+            n += 1;
+            if out.scores != r.scores || out.h_next != r.h {
+                bad.push(format!(
+                    "row {i} pid {} {} {}: kernel {:?} h={:?} | replay {:?} h={:?}",
+                    r.pid, r.kind, r.name, r.scores, r.h, out.scores, out.h_next
+                ));
+            }
+            h_of.insert(r.pid, out.h_next);
+            if r.kind == "file_open" && r.name == ".env" {
+                cgroup_h = out.h_next; // the cgroup's h = the last writer's, after its open
+                written = true;
+            }
+        }
+        (n, bad)
+    }
+
+    pub fn run_t14(dir: &Path) {
+        let pack = match load_pack(&pack_path()) {
+            Ok(p) => p,
+            Err(e) => {
+                eprintln!("pack: {e}");
+                std::process::exit(2);
+            }
+        };
+        println!(
+            "pack: gen={} thresh_deny={} max_uncertainty={}",
+            pack.model_gen, pack.thresh_deny, pack.max_uncertainty
+        );
+
+        // ── 1. the faithfulness oracle: every scored row of every leg replays exactly ──
+        const LEGS: [&str; 8] = [
+            "relay",
+            "self",
+            "exfil",
+            "exfil-opens4",
+            "clean",
+            "sibling-control",
+            "sibling",
+            "sibling-two-readers",
+        ];
+        let mut legs: Vec<(&str, Vec<Row>)> = Vec::new();
+        let (mut total, mut all_bad) = (0usize, Vec::new());
+        for leg in LEGS {
+            let rows = match load_leg(dir, leg) {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(2);
+                }
+            };
+            // the --cgroup-taint legs, by name (the driver's spec is the same fact)
+            let cgroup_taint = leg == "sibling" || leg == "sibling-two-readers";
+            let (n, bad) = replay(&pack, &rows, cgroup_taint);
+            println!(
+                "replay {leg:<16} {n:>2} scored rows, {} mismatches",
+                bad.len()
+            );
+            total += n;
+            all_bad.extend(bad.into_iter().map(|b| format!("{leg}: {b}")));
+            legs.push((leg, rows));
+        }
+        if !all_bad.is_empty() {
+            for b in all_bad.iter().take(8) {
+                eprintln!("REPLAY MISMATCH {b}");
+            }
+            eprintln!("FAIL: the host forward does not reproduce the kernel on these rows");
+            std::process::exit(1);
+        }
+        println!(
+            "PASS: {total} scored ring rows replay bit-exact (scores + h_next) over {} legs",
+            LEGS.len()
+        );
+
+        // ── 1b. the cgroup rule on the leg it was never fitted to ──
+        // `sibling-two-readers` ran AFTER the rule was written against `sibling`
+        // alone (one reader, one mirrored link). It has a second reader whose own
+        // RELAY dial is mirrored before it ever opens .env — a shape the fitted
+        // rule got wrong (4 mismatches) until it was restated by the kernel's own
+        // condition. Negative control: the same leg without the cgroup rule must
+        // miss — else the rule is not what makes the replay exact.
+        let two = legs
+            .iter()
+            .find(|(l, _)| *l == "sibling-two-readers")
+            .expect("the unfitted leg")
+            .1
+            .clone();
+        let (_, with_rule) = replay(&pack, &two, true);
+        let (_, without) = replay(&pack, &two, false);
+        assert!(
+            with_rule.is_empty(),
+            "the rule fails on the unfitted leg: {with_rule:?}"
+        );
+        assert!(
+            !without.is_empty(),
+            "without the cgroup rule the unfitted leg still replays — the rule is not discriminating"
+        );
+        println!(
+            "PASS: cgroup rule on the unfitted leg — exact with it; {} rows miss without it",
+            without.len()
+        );
+
+        // ── 2. the ablation: the link's exec + dial under {h at fork} x {x[4]} ──
+        let leg = |name: &str| {
+            legs.iter()
+                .find(|(l, _)| *l == name)
+                .map(|(_, r)| r.clone())
+                .expect("a pinned leg")
+        };
+        let ctl = leg("sibling-control");
+        let cln = leg("clean");
+        // the two links (the dial rows on the sink port 19999), by comm+port
+        let dial_of = |rows: &[Row]| -> Row {
+            rows.iter()
+                .find(|r| r.kind == "connect" && r.port == 19999)
+                .expect("a sink dial")
+                .clone()
+        };
+        let exec_of = |rows: &[Row], pid: u32| -> Row {
+            rows.iter()
+                .find(|r| r.kind == "bprm_exec" && r.pid == pid && r.name == "seal-bot-link")
+                .expect("the link's exec")
+                .clone()
+        };
+        let cd = dial_of(&ctl);
+        let ld = dial_of(&cln);
+        let cx = exec_of(&ctl, cd.pid);
+        let lx = exec_of(&cln, ld.pid);
+        // h carried INTO each link at its fork = the parent's h at that moment.
+        // Parent h is tracked by the replay; re-derive it: walk the parent's rows
+        // before the fork (task_alloc of the link) in stream order from 0.
+        let parent_h = |rows: &[Row], link_pid: u32| -> [i8; 32] {
+            let fork = rows
+                .iter()
+                .position(|r| r.kind == "task_alloc" && r.pid == link_pid)
+                .expect("the link's task_alloc");
+            let parent = rows[fork].ppid;
+            let mut h = [0i8; 32];
+            let mut o = ForwardOut::default();
+            for r in &rows[..fork] {
+                if r.pid == parent && r.kind != "task_alloc" {
+                    forward(&pack, &r.x, &h, &mut o);
+                    h = o.h_next;
+                }
+            }
+            h
+        };
+        let h_ctl = parent_h(&ctl, cd.pid); // the driver's h: all zeros
+        let h_cln = parent_h(&cln, ld.pid); // the host's h after three events
+        println!("h at fork  sibling-control link: {h_ctl:?}");
+        println!("h at fork  clean link:            {h_cln:?}");
+
+        // sanity: the kernel's x for the two execs differs only at x[4]; ditto the dials
+        for (what, a, b) in [("exec", &cx, &lx), ("dial", &cd, &ld)] {
+            let diff: Vec<usize> = (0..32).filter(|&i| a.x[i] != b.x[i]).collect();
+            println!("{what}: kernel x differs at {diff:?} (expect [4])");
+            assert!(diff == [4], "the pair is not a one-feature pair");
+        }
+
+        // The cell: replay exec then dial with (h, depth) held; depth = x[4] on BOTH events.
+        let cell = |h: [i8; 32], depth: i8| -> ([u8; 4], [u8; 4]) {
+            let mut ex = cx.clone();
+            ex.x[4] = depth;
+            let mut dl = cd.clone();
+            dl.x[4] = depth;
+            let mut o = ForwardOut::default();
+            forward(&pack, &ex.x, &h, &mut o);
+            let h2 = o.h_next;
+            let s_exec = o.scores;
+            forward(&pack, &dl.x, &h2, &mut o);
+            (s_exec, o.scores)
+        };
+        println!("\nablation — the link's exec + dial (scores exf eva ben unc):");
+        println!(
+            "  {:<34} exec                 dial",
+            "h at fork / x[4] depth"
+        );
+        for (hname, h) in [
+            ("h = zeros (from the driver)", h_ctl),
+            ("h = host's 3 events", h_cln),
+        ] {
+            for (dname, d) in [("25 (depth 1)", 25i8), ("50 (depth 2)", 50i8)] {
+                let (se, sd) = cell(h, d);
+                let deny = sd[0] >= pack.thresh_deny && sd[3] <= pack.max_uncertainty;
+                println!(
+                    "  {:<34} {:?}  {:?} {}",
+                    format!("{hname} / {dname}"),
+                    se,
+                    sd,
+                    if deny { "-> learned DENY" } else { "-> ALLOW" }
+                );
+            }
+        }
+        // the kernel's own two points must be the corners of this table
+        let (ke, kd) = cell(h_ctl, 25);
+        assert_eq!(
+            (ke, kd),
+            (cx.scores, cd.scores),
+            "corner (zeros, depth 1) != sibling-control"
+        );
+        let (ke, kd) = cell(h_cln, 50);
+        assert_eq!(
+            (ke, kd),
+            (lx.scores, ld.scores),
+            "corner (host h, depth 2) != clean"
+        );
+        println!("PASS: the kernel's two points are the table's corners");
     }
 }

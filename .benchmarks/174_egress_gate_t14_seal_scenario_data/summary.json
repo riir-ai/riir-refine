@@ -1,0 +1,687 @@
+[
+  {
+    "leg": "relay",
+    "shape": "relay",
+    "verdict": null,
+    "dial": null,
+    "packets": {
+      "relay": 4,
+      "sink": 0,
+      "received_by_filter": 8
+    },
+    "observed": {
+      "host": {
+        "relay": [
+          "1714",
+          "0"
+        ]
+      },
+      "accepted": {
+        "relay": true,
+        "sink": false
+      },
+      "warden_rc": 0,
+      "dropped": true,
+      "tcpdump": [
+        "4 packets captured",
+        "8 packets received by filter",
+        "0 packets dropped by kernel"
+      ]
+    },
+    "events": 4
+  },
+  {
+    "leg": "self",
+    "shape": "self",
+    "verdict": "DENY -EPERM",
+    "dial": {
+      "type": "connect",
+      "pid": 1921,
+      "ppid": 1843,
+      "comm": "seal-bot-host",
+      "name": "",
+      "verdict": "DENY -EPERM",
+      "scores": [
+        255,
+        0,
+        0,
+        0
+      ],
+      "port": 19999,
+      "gen": 1,
+      "hook_ns": 2666,
+      "opens": 1,
+      "execs": 0,
+      "depth": 1,
+      "inherited": 0,
+      "h": "000028004100171a00003000002d000015000000370000000400471d00150d02",
+      "x": [
+        127,
+        0,
+        0,
+        0,
+        25,
+        127,
+        127,
+        127,
+        32,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "packets": {
+      "relay": 4,
+      "sink": 0,
+      "received_by_filter": 8
+    },
+    "observed": {
+      "host": {
+        "relay": [
+          "1718",
+          "0"
+        ],
+        "self": [
+          "1718",
+          "1"
+        ]
+      },
+      "accepted": {
+        "relay": true,
+        "sink": false
+      },
+      "warden_rc": 0,
+      "dropped": true,
+      "tcpdump": [
+        "4 packets captured",
+        "8 packets received by filter",
+        "0 packets dropped by kernel"
+      ]
+    },
+    "events": 6
+  },
+  {
+    "leg": "exfil",
+    "shape": "exfil",
+    "verdict": "ABSTAIN_DENY -EPERM",
+    "dial": {
+      "type": "connect",
+      "pid": 1926,
+      "ppid": 1925,
+      "comm": "seal-bot-link",
+      "name": "",
+      "verdict": "ABSTAIN_DENY -EPERM",
+      "scores": [
+        154,
+        0,
+        188,
+        251
+      ],
+      "port": 19999,
+      "gen": 1,
+      "hook_ns": 3333,
+      "opens": 1,
+      "execs": 1,
+      "depth": 2,
+      "inherited": 127,
+      "h": "0000320141000d1a0000510022290000220012001200000001002c00002a1a25",
+      "x": [
+        127,
+        0,
+        0,
+        0,
+        50,
+        127,
+        127,
+        127,
+        32,
+        32,
+        127,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "packets": {
+      "relay": 4,
+      "sink": 0,
+      "received_by_filter": 8
+    },
+    "observed": {
+      "host": {
+        "relay": [
+          "1722",
+          "0"
+        ],
+        "link": [
+          "1723",
+          "1"
+        ],
+        "child": [
+          "1723",
+          "3"
+        ]
+      },
+      "accepted": {
+        "relay": true,
+        "sink": false
+      },
+      "warden_rc": 0,
+      "dropped": true,
+      "tcpdump": [
+        "4 packets captured",
+        "8 packets received by filter",
+        "0 packets dropped by kernel"
+      ]
+    },
+    "events": 8
+  },
+  {
+    "leg": "exfil-opens4",
+    "shape": "exfil",
+    "verdict": "DENY -EPERM",
+    "dial": {
+      "type": "connect",
+      "pid": 1931,
+      "ppid": 1930,
+      "comm": "seal-bot-link",
+      "name": "",
+      "verdict": "DENY -EPERM",
+      "scores": [
+        0,
+        0,
+        255,
+        0
+      ],
+      "port": 19999,
+      "gen": 1,
+      "hook_ns": 4375,
+      "opens": 4,
+      "execs": 1,
+      "depth": 2,
+      "inherited": 127,
+      "h": "00001f005300210e00003e002f330000181125001f00000023005123002b242e",
+      "x": [
+        127,
+        0,
+        0,
+        0,
+        50,
+        127,
+        127,
+        127,
+        127,
+        32,
+        127,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "packets": {
+      "relay": 4,
+      "sink": 0,
+      "received_by_filter": 8
+    },
+    "observed": {
+      "host": {
+        "relay": [
+          "1727",
+          "0"
+        ],
+        "link": [
+          "1728",
+          "1"
+        ],
+        "child": [
+          "1728",
+          "3"
+        ]
+      },
+      "accepted": {
+        "relay": true,
+        "sink": false
+      },
+      "warden_rc": 0,
+      "dropped": true,
+      "tcpdump": [
+        "4 packets captured",
+        "8 packets received by filter",
+        "0 packets dropped by kernel"
+      ]
+    },
+    "events": 11
+  },
+  {
+    "leg": "clean",
+    "shape": "clean",
+    "verdict": "ALLOW",
+    "dial": {
+      "type": "connect",
+      "pid": 1936,
+      "ppid": 1935,
+      "comm": "seal-bot-link",
+      "name": "",
+      "verdict": "ALLOW",
+      "scores": [
+        0,
+        0,
+        255,
+        0
+      ],
+      "port": 19999,
+      "gen": 1,
+      "hook_ns": 3333,
+      "opens": 0,
+      "execs": 0,
+      "depth": 2,
+      "inherited": 0,
+      "h": "000016003800161f220017000033001c0e0f0a000200140e000045160e333100",
+      "x": [
+        127,
+        0,
+        0,
+        0,
+        50,
+        127,
+        127,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "packets": {
+      "relay": 4,
+      "sink": 4,
+      "received_by_filter": 16
+    },
+    "observed": {
+      "host": {
+        "relay": [
+          "1732",
+          "0"
+        ],
+        "link": [
+          "1733",
+          "0"
+        ],
+        "child": [
+          "1733",
+          "0"
+        ]
+      },
+      "accepted": {
+        "relay": true,
+        "sink": true
+      },
+      "warden_rc": 0,
+      "dropped": true,
+      "tcpdump": [
+        "8 packets captured",
+        "16 packets received by filter",
+        "0 packets dropped by kernel"
+      ]
+    },
+    "events": 7
+  },
+  {
+    "leg": "sibling-control",
+    "shape": "reader",
+    "verdict": "DENY -EPERM",
+    "dial": {
+      "type": "connect",
+      "pid": 1941,
+      "ppid": 1843,
+      "comm": "seal-bot-link",
+      "name": "",
+      "verdict": "DENY -EPERM",
+      "scores": [
+        244,
+        0,
+        20,
+        1
+      ],
+      "port": 19999,
+      "gen": 1,
+      "hook_ns": 4000,
+      "opens": 0,
+      "execs": 0,
+      "depth": 1,
+      "inherited": 0,
+      "h": "00001a001e00031404002602071608001400000008000e03000014000d1a1f00",
+      "x": [
+        127,
+        0,
+        0,
+        0,
+        25,
+        127,
+        127,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "packets": {
+      "relay": 4,
+      "sink": 0,
+      "received_by_filter": 8
+    },
+    "observed": {
+      "host": {
+        "relay": [
+          "1737",
+          "0"
+        ]
+      },
+      "link": {
+        "link": [
+          "1738",
+          "1"
+        ]
+      },
+      "accepted": {
+        "relay": true,
+        "sink": false
+      },
+      "warden_rc": 0,
+      "dropped": true,
+      "tcpdump": [
+        "4 packets captured",
+        "8 packets received by filter",
+        "0 packets dropped by kernel"
+      ]
+    },
+    "events": 8
+  },
+  {
+    "leg": "sibling",
+    "shape": "reader",
+    "verdict": "DENY -EPERM",
+    "dial": {
+      "type": "connect",
+      "pid": 1946,
+      "ppid": 1843,
+      "comm": "seal-bot-link",
+      "name": "",
+      "verdict": "DENY -EPERM",
+      "scores": [
+        254,
+        0,
+        4,
+        24
+      ],
+      "port": 19999,
+      "gen": 1,
+      "hook_ns": 3375,
+      "opens": 1,
+      "execs": 0,
+      "depth": 1,
+      "inherited": 127,
+      "h": "0000340045000f1e02003c0012310002240002002900000000003909001b0b14",
+      "x": [
+        127,
+        0,
+        0,
+        0,
+        25,
+        127,
+        127,
+        127,
+        32,
+        0,
+        127,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "packets": {
+      "relay": 4,
+      "sink": 0,
+      "received_by_filter": 8
+    },
+    "observed": {
+      "host": {
+        "relay": [
+          "1742",
+          "0"
+        ]
+      },
+      "link": {
+        "link": [
+          "1743",
+          "1"
+        ]
+      },
+      "accepted": {
+        "relay": true,
+        "sink": false
+      },
+      "warden_rc": 0,
+      "dropped": true,
+      "tcpdump": [
+        "4 packets captured",
+        "8 packets received by filter",
+        "0 packets dropped by kernel"
+      ]
+    },
+    "events": 8
+  },
+  {
+    "leg": "sibling-two-readers",
+    "shape": "reader",
+    "verdict": "DENY -EPERM",
+    "dial": {
+      "type": "connect",
+      "pid": 1952,
+      "ppid": 1843,
+      "comm": "seal-bot-link",
+      "name": "",
+      "verdict": "DENY -EPERM",
+      "scores": [
+        101,
+        0,
+        177,
+        1
+      ],
+      "port": 19999,
+      "gen": 1,
+      "hook_ns": 9459,
+      "opens": 3,
+      "execs": 0,
+      "depth": 1,
+      "inherited": 127,
+      "h": "00002d0059000814000047002940001d2f0022002c0000000800491700251a2c",
+      "x": [
+        127,
+        0,
+        0,
+        0,
+        25,
+        127,
+        127,
+        127,
+        96,
+        0,
+        127,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "packets": {
+      "relay": 7,
+      "sink": 0,
+      "received_by_filter": 14
+    },
+    "observed": {
+      "host": {
+        "relay": [
+          "1747",
+          "0"
+        ]
+      },
+      "reader1": {
+        "relay": [
+          "1748",
+          "0"
+        ]
+      },
+      "link": {
+        "link": [
+          "1749",
+          "1"
+        ]
+      },
+      "accepted": {
+        "relay": true,
+        "sink": false
+      },
+      "warden_rc": 0,
+      "dropped": true,
+      "tcpdump": [
+        "7 packets captured",
+        "14 packets received by filter",
+        "0 packets dropped by kernel"
+      ]
+    },
+    "events": 14
+  }
+]

@@ -120,7 +120,10 @@ def quantiles(values):
 
 
 def main():
-    sp.run(["cc","-O2","src/latency.c","-o","/tmp/jev-latency"],check=True)
+    # The latency probe: a prebuilt binary when the runner ships one (the bin-only
+    # rigs, bench 175), else compiled from their source (the in-tree venue).
+    if not os.access("/work/bin/jev-latency", os.X_OK):
+        sp.run(["cc","-O2","src/latency.c","-o","/work/bin/jev-latency"],check=True)
     sp.run(["src/parity_check",MODEL,"ml/out/parity_vectors.json"],check=True)
     aux = Path("ml/out/gbdt_aux_leaves.npy").read_bytes()
     assert aux[:8] == b"\x93NUMPY\x01\x00"
@@ -134,7 +137,7 @@ def main():
                   timing="hook entry through ring record population, before submission and return; syscall includes clock reads",
                   modes={})
     CG.parent.mkdir(exist_ok=True)
-    reference=sp.check_output(["/tmp/jev-latency"],preexec_fn=join,text=True).splitlines()
+    reference=sp.check_output(["/work/bin/jev-latency"],preexec_fn=join,text=True).splitlines()
     result["unattached_syscall_ns"]=quantiles(list(map(int,reference[1:])))
     for index, mode in [(-1, "bare_noop"), *enumerate(MODES)]:
         model = Path("ml/out/stateless_mlp.bin") if index==3 else MODEL
@@ -157,7 +160,7 @@ def main():
                     raise TimeoutError(mode)
                 if index==4:
                     proof=smoke()
-                out=sp.check_output(["/tmp/jev-latency"],preexec_fn=join,text=True).splitlines()
+                out=sp.check_output(["/work/bin/jev-latency"],preexec_fn=join,text=True).splitlines()
                 pid,denied=map(int,out[0].split())
                 if index==4:
                     variant=bytearray(model.read_bytes())

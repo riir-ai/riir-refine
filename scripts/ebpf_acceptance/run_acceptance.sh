@@ -31,7 +31,8 @@ apt-get update -qq
 apt-get install -y -qq --no-install-recommends \
   gcc libc6-dev python3 tcpdump libjson-c-dev libbpf-dev libelf-dev zlib1g-dev >/dev/null
 cd /work
-mkdir -p runs /sys/fs/cgroup/jev /tmp/ebpf-jev-test
+mkdir -p runs bin /sys/fs/cgroup/jev /tmp/ebpf-jev-test
+cp /acc/verify_container.py testbed/verify_container.py   # D4 (the adapter lives in the runner dir)
 touch /tmp/ebpf-jev-test/dummy_secret.env
 python3 - <<'PY'
 import struct, pathlib
