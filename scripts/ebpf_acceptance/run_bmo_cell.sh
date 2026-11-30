@@ -65,7 +65,6 @@ cp bin/jev-latency "$SRC/bin/"
 cp bin/ebpf_jev.bpf.o "$SRC/bin/"
 cp data/* "$SRC/ml/out/"
 cp verify_container.py "$SRC/testbed/"
-cp "$HOME/git/riir-refine/scripts/ebpf_acceptance/run_shipped.sh" "$WORK/run_shipped.sh"
 START="$(date +%s)"
 set +e
 container run --rm \
