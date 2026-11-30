@@ -213,7 +213,7 @@ pub const FIXABLE_RULES: &[&str] = &[
 /// `FIXABLE_RULES` whose corpus entry carries NO bench spec — the win was
 /// never benchmarked (`NotBenchable`). `bench_spec` itself only exists
 /// under `rust_perf_bench`, so this list is the default-features-visible
-/// half of a derived pin: `corpus::tests::not_benchable_fixable_pin`
+/// half of a derived pin: `corpus::tests::tests_02::not_benchable_fixable_pin`
 /// asserts it equals `FIXABLE_RULES` ∩ no-bench-spec, both directions.
 /// Under `--repo-posture` the fix lane declines these (post-mining intake
 /// P39, 2026-09-25): the mode's contract is "only what a gate verified",
