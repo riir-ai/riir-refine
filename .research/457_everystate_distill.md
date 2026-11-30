@@ -1,6 +1,6 @@
 # Research 457: mattzcarey/everystate — the Rust TLA+ model checker distill verdict
 
-**Status:** DISTILLED — pending owner decision (verdict YES B− corpus / lane-intel MEDIUM / product-coverage NONE; nominal Batch 432, Plan 425 staged unclaimed; this note + the queue line + the plan land in one commit).
+**Status:** LANDED 2026-11-30 as Batch 432 (Plan 425, katgpt-rs-21@amo; the landing commit is the arbiter) — 3 rules + 4 count-neutral faces; R3/R5/bag-merge DROPPED with reasons (yield table below). Prior: DISTILLED (verdict YES B− corpus / lane-intel MEDIUM / product-coverage NONE).
 
 ## Source + provenance
 
@@ -69,6 +69,24 @@ NONE/additive — the patterns live in std (`std::thread`, `mpsc`, atomics, `Cel
 ## Queue slot
 
 Nominal **Batch 432**, plan **425** (`.plans/425_everystate_rust_perf_batch.md`, staged UNCLAIMED — fired on owner go or the next idle batch window; batch number re-derives at landing HEAD per the B417 precedent). T0 re-clones `.raw/everystate` at the pin above.
+
+## Landing (Batch 432, Plan 425, 2026-11-30)
+
+T0: re-cloned `.raw/everystate` at the pin; origin/main tip == pin `68d7036b405b` (UNMOVED). Every quoted span in the landed rule bodies byte-verified at the pin (41/41 in entries_111 + the 7 in the entries_51 face, comment-wrapped text joined with single spaces). T0b census over `eval.rs`/`compile.rs`/`liveness.rs`/`stdlib.rs`/`community.rs`: ONE new rule (`compile.rs` unit_run, the measured per-unit cache trial) + ONE new face (the `compile.rs` module-doc fast-path-is-pure fallback); `liveness.rs`/`community.rs` carry no perf decision content (TLC-port semantics); the `stdlib.rs` bag_merge few-against-many binary-search switch is the ambient galloping-merge idiom (DROP).
+
+| # | candidate | landed as | slot | reason |
+|---|---|---|---|---|
+| R1 | parallel-results-identical-ordered-merge-impure-fallback | RULE (concurrency, LEAD) | entries_111 #1 | unowned: impure detection + exact-position sequential takeover + three-strike escalation + first-occurrence id canonicalization; kernel_opt gpu_04 collect-then-resolve-snapshot-batch surfaced at T1 as the owner of the frozen-snapshot two-phase half — credited in-rule compose-not-merge (the falsifier's fold-on-owner clause applied to that half only; the rest has no owner) |
+| R2 | sound-cache-admission-read-set-delta | RULE (caching) | entries_111 #2 | falsifier NOT fired: the fixture separates the read-set axis from HashMap Eq (read-set-keyed > 4900/5000 hits vs 0 for a full-state map) |
+| N1 | cache-pays-measured-per-unit-interleaved-trial | RULE (caching, T0b) | entries_111 #3 | kin entries_10 whole-round-in-situ-adoption-trial (one-shot adoption) — compose-not-merge; the online per-unit lifecycle is unowned |
+| F1 | frozen-read-phase-single-writer-merge | FACE in R1 | — | as planned |
+| R4 | intern-per-thread-front-cache | FACE in R1 | — | its load-bearing half is R1's impure law applied to id minting (workers never mint a global id); the front cache itself is the ambient thread-local-before-lock idiom |
+| N2 | compile.rs fast path discarded + re-run on failure; effectful actions never compiled | FACE in R1 | — | the same purity law one layer down |
+| F2 | 1 GB stack thread + stack-address guard | FACE on entries_51 recursive-input-walk-explicit-stack-indices-not-copies | — | the size-and-guard pole beside the flatten pole; conform.rs depth-256 cited as P1 there |
+| R3 | portable-seeded-rng-no-os-randomness | DROP | — | owned: kernel_opt gpu_03 counter-derived-seed-stateless-noise already carries a splitmix64 face (Batch 418) |
+| R5 | lazy-fingerprint-cache-zero-sentinel | DROP | — | ambient cached-hash-on-immutable-value idiom, no bounded fix-space |
+
+Yield 3 rules + 4 faces (floor 1 + 2: MET). Fixtures `src/domains/rust_perf/corpus/fixtures/b432_perf_fixtures.rs` 12/12 standalone debug AND -O, zero warnings; the gate caught two arm defects (an XOR-keyed locator collision in R2's own fixture, and a budget arm whose entries shared a direct-mapped slot). Batch number: nominal 432 was first allocated by this verdict (48f723e1) and this is the first landing — it keeps 432; Plan 428 (open-daytona, also nominal 432) re-derives at its landing HEAD.
 
 ## Summary
 
