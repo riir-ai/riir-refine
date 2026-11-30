@@ -1,6 +1,6 @@
 # Plan 425: everystate rust_perf batch (nominal Batch 432)
 
-**Status:** LANDED 2026-11-30 as Batch 432 (katgpt-rs-21@amo; the `feat: batch 432` landing commit is the arbiter) — rust_perf 439→442 (entries_111: R1 parallel-results-identical-ordered-merge-impure-fallback + R2 sound-cache-admission-read-set-delta + N1 cache-pays-measured-per-unit-interleaved-trial [T0b compile.rs], ALL suggestion-only NotBenchable-by-domain) + 4 count-neutral faces (F1 + intern + compile-fallback in R1; F2 big-stack on entries_51); R3/R5/bag-merge DROPPED; falsifiers did NOT fire; yield floor MET. Prior: IN FLIGHT / STAGED.
+**Status:** LANDED 2026-11-30 as Batch 432 (katgpt-rs-21@amo; landing commit `f298806c`) — rust_perf 439→442 (entries_111: R1 parallel-results-identical-ordered-merge-impure-fallback + R2 sound-cache-admission-read-set-delta + N1 cache-pays-measured-per-unit-interleaved-trial [T0b compile.rs], ALL suggestion-only NotBenchable-by-domain) + 4 count-neutral faces (F1 + intern + compile-fallback in R1; F2 big-stack on entries_51); R3/R5/bag-merge DROPPED; falsifiers did NOT fire; yield floor MET. Prior: IN FLIGHT / STAGED.
 **Lease closed:** katgpt-rs-21@amo, 1796038496, was expires 2026-12-02T12:00:00+00:00 — closed by completion (the Batch 432 landing).
 
 ## Source

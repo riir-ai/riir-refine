@@ -1,6 +1,6 @@
 # Research 457: mattzcarey/everystate — the Rust TLA+ model checker distill verdict
 
-**Status:** LANDED 2026-11-30 as Batch 432 (Plan 425, katgpt-rs-21@amo; the landing commit is the arbiter) — 3 rules + 4 count-neutral faces; R3/R5/bag-merge DROPPED with reasons (yield table below). Prior: DISTILLED (verdict YES B− corpus / lane-intel MEDIUM / product-coverage NONE).
+**Status:** LANDED 2026-11-30 as Batch 432 (Plan 425, katgpt-rs-21@amo; landing commit `f298806c`) — 3 rules + 4 count-neutral faces; R3/R5/bag-merge DROPPED with reasons (yield table below). Prior: DISTILLED (verdict YES B− corpus / lane-intel MEDIUM / product-coverage NONE).
 
 ## Source + provenance
 
