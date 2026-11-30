@@ -1230,6 +1230,7 @@ mod tests {
             elo: 1200.0,
             span_elo: 1200.0,
             component: None,
+            oracle_quiet: None,
             journey_runs: 0,
             journey_taint_sum: 0,
             src_path: String::new(),
