@@ -107,7 +107,7 @@ The kernel's two observed points are exactly the table's corners (asserted). **W
 
 ## 9. Teardown
 
-Measured, not estimated: the venue on m3 is **609 MB** (432 MB image snapshots, 122 MB content, **55 MB** the custom kernel) — the plan's "GB-class testbed image" was the KVM VM we never built. `.raw/llm.asm` (12 MB, with the in-guest build products) removed at the landing commit; the persistent guest `p429` stopped and removed (`run_venue.sh --down`); no container left running. The custom kernel and the runtime stay on m3 until bench 175 has shipped its copy to bmo, then come down with it. df before/after in the landing commit.
+Measured, not estimated: the venue on m3 is **609 MB** (432 MB image snapshots, 122 MB content, **55 MB** the custom kernel) — the plan's "GB-class testbed image" was the KVM VM we never built. At this landing: `.raw/llm.asm` (12 MB, with the in-guest build products) removed, the persistent guest `p429` stopped and removed (`run_venue.sh --down`), the example's scratch target `/tmp/plan429-t14` removed, no container left running; **df avail 223 → 224 GiB**. Bench 175's ship set (28 MB in `/tmp/p429-ship`: the kernel Image, the compiled `warden`/`parity_check`/`jev-latency`, the BPF object, the data, our adapter) is the one piece carried forward — it is removed at bench 175's close, together with the custom kernel and the runtime on m3 once bmo holds its own copy.
 
 ## Artifacts
 
