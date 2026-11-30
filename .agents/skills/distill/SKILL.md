@@ -14,6 +14,7 @@ This skill does for CODE SOURCES what the `research` skill does for papers: a di
 - Deciding which domain a source routes to (the CPU-SIMD-vs-kernel_opt trap).
 - Grading individual rule candidates + estimating realistic batch yield.
 - A future domain is being proposed (wasm, ...) and the source would be its seed.
+- Do git clone to ./raw for grep while ditill and rm when done.
 
 Do NOT activate for: in-repo hazard audits of already-mined files, proposer bug fixes, clippy fix sweeps, or paper distillation (that is `research`).
 
