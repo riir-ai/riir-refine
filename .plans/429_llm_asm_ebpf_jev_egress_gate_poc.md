@@ -1,6 +1,6 @@
 # Plan 429 — llm.asm eBPF-Jev egress-gate POC lane (+ the Batch-433 pre-registration)
 
-**Status:** Active — Phase 0 unstarted (2026-11-30); Phase-1 venue ranking amended 2026-11-30 (apple/container prime, privilege-leg probe first) [verdict session 3071803c]; CF-claim revisit closed 2026-11-30b (refusal stands: kernel-control leg documented, privilege leg unresolved — probe settles) [verdict session 91364661]
+**Status:** Active — Phase 0 unstarted (2026-11-30); Phase-1 venue ranking amended 2026-11-30 (apple/container prime, privilege-leg probe first) [verdict session 3071803c]; CF-claim revisit closed 2026-11-30b (refusal stands: kernel-control leg documented, privilege leg unresolved — probe settles) [verdict session 91364661]; lean-Solana-client ref added to T3.3 2026-11-30c (+§6 Q1 resolved: owner meant the Lean fleet — proof-kernel, not OS-kernel) [verdict session 223acc2d]
 **Date:** 2026-11-30
 **Research:** [riir-refine/.research/461_llm_asm_ebpf_jev_kernel_egress_gate.md](../.research/461_llm_asm_ebpf_jev_kernel_egress_gate.md)
 **Source:** alesha-pro/llm.asm dir `05-ebpf-jev/` @ PIN `677cd6c893ae884842c21d3776f44d4b0663148d` (MIT; re-clone + re-pin at every T0 — the author's repos move fast, the maya precedent)
@@ -57,7 +57,7 @@ Stand up the POC lane the owner asked for: (0) a host-side Rust mechanism PoC th
 
 - [ ] **T3.1** Sketch the enforcement posture for agent hosts / the Linux bare-metal authority node (macOS authority nodes can never carry it — recorded honestly in Research 461 §6); no code lands without its own plan + GOAT gates.
 - [ ] **T3.2** Map the closed loop onto our substrate in the sketch: RINGBUF events → refine misses intake; `align.py` teacher loop ↔ traj-store / `adoption_gate` demote-readmit; pack digest (BLAKE3) + gen monotonicity ↔ `MerkleFrozenEnvelope` / A2 `LaneSlot` refusal semantics.
-- [-] **T3.3** Chain-attestable decisions (fixed-point replay → decision artifacts on chain) — DEFERRED: interesting fusion (LatCal-adjacent) but zero consumer today; revisit only if the authority node ever needs auditable kernel decisions.
+- [-] **T3.3** Chain-attestable decisions (fixed-point replay → decision artifacts on chain) — DEFERRED: interesting fusion (LatCal-adjacent) but zero consumer today; revisit only if the authority node ever needs auditable kernel decisions. Nearest external precedent (owner-supplied ref 2026-11-30c): MidTermDev/lean-Solana-client (MIT) runs sBPF — Solana's eBPF dialect — programs in a Lean-written VM with byte-exact Agave-oracle parity (compute units, logs, 600/600 mainnet bank hashes), assembles a 25-instruction eBPF XDP program in Lean, and compiles via `leanc` with every array access kernel-proven in bounds. The revisit payoff is a BOUNDS THEOREM, not a fourth bit-match oracle: i32-accumulator no-overflow for the INT8×INT8 dot at the gate's fixed dimensions + shift/LUT index always in range — the `leanc` "2053 of 2053" analogue, with the in-workspace template at riir-chain `.proofs/RiirChainProof/LatCal/EPSILON_Tolerance.lean` (fixed-point round-trip ≤ EPSILON/SCALE); the shipped 500-vector Python↔C↔kernel harness stays the differential oracle. URL-as-pin (README over the wire 2026-11-30); re-clone + re-pin at any future execution T0.
 
 ---
 
