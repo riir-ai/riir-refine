@@ -2704,3 +2704,44 @@ fn batch436_llm_asm_perf_rules_landed() {
         "buggy: the per-call series"
     );
 }
+
+#[test]
+fn batch437_reciprocal_fold_rule_landed() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    let r = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "per-group-reciprocal-scale-fold")
+        .unwrap_or_else(|| panic!("batch-437 perf rule missing: per-group-reciprocal-scale-fold"));
+    assert_eq!(r.category, "arithmetic", "batch-437 category");
+    let notes = r.context_notes.as_deref().unwrap_or_default();
+    for mark in [
+        "Batch 437",
+        "9cb7f69b",
+        "float scale_enc_b = (scale == 0.0f) ? 0.0f : (scale_enc / scale);",
+        "float w_el = scale == 0 ? 0.0f : w[idx + j] / scale;",
+        "THE SIGN-OF-ZERO TRAP",
+        "LOSSY-REGIME",
+        "reference-round-replicated-in-integer-arithmetic",
+        "MEASURED",
+    ] {
+        assert!(notes.contains(mark), "batch-437 needle missing: {mark}");
+    }
+    assert!(
+        syn::parse_file(&r.buggy_code).is_ok() && syn::parse_file(&r.fixed_code).is_ok(),
+        "batch-437 buggy/fixed must both parse"
+    );
+    assert!(
+        r.buggy_code.contains("x / s"),
+        "buggy: the per-element divide"
+    );
+    assert!(
+        r.fixed_code.contains("let inv = 1.0 / s;") && r.fixed_code.contains("continue;"),
+        "fixed: the per-group reciprocal + the hoisted guard"
+    );
+    #[cfg(feature = "rust_perf_bench")]
+    assert!(
+        r.bench_spec.is_some(),
+        "batch-437: BENCHABLE — the spec rides"
+    );
+}
