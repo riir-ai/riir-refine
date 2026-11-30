@@ -1,6 +1,6 @@
 # 463 — the mlx 83-commit window batch (ml-explore/mlx c69303b0 → 9cb7f69b)
 
-**Status:** RECORD — kernel tranche LANDED as Batch 437 (2026-12-01, entries_gpu_175, 3 rules + 4 count-neutral faces); the sec tranche landed earlier under the same plan (`e07965c9` + `2f436ec4`, sec 109→113); the rust_perf tranche (`per-group-reciprocal-scale-fold`) is tracked in Plan 421 T3/T4 — see the plan for its state.
+**Status:** RECORD — kernel tranche LANDED as Batch 437 (2026-12-01, entries_gpu_175, 3 rules + 4 count-neutral faces); the sec tranche landed earlier under the same plan (`e07965c9` + `2f436ec4`, sec 109→113); the rust_perf tranche (`per-group-reciprocal-scale-fold`) is HELD — its bmo bench cell did not support the speed claim (push form 1.3–7% faster, the vectorizable in-place form 7–12% SLOWER at ≥ 64K; fidelity cost 1 ulp on 25% of elements + code flips at ties + the guard-in-reciprocal sign-of-zero trap); staged on the local ref `refs/wip/plan421-rustperf` (`21fe31d5`), numbers in Plan 421's T3 row.
 
 ## Source
 
