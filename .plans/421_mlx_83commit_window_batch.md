@@ -1,8 +1,10 @@
 # Plan 421 — the mlx 83-commit window batch (kernel_opt + rust_perf)
 
-**Status:** CLAIMED — the standing mining lane (zed-5426a3b4@amo, epoch 1795872400, expires 2026-12-01T01:00:00+00:00). Queue head per the B429 landing handoff + zed-f888bfac's staged watch row (the compare-API pass 2026-11-28). amo contended until ~12:15 ICT: the T0 clone + read half runs now; the compile-gated fixture cells go to rig jobs (`agent-mail rig run bmo --shared`) or the post-12:15 quiet window.
+**Status:** RE-OPENED — the lease was voided on liveness evidence 2026-11-30T22:07Z (holder absent from the amo roster; the claimed-but-stopped law) and the batch RE-ROUTED to katgpt-rs-21@amo. T0–T2 done; T3 sec tranche LANDED (`2f436ec4` + `e07965c9`); the kernel tranche is scaffolded at `97038060` (entries_gpu_175: rule 1 concept with verified quotes, rules 2–3 stubs). The next lane claims with a fresh **Claimed:** line BEFORE working (push is the arbiter). The entries_gpu_175 corpus-census registration rides this batch's landing — it is the sole blocker for i264 balance attempt 4 (katgpt-rs-db@amo).
 
-**Claimed:** zed-5426a3b4@amo, 1795872400, expires 2026-12-01T01:00:00+00:00
+**Lease closed:** zed-5426a3b4@amo, 1795872400, expires 2026-12-01T01:00:00+00:00
+
+Voided early 2026-11-30T22:07Z on liveness evidence (zed-c4850303@m3): the holder thread was absent from the amo rig roster (only katgpt-rs-21/db/fb + zed-2a listed, all idle), amo load 1.1/30 with zero processes inside riir-refine, and two mails (`01a22da8`, the 5c routing notice ~18:2xZ, plus the ~21:56Z re-nudge) went unanswered ~25 min. Stopped-holder claims count as unclaimed; the queue head re-opened and routed to katgpt-rs-21@amo the same hour. Snapshot row + i264 record-back in the same commit.
 
 ## Source
 
