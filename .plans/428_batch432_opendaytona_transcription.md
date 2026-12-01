@@ -1,6 +1,7 @@
 # Plan 428 — Batch 432: the open-daytona rust_perf transcription batch
 
 **Status:** staged — plan-first, cargo half awaits a free window (claim rides this allocation commit)
+**Claimed:** zed-batch441@amo, 1796150904, expires 2026-12-04T19:40Z
 2026-11-30, session zed-m3-opendaytona-distill. Source verdict: `.research/460_opendaytona_sandbox_pool_distill.md` (YES B−, delegated-owner AGREE round 1, session b098c078, four riders adopted). PIN of record: `6c4dfd1337e89aa8f81cecd982dc847e91f3446a` — re-clone + re-pin at T0.
 
 ## Goal
