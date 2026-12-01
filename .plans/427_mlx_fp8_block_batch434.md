@@ -1,6 +1,7 @@
 # Plan 427 — nominal Batch 434: mlx PR #5017 block-FP8 distill (kernel_opt)
 
 **Status:** STAGED UNCLAIMED (Research 459 verdict YES B−; no corpus edit before this plan).
+**Claimed:** zed-73f80079@amo, 1796159511, expires 2026-12-03T21:11Z
 
 Source: ml-explore/mlx PR #5017 (`tony2037/mlx@fp8-block-qmm`, PIN `bb6131ce2715c7be57b5d8cf85283f5fb292cc15`, MIT) — block-scaled FP8 (`Qwen/Qwen3-0.6B-FP8` layout: e4m3 + one f32/bf16 scale per `[128,128]` tile) on Metal + CPU. Full ranked table + dedup evidence: `.research/459_mlx_fp8_block_distill.md`.
 
