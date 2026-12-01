@@ -1,6 +1,11 @@
 # Issue 241: disk-clean assessment — amo scratch + target survey (2026-11-17)
 
 **Status:** Open — housekeeping assessment (list-first, deletions per the disk-clean contract).
+**Claimed:** zed-a0f7067c@amo, 1796149603, expires 2026-12-03T18:26:00+00:00
+
+## 2026-12-01 pass (zed-a0f7067c@amo, epoch 1796149603) — healthy box, tripwire NOT armed; standing scratch rows ALL dissolved
+
+Survey: `df -h /` avail **328 Gi** (4% used, 1.8 Ti volume) — tripwire NOT armed, light pass. `~/scratch` now holds ONLY the 25 repo symlinks (0B payload, the a3t2-class symlink farms gone); **every standing scratch row is dissolved** — `sge014gate` (59G row) no longer exists, nothing under scratch modified since 11-25, the 11-27 leftover sweep + successor passes completed the farm teardown. The standing approval-list shrinks to the four main-checkout target dirs (zed 154G / seal-remake 187G / riir-ai 73G / riir-infer 31G per the 11-24 measurement — NOT re-measured this pass; re-measure fires on tripwire) plus the per-item approval law on each. Zero deletions this pass (nothing SAFE-class present; box healthy).
 
 ## 2026-11-30 pass (zed-e84c80d8@4090, epoch 1796013900) — 4090 survey, TRIPWIRE ARMED, zero deletions (E: 83 → 79.3 GB free under live lane traffic)
 
