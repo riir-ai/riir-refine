@@ -186,8 +186,11 @@ done
 # alone; never a parallel group (see the census note in the header).
 EXCLUSIVE_LAYERS=""
 
-# ── default groups (v1: a FIRST BALANCE — rebalance from the ⏱ table ────
-# after the first full-gate run on a quiet box). Balance law: the compile
+# ── default groups (v1, KEPT by measurement — issue 264 attempt 4,
+# 2026-12-01, amo: lane1 5c+5d ≥ 2985 s and still inside 5c when it aborted,
+# vs lane2 346 s · lane3 329 s · lane4 104 s · lane5 64 s (+9). 5c alone is
+# the critical path, so no layer move shortens the wall; the lever is 5c's
+# own cost — issue 267). Balance law: the compile
 # megas never share a lane — 5c (the all-features-minus-pins test sweep,
 # the guard's dominant cost) owns lane 1 and carries 5d on the GROUPING LAW
 # (5d parses 5c's RUNLOG); 3 (cargo-hack's ~30 per-feature configs) owns a

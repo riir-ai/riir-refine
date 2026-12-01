@@ -146,8 +146,11 @@ guard_parallel DRIVES the serial script (each lane =
 `ci_feature_guard.sh --layers <group>`) — deleting the serial script deletes
 the thing the driver runs. Never one without the other. Lane target trees
 tear down at gate close; `GUARD_PARALLEL_KEEP_TARGETS=1` keeps them. The v1
-groups are a FIRST BALANCE — rebalance `DEFAULT_GROUPS` from the ⏱ table
-the driver prints after the first full-gate run on a quiet box.
+groups were KEPT by the first full-gate balance read (issue 264 attempt 4,
+amo 2026-12-01): 5c alone is the critical path (≥ 2985 s vs ≤ 346 s for
+every other lane), so moving layers cannot shorten the wall — 5c's own cost
+is the lever (issue 267: unoptimized all-features test sweep; the lib
+probes + `differential_anchor_ab`'s sweep are ~90% of it).
 
 ### CI enforcement (2026-09-02, katgpt-rs Issue 701 R2 self-apply)
 
