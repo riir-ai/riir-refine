@@ -1,6 +1,7 @@
 # Plan 433 — nvdriver kernel-init/hygiene distill batch (nominal Batch 438)
 
-**Status:** STAGED UNCLAIMED — distill verdict Research 466 (YES B− corpus; sec + rust_perf). Claim per the queue-snapshot CLAIM protocol before authoring; lease expiry 48 h.
+**Status:** CLAIMED — distill verdict Research 466 (YES B− corpus; sec + rust_perf). Claim per the queue-snapshot CLAIM protocol before authoring; lease expiry 48 h.
+**Claimed:** zed-e29ce234@amo, 1796131973, expires 2026-12-03T13:35:00Z
 
 Source: QuixiAI/nvdriver @ PIN `faf69d527585e6e98b866774df315481265a6566` (MIT; shallow clone `.raw/nvdriver` removed at the verdict commit — re-clone at T0). Research note: `.research/466_nvdriver_kernel_init_distill.md`.
 
