@@ -133,6 +133,49 @@ const EXPECTED_DROPPED: &[(&str, &str)] = &[
         "execution-artifact-trust-ladder-before-deserialize",
         "snippet: names an undefined Error conversion",
     ),
+    // Issue 267 (2026-12-01): ten rules landed 2026-11-23..28 by corpus
+    // batches without a row here — a develop 5c red masked by earlier 5c
+    // failures; classified by their measured first error.
+    (
+        "accumulate-in-accumulator-type-narrow-once-at-store",
+        "uses unstable f16",
+    ),
+    (
+        "round-to-odd-intermediate-narrowing",
+        "names an undefined narrowing helper (narrow_f32_to_e4m3)",
+    ),
+    (
+        "two-sided-encoded-magnitude-matching",
+        "names an undefined QuantizedTensor type",
+    ),
+    (
+        "first-run-admin-claim-one-time-token",
+        "names the log crate — not a probe dep",
+    ),
+    (
+        "callable-naming-wire-fields-refused-not-dropped",
+        "names an undefined Body type",
+    ),
+    (
+        "per-item-bound-not-batch-max",
+        "names an undefined Item type",
+    ),
+    (
+        "request-amplification-guard-before-expensive-path",
+        "names an undefined Question type",
+    ),
+    (
+        "ambiguous-outcome-staging-retention",
+        "names an undefined try_launch fn",
+    ),
+    (
+        "auth-header-not-marked-sensitive",
+        "type mismatch against the probe's http stand-ins",
+    ),
+    (
+        "mdns-discovery-fed-egress-unauthenticated",
+        "type mismatch against the probe's net stand-ins",
+    ),
 ];
 
 /// Build the probe crate + run clippy with the banned list enabled.
