@@ -1,6 +1,7 @@
 # Issue 267 — layer 5c is the whole guard wall: the all-features test sweep runs the retrieval probes unoptimized
 
 **Status:** OPEN — filed 2026-12-01 (katgpt-rs-db@amo) from issue 264's balance read (264 closed in the same commit). Unclaimed; routed to the riir-refine guard lane (whoever next touches `scripts/ci_feature_guard.sh` 5c or the `draft::` probes).
+**Claimed:** katgpt-rs-db@amo, 1796084484, expires 2026-12-03T00:21:24Z
 **Repos:** [refine]
 
 ## Measured (amo, guard_parallel attempt 4, origin/develop 4faa2387 + the 557dec7e reds fix)
