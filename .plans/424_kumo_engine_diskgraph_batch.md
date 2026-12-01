@@ -1,5 +1,6 @@
 # Plan 424 — kumo-engine diskgraph transcription batch (nominal Batch 431)
 **Status:** staged 2026-11-30 from Research 456 (NVIDIA/kumo-engine @ `f4a29e4492ce282da300f9e02f822d440e8171b2`, Apache-2.0) — plan-first; no corpus edit before T0-T2 complete.
+**Claimed:** zed-e29ce234@amo, 1796135147, expires 2026-12-03T14:25Z
 
 Source: `packages/diskgraph/` Rust substrate (sampler + index + sortkey + pkmap). Verdict YES B+ rust_perf; candidates R1-R6 + faces F1-F4 per Research 456. **Round-1 verdict correction (session 1aa1bf22):** R1's encoding half is OWNED by kernel_opt `packed-total-order-multi-field-argmax` (B107) — R1 renamed `packed-temporal-range-search-key`, demoted A−→B+ co-lead, with the outcome pre-registered at T5 (rule-with-cite vs cross-domain face; the encoding-is-the-whole-lesson outcome drops the batch to 4 rules). Upstream does not accept contributions — all decision content. `.raw` clone removed at the verdict commit; **re-clone at the pin before authoring** and re-verify every quote (the stale-`.raw`-is-untrusted law).
 
