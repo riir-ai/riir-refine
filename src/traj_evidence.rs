@@ -1202,6 +1202,54 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    #[test]
+    fn dump_evidence_round_trips_recorded_docs() {
+        // Train 722 T2's read seam: record → dump_evidence → the same
+        // docs back, `traj:` never touched (the dump scans the ev: prefix).
+        let dir = std::env::temp_dir().join(format!(
+            "i722_ev_dump_{}_{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let (store, _bad) = crate::traj_store::TrajStore::open(&dir).expect("open");
+        let docs = vec![
+            test_doc("d-1", OutcomeKind::Kept),
+            test_doc("d-2", OutcomeKind::Reverted),
+        ];
+        let s = store.record_evidence(&docs).expect("write");
+        assert_eq!(s.written, 2);
+        assert_eq!(store.len(), 0, "traj: family untouched");
+        let (dumped, total) = store.dump_evidence();
+        assert_eq!(total, 2);
+        assert_eq!(dumped.len(), 2);
+        let mut ids: Vec<&str> = dumped.iter().map(|d| d.event_id.as_str()).collect();
+        ids.sort_unstable();
+        assert_eq!(ids, vec!["d-1", "d-2"]);
+        for d in &dumped {
+            let origin = docs
+                .iter()
+                .find(|o| o.event_id == d.event_id)
+                .expect("origin doc");
+            // `seq` is the writer's bookkeeping (enforce_caps assigns it on
+            // write; the digest law zeroes it) — the round trip preserves
+            // the record modulo seq, never the caller's seq value.
+            let mut got = d.clone();
+            let mut want = origin.clone();
+            got.seq = 0;
+            want.seq = 0;
+            assert_eq!(got, want, "round trip preserves the record modulo seq");
+        }
+        // The read seam is deterministic: a second dump is byte-identical
+        // (one frozen read for the train builder's verdict input).
+        let (again, total_again) = store.dump_evidence();
+        assert_eq!(total_again, total);
+        assert_eq!(dumped, again, "two dumps are byte-identical");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[cfg(feature = "fix_verify")]
     #[test]
     fn seam_helper_skips_cleanly_without_git() {

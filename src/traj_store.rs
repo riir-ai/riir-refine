@@ -1482,6 +1482,23 @@ impl TrajStore {
             .collect()
     }
 
+    /// Every landing-evidence `ev:` record (train 722 T2's
+    /// `--dump-evidence` backend), in key order. Read-only: refine stays
+    /// the store's single writer. Undecodable rows are skipped; the
+    /// caller discloses the gap when the counts diverge.
+    #[must_use]
+    pub fn dump_evidence(&self) -> (Vec<crate::traj_evidence::EvidenceDoc>, usize) {
+        let raw = self.kv.scan_prefix(b"ev:");
+        let total = raw.len();
+        let docs = raw
+            .into_iter()
+            .filter_map(|(_, v)| {
+                serde_json::from_slice::<crate::traj_evidence::EvidenceDoc>(&v).ok()
+            })
+            .collect();
+        (docs, total)
+    }
+
     /// Issue 067 T1 — Certified same-rule trajectory density: the number of
     /// DISTINCT Certified rows per `lint_key`, one scan at call time. This
     /// is the reopen-trigger instrument: the issue's T2 (same-rule exemplar

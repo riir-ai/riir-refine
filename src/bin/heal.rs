@@ -584,7 +584,7 @@ fn sticky_grace(ack: &riir_refine::kat_burn_client::KatBurnAck) -> bool {
 /// the Plan 024 decision); otherwise defers to the pure predicate.
 #[cfg(all(feature = "kat_service", feature = "kat_transport"))]
 fn enforce_kat_soft_gate(args: &Args) {
-    if args.dump_trajectories {
+    if args.dump_trajectories || args.dump_evidence {
         return; // a local export processes no source and burns no fuel
     }
     // Issue 190 T11: an open-source repo's run is free — the depleted-account
@@ -7531,6 +7531,7 @@ USAGE:
     cargo refine fix-compile [--write] [--max-iters <N>] [--verify-args <s>] <path>...
 {credit_help}    cargo refine --stats [on|off]                       <- work-stats sharing consent (bare = status; default OFF; the `stats` word is the points panel's)
 {refill_help}{info_help}    cargo refine --dump-trajectories > trajectories.jsonl
+    cargo refine --dump-evidence > evidence.jsonl      (train 722 T2 — the `ev:` landing-evidence read seam)
     cargo refine --memory-stats                         (loop debug query, no paths)
     cargo refine --recompute-elo                        (batch rating backfill, 039 T2)
     cargo refine --collapse-report                      (self-collapse monitor, 042)
@@ -7597,6 +7598,9 @@ USAGE:
     --dump-trajectories  Export the self-evolve trajectory store to stdout as
                     JSONL (Plan 019 T4.3b — the human grep surface; one source
                     of truth, no shadow log). Reads the store the build ships.
+    --dump-evidence   Export the landing-evidence `ev:` records to stdout as
+                    JSONL (train 722 T2 — the train builder's verdict input;
+                    latent_retrieval builds only, read-only).
     --memory-stats Print the self-evolve loop debug summary (Issue 037):
                     tier/outcome counts, top rules, commitment status, the
                     E1 record / E2 verdict / E3 learn state — the one-command
@@ -8065,6 +8069,11 @@ struct Args {
     /// backend the build ships (the JSON envelope under `latent_retrieval`-
     /// off; the neuron-db store joins when T4.3 lands).
     dump_trajectories: bool,
+    /// Train 722 T2: `--dump-evidence` — export the landing-evidence `ev:`
+    /// records to stdout as JSONL (one record per line). A latent_retrieval
+    /// -only read surface: the evidence family lives in the kv store, so
+    /// builds without the feature refuse loud (the P104 refusal shape).
+    dump_evidence: bool,
     /// `--max-iters` for --fix-compile (default 5, the plan default).
     max_iters: usize,
     write: bool,
@@ -8667,6 +8676,7 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
         bare_default: false,
         fix_compile: false,
         dump_trajectories: false,
+        dump_evidence: false,
         max_iters: 5,
         write: false,
         quiet: false,
@@ -8825,6 +8835,7 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
             "--fix" => args.fix = true,
             "--fix-compile" => args.fix_compile = true,
             "--dump-trajectories" => args.dump_trajectories = true,
+            "--dump-evidence" => args.dump_evidence = true,
             "--write" => args.write = true,
             // Proposal 004 Half 1: the work-stats consent flag. OPTIONAL-value
             // by peek (the parse loop has no other optional-value arm — every
@@ -10154,7 +10165,13 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
             );
             usage();
         }
-        if args.suggest || args.fix || args.fix_compile || args.write || args.dump_trajectories {
+        if args.suggest
+            || args.fix
+            || args.fix_compile
+            || args.write
+            || args.dump_trajectories
+            || args.dump_evidence
+        {
             eprintln!("--info is a standalone read-only mode (no scan, no edits)");
             usage();
         }
@@ -10401,6 +10418,7 @@ fn is_bare_posture(args: &Args) -> bool {
 /// `paths=["."]` under it, which the --misses fix correctly removed).
 fn standalone_mode(args: &Args) -> bool {
     args.dump_trajectories
+        || args.dump_evidence
         || args.refill
         || args.info
         || args.score_bench
@@ -10507,17 +10525,24 @@ fn validate_mode_flags(args: &Args) -> Result<(), &'static str> {
         args.verify_args.is_some(),
         args.command.is_some(),
     );
-    if !suggest && !fix && !fix_compile && !dump_trajectories && !has_command {
+    if !suggest && !fix && !fix_compile && !dump_trajectories && !args.dump_evidence && !has_command
+    {
         return Err("no mode given — use fix, suggest, fix-compile, or --dump-trajectories");
     }
     if dump_trajectories && (suggest || fix || fix_compile) {
         return Err("--dump-trajectories is a standalone mode");
+    }
+    if args.dump_evidence && (suggest || fix || fix_compile || dump_trajectories) {
+        return Err("--dump-evidence is a standalone mode");
     }
     if write && !fix && !fix_compile {
         return Err("--write requires --fix (or --fix-compile)");
     }
     if write && dump_trajectories {
         return Err("--write does not apply to --dump-trajectories (it reads)");
+    }
+    if write && args.dump_evidence {
+        return Err("--write does not apply to --dump-evidence (it reads)");
     }
     if verify && !fix {
         return Err("--verify requires --fix");
@@ -13754,7 +13779,14 @@ fn main() {
     // until it lands the line is honest about what is known locally.
     #[cfg(feature = "points")]
     // `--version` prints its own line 0 (build_stamp) — skip the duplicate.
-    if (args.command.is_none() || args.fix || args.suggest) && !args.version {
+    // The --dump-* surfaces are JSONL pipes: the identity header would be
+    // the first line a downstream parser chokes on (train 722 T2), so they
+    // suppress it like --version does.
+    if (args.command.is_none() || args.fix || args.suggest)
+        && !args.version
+        && !args.dump_trajectories
+        && !args.dump_evidence
+    {
         let corpus_part = {
             let store =
                 riir_kat::kat_lease_client::LeaseStore::open(&resolve_heal_root(&args.paths));
@@ -13767,7 +13799,14 @@ fn main() {
     }
     #[cfg(not(feature = "points"))]
     // `--version` prints its own line 0 (build_stamp) — skip the duplicate.
-    if (args.command.is_none() || args.fix || args.suggest) && !args.version {
+    // The --dump-* surfaces are JSONL pipes: the identity header would be
+    // the first line a downstream parser chokes on (train 722 T2), so they
+    // suppress it like --version does.
+    if (args.command.is_none() || args.fix || args.suggest)
+        && !args.version
+        && !args.dump_trajectories
+        && !args.dump_evidence
+    {
         println!("cargo-refine {}", env!("CARGO_PKG_VERSION"));
     }
 
@@ -14361,6 +14400,7 @@ fn main() {
             || args.fix
             || args.fix_compile
             || args.dump_trajectories
+            || args.dump_evidence
             || args.write
             || args.score_bench
             || args.memory_stats
@@ -15697,6 +15737,65 @@ fn main() {
     if args.verify_args.is_some() && !args.fix_compile {
         eprintln!("--verify-args for --verify requires a build with --features fix_verify");
         std::process::exit(2);
+    }
+
+    // ── Train 722 T2: --dump-evidence — the landing-evidence read seam ──
+    // One JSONL line per `ev:` record (train 722 T1's capture family),
+    // read-only, refine stays the store's single writer. The evidence
+    // family lives ONLY in the kv store, so a build without
+    // `latent_retrieval` refuses loud naming the rebuild (the P104 shape).
+    if args.dump_evidence {
+        #[cfg(feature = "latent_retrieval")]
+        {
+            let root = std::env::var("RIIR_REFINE_TRAJ_ROOT")
+                .map(PathBuf::from)
+                .or_else(|_| std::env::current_dir())
+                .unwrap_or_default();
+            if root.join(".refine").join("trajectories.kv").exists() {
+                match riir_refine::traj_store::TrajStore::open(&root) {
+                    Ok((store, _bad)) => {
+                        let (docs, total) = store.dump_evidence();
+                        if docs.len() != total {
+                            eprintln!(
+                                "dump-evidence: {}/{} record(s) undecodable — skipped",
+                                total - docs.len(),
+                                total
+                            );
+                        }
+                        for doc in &docs {
+                            match serde_json::to_string(doc) {
+                                Ok(line) => println!("{line}"),
+                                Err(e) => eprintln!("dump-evidence: skip one: {e}"),
+                            }
+                        }
+                        return;
+                    }
+                    Err(e) => {
+                        eprintln!("dump-evidence: store at {} unreadable: {e}", root.display());
+                        std::process::exit(1);
+                    }
+                }
+            }
+            eprintln!(
+                "dump-evidence: no store at {} — the fix lane writes one on its first \
+                 --fix --verify run (train 722 T1 capture)",
+                root.join(".refine").join("trajectories.kv").display()
+            );
+            std::process::exit(1);
+        }
+        #[cfg(not(feature = "latent_retrieval"))]
+        {
+            // Future-proofed guard: the bin's required-features row currently
+            // includes latent_retrieval, so this arm compiles to nothing in
+            // every bin build today — it lights up only if the row ever
+            // narrows (issue 190 T14's strict bar). Not silently dead: the
+            // refusal is the documented P104 shape for that posture.
+            eprintln!(
+                "--dump-evidence needs the latent_retrieval kv store; rebuild with: cargo build \
+                 --release --locked --features latent_retrieval,... (the release set)"
+            );
+            std::process::exit(2);
+        }
     }
 
     // ── Plan 019 T4.3b: --dump-trajectories — the human grep surface ────
@@ -21672,6 +21771,7 @@ mod mode_flag_tests {
                 "--dump-trajectories",
                 Box::new(|m| m.dump_trajectories = true),
             ),
+            ("--dump-evidence", Box::new(|m| m.dump_evidence = true)),
         ];
         for (label, set) in cases {
             let mut m = Args::default();
@@ -21782,6 +21882,14 @@ mod mode_flag_tests {
             v(&a(false, false, false, true)).is_ok(),
             "--dump-trajectories"
         );
+        assert!(
+            v(&Args {
+                dump_evidence: true,
+                ..a(false, false, false, false)
+            })
+            .is_ok(),
+            "--dump-evidence"
+        );
         // --write with each writing mode.
         assert!(
             v(&Args {
@@ -21881,6 +21989,24 @@ mod mode_flag_tests {
         assert!(
             v(&a(false, false, true, true)).is_err(),
             "--dump-trajectories is standalone (no other mode)"
+        );
+        assert!(
+            v(&Args {
+                dump_evidence: true,
+                fix: true,
+                ..a(false, false, false, false)
+            })
+            .is_err(),
+            "--dump-evidence is standalone (no other mode)"
+        );
+        assert!(
+            v(&Args {
+                write: true,
+                dump_evidence: true,
+                ..a(false, false, false, false)
+            })
+            .is_err(),
+            "--write does not apply to --dump-evidence"
         );
         assert!(
             v(&Args {
