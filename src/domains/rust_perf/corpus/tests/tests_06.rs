@@ -2704,3 +2704,93 @@ fn batch436_llm_asm_perf_rules_landed() {
         "buggy: the per-call series"
     );
 }
+
+#[test]
+fn batch438_unkernel_perf_rules_landed() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    // R1 — the benchable lead carries its bench_spec
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "rne-host-op-fast-path-with-exact-flag-derivation")
+        .unwrap_or_else(|| panic!("batch-438 perf rule missing: rne-host-op-fast-path"));
+    assert_eq!(r1.category, "arithmetic", "batch-438 r1 category");
+    #[cfg(feature = "rust_perf_bench")]
+    assert!(
+        r1.bench_spec.is_some(),
+        "r1 benchable lead must carry a bench_spec"
+    );
+    let hay1 = format!(
+        "{} {}",
+        r1.name,
+        r1.context_notes.as_deref().unwrap_or_default()
+    );
+    for mark in [
+        "normal number away from the overflow/underflow boundaries",
+        "TwoSum",
+        "ad2302694d52105f94d9ea5afeaf92ad22deca12",
+        "exact-accumulation-via-operand-mantissa-bound",
+        "reference-round-replicated-in-integer-arithmetic",
+        "device-fp64-absent-two-float-compensated-accumulation",
+        "the rule dies",
+        "Batch 438",
+    ] {
+        assert!(hay1.contains(mark), "batch-438 r1 needle missing: {mark}");
+    }
+    assert!(
+        syn::parse_file(&r1.buggy_code).is_ok() && syn::parse_file(&r1.fixed_code).is_ok(),
+        "batch-438 r1 buggy/fixed must both parse"
+    );
+    // R2–R8 — the NotBenchable cohort: notes carry the pin + the named kin
+    for (rid, cat) in [
+        (
+            "code-cache-survives-coarse-invalidation-by-content-revalidate",
+            "caching",
+        ),
+        ("guarded-entry-hoists-per-callsite-validation", "dispatch"),
+        ("cohort-admission-warm-keys-at-threshold-quarter", "caching"),
+        ("artifact-size-scaled-regroup-threshold", "caching"),
+        ("last-byte-tag-subsumes-straddle-check", "dispatch"),
+    ] {
+        let r = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-438 perf rule missing: {rid}"));
+        assert_eq!(r.category, cat, "batch-438 {rid} category");
+        assert!(
+            r.context_notes.is_some(),
+            "batch-438 {rid} must carry notes (the annotation class)"
+        );
+        let hay = format!(
+            "{} {}",
+            r.name,
+            r.context_notes.as_deref().unwrap_or_default()
+        );
+        assert!(
+            hay.contains("ad2302694d52105f94d9ea5afeaf92ad22deca12"),
+            "{rid}: pin missing"
+        );
+        assert!(
+            hay.contains("NotBenchable"),
+            "{rid}: annotation class missing"
+        );
+        assert!(hay.contains("Batch 438"), "{rid}: batch tag missing");
+        assert!(
+            syn::parse_file(&r.buggy_code).is_ok() && syn::parse_file(&r.fixed_code).is_ok(),
+            "batch-438 {rid} buggy/fixed must both parse"
+        );
+    }
+    // the named adjudications the plan owed (in-rule, both directions)
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "code-cache-survives-coarse-invalidation-by-content-revalidate")
+        .unwrap();
+    let hay2 = r2.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        hay2.contains("revalidation-skipped-by-certifying-identity-token")
+            && hay2.contains("captured-graph-bakes-buffer-addresses"),
+        "r2 owed adjudications missing"
+    );
+}
