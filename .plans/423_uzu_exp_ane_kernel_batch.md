@@ -1,6 +1,7 @@
 # Plan 423: Batch 431 — uzu @ exp/ane kernel_opt batch (R1 rotation-in-offload-layer + F1–F5 faces)
 
 **Status:** OPEN — staged unclaimed (Research 455 verdict YES B−; claim per the mining queue before any corpus edit; batch number re-derives at landing HEAD)
+**Claimed:** zed-3aa8bb3a@amo, 1796153633, expires 2026-12-03T19:35Z
 
 - [ ] T0 re-clone `.raw/uzu` at pin `f1968388b7e64ba45df218083c3c603b45899084` (exp/ane) + tip-move check + re-pin per the B414 discipline if moved; byte-verify Research 455's quote anchors (`ane/mod.rs` WeightLayer/Rotation/pipelined_chunk_lengths/MIN_TOKENS, `program.rs` InputBasis/InputBasisUnavailable, `transformer_layer.rs` apply_input_rht/encode_with_unrotated_input, `ane_weights.rs` gates, `new_host` residency callbacks, `command_buffer.rs` Access/Segments) + close the unread list (stream.rs, transformer.rs, residual.rs, normalization.rs, mlp/mod.rs, output_stack.rs, mixer/*, decoder.rs, common/context.rs, command_buffer_handoff_test.rs) + license re-check on the `ane` dep (computer-graphics-tools/ane @ fc5f226) — its license is UNVERIFIED; if non-permissive, its content stays decision-content-citation-only
 - [ ] T0b sweep the 11 staged 11-24 uzu lead shas (all verified ancestors of the pin) for in-scope surfaces; adjudicate each against the corpus owners at landing HEAD (never mine from the staging text)
