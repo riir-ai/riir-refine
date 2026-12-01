@@ -1,5 +1,6 @@
 # Plan 430 — git-coworktree CoW-worktree transcription batch (nominal Batch 435)
 **Status:** staged 2026-11-30 from Research 462 (dwisiswant0/git-coworktree @ `0e6c0234ad7cb14b69d1f35e4ed1c0a6a2a0b771`, Apache-2.0) — plan-first; no corpus edit before T0–T2 complete.
+**Claimed:** zed-batch430@amo, 1796142200, expires 2026-12-04T18:10Z
 
 Source: a 3-day-old Go tool (full clone, not shallow — the P113 check needs `git log -S`). Verdict YES B rust_perf on DECISION CONTENT; candidates R1–R9 + faces per Research 462. Verdict protocol: claude_code session `8af278ce` — round 1 REVISE (R10 dedup miss, R7 condition, GOAT false premise), round 2 AGREE. **Every fixture is ORIGINAL Rust — never a paste of the Go source.**
 
