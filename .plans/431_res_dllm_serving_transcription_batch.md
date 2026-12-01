@@ -1,6 +1,7 @@
 # Plan 431: RES dLLM-Serving Transcription Batch (kernel_opt, annotation-class)
 
 **Status:** STAGED — verdict AGREE (Research 464, delegated-owner Claude session `64b6448b`, round 2); claim rides the allocation commit; T0 gates all authoring.
+**Claimed:** amo-idle-res@amo, 1796151337, expires 2026-12-03T18:56Z
 
 Goal: transcribe the vLLM `res`-branch dLLM-serving decisions into the kernel_opt corpus as annotation-class decision content, per Research 464's verdict conditions (R1 as a B269 extension; R2 with in-rule elision separation; R3–R5 face-default; no literature-novelty wording anywhere).
 
