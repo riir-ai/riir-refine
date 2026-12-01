@@ -26,3 +26,25 @@ Per outbound-pr G-PR1b #4: the per-repo CI map so the next PR starts from the ma
 
 - PR #2977 (CACHEDIR.TAG, goodwill-class) **MERGED 2026-11-07 12:31Z** — six review rounds resolved; the owner's sequencing condition for #2968 ("wait for prev PR accepted first") is satisfied.
 - Standing constraint "ONE PR per repo ever": the #2968 send (bench 128) is the owner-sanctioned exception (plan 331 T6a, owner verdict 2026-11-02); the send itself remains owner-gated (G-PR4 seal + go).
+
+## Reviewer surface (learned 2026-12-01)
+
+- **Two maintainers read this repo's PRs:** mitander (issue author, `author_association` NONE, inline
+  COMMENTED reviews — the design reader) and **sylvestre (COLLABORATOR — the lead; the code reader**:
+  dedup, comment length, test honesty, stats accounting). A COMMENTED-state review is not an approval
+  and not a block — it is a work list; answer every inline thread in place.
+- **Fork workflows stay `disabled_manually`** (verified 2026-12-01 after the `c21efda8` push: `ci` +
+  `integration-tests` both disabled, zero fork runs on the 11-23 or 12-01 pushes — the last fork runs
+  are the 11-11 pair, cancelled). Re-verify with
+  `gh api repos/riir-ai/sccache/actions/workflows` at each send rather than assuming.
+
+## FC17 — never adjudicate from a nested clone
+
+- `.raw/mozilla-heal/sccache` sits under the riir-refine cargo workspace. `cargo test --lib --bins
+  --tests` there fails cache_hit_rate ×2 + sccache_cargo ×9 with "current package believes it's in a
+  workspace when it's not" — the tests' INNER cargo builds (on `tests/test-crate`) walk up into
+  OUR workspace. Pristine and the candidate BOTH pass from `/tmp`. The "env-dep pair + sccache_cargo
+  fail on pristine main" line in the macOS section above was this artifact, not the repo's.
+- The environmental set on this box is exactly three: `server::tests::unix_socket_binding_*`.
+- `scripts/outbound_pr_ci_harness.sh` now refuses a nested clone (exit 2) — run it from
+  `git worktree add --detach /tmp/<name> <sha>`, then remove the worktree.

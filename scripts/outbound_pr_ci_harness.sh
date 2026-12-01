@@ -24,6 +24,25 @@ HITS=0
 [ -d "$CLONE" ] || { echo "harness: no clone dir '$CLONE'"; exit 2; }
 cd "$CLONE" || exit 2
 
+# FC17 (issue 218): a clone nested under one of OUR cargo workspaces makes the
+# target's integration suites red for a PATH reason (their inner cargo builds
+# walk up into our workspace: "current package believes it's in a workspace
+# when it's not"), while the same tree passes from a workspace-free location.
+# A verdict from here is a false NOT READY — refuse instead (exit 2 = blind).
+_harness_dir=$(pwd -P)
+while [ "$_harness_dir" != "/" ] && [ "$_harness_dir" != "" ]; do
+  _harness_dir=$(dirname "$_harness_dir")
+  # a FOREIGN workspace root strictly above the clone (the clone's own
+  # manifest may itself be a workspace root - that does not exempt it)
+  if [ -f "$_harness_dir/Cargo.toml" ] && grep -qs '^\[workspace\]' "$_harness_dir/Cargo.toml"; then
+    echo "harness: BLIND - clone is nested under a foreign cargo workspace"
+    echo "  parent workspace: $_harness_dir/Cargo.toml"
+    echo "  its inner-cargo integration tests will fail here for a path reason;"
+    echo "  re-run from a workspace-free detached worktree (git worktree add --detach /tmp/<name> <sha>)"
+    exit 2
+  fi
+done
+
 echo "== harness: $CLONE =="
 
 # Resolve the target toolchain: arg > rust-toolchain.toml channel > rust-version

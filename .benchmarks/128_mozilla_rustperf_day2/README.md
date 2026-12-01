@@ -191,3 +191,62 @@ Trigger: mitander left two inline review comments 2026-11-11 ~21:00Z (the PR's f
 **Send:** pushed `a62c4c3..7f297fb` (append, no force) → PR body PATCHED (¶3 identity clause: "only the probe's own timeout ends the probe…"; counts → "Lib tests: 661 passed with 22 new tests" — fixing the stale count in the same PATCH) → two replies posted INSIDE the threads: `discussion_r4546209169` (in_reply_to 4543142812) + `discussion_r4546210386` (in_reply_to 4543176100). CI auto-ran on the push (47 runs; early greens rustfmt/check_features/toml_format; first poll: 25 passed / 0 failed / rest pending — CodSpeed benches + mac/freebsd legs, the same set that went fully green at a62c4c3; poller armed, no re-push regardless). Durable patch: `backend_backoff_a62c4c3_to_7f297fb.patch` (+ the round-1 lesson: every patch/range cited in this record names its own pin; the full reconstructable copy = 33d12fb→2b18762 patch + the C1 rebase + this incremental).
 
 **Standing rules landed this round (pr + outbound-pr skills):** the stale-event audit (every async completion that clears shared gate state carries an identity; overlap regression required) in the pr DO list + pre-push checklist item 4; reply-to-the-inline-thread (`in_reply_to`) in both skills; verdict-BEFORE-fix-and-reply as review-response step 2 in outbound-pr; baseline counts measured at the merge base before any body PATCH (outbound-pr step 4).
+
+## REVIEW RESPONSE 2 (2026-12-01) — sylvestre's seven review comments on #3025, commits `f63a2472` + `c21efda8`
+
+The lead maintainer's first pass (COMMENTED review 2026-12-01T07:22Z, 7 inline comments, 19 days after
+our mitander round). Every one was about the DIFF: a real stats bug, three duplication asks, one
+vacuous test, leftover-notes comments, comment length. Verdict-first per the standing law:
+**round 1 (pre-implementation) REVISE** — 4 design changes (closure-based `gated_read` so admit
+precedes building the backend future; the chain helper records the skip/timeout marker itself;
+stats tests through BOTH `get` and `get_raw` + a skip row + a mutation check; the trim also covers the
+multilevel files) — **round 2 (the diff) REVISE** — a literal `{EMD}` placeholder in the
+`record_response` doc (fmt/clippy/tests cannot see a comment), R6 overclaiming, R1 missing the
+`get_raw` parity half — **round 3 AGREE** (one cosmetic fold-in). Sessions `be793ddc` (r1, expired
+before r2) + `a558d4fc` (r2-r3).
+
+| # | comment | fix | commit |
+|---|---|---|---|
+| 1 | `multilevel.rs:673` — `probed.push` before the timeout check: a timed-out level counted `timeouts` AND a miss (`get_raw` counted once) | `LevelOutcome { Skipped, TimedOut, Answered(Result) }` + one `gated_level_read` per-level helper; `probed.push` only on `Answered` — both paths identical; stats test on BOTH read paths (cut level: timeouts 1 / misses 0; probed miss: misses 1 / timeouts 0; skipped: neither) | `f63a2472` |
+| 3 | `multilevel.rs:778` — budget/timeout/skip duplicated between `get` and `get_raw` | `total_read_budget()` + the shared helper; both loops keep only their hit handling | `f63a2472` |
+| 2 | `backend_backoff.rs:428` — `gated_get`/`_with_raw`/`_raw` ×3 | one generic `gated_read(make_read: impl FnOnce() -> F)`; the three are one-liners | `c21efda8` |
+| 4 | `backend_backoff.rs:994` — test calls `storage.inner.get`, proves nothing | removed; the wrapper's Elapsed arm is covered by `a_full_mode_timeout_moves_the_gate_and_does_not_reset_it` | `c21efda8` |
+| 5 | `backend_backoff.rs:970` — leftover-notes comments ("… instead, …"; `drop_non_drop`) | both rewritten to what the test does | `c21efda8` |
+| 6 | `backend_backoff.rs:432` — a 15-line copy of the `ReadGuard` doc; "in general the comments in this PR are very long" | trim sweep across backend_backoff.rs / multilevel.rs / multilevel_test.rs (module doc halved, GateState 1-2 lines, `try_admit` table KEPT, ReadGuard = the one home of the cancellation contract); em dashes on our added lines → ASCII (15) | `c21efda8` |
+| 7 | `multilevel_test.rs:2178` — `Chain*` fixtures ≡ `CountingLevel`/`SlowMissingLevel` | `#[cfg(test)] pub(crate) mod test_levels` in backend_backoff.rs (+ `put_entry`, a stalling `get_raw`); the copies deleted | `c21efda8` |
+
+**Mutation check EXECUTED:** restoring the old push order in `get` made the new stats test FAIL on
+"a timed-out level is never counted as a miss" (left 1, right 0); restored → green.
+
+**Gates at MSRV 1.91.0 (`c21efda8`):** `cargo +1.91.0 fmt -- --check` clean · clippy at the ci.yml
+line (`--locked --all-targets -- -D warnings -A unknown-lints -A clippy::type_complexity
+-A clippy::new-without-default`) **zero warnings** (also zero on stable 1.99) · `--lib` **718 passed /
+3 failed** (the unix-socket env trio) vs pristine `0e8f184` measured fresh: **696 / the same 3** —
+count-neutral vs the PR head's recorded 718 (+1 stats test, −1 vacuous) · `--locked --lib --bins
+--tests --no-fail-fast` from a workspace-free detached worktree: failure set **IDENTICAL to pristine**
+(cache_hit_rate 2/2, sccache_cargo 14/14, system 14/14 on both) · `--no-default-features`: the same 6
+pre-existing warnings as pristine · harness `gpr1b_harness_run11.log` (clean location): seam-grep +
+knob-grep clean, NOT READY only on the lib trio = baseline.
+
+**FC17 FOUND HERE (and it corrects an older record):** the clone lives under our own cargo workspace
+(`.raw/mozilla-heal/sccache`), so the integration tests' INNER cargo builds walk up into
+`riir-refine/Cargo.toml` ("current package believes it's in a workspace when it's not") — 11 phantom
+reds (cache_hit_rate ×2 + sccache_cargo ×9) that a /tmp pristine worktree did not show. Read the
+logs rather than classifying by name (FC8), re-ran our tip from `/tmp` → identical to pristine. The
+11-07 note in this record + the outbound-pr skill claiming those suites "fail identically on pristine
+main" was THIS artifact. Fix landed mechanically: `scripts/outbound_pr_ci_harness.sh` now refuses
+(exit 2 BLIND) a clone nested under a foreign `[workspace]` root, both directions proven.
+
+**Send (2026-12-01):** push `5aa9d5a4..c21efda8` append-only (no force); the seven replies posted
+IN-THREAD (`in_reply_to` each of sylvestre's comment ids 4750580418/436/441/451/463/478/489 →
+`discussion_r4751566859/313/872/379/850/317/781`), main discussion untouched (still only the codecov
+bot); identity = the owner's `gh` keyring login as `katopz` (`gh auth status` first — the sealed
+`gh-outbound-pr` item is absent on m3 and a release-scoped token was NOT substituted). Script kept
+beside this README (`send_replies_sylvestre_round.py`, idempotent). Durable patch
+`backend_backoff_5aa9d5a_to_c21efda.patch`. CI on `c21efda8`: running at send (`mergeable_state:
+unstable`) — poll once, classify any red by log-grep (FC8).
+
+**What went wrong (the classes, now in the `pr` + `outbound-pr` skills):** FC13 parallel-path drift ·
+FC14 shipped self-duplication · FC15 the vacuous green test · FC16 comment voice/length in the diff ·
+FC17 the nested-clone path artifact. Fourteen earlier verdict rounds cleared the body, the bench and
+the root cause and never read the diff as a maintainer would.

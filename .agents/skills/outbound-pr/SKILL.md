@@ -151,6 +151,38 @@ test was in a suite we never invoked (`--test system`). The harness, in order:
    repos/<org>/<repo>/actions/workflows/<name>/disable`), and note it in
    the send record (#3025: both fork workflows `disabled_manually`, 4 runs
    terminal).
+5. **The own-diff read (the sylvestre round, 2026-12-01).** #3025 cleared
+   G-PR2 fourteen times and the lead maintainer's first review was still
+   seven comments — every one about the DIFF, none about the body, the
+   bench or the root cause. Read your own added lines with four lenses
+   before the verdict: (a) *parallel paths* — the same accounting walking
+   two paths (`get` and `get_raw`) is reconciled counter by counter, or
+   better shares one helper so it cannot drift (ours drifted: `probed`
+   was pushed before the timeout check on one path and after on the
+   other, so a timed-out level counted as a timeout AND a miss); (b)
+   *self-duplication* — near-identical functions (`gated_get` ×3), a
+   pasted budget block, copy-pasted fixtures: dedup BEFORE the send (each
+   review round that patches only the flagged lines APPENDS another
+   near-copy); (c) *test-name vs seam* — a test whose body bypasses the
+   seam its name claims (`storage.inner.get` "testing" the wrapper) is a
+   green zero and a reviewer reads it as padding; prove a stats test is
+   real by mutating the code back and watching it go red; (d) *comment
+   voice* — the body's voice rules apply to every added comment: one
+   statement per contract, link a neighbouring doc instead of copying
+   it, no leftover-notes narration ("… — instead, …"), no internal
+   jargon, and no templating residue (a literal `{EMD}` placeholder
+   survived fmt, clippy and tests; a verdict round caught it).
+6. **Adjudicate pristine-vs-diff from EQUIVALENT locations.** A clone
+   under one of OUR cargo workspaces (`.raw/<campaign>/<repo>`) makes the
+   target's integration suites red for a path reason — their inner cargo
+   builds walk up into our workspace ("current package believes it's in a
+   workspace when it's not") while a /tmp pristine worktree passes.
+   #3025's response round showed 11 such phantom reds, and the older
+   "sccache_cargo fails identically on pristine main" baseline below was
+   the SAME artifact, not main's. Run BOTH trees from workspace-free
+   detached worktrees, diff the named failure sets, delete the worktrees.
+   A baseline measured from a different location than the candidate is
+   not a baseline.
 
 G-PR1b failure = the fix is NOT ready, regardless of G-PR1's local green.
 
@@ -195,11 +227,18 @@ G-PR1b failure = the fix is NOT ready, regardless of G-PR1's local green.
 
 ### G-PR4 — owner fingerprint send
 
-- The send identity is released by the owner's Touch ID, PER send:
+The send identity is released by the owner's Touch ID, PER send:
   `kat-secret exec gh-outbound-pr --env GH_TOKEN --why "send <repo> PR" -- gh pr create …`
   (the touch-deploy pattern; the token is owner-sealed in their own terminal,
   never visible to the agent). The agent never pushes upstream on its own
   authority. No fingerprint → no send.
+  **Where the identity lives is the owner's call, never the agent's guess.**
+  The sealed item may be absent on the box at hand (#3025's sylvestre
+  round: `gh-outbound-pr` was not sealed on m3); the owner may instead
+  log `gh` in themselves (`gh auth status` → the PR author's account).
+  Check `gh auth status` FIRST, post as the author, and never substitute
+  another sealed token that happens to be present (a release-scoped
+  token is a different identity — using it is credential misuse).
 
 ## The PR body — what rides and what never does
 
@@ -235,7 +274,12 @@ has an exact default.
    superseded-probe test — all fixed before a line was written).
 3. Fix what they asked, nothing else. Shorten comments when asked. Drop
    redundant tests when asked. Their preference between two correct shapes
-   wins even when ours is prettier. **Stale-event rule:** every async
+   wins even when ours is prettier. **Apply each comment as a CLASS:** a
+   dedup ask covers every near-copy in the diff (functions, pasted blocks,
+   fixtures), a trim ask covers every file the PR touches, a stats-bug ask
+   gets every parallel path reconciled and tested through both — the
+   reviewer flagged `get`, and `get_raw` carried the same drift.
+   **Stale-event rule:** every async
    completion path (timeout / cancel / drop guard / late response) that
    clears shared gate state must carry the identity it belongs to — an
    older read's completion must not clear a newer reservation; ship the
@@ -322,9 +366,16 @@ starts from the map.
 adjudicate the pristine-main baseline FIRST (same command on a clean
 checkout, failures named), then read the diff-tree run as a DELTA — a red
 that fails identically on pristine main is theirs, a red that appears only
-under the diff is ours. The 11-07 sccache adjudication: pristine main fails
-the same unix-socket lib pair + env-dep pair + the sccache_cargo suite that
-the harness flags — recorded as the baseline, never as a regression.
+under the diff is ours. **CORRECTION 2026-12-01 (FC17):** the 11-07 note
+that pristine main "fails the same unix-socket lib pair + env-dep pair +
+the sccache_cargo suite" was a LOCATION artifact — that baseline and the
+candidate both ran from a clone under our own cargo workspace, where the
+target's inner cargo builds walk up into OUR workspace. From a
+workspace-free worktree, pristine `0e8f184` and our tip showed the SAME
+three unix-socket env failures and NOTHING else (cache_hit_rate 2/2,
+sccache_cargo 14/14, system 14/14 green on both). The environmental set is
+the unix-socket trio on this box; the integration suites are real signal.
+Both trees must run from equivalent, workspace-free locations.
 
 State to encode from the #2977 rounds: the miss was `--test system` (a suite
 we never ran), the freebsd class was OS-conditional entry parsing, and the
