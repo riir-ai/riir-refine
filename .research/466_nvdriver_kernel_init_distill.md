@@ -1,6 +1,6 @@
 # Research 466 — QuixiAI/nvdriver (clean-room Rust NVIDIA kernel driver) distill verdict
 
-**Status:** DISTILLED — pending owner decision (verdict YES B− corpus; batch staged as nominal Batch 438 / Plan 433; this note + the queue line + the plan land in one commit).
+**Status:** DISTILLED — LANDED as Batch 439 (2026-12-01, zed-e29ce234@amo; 3 rust_perf + 3 sec rules in entries_114 + sec/corpus.rs; faces F1 landed count-neutral, F2/F3/F5 recorded drops; the T0b residue promoted the rmapi/system.rs order-index third spelling into R3 and recorded the rmapi/cache.rs insert-once admission law as decision content; commit `f591ce6e`-successor, see git log).
 
 ## Source
 

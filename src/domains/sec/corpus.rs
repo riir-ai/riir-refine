@@ -4663,6 +4663,246 @@ pub fn on_connect(dst_unapproved: bool, risk: u8, task: &TaskState) -> Verdict {
             family: SecFamily::InputValidation,
         },
 
+        // ── slot-token-serial-epoch-stale-foreign-refusal (InputValidation; suggest-only) ──
+        SecRule {
+            rule_id: "slot-token-serial-epoch-stale-foreign-refusal".to_string(),
+            sec_concept: "a resource that is issued as a SLOT (a channel id, a handle table entry, a ring slot) must be released by a TOKEN that binds the slot to its ISSUANCE — the namespace epoch AND the per-slot serial — not by the bare slot index: the classic ABA hazard is a slot freed and re-issued between the token's capture and its use, where an index-keyed release tears down whoever lives there NOW. The fixed contract, verbatim at the pin (QuixiAI/nvdriver @ `faf69d527585e6e98b866774df315481265a6566`, MIT, src/nvidia/src/fifo/ids.rs, read at the pin): the registry issues `Reservation { namespace, serial, channel, group }` — the namespace is a process-global monotonic epoch taken from ONE atomic counter at registry initialize (`static NEXT_NAMESPACE: AtomicU64` + `.try_update(.., |n| n.checked_add(1)).map_err(|_| Error::Capacity)` — exhaustion is a typed Capacity, never a wrap), the serial is a per-registry monotonic (`serial.checked_add(1).ok_or(Error::Capacity)?`), and release refuses by NAME with the token handed BACK so the caller keeps custody: a namespace mismatch is `(Error::Foreign, token)` (the token belongs to a DIFFERENT generation of the table — cross-epoch use, often another module's handle), and a serial-or-bounds mismatch is `(Error::Stale, token)` (the slot was re-issued after this token's capture). The F4 micro-face rides here: the epoch counter's own `checked_add` refusal (a typed `Capacity` at u64 exhaustion) is part of the same law — a monotonic counter that WRAPS becomes an epoch-collision machine. ⛔ ADJUDICATIONS: distinct `stale-proposal-shown-base-merge` (B367 — VALUE staleness: a proposal merged against a base it was not shown; HERE the SLOT-IDENTITY staleness: a token outliving the resource it named — compose on a rebase-against-a-live-table surface); compose `externally-authored-edits-by-id-not-counted-index` (B331 — address-by-copied-ID validity: the token IS the copied id, the refusal battery is what makes it sound); the llm.asm corpus drop note (corpus.rs:4465, 'generation check is equality-only') is the recorded CONTRAST arm — an equality-only generation check refuses cross-generation reuse but cannot name FOREIGN vs STALE, and equality survives an epoch wrap; adjacent `arc-refcount-across-raw-boundary` (B325 — the borrow/consume custody regimes over an Arc crossing FFI; THIS is the slot-reuse axis of the same boundary — in-rule note); kin rust_perf `slot-token` vocabulary hits are all benchmark tables (no rule owner). REGIME: handle tables, GPU channel/group registries, ring/queue slot leases, FFI-returned resource ids, permission tickets. ANTI-REGIME: resources whose lifetime is structurally scoped to the holder (Rust borrowck IS the token); single-threaded tables where the release is always paired with the alloc in one lexical block. Suggest-only. Detector: none at landing (slot identity is a runtime fact; a parse-only pass cannot bind a release site to its issuance — vocabulary-gated, deferred). Fixture: fixtures/b439_sec_fixtures.rs R4 (the naive release-by-index arm frees a re-issued slot's LIVE owner; the Foreign arm returns the token; the Stale arm leaves the live owner standing; the OOB slot refuses typed; the distinct-namespace arm from one counter; the u64::MAX serial arm refuses Capacity without wrapping). Batch 439 / Plan 433 / Research 466 (nvdriver @ faf69d52, MIT — the fixture is an original synthesis, standalone-compiled AND executed).".to_string(),
+            buggy_code: r#"/// NAIVE: release by INDEX — no epoch, no serial, no
+/// questions. A slot freed and re-issued between the
+/// caller's capture and its release tears down whoever
+/// lives there NOW (the ABA hazard); a token from another
+/// table's epoch releases THIS table's occupant.
+#[derive(Default)]
+pub struct ChannelTable {
+    live: [bool; 8],
+}
+
+impl ChannelTable {
+    pub fn alloc(&mut self) -> usize {
+        let i = self.live.iter().position(|l| !*l).expect("full");
+        self.live[i] = true;
+        i // the caller holds a bare index — expires on re-issue
+    }
+    pub fn release(&mut self, idx: usize) {
+        self.live[idx] = false; // no questions asked
+    }
+}
+"#.to_string(),
+            fixed_code: r"/// FIXED: the token binds (namespace epoch, serial, slot);
+/// release refuses by name and hands the token BACK — a
+/// foreign-epoch token is Foreign, a superseded serial is
+/// Stale, exhaustion is a typed Capacity, never a wrap.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Token {
+    pub namespace: u64,
+    pub serial: u64,
+    pub slot: u16,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ReleaseErr {
+    /// the token belongs to a different generation of the table
+    Foreign(Token),
+    /// the slot was re-issued after this token's capture
+    Stale(Token),
+    /// a monotonic counter hit its ceiling — refused, never wrapped
+    Capacity,
+}
+
+pub struct ChannelTable {
+    namespace: u64,
+    next_serial: u64,
+    serials: [u64; 8], // 0 = free
+}
+
+impl ChannelTable {
+    pub fn initialize(&mut self, global_epoch: &mut u64) -> Result<(), ReleaseErr> {
+        // the ONE atomic counter's checked update (F4's micro-face)
+        *global_epoch = global_epoch.checked_add(1).ok_or(ReleaseErr::Capacity)?;
+        self.namespace = *global_epoch;
+        self.next_serial = 1;
+        Ok(())
+    }
+    pub fn alloc(&mut self) -> Result<Token, ReleaseErr> {
+        let slot = self.serials.iter().position(|s| *s == 0).ok_or(ReleaseErr::Capacity)?;
+        let serial = self.next_serial.checked_add(1).ok_or(ReleaseErr::Capacity)?;
+        self.next_serial = serial;
+        self.serials[slot] = serial;
+        Ok(Token { namespace: self.namespace, serial, slot: slot as u16 })
+    }
+    pub fn release(&mut self, t: Token) -> Result<(), ReleaseErr> {
+        if t.namespace != self.namespace {
+            return Err(ReleaseErr::Foreign(t)); // custody RETURNS
+        }
+        let idx = usize::from(t.slot);
+        if idx >= 8 || self.serials[idx] != t.serial {
+            return Err(ReleaseErr::Stale(t));
+        }
+        self.serials[idx] = 0;
+        Ok(())
+    }
+}
+".to_string(),
+            family: SecFamily::InputValidation,
+        },
+
+        // ── device-live-resource-no-freeing-drop-quiescence-close (DropLeak; suggest-only) ──
+        SecRule {
+            rule_id: "device-live-resource-no-freeing-drop-quiescence-close".to_string(),
+            sec_concept: "a resource whose LIFETIME a device or kernel is still entitled to use — DMA mappings, register-mapped pages, IRQ callback payloads, timers in flight — must NOT have a freeing Drop: dropping the last Rust handle retains the resource, and an EXPLICIT close is what releases it, legal only at quiescence (the device's references drained); forgotten cleanup blocks the namespace close or module unload (a loud refusal), rather than silently freeing memory the hardware may touch a microsecond later. The WHEN-TO-LEAK axis of the leak family: the other members are disciplines that PREVENT leaks (panic-free drop glue, weak refs to break cycles, custody regimes over a raw Arc); THIS member says leaking is CORRECT — the verbatim laws at the pin (QuixiAI/nvdriver @ `faf69d527585e6e98b866774df315481265a6566`, MIT, read at the pin): kernel/fault_ring.rs:64-67 — 'There is intentionally no freeing Drop: loss of an active owner retains every DMA resource and the register owner's module/GPU pins rather than freeing live device memory. Explicit close remains required even before activation.'; kernel/fifo_ids.rs:70-72 — 'After mark_gpu_visible the complete reference is retained until explicit quiescence release; forgotten cleanup deliberately blocks namespace close/module unload rather than reuse.'; kernel/nano_timer.rs:30 — an hrtimer callback payload must be owned 'for this registration's lifetime, including failed-close leaks.' The one bounded exception the law carries: Drop MAY roll back an UNPUBLISHED reservation (nothing the device can name yet) — a published one is retained (fifo_ids.rs:68-69 'Drop rolls back only an unpublished reservation.'). ⛔ ADJUDICATIONS — the family grows to four, each axis distinct: `drop-impl-no-panic` (Drop glue must not panic — HOW to drop safely); `rc-backedge-field-prefer-weak` (a ref cycle is a leak — break it with weak); `arc-refcount-across-raw-boundary` (B325, the borrowed-vs-consuming CUSTODY regimes for an Arc crossing FFI — who owns the count); THIS rule (WHEN a leak is the CORRECT design: device-live resources whose hardware references outlive every software handle — the hardware is the reference holder the borrowck cannot see). Compose `untrusted-keyed-state-unbounded` (B327 — the retained table the leak lives in still needs a bound and a fail-closed full-table refusal); kin rust_perf entries_28's slot-save-before-overwrite (the WRITE-side discipline of the same tables). REGIME: kernel drivers, DMA/IRQ halves, GPU memory stacks, timer/callback registrations, embedded peripherals with async access; by extension ANY resource an out-of-band observer can still reach (a background worker holding a raw view, a signal handler's payload). ANTI-REGIME: pure in-process data (Rust's ownership IS the close; a no-op Drop there is just a leak); resources no observer outlives. Suggest-only: which resources are device-live is the driver's knowledge. Detector: none at landing (liveness of hardware references is not a parse-time fact; vocabulary-gated, deferred). Fixture: fixtures/b439_sec_fixtures.rs R5 (the no-freeing-Drop arm — the backing retains through the drop and the deferred callback reads clean, the explicit close releases; the freeing-Drop arm — the deferred callback hits the freed slot and the slot is REISSUED under the callback's feet; the unpublished-rollback arm; the blocking-close arm — the namespace refuses to close while a reference is retained, succeeds after the explicit release). Batch 439 / Plan 433 / Research 466 (nvdriver @ faf69d52, MIT — the fixture is an original synthesis, standalone-compiled AND executed).".to_string(),
+            buggy_code: r#"/// NAIVE: a freeing Drop on a device-live resource. The
+/// deferred IRQ callback still holds a raw view into the
+/// page table when the last Rust handle drops — the Drop
+/// frees, the callback touches freed memory, and the slot
+/// is REISSUED to the next allocation under its feet.
+pub struct DmaRing {
+    pages: Vec<u64>, // the device walks these between every tick
+}
+
+impl Drop for DmaRing {
+    fn drop(&mut self) {
+        // \"cleanup\" — frees LIVE device memory while the
+        // IRQ half may still be walking it
+        self.pages.clear();
+    }
+}
+
+pub fn deferred_irq_callback(ring: &DmaRing, slot: usize) -> u64 {
+    // in-flight: reads the ring AFTER the handle is gone
+    ring.pages[slot]
+}
+"#.to_string(),
+            fixed_code: r#"/// FIXED: intentionally NO freeing Drop — dropping the
+/// handle RETAINS the backing (the device keeps its right
+/// of use); an explicit close releases it, legal only at
+/// quiescence; forgotten cleanup BLOCKS the namespace close
+/// rather than silently freeing; Drop rolls back only an
+/// UNPUBLISHED reservation.
+pub struct DmaRing {
+    pages: Vec<u64>,
+    /// quiescence evidence: the device's in-flight references drained
+    quiesced: bool,
+}
+
+impl DmaRing {
+    // Deliberately NO Drop impl: loss of the handle retains
+    // every page rather than freeing live device memory.
+    pub fn quiescence_close(self, device: &mut Device) -> Result<(), CloseBlocked> {
+        if !self.quiesced {
+            return Err(CloseBlocked::DeviceRefsOutstanding);
+        }
+        device.release_pages(&self.pages); // the EXPLICIT release
+        Ok(())
+    }
+}
+
+pub enum CloseBlocked {
+    DeviceRefsOutstanding,
+}
+
+/// the namespace blocks its own close while anything is retained
+impl Device {
+    pub fn close_namespace(&mut self) -> Result<(), &'static str> {
+        if self.retained_count() > 0 {
+            // forgotten cleanup BLOCKS the close, never a silent reuse
+            return Err("retained resources block namespace close");
+        }
+        Ok(())
+    }
+}
+"#.to_string(),
+            family: SecFamily::DropLeak,
+        },
+
+        // ── wire-decode-bounded-fieldwise-never-caller-pointer (InputValidation; suggest-only) ──
+        SecRule {
+            rule_id: "wire-decode-bounded-fieldwise-never-caller-pointer".to_string(),
+            sec_concept: "an untrusted byte buffer (an ioctl argument, a wire frame, a shared-memory record) is decoded FIELDWISE through a bounded codec — a `Wire` trait with a `SIZE` const, an exact-length check that refuses anything short or long BEFORE any read, and field-by-field `from_le_bytes` — never by casting the buffer to the in-memory struct (`ptr::read_unaligned`, `transmute`, `&*(bytes.as_ptr().cast::<T>())`): the cast trusts ALIGNMENT, PADDING, FIELD ORDER and size_of, so a version drift or an ABI change silently reads garbage (a widened field eats the neighbor's bytes; padding bytes the wire never carried ride into the struct), and a missing length gate reads past a short buffer entirely. Pointer-shaped fields (device handles, guest addresses) stay OPAQUE INTEGERS in the codec — it validates and carries them; it never forms a pointer from caller bytes. The lead, verbatim at the pin (QuixiAI/nvdriver @ `faf69d527585e6e98b866774df315481265a6566`, MIT, src/common/abi/src/lib.rs:1-78, read at the pin): '//! NVIDIA 580.178.04 native x86_64 wire layouts. Generated by tools/generate_abi.py. //! Pointer-shaped fields are opaque integers. Codecs never access caller addresses.' under `#![no_std] #![forbid(unsafe_code)]` — the trait: `pub trait Wire: Sized { const SIZE: usize; fn decode(bytes: &[u8]) -> Result<Self, WireError>; fn encode(&self, bytes: &mut [u8]) -> Result<(), WireError>; }` with `fn check(bytes: &[u8], expected: usize) -> Result<(), WireError>` refusing `WireError::Length { expected, actual }`, and every field decode an exact-width `from_le_bytes` slice. THE STRUCTURE AXIS of the sec wire family: the four members own the wire's NUMBERS (unchecked arithmetic over a length), its LENGTH prefix (validate-before-alloc), its FIELD NAMES (callable-naming-wire-fields), its PACKED KEYS (silent overflow) — none owns the DECODE SHAPE itself: bytes→struct by cast vs bytes→struct by codec. The buggy/fixed arm is the classic untrusted-ioctl-buffer hazard class, at the structure level. ⛔ ADJUDICATIONS: compose `length-prefix-validate-before-alloc` (B340-family — the alloc-time length gate; HERE the decode-time exact-length gate: compose on an intake path, the two gates are the same refusal at two layers); compose `unchecked-wire-arithmetic` (B342-family — the numbers INSIDE the decoded fields; THIS is the bytes→fields step that feeds it); distinct `callable-naming-wire-fields-refused-not-dropped` (field NAMES on a JSON-ish surface vs the BINARY decode shape); distinct `packed-field-silent-overflow-wrong-key` (a packed key's silent truncation — post-decode); kin `out-param-manuallydrop-not-maybeuninit` (B325-family — the caller-INIT FFI contract: a struct the callee fills is MaybeUninit, never a cast-over-uninit; the same boundary, the init direction); sec B353's uninit-read face cites the same discipline from the safety side. REGIME: ioctl/command decode, network frames, shared-memory ring records, save-file formats, any byte boundary where the OTHER SIDE controls the layout story. ANTI-REGIME: the process's OWN serialization with a versioned schema at both ends (serde IS the codec); performance-critical TRUSTED hot paths with a compile-time-fixed layout pinned by a digest (the cast is then a contract, documented). Suggest-only. Detector: none at landing (a cast over a byte pointer is a 2-line shape the parse-only pass CAN see, but the wire-vs-layout relationship is a type-level fact — vocabulary-gated, deferred). Fixture: fixtures/b439_sec_fixtures.rs R6 (the cast arm — a widened field eats the reserved half from a version drift and the would-touch arithmetic shows the short-buffer OOB hazard WITHOUT an actual OOB read; the fixed arm — exact-length refusals short/long typed, fieldwise byte-exact, the handle riding as an opaque integer, no unsafe in the fixed body; the round-trip arm — encode(decode(x)) == x over a deterministic corpus, encode writes exactly SIZE bytes; the padding arm — the wire's SIZE is the fields' size, smaller than the repr(C) image, and the fixed decode ignores the bytes it does not own). Batch 439 / Plan 433 / Research 466 (nvdriver @ faf69d52, MIT — the fixture is an original synthesis, standalone-compiled AND executed).".to_string(),
+            buggy_code: r"/// NAIVE: the untrusted ioctl argument decoded by casting
+/// the caller's bytes onto the in-memory struct — layout
+/// trusted, length never asked, padding trusted, and the
+/// device handle formed into a pointer straight from the
+/// wire.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GpuCmd {
+    pub dom: u32,
+    pub bus: u8,
+    pub slot: u8,
+    pub handle: u64, // widened in v2 — eats the old reserved u32
+}
+
+pub unsafe fn decode_ioctl(bytes: &[u8]) -> GpuCmd {
+    // no length check; size_of::<GpuCmd>() == 16 but the wire
+    // is 12 — a short buffer reads past its end, a version
+    // drift reads the neighbor's bytes into `handle`
+    std::ptr::read_unaligned(bytes.as_ptr().cast::<GpuCmd>())
+}
+
+pub fn ring_write(cmd: &GpuCmd, ring: &mut Ring) {
+    // pointer-shaped field USED AS A POINTER, straight from
+    // caller-controlled bytes
+    let addr = cmd.handle as usize as *const u8;
+    ring.push(unsafe { *addr });
+}
+".to_string(),
+            fixed_code: r"/// FIXED: a bounded codec — SIZE const, exact-length gate,
+/// fieldwise from_le_bytes, pointer-shaped fields riding as
+/// opaque integers; forbid(unsafe_code) over the whole codec.
+#![forbid(unsafe_code)]
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GpuCmd {
+    pub dom: u32,
+    pub bus: u8,
+    pub slot: u8,
+    pub handle: u64, // an OPAQUE integer — never a pointer
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum WireError {
+    Length { expected: usize, actual: usize },
+}
+
+impl GpuCmd {
+    pub const SIZE: usize = 12;
+
+    fn check(bytes: &[u8]) -> Result<(), WireError> {
+        if bytes.len() == Self::SIZE {
+            Ok(())
+        } else {
+            Err(WireError::Length { expected: Self::SIZE, actual: bytes.len() })
+        }
+    }
+
+    pub fn decode(bytes: &[u8]) -> Result<Self, WireError> {
+        Self::check(bytes)?;
+        Ok(Self {
+            dom: u32::from_le_bytes(bytes[0..4].try_into().unwrap()),
+            bus: bytes[4],
+            slot: bytes[5],
+            // 6 bytes of fields + reserved: the handle rides its OWN
+            // exact width from the wire, never the layout's
+            handle: u64::from_le_bytes([
+                bytes[6], bytes[7], 0, 0, 0, 0, 0, 0,
+            ]),
+        })
+    }
+
+    pub fn encode(&self, bytes: &mut [u8]) -> Result<(), WireError> {
+        Self::check(bytes)?;
+        bytes[0..4].copy_from_slice(&self.dom.to_le_bytes());
+        bytes[4] = self.bus;
+        bytes[5] = self.slot;
+        bytes[6..8].copy_from_slice(&(self.handle as u16).to_le_bytes());
+        bytes[8..12].fill(0); // reserved stays zero on the wire
+        Ok(())
+    }
+}
+".to_string(),
+            family: SecFamily::InputValidation,
+        },
+
     ]
 }
 
