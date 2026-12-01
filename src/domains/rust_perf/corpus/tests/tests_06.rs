@@ -2794,3 +2794,181 @@ fn batch438_unkernel_perf_rules_landed() {
         "r2 owed adjudications missing"
     );
 }
+
+#[test]
+fn batch431_kumo_diskgraph_perf_rules_landed() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    // R1 — the benchable lead carries its bench_spec + the outcome-gate cite block
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "packed-temporal-range-search-key")
+        .unwrap_or_else(|| panic!("batch-431 perf rule missing: packed-temporal-range-search-key"));
+    assert_eq!(r1.category, "arithmetic", "batch-431 r1 category");
+    #[cfg(feature = "rust_perf_bench")]
+    assert!(
+        r1.bench_spec.is_some(),
+        "r1 benchable lead must carry a bench_spec"
+    );
+    let hay1 = format!(
+        "{} {}",
+        r1.name,
+        r1.context_notes.as_deref().unwrap_or_default()
+    );
+    for mark in [
+        "value ^ (1 << (bits - 1))",
+        "f4a29e4492ce282da300f9e02f822d440e8171b2",
+        "encode_lower",
+        "packed-total-order-multi-field-argmax",
+        "order-preserving-inline-key-encoding",
+        "sort-key-lazy-when-comparisons-per-item-low",
+        "RULE-WITH-CITE",
+        "55.2x / 566.9x / 4899.8x",
+        "Batch 431",
+        "fixtures/b431_perf_fixtures.rs",
+    ] {
+        assert!(hay1.contains(mark), "batch-431 r1 needle missing: {mark}");
+    }
+    assert!(
+        syn::parse_file(&r1.buggy_code).is_ok() && syn::parse_file(&r1.fixed_code).is_ok(),
+        "batch-431 r1 buggy/fixed must both parse"
+    );
+    // the fixed half is the raw-key partition_point, the buggy half the per-compare decode
+    assert!(
+        r1.fixed_code.contains("partition_point"),
+        "fixed: the packed search"
+    );
+    assert!(
+        r1.buggy_code.contains("decode_ts"),
+        "buggy: the per-compare decode"
+    );
+    // R2-R4 — the NotBenchable cohort: notes carry the pin + the named kin
+    for (rid, cat) in [
+        ("sort-access-batch-by-storage-key", "io"),
+        ("k-of-n-sample-sorted-jump-skip", "io"),
+        ("file-backed-mmap-load-refuses-truncation", "io"),
+    ] {
+        let r = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-431 perf rule missing: {rid}"));
+        assert_eq!(r.category, cat, "batch-431 {rid} category");
+        assert!(
+            r.context_notes.is_some(),
+            "batch-431 {rid} must carry notes (the annotation class)"
+        );
+        let hay = format!(
+            "{} {}",
+            r.name,
+            r.context_notes.as_deref().unwrap_or_default()
+        );
+        assert!(
+            hay.contains("f4a29e4492ce282da300f9e02f822d440e8171b2"),
+            "{rid}: pin missing"
+        );
+        assert!(
+            hay.contains("NotBenchable"),
+            "{rid}: annotation class missing"
+        );
+        assert!(hay.contains("Batch 431"), "{rid}: batch tag missing");
+        assert!(
+            syn::parse_file(&r.buggy_code).is_ok() && syn::parse_file(&r.fixed_code).is_ok(),
+            "batch-431 {rid} buggy/fixed must both parse"
+        );
+    }
+    // the named adjudications the plan owed (in-rule, both directions)
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "sort-access-batch-by-storage-key")
+        .unwrap();
+    let hay2 = r2.context_notes.as_deref().unwrap_or_default();
+    for mark in [
+        "sort-consumer-routes-by-physical-slot",
+        "STABLE SORT: Sort by global_id, then seed_index",
+        "0.506x",
+        "PARSE-COST-DOMINATED",
+    ] {
+        assert!(
+            hay2.contains(mark),
+            "batch-431 r2 owed needle missing: {mark}"
+        );
+    }
+    let r4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "file-backed-mmap-load-refuses-truncation")
+        .unwrap();
+    let hay4 = r4.context_notes.as_deref().unwrap_or_default();
+    for mark in [
+        "torn-tail-trim-atomic-replacement-never-truncate-in-place",
+        "untrusted-download-verify-then-atomic-install",
+        "File-backed mmap preserves the exact length",
+    ] {
+        assert!(
+            hay4.contains(mark),
+            "batch-431 r4 owed needle missing: {mark}"
+        );
+    }
+}
+
+#[test]
+fn batch431_faces_landed_count_neutral() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    // F1 — the MPH-as-id-space face on minimal-perfect-hash-static-lookup
+    let f1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "minimal-perfect-hash-static-lookup")
+        .unwrap();
+    let hay1 = f1.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        hay1.contains("FACE (Batch 431") && hay1.contains("ID SPACE"),
+        "batch-431 f1 face missing"
+    );
+    // F2 — the integer-only-hot-path face on dyn-to-enum
+    let f2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "dyn-to-enum")
+        .unwrap();
+    let hay2 = f2.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        hay2.contains("FACE (Batch 431") && hay2.contains("integer IDs once per request"),
+        "batch-431 f2 face missing"
+    );
+    // F3 — the partial-width LE-load face on unaligned-word-load-from-bytes
+    let f3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "unaligned-word-load-from-bytes")
+        .unwrap();
+    let hay3 = f3.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        hay3.contains("FACE (Batch 431") && hay3.contains("read_u64_partial"),
+        "batch-431 f3 face missing"
+    );
+    // F4 — the branch-once-then-loop face on loop-invariant-dispatch-resolution-hoist
+    let f4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "loop-invariant-dispatch-resolution-hoist")
+        .unwrap();
+    let hay4 = f4.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        hay4.contains("FACE (Batch 431") && hay4.contains("Branch on entry size once, then loop"),
+        "batch-431 f4 face missing"
+    );
+    // F-R5 — the pooled-scratch outlier-shrink face on bounded-batch-buffer-pool
+    let f5 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "bounded-batch-buffer-pool")
+        .unwrap();
+    let hay5 = f5.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        hay5.contains("FACE (Batch 431") && hay5.contains("RESET_THRESHOLD"),
+        "batch-431 f-r5 face missing"
+    );
+}

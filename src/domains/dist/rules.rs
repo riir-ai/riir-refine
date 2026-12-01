@@ -396,7 +396,7 @@ fn detect(scan: &ManifestScan, ctx: DistContext, out: &mut Vec<DistFinding>) {
                 rule_id: "cli-panic-unwind-tables",
                 line: anchor,
                 excerpt,
-                advice: "consider `panic = \"abort\"` in the shipped profile — landing pads and unwind tables are real bytes in a CLI; NOT for servers that isolate panics per task/connection",
+                advice: "consider `panic = \"abort\"` in the shipped profile — landing pads and unwind tables are real bytes in a CLI; NOT for servers that isolate panics per task/connection. Second rationale (Batch 431 / Plan 424 / Research 456, NVIDIA/kumo-engine @ `f4a29e4492ce282da300f9e02f822d440e8171b2`, Apache-2.0 — their packages/diskgraph/Cargo.toml verbatim): abort also makes OOM detection by EXIT CODE reliable for a batch/wrapper triage — 'rc 134 / 137 / 139 -> OOM-class (halve threads + resume)' vs 'rc 1 / 101 -> non-OOM application error (raise, do not retry)' — unwind converts an allocation failure into a catchable error and blurs the exit-code classes the wrapper needs",
             });
         }
 

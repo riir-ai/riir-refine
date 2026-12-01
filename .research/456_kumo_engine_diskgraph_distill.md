@@ -1,6 +1,6 @@
 # Research 456 — NVIDIA/kumo-engine diskgraph distill verdict
 
-**Status:** DISTILLED — pending owner decision (verdict YES B+ corpus; batch staged as nominal Batch 431 / Plan 424; this note + the queue line + the plan land in one commit).
+**Status:** RECORD — Batch 431 LANDED 2026-12-01 (zed-e29ce234@amo, commit on develop; 4 rules + 6 faces; the T5 outcome gate read RULE-WITH-CITE for R1, R2's falsifier fired honestly with the regime hardened to parse-cost-dominated io; the GOAT cell + landing record live in entries_115's notes and the plan; the round-1 correction's entries_52 cousin cite carried; the T0 re-dedup found the dist cli-panic-unwind-tables knob already advised — R6 landed as its face).
 
 ## Source
 
