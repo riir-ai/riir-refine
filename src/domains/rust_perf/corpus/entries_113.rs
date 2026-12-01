@@ -434,7 +434,9 @@ mod buggy {
 
 mod fixed {
     /// The rule's fast path: mode-gated (RNE assumed — the gate), result
-    /// class window, host op, TwoSum flag derivation.
+    /// class window, host op, `TwoSum` flag derivation. The slow-path
+    /// fallback is crate::slow_add (top-level, so cross-module paths stay
+    /// simple).
     #[inline(always)]
     pub fn add_rne_fast(a: u64, b: u64) -> (u64, bool) {
         let x = f64::from_bits(a);
@@ -448,8 +450,15 @@ mod fixed {
             let err = (x - av) + (y - bv);
             return (rb, err != 0.0);
         }
-        buggy::add_soft_round(a, b)
+        crate::slow_add(a, b)
     }
+}
+
+/// The integer slow path (the fallback arm — a top-level fn so `mod fixed`
+/// can reach it with the crate:: path).
+#[inline(never)]
+pub fn slow_add(a: u64, b: u64) -> (u64, bool) {
+    buggy::add_soft_round(a, b)
 }
 
 pub fn make_input(n: usize) -> Vec<u64> {
