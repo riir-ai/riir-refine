@@ -1,6 +1,6 @@
 # Research 447: Noeri — "A New Frontier of Self-Improving AIs" (landscape record + one actionable issue)
 
-**Status:** RECORD — Gain (lane-intel, priority-1 self-evolve stack). No algorithm disclosed (vendor results post; no primitive to distill). Actionable delta filed: `.issues/257_oracle_quiet_reward_hack_guard.md`. Landscape corroboration only elsewhere — every other lane in the mapping table below is confirmatory of shipped doctrine, not additive.
+**Status:** RECORD — Gain (lane-intel, priority-1 self-evolve stack) — **CLOSED**: the actionable delta LANDED (Issue 257 → commit `160a2987`, closure block below). No algorithm disclosed in the source (vendor results post; no primitive distilled). Every other lane in the mapping table below is confirmatory of shipped doctrine, not additive.
 
 - **Source:** https://noeri.ai/blog/a-new-frontier-of-self-improving-ais/ (Noeri's Blog, Nov 2026; published 2026-11-23 — inspected 2026-11-24, zed-m3).
 - **Company context (web, 2026-11-24):** Noeri launched 2026-11-16 with **$110 M** led by **Menlo Ventures** (Madrona, Kindred, Wing participating; strategic **Cisco Investments + NVIDIA**). Founders: Stanford professors **Yejin Choi** (commonsense/moral AI, Verifier/RLHF→ICRL lineage) and **Carlos Guestrin** (ML systems, Turi/GraphLab lineage). This is a *well-funded, credibly-staffed competitor on the fleet's fusion-priority-#1 thesis*, not a blog post from an unknown.
@@ -50,5 +50,11 @@
 ## Verdict
 
 **Gain (lane-intel).** No GOAT/GOAT-candidate claims — the class-level prior art for the one additive lane is published (cited above), and the note's remaining value is landscape + corroboration. Files: this note + `.issues/257` (the correction-formula lane for the rulewright fix path). No plan, no batch, no queue slot.
+
+## Closure — Issue 257 LANDED (2026-11-24, amo fix lane)
+
+`.issues/257_oracle_quiet_reward_hack_guard.md` → **commit `160a2987`** (claim `e77773d2`): `src/oracle_quiet.rs` — the four-shape classifier judged against the PRE-fix source (`extract_new_silencer` baseline law: the attribute must be absent from the replaced span AND the whole pre-fix file; `locate_restore` maps applied edits back to pre-fix coordinates; `classify_span_free` scopes the bench lane to attribute/stub shapes — span-deletion needs a span) + the `OutcomeRow.oracle_quiet` / `TrajRowDoc.oracle_quiet` flags (OutcomeRow v1→2, digest untouched; `memory.json` FixTrajectory deliberately not widened — disclosed scoping) + the silent-when-zero corrected roll-up (primary `credited_nonhack` exact, Noeri ratio beside; `BenchScore.n_hacked` + per-stratum counts) + `tests/oracle_quiet_gates.rs` 11/11 (four shapes fire, both controls clean, canary through `locate_restore`, arithmetic pinned). T4 backfill census (this box's run, recorded in AGENTS.md's oracle-quiet row + the `160a2987` body): **175 rows judged, 0 hacked, 0 audited demotions** (pre-registered ≥30% share over ≥5 judged → hand-check → active-set demote); pre-classifier span-deletion + oracle-file-edit rows honestly unauditable. Issue file removed `9f736b76` (git history is the durable copy); the standing record is AGENTS.md's oracle-quiet line. Verified this session: commit + files + field exist on origin/develop; the census figures are quoted from the landed record, not re-run here (the backfill is an amo-box example run).
+
+Provenance slips caught on close-out (recorded, not repaired — both cosmetic): the `9f736b76` removal message cites "HISTORY a536bbb8" for 257 — that commit's HISTORY block is Issue **255**'s record; 257's durable records are the AGENTS.md row + the `160a2987` body + the removed file's git history. And the completion mail attributed the untracked `.tmp_i005_*.py` scratch to "your note" — the instruction it names is Batch-408's HISTORY row (`zed-amo-i407@amo`, which disclosed leaving them), not this lane's.
 
 Session: zed-m3-noeri-landscape, epoch 1795522368
