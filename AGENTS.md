@@ -149,8 +149,11 @@ tear down at gate close; `GUARD_PARALLEL_KEEP_TARGETS=1` keeps them. The v1
 groups were KEPT by the first full-gate balance read (issue 264 attempt 4,
 amo 2026-12-01): 5c alone is the critical path (≥ 2985 s vs ≤ 346 s for
 every other lane), so moving layers cannot shorten the wall — 5c's own cost
-is the lever (issue 267: unoptimized all-features test sweep; the lib
-probes + `differential_anchor_ab`'s sweep are ~90% of it).
+was the lever, and issue 267 cut it: the headroom probe set shared per test
+binary, the differential-anchor λ sweep `#[ignore]`d as a measurement, and
+5c run at opt-level 1 (`LAYER_5C_OPT_LEVEL`, default 1, this layer only;
+debug-assertions stay on). Re-read 2026-12-01: wall 389 s, lanes balanced
+(5c 389 · 330 · 317 · 89 · 100 s), all green.
 
 ### CI enforcement (2026-09-02, katgpt-rs Issue 701 R2 self-apply)
 

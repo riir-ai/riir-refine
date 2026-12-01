@@ -367,6 +367,19 @@ print(",".join(sorted(f for f in pkg["features"] if f not in drop)))
 ' "$LAYER_5C_EXCLUDE")"
 [ -n "$LAYER_5C_FEATURES" ] || { echo "✗ Layer 5c: could not derive the feature set"; exit 1; }
 echo "  Layer 5c posture: all features minus [$LAYER_5C_EXCLUDE] ($(printf '%s' "$LAYER_5C_FEATURES" | tr ',' '\n' | wc -l | tr -d ' ') features)"
+# Issue 267: 5c runs at opt-level 1 (test + dev profiles, via cargo's env
+# profile override — THIS layer only; every other layer and every local
+# `cargo test` keeps the plain dev profile). Measured on amo at this layer's
+# posture: the lib unittests 291 s → 24 s, t049_t023_stop_verdict 314 s →
+# 23 s, modelability_sweep 134 s → 10 s, for a cold test-target compile of
+# 125 s (vs ~80 s at opt-level 0). The cost was debug-build overhead in the
+# retrieval probes (ub_checks, unfused iterator chains), not the work.
+# debug-assertions and overflow-checks are NOT touched — opt-level alone
+# leaves them on, so every assert this layer runs still runs.
+# LAYER_5C_OPT_LEVEL=0 restores the unoptimized posture.
+LAYER_5C_OPT_LEVEL="${LAYER_5C_OPT_LEVEL:-1}"
+export CARGO_PROFILE_TEST_OPT_LEVEL="$LAYER_5C_OPT_LEVEL" CARGO_PROFILE_DEV_OPT_LEVEL="$LAYER_5C_OPT_LEVEL"
+echo "  Layer 5c profile: dev/test at opt-level $LAYER_5C_OPT_LEVEL (debug-assertions on)"
 _TIMEOUT_BIN="$(command -v timeout || command -v gtimeout || true)"
 if [ -n "$_TIMEOUT_BIN" ]; then
     set +e
@@ -413,6 +426,7 @@ else
     echo "        a wedged test binary will hang this guard with no diagnosis."
     cargo test --features "$LAYER_5C_FEATURES" --tests 2>&1 | tee "$RUNLOG"
 fi
+unset CARGO_PROFILE_TEST_OPT_LEVEL CARGO_PROFILE_DEV_OPT_LEVEL
 echo "✓ all integration tests + bin unit tests pass"
 echo "⏱ layer 5c: $(( SECONDS - LAYER_T0 ))s"
 else

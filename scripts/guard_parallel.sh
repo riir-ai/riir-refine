@@ -188,9 +188,11 @@ EXCLUSIVE_LAYERS=""
 
 # ── default groups (v1, KEPT by measurement — issue 264 attempt 4,
 # 2026-12-01, amo: lane1 5c+5d ≥ 2985 s and still inside 5c when it aborted,
-# vs lane2 346 s · lane3 329 s · lane4 104 s · lane5 64 s (+9). 5c alone is
-# the critical path, so no layer move shortens the wall; the lever is 5c's
-# own cost — issue 267). Balance law: the compile
+# vs lane2 346 s · lane3 329 s · lane4 104 s · lane5 64 s (+9). 5c alone was
+# the critical path; issue 267 cut 5c's own cost — the probe cache, the
+# sweep #[ignore], and 5c at opt-level 1 — and the re-read (amo, 2026-12-01)
+# is BALANCED: 5c 389 s · lane2 330 s · lane3 317 s · lane4 89 s · lane5
+# 100 s, wall 389 s, all green; the groups stay). Balance law: the compile
 # megas never share a lane — 5c (the all-features-minus-pins test sweep,
 # the guard's dominant cost) owns lane 1 and carries 5d on the GROUPING LAW
 # (5d parses 5c's RUNLOG); 3 (cargo-hack's ~30 per-feature configs) owns a
