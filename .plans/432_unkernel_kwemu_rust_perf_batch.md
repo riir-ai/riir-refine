@@ -1,7 +1,7 @@
 # Plan 432: unkernel kwemu rust_perf batch (nominal Batch 437)
 
 **Status:** STAGED — CLAIMED 2026-12-01T13:0xZ (zed-81523cbe@amo) for authoring + landing; queue-head route per the snapshot protocol.
-**Claimed:** zed-81523cbe@amo, 1796134600, expires 2026-12-03T13:00Z
+**Lease closed:** zed-81523cbe@amo, 1796134600, was expires 2026-12-03T13:00Z — scope DISCHARGED 2026-12-01: the batch landed `f591ce6e` + the G2 Pareto cell PASSED `5396fd19` (T0–T6 all ticked above); nothing remains under the claim.
 
 ## Source
 
