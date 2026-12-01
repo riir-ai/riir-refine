@@ -124,7 +124,9 @@ fn visits_sorted_runs(visit_keys: &[u64], out: &mut Vec<u64>) {
 }
 
 fn hub_mix(n: usize) -> Vec<u64> {
-    (0..n).map(|i| (((i * 7919) % 64) as u64) * 13 + 5).collect()
+    (0..n)
+        .map(|i| (((i * 7919) % 64) as u64) * 13 + 5)
+        .collect()
 }
 fn unique_mix(n: usize) -> Vec<u64> {
     (0..n).map(|i| 1_000_003 + i as u64 * 7).collect()
@@ -183,7 +185,10 @@ where
     a_ts.sort_by(|x, y| x.partial_cmp(y).unwrap());
     b_ts.sort_by(|x, y| x.partial_cmp(y).unwrap());
     let med = |v: &[f64]| v[v.len() / 2];
-    Cell { a_ns: med(&a_ts), b_ns: med(&b_ts) }
+    Cell {
+        a_ns: med(&a_ts),
+        b_ns: med(&b_ts),
+    }
 }
 
 fn main() {
@@ -235,7 +240,11 @@ fn main() {
     ] {
         let mut out_a = Vec::with_capacity(visits.len());
         let mut out_b = Vec::with_capacity(visits.len());
-        let (rounds, chunks) = if visits.len() >= 100_000 { (15, 4) } else { (41, 16) };
+        let (rounds, chunks) = if visits.len() >= 100_000 {
+            (15, 4)
+        } else {
+            (41, 16)
+        };
         let v = visits.clone();
         let cell = interleave(
             rounds,
@@ -253,7 +262,11 @@ fn main() {
         // visit count (every position restored) — the fixture owns the
         // cross-arm identity laws (the buggy arm DEDUPS by design, so
         // the two arms' outputs are different laws, not different bugs)
-        assert_eq!(out_b.len(), visits.len(), "{label}: fixed arm must restore every position");
+        assert_eq!(
+            out_b.len(),
+            visits.len(),
+            "{label}: fixed arm must restore every position"
+        );
         println!(
             "R2 {label} n={} buggy={:.1}ns sorted={:.1}ns ratio(buggy/sorted)={:.3}x",
             visits.len(),

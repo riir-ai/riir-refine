@@ -2972,3 +2972,122 @@ fn batch431_faces_landed_count_neutral() {
         "batch-431 f-r5 face missing"
     );
 }
+
+#[test]
+fn batch440_gitcow_perf_rules_landed() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    // R1 — the admission-contract lead: writer-contract table + re-check
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "clone-eligible-only-when-checkout-writes-identical-bytes")
+        .unwrap_or_else(|| panic!("batch-440 perf rule missing: clone-eligible-only-when-checkout-writes-identical-bytes"));
+    assert_eq!(r1.category, "io", "batch-440 r1 category");
+    let hay1 = format!(
+        "{} {}",
+        r1.name,
+        r1.context_notes.as_deref().unwrap_or_default()
+    );
+    for mark in [
+        "4f5e181061b3fc560f4df61ce510dbbea0a1c417",
+        "A clone is kept only if it provably holds the bytes a checkout would write",
+        "keepClone",
+        "removeMismatchedClones",
+        "restore-via-cow-clone-not-copy",
+        "Batch 440",
+        "fixtures/b440_perf_fixtures.rs",
+    ] {
+        assert!(hay1.contains(mark), "batch-440 r1 needle missing: {mark}");
+    }
+    assert!(
+        syn::parse_file(&r1.buggy_code).is_ok() && syn::parse_file(&r1.fixed_code).is_ok(),
+        "batch-440 r1 buggy/fixed must both parse"
+    );
+    // R2 — the only benchable: model-FS op-count harness + the granularity law
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "clone-directory-whole-when-every-entry-qualifies")
+        .unwrap_or_else(|| {
+            panic!("batch-440 perf rule missing: clone-directory-whole-when-every-entry-qualifies")
+        });
+    assert_eq!(r2.category, "io");
+    #[cfg(feature = "rust_perf_bench")]
+    assert!(
+        r2.bench_spec.is_some(),
+        "r2 must carry the model-FS bench_spec"
+    );
+    let hay2 = format!(
+        "{} {}",
+        r2.name,
+        r2.context_notes.as_deref().unwrap_or_default()
+    );
+    for mark in [
+        "The tops are the pure directories whose parent isn't pure",
+        "ascii-run-swar-block-skip",
+        "N+1",
+        "Batch 440",
+    ] {
+        assert!(hay2.contains(mark), "batch-440 r2 needle missing: {mark}");
+    }
+    // the NotBenchable cohort: notes carry the tip + the named kin
+    for (rid, cat, kin) in [
+        (
+            "first-failure-probe-classifies-filesystem-vs-file",
+            "io",
+            "restore-via-cow-clone-not-copy",
+        ),
+        (
+            "owning-program-parser-verifies-byte-format-patch",
+            "io",
+            "file-backed-mmap-load-refuses-truncation",
+        ),
+        (
+            "cow-clone-disk-usage-reads-filesystem-free-delta",
+            "measurement-honesty",
+            "gpu-residency-summed-beyond-process-and-cgroup-accounting",
+        ),
+        (
+            "on-disk-layout-check-proves-the-clone-happened",
+            "measurement-honesty",
+            "bench-spread-above-threshold-reports-unstable",
+        ),
+        (
+            "stable-temp-name-safe-only-when-identity-derived-and-swept-before-decide",
+            "io",
+            "exclusive-mkdir-temp-resource-reservation",
+        ),
+        (
+            "xattr-skipped-per-attribute-never-the-entry",
+            "io",
+            "AppleDouble",
+        ),
+        (
+            "wrapper-passes-through-on-any-parse-doubt",
+            "dispatch",
+            "approval-rule-parsed-argv-prefix-not-string",
+        ),
+    ] {
+        let r = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-440 perf rule missing: {rid}"));
+        assert_eq!(r.category, cat, "batch-440 {rid} category");
+        let hay = format!(
+            "{} {}",
+            r.name,
+            r.context_notes.as_deref().unwrap_or_default()
+        );
+        assert!(hay.contains(kin), "batch-440 {rid} must name its kin {kin}");
+        assert!(
+            hay.contains("4f5e181061b3fc560f4df61ce510dbbea0a1c417"),
+            "{rid} tip pin"
+        );
+        assert!(hay.contains("Batch 440"), "{rid} batch cite");
+        assert!(
+            syn::parse_file(&r.buggy_code).is_ok() && syn::parse_file(&r.fixed_code).is_ok(),
+            "batch-440 {rid} buggy/fixed must both parse"
+        );
+    }
+}
