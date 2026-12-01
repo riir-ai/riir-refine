@@ -739,7 +739,21 @@ impl Tensor {
                  WITHIN-op channel split calibrated per device; the coarse pipeline decision decides \
                  WHETHER such a within-layer split should exist at all). KINSHIP: the 09-30 record's \
                  hybrid addendum names the binding decision (\"split by LAYER TYPE, not layer range \
-                 and not per-tensor\") — lane intel there, the rule lands here. {ANNOTATION}. Source: \
+                 and not per-tensor\") — lane intel there, the rule lands here. {ANNOTATION}. FACE (Batch 443 / \
+                 Plan 423 / Research 455 — trymirai/uzu `exp/ane` @ f1968388b7e64ba45df218083c3c603b45899084, MIT, \
+                 tip == pin at the T0 clone — the SECOND STACK INSTANCE of this rule's block-granularity law, \
+                 landing in Rust): uzu's paired prefill cuts the prompt into an EVEN number of near-equal \
+                 chunks ('Chunks run through the layers in overlapped pairs of at most 2 * MAX_TOKENS tokens: \
+                 the prompt is cut into an even number of near-equal chunks. A short prompt stays one chunk.' — \
+                 ane/mod.rs pipelined_chunk_lengths doc, byte-verified) and the transformer walks step 0..=layer_count \
+                 x chunk 0..2 — encode_until_mlp parks the chunk as MlpPending, the NEXT chunk's encode_before_mlp \
+                 runs, then encode_from_mlp drains the pending (the layer-k/layer-k+1 overlap = the fixed_code shape \
+                 verbatim in law), ONE command-buffer timeline with the admission harness-gated ('lengths.len() >= 2 \
+                 && all > 0 && <= max_batch_size && sum == input.len()' + TooManyPrefillChunks(2) above it) and the \
+                 even-chunk pairing license pinned by uzu's own unit test \
+                 ('pipelined_chunks_are_even_bounded_and_cover_the_prompt' over 1..=9000) — the even count IS the \
+                 pairing license: an odd tail leaves one chunk's next layer with no partner to hide under. \
+                 Face-default held: the second instance rides here, never promoted. Source: \
                  {ANEM} (research/v8_prefill/PREFILL_RESEARCH.md:78-84, :164-168)."
             )),
         },
@@ -845,9 +859,22 @@ impl Tensor {
                  ddalcu/mlx-serve @ 96311b26 docs/reference.md, MIT): a runtime whose rows up \
                  to its free width cost what a small batch does gives the batch width a FLOOR \
                  before any cliff tuning — \"a program object runs one call at a time, and up to \
-                 64 rows cost what 8 do\": batch to the free width (64) first, THEN tune past \
+                 64 rows cost what 8 do\": batch to the free width (64) first, THEN tune past \\
                  it against this rule's measured cliff. Compose: the free width is the cliff \
-                 search's starting bound, never a replacement for the cliff measurement.")),
+                 search's starting bound, never a replacement for the cliff measurement. FACE (Batch 443 / \
+                 Plan 423 / Research 455 — trymirai/uzu `exp/ane` @ f1968388b7e64ba45df218083c3c603b45899084, \
+                 MIT, tip == pin at the T0 clone — the PREFILL-SCALE instance of the fixed-cost floor): uzu's \
+                 ANE admission carries the floor + the compiled-shape ceiling as named constants — '/// Smaller \
+                 batches stay on the GPU (the ANE's fixed cost dominates), larger ones are not compiled for.' \
+                 'const MIN_TOKENS: u32 = 256;' 'const MAX_TOKENS: u32 = *TOKENS.end();' (ane/mod.rs, \
+                 byte-verified) — the basis gate reads 'batch_dim >= MIN_TOKENS && self.layer.accepts(batch_dim)' \
+                 (ane/program.rs input_basis) and the typed refusal names the same floor ('if batch_dim < \
+                 MIN_TOKENS || !self.layer.accepts(batch_dim) {{ return Err(MlpEncodeError::InputBasisUnavailable); }}'). \
+                 The floor axis is THIS rule's fewer-bigger-calls law at the prefill grain: below 256 rows the \
+                 fixed engine cost dominates so the GPU keeps the batch; past the TOKENS ceiling the program was \
+                 never compiled so the shape refuses rather than recompiling per width (MAX_TOKENS's VALUE lives \
+                 in the ane dep — cited as such, unread value). Face-default held: the prefill-scale floor rides \
+                 here, never a second owner.")),
         },
         // ── A10 (B) — concurrent same-function calls corrupt silently ──────
         AneRule {
@@ -1832,8 +1859,15 @@ fn balance_two_timings(_m: &Model, _seed: f64, _dtype: &str) -> f64 {
                  host/accelerator split ratios keying compiled artifacts. ANTI-REGIME: shares \
                  with no compiled artifact downstream (re-solving is cheap, no thrash); a single \
                  chip family with the workload mix pinned. {ANNOTATION}. Sources: {MLXS} (the \
-                 ANE prefill rules' per-silicon bullet + the \"Media offload share\" section)."
-            )),
+                 ANE prefill rules' per-silicon bullet + the \"Media offload share\" section). FACE (Batch 443 / \
+                 Plan 423 / Research 455 — trymirai/uzu `exp/ane` @ f1968388b7e64ba45df218083c3c603b45899084, MIT, \
+                 tip == pin at the T0 clone — the PLACEMENT-BREADTH instance): uzu keys WHICH surfaces offload \
+                 on the device class — '/// Whether the DeltaNet and attention projections run on the ANE, not \
+                 only the MLPs.' 'projections: gpu_core_count <= 10' (ane/mod.rs Ane::new, byte-verified) — small-GPU \
+                 hosts offload the projections too, larger hosts keep them on the GPU (the MLPs always eligible); \
+                 the breadth is FIXED at construction from the core count, never interpolated across silicon. \
+                 Face-default held: the breadth axis rides here; the share VALUES stay this rule's per-silicon \
+                 calibration law.")),
         },
 
         // ── M6 (B) — a full-activation adapter makes the partial split ineligible ──

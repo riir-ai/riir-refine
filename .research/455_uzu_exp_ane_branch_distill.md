@@ -1,6 +1,15 @@
 # Research 455: trymirai/uzu @ exp/ane — the ANE prefill-offload branch (first full-source uzu distill)
 
-**Status:** DISTILLED — pending owner decision (nominal Batch 431, Plan 423; staged unclaimed)
+**Status:** LANDED 2026-12-02 — Batch 443 (Plan 423 executed by zed-3aa8bb3a@amo; the landing row lives in `.distill/001_mining_queue_snapshot.md`)
+
+## Landing delta (2026-12-02, zed-3aa8bb3a@amo)
+
+- T0: tip UNMOVED (`f1968388` still the exp/ane head; zero re-pin); **the `ane` dep license RESOLVED — computer-graphics-tools/ane @ fc5f226 is MIT** (LICENSE in-tree, "Copyright (c) 2026 Computer Graphics Tools"; Cargo.toml `license = "MIT"`; fc5f226 == the dep tip, 0 commits past — lane-intel item 3's staging gate CLEARED, the crate is the next ane-domain distill lead). All 11 staged lead shas re-verified ANCESTORS. Every quote anchor byte-verified at the pin; the unread list CLOSED (stream.rs, transformer.rs, residual.rs, normalization.rs, mlp/*, linear/{mod,output_stack,matmul,ane_weights,input_preparation/*}, decoder.rs, command_buffer.rs + Segments, both unit tests, the wrap seams, layer_pipelines_prefill).
+- T1 dedup re-verified at landing HEAD `71fd37a0` (post-Batch-442): R1's contract axis zero owners; all six kinship hosts re-read; Batch 442 took `entries_gpu_176` (kernel 1157→1159), so R1 landed as `entries_gpu_177`.
+- T2/T3: R1 `hadamard-rotation-lives-inside-the-offload-layer` (category D, NotBenchable) + faces F1/F2/F3/F5 count-neutral on their hosts (F1/F2/F5 in the ane corpus notes, F3 on gpu_134's gpu_concept); F4 = the B105 positive-instance RECORD in R1's gpu_concept; F6 folded into R1's admission clause.
+- T4: fixtures b443 standalone 6/6 debug AND -O (the gate caught ONE authoring defect: the chunk-pair expectation used constants inconsistent with the model's max_tokens — the honest pair re-derived; uzu's own constants live in the unread ane crate); fixture arms EMBEDDED in opt_pattern — G1 cascade GREEN.
+- T5: G1 census PASS 302 green / 0 FAIL / 858 parse-only / 1160 rows (186.4s-class release run); lib 4041/0 default + 4072/0 rust_perf_bench + kernel_opt,ane 4041/0; clippy −D ×3 postures clean; retrieval floors HELD both lanes 30/0 no re-pin; fmt gate PASS 978 files; pins_manifest --write (kernel_opt 1159→1160; the D category 291→292); count web one-landing (AGENTS head, README row, .docs standing-total line, router total, health_views 1160/1937, the three re-pin trails).
+- T7: lane-intel (a) the league-doc uzu opponent-watch line — filed as a separate riir-ai docs commit (the B442 sequencing precedent); (b) the ane crate staged as the next ane-domain distill lead — its license gate now CLEARED; (c) the specdec×prefill chunk-state note rides this note's lane intel unchanged (the pause stands).
 
 ## Source + provenance
 
