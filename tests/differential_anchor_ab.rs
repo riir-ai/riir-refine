@@ -113,7 +113,15 @@ fn g3_nonzero_lambda_actually_moves_scores() {
     assert!(moved, "λ=1 moved no score — the correction is not wired");
 }
 
+// Issue 267: a MEASUREMENT sweep, not a gate — 7 λ × 3 weights = 21 full
+// evals, 1393 s in the debug all-features sweep (layer 5c's single largest
+// target). Its asserts are finiteness + the selector's own grid property
+// (λ=0 is on the grid); the gates are the two G3 tests above, which stay
+// in 5c. Run the sweep on purpose: `cargo test --release --features
+// differential_anchor,clippy_lints,rust_perf --test differential_anchor_ab
+// -- --ignored --nocapture`.
 #[test]
+#[ignore = "measurement sweep: 21 full evals, ~23 min in the debug 5c sweep (issue 267) — run --ignored --release"]
 #[allow(clippy::cast_precision_loss)]
 fn g1_lambda_sweep_per_weight() {
     let domains = [

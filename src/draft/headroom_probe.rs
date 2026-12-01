@@ -608,7 +608,19 @@ pub fn decompose_headroom_with_spans(spans: &[OwnedEvalSpan]) -> HeadroomDecompo
 
     let shipped = run_headroom_probe_with_spans(RerankMode::default(), spans);
     let strongest = run_headroom_probe_with_spans(RerankMode::All, spans);
+    decompose_from(&shipped, &strongest)
+}
 
+/// The decomposition's pure half: attribute each of `shipped`'s selection
+/// misses to a cause by reading `strongest` (the `RerankMode::All` probe
+/// over the SAME span set). Split out so a caller already holding both
+/// probes (the test module's per-binary probe cache — Issue 267) does not
+/// pay two more full probes to decompose them.
+#[must_use]
+pub fn decompose_from(
+    shipped: &HeadroomReport,
+    strongest: &HeadroomReport,
+) -> HeadroomDecomposition {
     // Key by (domain, expected rule) — the span identity for a labeled set
     // with one label per span.
     let key = |m: &HeadroomMiss| format!("{:?}/{}", m.domain, m.expected);
@@ -1263,13 +1275,106 @@ fn print_depth_census_population(tag: &str, c: &DepthCensus) {
 ))]
 mod tests {
     use super::*;
+    use crate::draft::RerankMode;
+    use std::sync::OnceLock;
+
+    // Issue 267 — the per-binary probe cache. One full probe over the
+    // fixture set costs ~210 s in the debug test profile (layer 5c), and
+    // the T1 tests below used to run 14 of them for 5 distinct inputs.
+    // Each distinct (entry point, mode) runs ONCE per test binary; tests
+    // that need it block on the same `OnceLock` instead of recomputing.
+    // The two entry points stay SEPARATE runs on purpose: comparing the
+    // no-arg entry's run against the explicit-span entry's run is what
+    // pins both the delegation (Plan 049 T0.0a) and determinism.
+
+    /// The five distinct probes the T1 tests read, computed CONCURRENTLY on
+    /// first access (one scoped thread each) — the tests read their probes
+    /// one after another, so lazily-initialised separate cells still chained
+    /// ~3 probe-times on the slowest test (measured 684 s); computing the set
+    /// at once puts the module's wall at ~one probe.
+    struct Probes {
+        /// `run_headroom_probe()` — the no-arg entry, shipped mode.
+        default: HeadroomReport,
+        /// The explicit-span entry over the fixture set, shipped mode.
+        explicit: HeadroomReport,
+        /// The no-arg-spans entry, `RerankMode::Off`.
+        off: HeadroomReport,
+        /// The no-arg-spans entry, `RerankMode::All`.
+        all: HeadroomReport,
+        /// The explicit-span entry over the fixture set, `RerankMode::All`.
+        all_explicit: HeadroomReport,
+    }
+
+    fn probes() -> &'static Probes {
+        static CELL: OnceLock<Probes> = OnceLock::new();
+        CELL.get_or_init(|| {
+            std::thread::scope(|s| {
+                let default = s.spawn(run_headroom_probe);
+                let explicit = s.spawn(|| {
+                    run_headroom_probe_with_spans(RerankMode::default(), &labeled_eval_spans())
+                });
+                let off = s.spawn(|| run_headroom_probe_with(RerankMode::Off));
+                let all = s.spawn(|| run_headroom_probe_with(RerankMode::All));
+                let all_explicit = s.spawn(|| {
+                    run_headroom_probe_with_spans(RerankMode::All, &labeled_eval_spans())
+                });
+                let join = |h: std::thread::ScopedJoinHandle<'_, HeadroomReport>| {
+                    h.join().expect("probe thread panicked")
+                };
+                Probes {
+                    default: join(default),
+                    explicit: join(explicit),
+                    off: join(off),
+                    all: join(all),
+                    all_explicit: join(all_explicit),
+                }
+            })
+        })
+    }
+
+    fn probe_default() -> &'static HeadroomReport {
+        &probes().default
+    }
+
+    fn probe_explicit() -> &'static HeadroomReport {
+        &probes().explicit
+    }
+
+    /// The no-arg-spans entry at a named mode (the shipped mode shares
+    /// [`probe_default`] — `run_headroom_probe` IS that call). A mode the
+    /// set does not carry (Structural, should the default ever move) is
+    /// computed lazily on its own cell.
+    fn probe_mode(mode: RerankMode) -> &'static HeadroomReport {
+        static STRUCTURAL: OnceLock<HeadroomReport> = OnceLock::new();
+        if mode == RerankMode::default() {
+            return probe_default();
+        }
+        match mode {
+            RerankMode::Off => &probes().off,
+            RerankMode::All => &probes().all,
+            RerankMode::Structural => {
+                STRUCTURAL.get_or_init(|| run_headroom_probe_with(RerankMode::Structural))
+            }
+        }
+    }
+
+    fn probe_all_explicit() -> &'static HeadroomReport {
+        &probes().all_explicit
+    }
+
+    fn miss_keys(r: &HeadroomReport) -> Vec<(&String, Option<usize>, MissKind)> {
+        r.misses
+            .iter()
+            .map(|m| (&m.expected, m.rank, m.kind))
+            .collect()
+    }
 
     /// The T1 measurement, printed for the record and pinned where it is
     /// structural rather than numeric.
     #[test]
     fn t1_headroom_probe_report() {
-        let report = run_headroom_probe();
-        print_headroom_report(&report);
+        let report = probe_default();
+        print_headroom_report(report);
 
         assert!(report.blended.labeled > 0, "no spans scored");
 
@@ -1307,7 +1412,6 @@ mod tests {
     /// because it has no type information either.
     #[test]
     fn t1_headroom_across_rerank_modes() {
-        use crate::draft::RerankMode;
         println!("\n== Issue 034 T1 — headroom vs the SHIPPED re-rank knob ==");
         println!(
             "{:<12} {:>9} {:>9} {:>10} {:>11} {:>11}",
@@ -1316,7 +1420,7 @@ mod tests {
         let cap_iter = [RerankMode::Off, RerankMode::Structural, RerankMode::All];
         let mut rows = Vec::with_capacity(cap_iter.len());
         for mode in cap_iter {
-            let r = run_headroom_probe_with(mode);
+            let r = probe_mode(mode);
             let v = r.verdict();
             println!(
                 "{:<12} {:>8.1}% {:>8.1}% {:>9.1}pp {:>11} {:>11}",
@@ -1373,7 +1477,7 @@ mod tests {
     /// read off it rather than off the raw band.
     #[test]
     fn t1_headroom_decomposition_report() {
-        let d = decompose_headroom();
+        let d = decompose_from(probe_default(), probe_mode(RerankMode::All));
         print_headroom_decomposition(&d);
 
         // The decomposition must be total — a miss with no cause means the
@@ -1390,25 +1494,20 @@ mod tests {
     }
 
     /// The probe is a MEASUREMENT: two runs in one process must agree, or the
-    /// headroom number cannot be compared across commits.
+    /// headroom number cannot be compared across commits. The two runs are
+    /// the two independently computed cache cells (no-arg entry vs the
+    /// explicit-span entry) — a nondeterministic probe disagrees here.
     #[test]
     fn t1_headroom_probe_is_deterministic() {
-        let a = run_headroom_probe();
-        let b = run_headroom_probe();
+        let (a, b) = (probe_default(), probe_explicit());
         assert_eq!(
             a.blended, b.blended,
-            "blended metrics must be deterministic"
+            "blended metrics must be deterministic (two independent runs)"
         );
         assert_eq!(
-            a.misses
-                .iter()
-                .map(|m| (&m.expected, m.rank, m.kind))
-                .collect::<Vec<_>>(),
-            b.misses
-                .iter()
-                .map(|m| (&m.expected, m.rank, m.kind))
-                .collect::<Vec<_>>(),
-            "miss taxonomy must be deterministic"
+            miss_keys(a),
+            miss_keys(b),
+            "miss taxonomy must be deterministic (two independent runs)"
         );
     }
 
@@ -1416,34 +1515,29 @@ mod tests {
     /// parameterized entry points over the default fixture set. If the
     /// delegation drifts, an injected set (T0.2's real-repo spans) would be
     /// measured by a different instrument than the committed baseline.
+    ///
+    /// Issue 267 (cost): the probe half compares the no-arg run against the
+    /// explicit-span run (both cached, shared with the determinism pin);
+    /// the decomposition half compares [`decompose_from`] over the no-arg
+    /// pair against it over the explicit pair — [`decompose_headroom`] and
+    /// [`decompose_headroom_with_spans`] are exactly those two compositions
+    /// (one line each), so this pins them without the four extra probes
+    /// the direct calls cost.
     #[test]
     fn span_source_defaults_delegate_to_the_fixture_set() {
-        use crate::draft::RerankMode;
-
-        let spans = labeled_eval_spans();
-
-        let probe_default = run_headroom_probe_with(RerankMode::default());
-        let probe_explicit = run_headroom_probe_with_spans(RerankMode::default(), &spans);
+        let (probe_default, probe_explicit) = (probe_default(), probe_explicit());
         assert_eq!(
             probe_default.blended, probe_explicit.blended,
             "the default probe must measure the fixture set"
         );
         assert_eq!(
-            probe_default
-                .misses
-                .iter()
-                .map(|m| (&m.expected, m.rank, m.kind))
-                .collect::<Vec<_>>(),
-            probe_explicit
-                .misses
-                .iter()
-                .map(|m| (&m.expected, m.rank, m.kind))
-                .collect::<Vec<_>>(),
+            miss_keys(probe_default),
+            miss_keys(probe_explicit),
             "the default probe's miss taxonomy must match the explicit-fixture-set run"
         );
 
-        let decomp_default = decompose_headroom();
-        let decomp_explicit = decompose_headroom_with_spans(&spans);
+        let decomp_default = decompose_from(probe_default, probe_mode(RerankMode::All));
+        let decomp_explicit = decompose_from(probe_explicit, probe_all_explicit());
         assert_eq!(decomp_default.labeled, decomp_explicit.labeled);
         assert_eq!(decomp_default.shipped, decomp_explicit.shipped);
         assert_eq!(decomp_default.type_blind, decomp_explicit.type_blind);
