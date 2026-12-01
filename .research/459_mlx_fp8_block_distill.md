@@ -1,6 +1,6 @@
 # Research 459 — ml-explore/mlx PR #5017 (block-scaled FP8) distill verdict
 
-**Status:** DISTILLED — pending owner decision (verdict YES B− corpus; batch staged as nominal Batch 434 / Plan 427; this note + the queue line + the plan land in one commit).
+**Status:** DISTILLED → LANDED 2026-12-02 — Batch 444 (Plan 427, zed-73f80079@amo): 4 rules + 3 faces landed (kernel_opt entries_gpu_178, the count web one-landing, pins_manifest 1160→1164); the verdict pin UNMOVED at T0 (state open, head sha == pin via the GitHub API); R5 FACE-HELD on the gpu_34 kv-dequant block; fixtures b444 15/15 standalone debug AND -O (the gate caught SIX authoring defects); G1 census PASS 306/0/1164 + emit-status store 1164 rows; T10 lane-intel: the Issue-1243 fp8-block addendum — see the batch landing note for where it went.
 
 ## Source
 

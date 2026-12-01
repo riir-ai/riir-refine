@@ -1981,6 +1981,7 @@ mod entries_gpu_174;
 mod entries_gpu_175;
 mod entries_gpu_176;
 mod entries_gpu_177;
+mod entries_gpu_178;
 mod entries_gpu_18;
 mod entries_gpu_19;
 mod entries_gpu_20;
@@ -2219,6 +2220,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_175::entries());
     entries.extend(entries_gpu_176::entries());
     entries.extend(entries_gpu_177::entries());
+    entries.extend(entries_gpu_178::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -2713,6 +2715,7 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         "B: compute",
         &[
             "two-pass-fused-multi-reduction-logits-sampler", // Batch 442 (Plan 431 / Research 464) — the multi-reduction fanout extension of B269
+            "scale-block-wider-than-thread-span-chunks-the-group", // Batch 444 (Plan 427 / Research 459) — the scale-block/span chunk law
             // Batch 427 +1 (the batch LEAD; Plan 420 / Research 454): the
             // certified sharded LM head — FP8 coarse read, per-row bound on
             // the quantisation-RESIDUAL norm (whole-row bounds vacuous:
@@ -3138,6 +3141,7 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         "D: dispatch",
         &[
             "hadamard-rotation-lives-inside-the-offload-layer", // Batch 443 (Plan 423 / Research 455) — the offload-boundary rotation contract
+            "new-quant-mode-refused-where-kernels-absent", // Batch 444 (Plan 427 / Research 459) — the new-mode dispatch-completeness refusal, the NaN+OOB CUDA witness
             "rolling-prefix-commit-min-shift-revisable-tail", // Batch 442 (Plan 431 / Research 464) — the rolling prefix-commit policy
             // Batch 430 +1 (Research 433, joshuaswarren/omarchy-mlx @
             // 52ac565 PR 604, MIT, fork-local — MLX upstream has no Vulkan
@@ -4048,6 +4052,7 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             // batch's core union; lossy, opt-in; ONE SESSION'S ROWS ARE
             // NEVER RE-ROUTED (its text must not depend on its width).
             "batch-aware-expert-reroute-never-single-session",
+            "per-expert-scale-stride-advances-by-expert-grid", // Batch 444 (Plan 427 / Research 459) — the grouped 2D-scale stride law
             // Batch 380 +1 (Plan 397 / Research 429 §Delta, the maya-inkling-mini
             // 8-GB tier): the expert-miss lane dispatcher — the CPU pool lane
             // vs the PCIe copy lane priced by free-first comparison of the
@@ -4252,6 +4257,7 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             // EV plan + contamination guards; rides K beside its B242
             // table-family sibling.
             "measured-round-cost-spec-controller",
+            "kernel-crossover-remeasured-per-mode-generation", // Batch 444 (Plan 427 / Research 459) — the per-(gen x mode) crossover cells
             // Batch 265 +1 (vllm #61497): the per-launch autotuner-key
             // rebuild memoized away (launch_autotuned, the SSD prefill
             // host-overhead lead).
