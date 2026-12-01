@@ -3091,3 +3091,81 @@ fn batch440_gitcow_perf_rules_landed() {
         );
     }
 }
+
+#[test]
+fn batch441_opendaytona_perf_rules_landed() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    // R1 — the park/resume lead carries both falsifiers + the tip pin
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "queued-timeout-parks-place-for-idempotent-retry")
+        .unwrap_or_else(|| {
+            panic!("batch-441 perf rule missing: queued-timeout-parks-place-for-idempotent-retry")
+        });
+    assert_eq!(r1.category, "concurrency", "batch-441 r1 category");
+    let hay1 = format!(
+        "{} {}",
+        r1.name,
+        r1.context_notes.as_deref().unwrap_or_default()
+    );
+    for mark in [
+        "1cccac41371c3d37f80f111ba10eb005dfc44bc6",
+        "keeps its place in the queue",
+        "Daytona-SDK creates are not parked",
+        "pool-wait-bounded-bypass-later-fitting-goes-first",
+        "Batch 441",
+        "fixtures/b441_perf_fixtures.rs",
+    ] {
+        assert!(hay1.contains(mark), "batch-441 r1 needle missing: {mark}");
+    }
+    assert!(
+        syn::parse_file(&r1.buggy_code).is_ok() && syn::parse_file(&r1.fixed_code).is_ok(),
+        "batch-441 r1 buggy/fixed must both parse"
+    );
+    // the NotBenchable cohort: notes carry the tip + the named kin
+    for (rid, cat, kin) in [
+        (
+            "deadline-enforcer-runs-out-of-process",
+            "concurrency",
+            "watchdog-deadline-moves-on-command-progress",
+        ),
+        (
+            "enforcement-effect-latch-blocks-retrigger-until-release",
+            "dispatch",
+            "group-flush-barrier-latch-skip-synced-segment-barrier",
+        ),
+        (
+            "idempotency-pin-released-on-route-failure",
+            "dispatch",
+            "pending-claim-registry",
+        ),
+        (
+            "polled-counter-reconciles-only-post-write-rounds",
+            "io",
+            "wal-watermark-pinned-before-snapshot",
+        ),
+    ] {
+        let r = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-441 perf rule missing: {rid}"));
+        assert_eq!(r.category, cat, "batch-441 {rid} category");
+        let hay = format!(
+            "{} {}",
+            r.name,
+            r.context_notes.as_deref().unwrap_or_default()
+        );
+        assert!(hay.contains(kin), "batch-441 {rid} must name its kin {kin}");
+        assert!(
+            hay.contains("1cccac41371c3d37f80f111ba10eb005dfc44bc6"),
+            "{rid} tip pin"
+        );
+        assert!(hay.contains("Batch 441"), "{rid} batch cite");
+        assert!(
+            syn::parse_file(&r.buggy_code).is_ok() && syn::parse_file(&r.fixed_code).is_ok(),
+            "batch-441 {rid} buggy/fixed must both parse"
+        );
+    }
+}

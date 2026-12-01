@@ -272,8 +272,8 @@ tests). Wave: Batch 331 / Plan 339 / Research 368 (+ addendum). Cite: \
 vectorize-io/hindsight @ 841979dfda4e1bebf7cbf68d0144d5d5454d93df — \
 hindsight-api-slim/hindsight_api/engine/consolidation/consolidator.py \
 (_classify_batch_failure L3786) + engine/retain/fact_extraction.py L2787-2806, \
-Batch 331 / Plan 339."
-                    .to_string(),
+Batch 331 / Plan 339. FACE (Batch 441, Plan 428 / Research 460, count-neutral — the cause-keyed eviction-window instance): andylizf/open-daytona @ `1cccac41371c3d37f80f111ba10eb005dfc44bc6` (Apache-2.0; the verdict pin 6c4dfd13 ancestor-verified, quotes re-verified at the tip; kin host entries_45's refusal-cause-keyed retry) lands the classification law at the EVICTION-WINDOW axis: a peer node's REFUSED connections (definite failure — its daemon or tunnel is down) evict it after 90 s while SILENCE (ambiguous — a slow node still serves forwards, failures come back as retryable 503) holds 600 s; the flat 120 s threshold this replaced is the measured negative — \"three overloaded daemons in a 1,536-sandbox replay took ~610 episodes with them\" (self-reported provenance); the refusal CAUSE decides the window's length because the two failures carry different evidence quality."
+                     .to_string(),
             ),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
