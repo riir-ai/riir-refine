@@ -315,7 +315,7 @@ and the release notes carry a `corpus:` line. The Cloudflare ops plane
 
 - [AGENTS.md](AGENTS.md) — the authoritative repo-local context (CLI UX
   contract, feature-flag discipline, domain rule counts, lessons)
-- [`.docs/`](.docs/README.md) — the book (11 numbered folders; domain
+- [`.docs/`](.docs/README.md) — the book (12 numbered folders; domain
   ledgers in `11_domains/`)
 - [`.benchmarks/`](.benchmarks/001_goat_consolidated.md) — GOAT gates,
   score history (`score_history.jsonl` + SVG)

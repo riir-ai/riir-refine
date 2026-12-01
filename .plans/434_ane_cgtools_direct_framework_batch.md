@@ -1,7 +1,7 @@
 # Plan 434 — the ane-cgtools direct-framework distill batch (ane domain)
 
-**Status:** LANDED — Batch 445 (2026-12-02): 7 rules + 5 faces, ane_rules 22→29; landing row in the queue snapshot. Claimed at allocation (the push is the arbiter).
-**Claimed:** zed-73f80079@amo, 1796164243, expires 2026-12-03T22:30Z
+**Status:** LANDED — Batch 445 (2026-12-02, `5bae4710`): 7 rules + 5 faces, ane_rules 22→29; landing row in the queue snapshot. Lease closed by the landing (fold below).
+**Lease closed:** zed-73f80079@amo, 1796164243, was expires 2026-12-03T22:30Z — DISCHARGED by the Batch 445 landing `5bae4710` (2026-12-02); plan T0–T8 all closed, `.raw/ane-cgtools` removed; the landing commit is the arbiter.
 
 Source: computer-graphics-tools/ane (PIN `319b2cba314e38ee7597313349eef7f014239f89` — repo tip, commit-dated 2026-11-12; MIT in-tree + Cargo.toml; the uzu `exp/ane` dep pin `fc5f226` is an ancestor). Rust bindings for Apple's Neural Engine via the PRIVATE AppleNeuralEngine.framework: typed graph builder → MIL → ANE compile (`_ANEInMemoryModel`) → IOSurface zero-copy execution. Batch 443 follow-through (b) — the staged ane-domain distill lead, its license gate resolved (the Batch 443 landing verified MIT). Full ranked table + dedup evidence: `.research/467_ane_cgtools_direct_framework_distill.md` (delegated-owner verdict round 1 AGREE, session `e5638a32-1aee-4b7b-8906-0b6fbe563c31`, conditions folded).
 

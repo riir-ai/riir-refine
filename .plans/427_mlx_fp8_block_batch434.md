@@ -1,9 +1,7 @@
 # Plan 427 — nominal Batch 434: mlx PR #5017 block-FP8 distill (kernel_opt)
 
-**Status:** STAGED UNCLAIMED (Research 459 verdict YES B−; no corpus edit before this plan).
-**Claimed:** zed-73f80079@amo, 1796159511, expires 2026-12-03T21:11Z
-
-**Status:** LANDED 2026-12-02 — Batch 444 (commit at landing; T10 DISCHARGED: the Issue-1243 fp8-block addendum ROUTED by mail (`01a2339f`) to the riir-infer i1243 watch row's owning lane and LANDED by that lane on riir-infer develop `abd5b0fc` (docs(1243), the watch-row note: group_size==128 keying + per-tile f32 scale + the M=11 NAX crossover + the 0.38x prefill cliff cross-cite + the UNMERGED-PR decision-content-only caveat; the lane also corrected this plan's T10 address — riir-infer 1186 CLOSED-NEGATIVE 11-28, the cq3 falsifier fired, only 1243 is the live surface); the lane-intel itself is decision content in Research 459 + the corpus entries' in-rule cites — recorded here per filing-is-not-routing + the Issue-798 sibling-commit citation law. Lease closed by the landing.
+**Status:** LANDED 2026-12-02 — Batch 444 `888dcbef` (T10 DISCHARGED: the Issue-1243 fp8-block addendum ROUTED by mail (`01a2339f`) to the riir-infer i1243 watch row's owning lane and LANDED by that lane on riir-infer develop `abd5b0fc` (docs(1243), the watch-row note: group_size==128 keying + per-tile f32 scale + the M=11 NAX crossover + the 0.38x prefill cliff cross-cite + the UNMERGED-PR decision-content-only caveat; the lane also corrected this plan's T10 address — riir-infer 1186 CLOSED-NEGATIVE 11-28, the cq3 falsifier fired, only 1243 is the live surface); the lane-intel itself is decision content in Research 459 + the corpus entries' in-rule cites — recorded here per filing-is-not-routing + the Issue-798 sibling-commit citation law. Lease closed by the landing (fold below).
+**Lease closed:** zed-73f80079@amo, 1796159511, was expires 2026-12-03T21:11Z — DISCHARGED by the Batch 444 landing `888dcbef` (2026-12-02); plan T0–T11 all closed; the landing commit is the arbiter.
 
 Source: ml-explore/mlx PR #5017 (`tony2037/mlx@fp8-block-qmm`, PIN `bb6131ce2715c7be57b5d8cf85283f5fb292cc15`, MIT) — block-scaled FP8 (`Qwen/Qwen3-0.6B-FP8` layout: e4m3 + one f32/bf16 scale per `[128,128]` tile) on Metal + CPU. Full ranked table + dedup evidence: `.research/459_mlx_fp8_block_distill.md`.
 
