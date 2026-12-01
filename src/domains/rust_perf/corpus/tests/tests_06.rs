@@ -2843,6 +2843,13 @@ fn batch431_kumo_diskgraph_perf_rules_landed() {
         "buggy: the per-compare decode"
     );
     // R2-R4 — the NotBenchable cohort: notes carry the pin + the named kin
+    // (split into its own fn below: the batch431 validation outgrew the
+    // 100-line lint bar, the assertions unchanged)
+}
+
+#[test]
+fn batch431_kumo_diskgraph_notbenchable_cohort() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
     for (rid, cat) in [
         ("sort-access-batch-by-storage-key", "io"),
         ("k-of-n-sample-sorted-jump-skip", "io"),
@@ -2877,7 +2884,6 @@ fn batch431_kumo_diskgraph_perf_rules_landed() {
             "batch-431 {rid} buggy/fixed must both parse"
         );
     }
-    // the named adjudications the plan owed (in-rule, both directions)
     let r2 = corpus
         .entries
         .iter()
@@ -3031,6 +3037,13 @@ fn batch440_gitcow_perf_rules_landed() {
         assert!(hay2.contains(mark), "batch-440 r2 needle missing: {mark}");
     }
     // the NotBenchable cohort: notes carry the tip + the named kin
+    // (split into its own fn below: the batch440 validation outgrew the
+    // 100-line lint bar, the assertions unchanged)
+}
+
+#[test]
+fn batch440_gitcow_notbenchable_cohort() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
     for (rid, cat, kin) in [
         (
             "first-failure-probe-classifies-filesystem-vs-file",

@@ -52,6 +52,30 @@ open).** Their MIL forms did NOT compile here as-written — treat their
 format strings as needing the brace/space audit (see
 `mil_and_blob_formats.md`) per macOS version.
 
+### computer-graphics-tools/ane — the direct Rust bindings (2026-11-12 tip)
+
+github.com/computer-graphics-tools/ane @ `319b2cba` (MIT) — the layer
+BELOW uzu's `exp/ane` offload (uzu's git dep; distilled into the ane
+corpus Batch 445 / Research 467). One crate (`crates/ane`): typed graph
+builder → MIL text emission → `_ANEInMemoryModel` compile → IOSurface
+zero-copy execution through the private `AppleNeuralEngine.framework`
+(dlopen'd via obfstr-obfuscated class/selector probes). The structural
+facts this stack adds to this folder: **MIL emission in text form**
+(hex-positional fp16 literals; constants narrow first, then serialize
+exact); **IOSurface planes as the I/O currency** (buffer rows pad STRIDE
+per dtype to a 64-byte grid, dimensions never padded; buffer outputs
+keep their storage dtype end to end); **variable weights by surface id**
+(`constant_bytes == 0` proves no copy; the CPU rewrites the bound
+surface between runs — the on-device hot-swap reference); **state as a
+typed program argument** (`read_state`/`write_state`/`slice_update`, at
+most 7 written variables per program); **fail-closed at the graph
+layer** (typed `UnsupportedComposition`/`UnsupportedDataType` refusals
+for compositions the compiler accepts-but-mishandles — the framework's
+"no fallback" posture enforced in the builder, not the compiler). Note:
+the fail-closed claim in their README is enforced by the graph layer's
+typed refusals + memoized fail-closed availability probes —
+`IrError::Lowering` is a dead variant (zero construction sites).
+
 ### Papers + background
 
 - **Orion: Characterizing and Programming Apple's Neural Engine**

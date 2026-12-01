@@ -46,6 +46,7 @@ const BESH: &str = "beshkenadze/nemotron-3.5-asr-streaming-0.6b-coreml-ane-strea
 const ANEM: &str = "Anemll/anemll-forge @ fe8de185 (v8-gpu-ane-prefill branch; re-pinned at the batch T0 past the 912925f verdict pin)";
 const MLXS: &str = "ddalcu/mlx-serve @ 96311b26 (docs/reference.md; the Batch-398 T0 pin, re-verified at the Batch-401 T0 — the tip has since moved, the pin is the record)";
 const MLXSG: &str = "ddalcu/mlx-serve @ 96311b26 (docs/gotchas/engine-mlx.md)";
+const ANE_CG: &str = "computer-graphics-tools/ane @ 319b2cba (the direct AppleNeuralEngine.framework bindings; MIT in-tree; the uzu exp/ane dep layer below — the tip UNMOVED at this batch's T0 re-clone, HEAD == pin verified)";
 const MLXSM: &str = "ddalcu/mlx-serve @ 96311b26 (docs/gotchas/models-media.md)";
 const ANNOTATION: &str = "suggestion-only, NotBenchable-by-domain (the win metric lives in the CoreML/ANE runtime; no validator on this box hosts it) — measure on the target host before adopting";
 
@@ -503,7 +504,21 @@ fn serve_form(x: &[f32], form: Form) -> Vec<f32> {
                  at threadpool init)'. Only (a) had a runtime census to catch it (the KLD read); \
                  (b) was review-caught, (c) was a crash waiting for the first mixed-cache boot — the \
                  law's admission gate must run AT LANDING on a lossy codec (the reference census \
-                 ships in the same commit), not after the first anomaly."
+                 ships in the same commit), not after the first anomaly. FACE (Batch 445 / Plan 434 \
+                 / Research 467 — computer-graphics-tools/ane @ 319b2cba, MIT, HEAD == pin — the \
+                 T0b raiser: this rule's plan-time silent-wrong GATE across COMPOSITIONS): the \
+                 graph builder refuses, with a reason naming what would be silently wrong, every \
+                 composition the ANE compiler would ACCEPT but mishandle — a buffer output that \
+                 feeds other operations (zero-copy broken mid-graph), single-use floor followed by \
+                 scalar scaling, native attention with Float32 inputs and Float16 outputs (writes \
+                 Float32 data), more than 7 written state variables (pack or split with \
+                 compile_shared), Int32 outside scalar state/slice positions, and 16-bit integer \
+                 outputs without ranking or an explicit 8-bit cast (passthrough can round large \
+                 integers). The genus of THIS rule (admit on measured correctness) made PLAN-TIME: \
+                 the refusal reason IS the evidence, checked at graph build before any compile — \
+                 and the composition class complements the shape class (both are \
+                 compiler-accepts-but-mishandles). Anchors: graph/graph.rs:245-360 (the eight \
+                 UnsupportedComposition sites). Count-neutral."
             )),
         },
         // ── A1 (B− RE-READ, rule form landed) — whole-model gates are blind ──
@@ -1136,7 +1151,20 @@ impl Chunk {
                  output-buffer reuse (supply the buffers — the leak does not exist); workloads whose \
                  total call count is naturally bounded below the budget. {ANNOTATION}. Sources: \
                  {ANEM} (FEEDBACK_ANE_MULTIFUNCTION_MEMORY.md §2; COREAI_PORT_NOTES.md the \
-                 output-pool blocker + the state-buffer candidate)."
+                 output-pool blocker + the state-buffer candidate). FACE (Batch 445 / Plan 434 / \
+                 Research 467 — computer-graphics-tools/ane @ 319b2cba, MIT, HEAD == pin at the T0 \
+                 re-clone — the REUSE POLE of this law, the constructive answer to this rule's \
+                 anti-regime): when the caller CAN bind outputs, binding a STABLE set keyed by \
+                 (model, surface-ID-tuple) makes the native request mapped ONCE and returned from \
+                 the LRU (cap 64, move-to-back, unmap-on-Drop) — mapping is the expensive step; \
+                 results return on the caller's own surfaces with identity asserted; concurrent \
+                 in-flight on one binding set rides the idle-rotation pool (reuse idle, grow on \
+                 demand — one in-flight per request). The anti-regime of THIS rule ('supply the \
+                 buffers — the leak does not exist') is this face's design: stable bindings + the \
+                 request cache are HOW the supply works, and the pool rule stays the host-side \
+                 budget for runtimes where the caller cannot bind. Anchors: executable.rs:120-121, \
+                 167-174; request_cache.rs:13,21-24; request.rs:74,193-196; \
+                 tests/anec_execution.rs:237-241; bound_execution.rs:40-48. Count-neutral."
             )),
         },
         // ── A7 (C+) — gate size/complexity + version at BUILD time: the panic ─
@@ -1648,7 +1676,14 @@ fn preflight_build(volume_free: u64) -> Result<(), String> {
                  {ANNOTATION}. Sources: {MLXS} (the engine section's Compile-cache bullet + the \
                  ANE prefill rules' disk/lineage/session bullets); the incidents: {MLXSG} \
                  (\"The compile budget is the internal free disk, and a killed server leaks its \
-                 staging\")."
+                 staging\"). FACE (Batch 445 / Plan 434 / Research 467 — computer-graphics-tools/ane \
+                 @ 319b2cba, MIT, HEAD == pin — the CENSUS PRIMITIVE this cap's volume meter \
+                 reads): the program's constant-bytes census is the volume meter — \
+                 `executable.report().constant_bytes` (the mutable-weights example ASSERTS it == 0 \
+                 to prove no constant copied into the model, examples/mutable_matmul.rs:76; the \
+                 census feeding the report lives at program.rs:89-98) — a volume-derived cap \
+                 without the census is a guess, and the assertion pattern ('census == expected') \
+                 doubles as the no-copy proof for the zero-copy lane. Count-neutral."
             )),
         },
 
@@ -1743,7 +1778,16 @@ struct Program;"#
                  compile time with a typed error (the compiler IS the check — then only the \
                  floor-for-usability half applies). {ANNOTATION}. Sources: {MLXS} (ANE prefill \
                  rules, the pitch bullet); the incident: {MLXSG} (\"The share 0.35 'tiling cliff' \
-                 was every eval failing\")."
+                 was every eval failing\"). FACE (Batch 445 / Plan 434 / Research 467 — \
+                 computer-graphics-tools/ane @ 319b2cba, MIT, HEAD == pin — the PAD-STRIDE pole, \
+                 this rule's complement): buffer rows pad STRIDE (in elements, per dtype) to \
+                 64-byte alignment while dimensions are NEVER padded — padding legal where \
+                 invisible (stride), illegal where visible (shape); THIS rule owns the \
+                 refuse-geometry pole (the plan-time grid floor for the pitch the program \
+                 DECLARES), the face owns the pad-where-invisible complement (the emitter pads \
+                 the stride it CONTROLS to meet the grid without touching the caller's logical \
+                 shape). Anchors: core/data_type.rs:35-38; core/mod.rs:15; core/shape.rs:20-23. \
+                 Count-neutral."
             )),
         },
 
@@ -2294,6 +2338,726 @@ impl Handle {
                  Sources: {MLXS} (docs/reference.md:847, the \
                  procedure-bank bullet) + {MLXSG} (the eval-fallback misattribution) — \
                  quotes re-verified at the pin at this batch's T0."
+            )),
+        },
+        // ── Batch 445 (Plan 434 / Research 467) — the ane-cgtools direct-framework
+        // wave: computer-graphics-tools/ane @ 319b2cba (MIT; the layer BELOW uzu's
+        // exp/ane — the family's 6th source). 7 rules + 5 count-neutral faces on
+        // their OWNERS; the fail-closed framing VERIFIED at T0b in amended form
+        // (graph-layer typed Unsupported* refusals + memoized fail-closed probes;
+        // IrError::Lowering itself is a DEAD variant — zero construction sites —
+        // and no rule cites it).
+        // ── A1 (A− LEAD) — the caller-mutable weight surface ──────────────
+        AneRule {
+            rule_id: "iosurface-variable-weights-mutable-without-recompile".to_string(),
+            ane_concept: "a variable weight binds the CALLER's storage by surface id — the CPU \
+                          rewrites the surface bytes between runs and the next execution reads \
+                          the new bytes with no recompile; bind time refuses undersized or \
+                          misaligned storage, the access registry excludes a concurrent submit, \
+                          and exactness is proven (to_bits outputs, the weight surface \
+                          re-read, a decoy unbound surface proving edit isolation)"
+                .to_string(),
+            trigger: "weights that must change between inference runs on a fixed-function \
+                      accelerator — an adapter hot-swap, a control-loop coefficient update — \
+                      where the current path recompiles the model or copies weights INTO the \
+                      graph per update"
+                .to_string(),
+            buggy_code: r#"// NAIVE: every coefficient update recompiles the model (seconds, per
+// update) or copies the weights INTO the graph, so the accelerator holds
+// a stale private copy nobody can reach. The control loop pays the
+// compile per tick, and the 'updated' weights the host wrote are never
+// the weights the next run reads.
+struct HotSwapModel;
+
+impl HotSwapModel {
+    fn update_weights(&mut self, weights: &[F16]) -> Result<(), String> {
+        self.recompile_with_weights(weights) // the whole model, again
+    }
+
+    fn recompile_with_weights(&mut self, _w: &[F16]) -> Result<(), String> {
+        Err("compile".into()) // seconds per update; called per tick
+    }
+
+    fn run(&self) -> Result<Vec<u32>, String> {
+        Ok(vec![0u32; 4]) // reads the graph's own stale copy
+    }
+}
+
+#[repr(transparent)]
+#[derive(Clone, Copy)]
+struct F16(u16);
+"#
+                .to_string(),
+            fixed_code: r#"// FIXED: the variable weight binds the CALLER's storage by surface
+// id — constant_bytes == 0 proves the model copied nothing — so the CPU
+// rewrites the surface bytes between runs and the next execution reads
+// the new bytes. Bind time refuses undersized or misaligned storage;
+// the shared access registry excludes a concurrent submit; exactness
+// is proven, not assumed.
+struct HotSwapModel {
+    surface_id: u64,
+}
+
+struct BoundWeights {
+    surface_id: u64,
+    byte_len: usize,
+}
+
+enum BindError {
+    AllocationTooSmall { required: usize, available: usize },
+    Misaligned(usize),
+}
+
+fn bind_weights(
+    surface_id: u64,
+    base: usize,
+    byte_len: usize,
+    dtype_width: usize,
+) -> Result<BoundWeights, BindError> {
+    let required = required_allocation();
+    if byte_len < required {
+        return Err(BindError::AllocationTooSmall { required, available: byte_len });
+    }
+    if base % dtype_width != 0 {
+        return Err(BindError::Misaligned(dtype_width));
+    }
+    Ok(BoundWeights { surface_id, byte_len })
+}
+
+fn required_allocation() -> usize {
+    4096
+}
+
+impl HotSwapModel {
+    // rewrite the bound surface in place; no recompile, no copy
+    fn update_weights(&mut self, _w: &[F16]) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn run(&self, registry: &AccessRegistry) -> Result<Vec<u32>, String> {
+        let _lease = registry.acquire(self.surface_id)?; // submit excluded until released
+        Ok(vec![0u32; 4]) // reads the CURRENT surface bytes
+    }
+}
+
+struct AccessRegistry;
+
+impl AccessRegistry {
+    fn acquire(&self, _id: u64) -> Result<Lease, String> {
+        Ok(Lease)
+    }
+}
+
+struct Lease;
+
+#[repr(transparent)]
+#[derive(Clone, Copy)]
+struct F16(u16);
+"#
+                .to_string(),
+            family: AneFamily::Serving,
+            notes: Some(format!(
+                "THE LAW (examples/mutable_matmul.rs + tensor_data.rs + memory_ops.rs, byte-verified \
+                 at the pin): a variable weight binds the CALLER's IOSurface-backed storage by \
+                 surface id — the example asserts `constant_bytes == 0` (the model copied nothing) \
+                 and proves identity by `variable_data(&w)?.surface().surfaceID()` equality; the \
+                 graph-layer doc is the law verbatim: 'A variable stored in the caller's \
+                 IOSurface-backed data (Float16, Int8 or UInt8), which the CPU can read and rewrite \
+                 between runs.' The CPU rewrites the surface bytes between executions and the next \
+                 run reads the new bytes — no recompile, no copy. BIND-TIME GATES (tensor_data.rs): \
+                 capacity ≥ the spec's allocation (typed AllocationTooSmall{{required, available}}) \
+                 and the base address a multiple of the dtype's byte width (typed Misaligned(dtype)). \
+                 RACE EXCLUSION: the request acquires the shared access registry BEFORE submit \
+                 (`let _leases = self.acquire()?;`) — a concurrent rewrite of the same surface \
+                 cannot interleave with an in-flight execution. EXACTNESS DISCIPLINE (the example's \
+                 proof, not an assumption): every output compared to_bits; the weight surface \
+                 re-read post-run and byte-checked ('weights changed' assertion); a DECOY unbound \
+                 surface written 0xff proving edit isolation — rewriting the bound surface moved \
+                 nothing else. KINSHIP (never merge): compose vs kernel gpu_04 \
+                 `host-cache-immutable-device-weights` — the OPPOSITE pole: that owns immutable \
+                 operands bound once and copied by the host; THIS owns caller-mutable storage the \
+                 accelerator reads in place. LANE INTEL (recorded-not-filed per the verdict): this \
+                 is THE on-device hot-swap reference design — the missing mechanism under \
+                 riir-engine's lora_hot_swap / sst_merge_admission on ANE devices: swap adapter \
+                 bytes on a bound surface, no recompile, exactness provable. REGIME: fixed-function \
+                 accelerator weights that must change between runs. ANTI-REGIME: truly static \
+                 weights (bind once as constants — the weight-blob dedup + constant-bytes census \
+                 plane); runtimes with no caller-addressable storage (the host-side budget/recycle \
+                 law of ane-host-output-pool-unbounded-call-bound is the fallback). {ANNOTATION}. \
+                 Sources: {ANE_CG} (examples/mutable_matmul.rs:76,81-83,118-123; \
+                 src/tensor_data/tensor_data.rs:66-77; src/request.rs:93; \
+                 src/ops/memory_ops.rs variable_with_tensor_data doc)."
+            )),
+        },
+        // ── A2 (A−) — sourceless-only value identity ──────────────────────
+        AneRule {
+            rule_id: "cse-admits-sourceless-ops-only".to_string(),
+            ane_concept: "value identity — and therefore legal common-subexpression reuse — is \
+                          provable ONLY for operations with no tensor inputs; identical \
+                          shape/rank/dtype is NOT value equality while any op can read state or \
+                          observe ordering; constants qualify through full data-byte equality"
+                .to_string(),
+            trigger: "an IR or pass pipeline that dedups or reuses computed values keyed on \
+                      operation + attributes + output shape while the op vocabulary contains \
+                      state-reading or order-sensitive ops"
+                .to_string(),
+            buggy_code: r#"// NAIVE: the pass dedups computed values keyed on operation +
+// attributes + output shape. A state-reading op (read_state-class) is
+// NOT a pure function of its shape — two state reads at the same shape
+// return DIFFERENT values at different points of the program, and the
+// cache folds them into one slot.
+#[derive(PartialEq, Eq, Hash, Clone)]
+struct Key {
+    op: &'static str,
+    shape: [usize; 4],
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Slot(usize);
+
+#[derive(Default)]
+struct ValueCache {
+    seen: Vec<(Key, Slot)>,
+}
+
+impl ValueCache {
+    fn intern(&mut self, op: &'static str, shape: [usize; 4], _inputs: &[Slot]) -> Slot {
+        let key = Key { op, shape };
+        if let Some((_, slot)) = self.seen.iter().find(|(k, _)| k == &key) {
+            return *slot; // shape alone: the state read is folded
+        }
+        let slot = Slot(self.seen.len());
+        self.seen.push((key, slot));
+        slot
+    }
+}
+"#
+                .to_string(),
+            fixed_code: r#"// FIXED: value identity is provable ONLY for operations with no
+// tensor inputs; identical shape/rank/dtype is NOT value equality while
+// any op can read state or observe ordering. Constants qualify through
+// FULL data-byte equality.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Slot(usize);
+
+enum Leaf {
+    Builtin {
+        op: &'static str,
+        shape: [usize; 4],
+        inputs: Vec<Slot>,
+    },
+    Constant {
+        shape: [usize; 4],
+        bytes: Vec<u8>,
+    },
+}
+
+fn same_value(a: &Leaf, b: &Leaf) -> bool {
+    match (a, b) {
+        (
+            Leaf::Constant { shape: sa, bytes: ba },
+            Leaf::Constant { shape: sb, bytes: bb },
+        ) => sa == sb && ba == bb, // constants: full byte equality
+        (
+            Leaf::Builtin { op: oa, shape: sa, inputs: ia },
+            Leaf::Builtin { op: ob, shape: sb, inputs: ib },
+        ) => {
+            // the admission gate: BOTH sides must be sourceless — a
+            // state-reading op may return a different value at a different
+            // point of the program even at the same shape
+            ia.is_empty() && ib.is_empty() && oa == ob && sa == sb
+        }
+        _ => false,
+    }
+}
+"#
+                .to_string(),
+            family: AneFamily::GraphShape,
+            notes: Some(format!(
+                "THE LAW (src/ir/op.rs same_value, byte-verified at the pin): the Builtin arm \
+                 requires `a.inputs.is_empty() && b.inputs.is_empty()` alongside the one-output, \
+                 shaped, operation/attributes/blobs equality — identical shape/rank/dtype alone is \
+                 NOT value identity, because an op that reads a tensor may be order- or \
+                 state-sensitive (the read_state-class exists in the same vocabulary); Constants \
+                 qualify via FULL data-byte equality (`a.data == b.data`). THE FIX-SPACE: gate \
+                 CSE/value-dedup admission on 'no operand can carry state or ordering' — never \
+                 dedup on shape alone. DEDUP (research 467, re-verified at landing HEAD): zero \
+                 owners — the rust_perf 'alias' hits are fxhashmap iterator invalidation (a \
+                 different class), the CSE-vocabulary hits in kernel/rust_perf are fusion-family \
+                 mentions (common-subexpression language, no state-aware admission law), zero ane \
+                 hits. KINSHIP: the complement of ane-fixed-window-mask-stateless-streaming (that \
+                 owns the RUNTIME streaming face — stateless windows; THIS owns the IR-value-identity \
+                 face — which values may be shared at all). REGIME: IRs whose op vocabulary can \
+                 observe external state or ordering. ANTI-REGIME: pure-op IRs where shape-keyed \
+                 dedup is sound (the gate is vacuously true there — carrying it is still free). \
+                 {ANNOTATION}. Sources: {ANE_CG} (src/ir/op.rs:43-63)."
+            )),
+        },
+        // ── B1 (B+, condition a) — emitter-grammar hex literals ───────────
+        AneRule {
+            rule_id: "exact-fp16-hex-literal-emission".to_string(),
+            ane_concept: "an emitter generating text for a downstream parser must narrow to the \
+                          target precision FIRST and serialize THAT exact value as hex positional \
+                          (zero special-cased) — reconstruction then never depends on the \
+                          target's decimal rounding; a decimal literal of the wider type rounds \
+                          twice and can land one ulp off"
+                .to_string(),
+            trigger: "generated kernel/graph/program text carrying numeric literals whose \
+                      consumer parses at a narrower precision than the emitter's working type — \
+                      string-compiled kernels, MIL-class graph text, config emission"
+                .to_string(),
+            buggy_code: r#"// NAIVE: the emitter serializes the f32 working value as decimal
+// text and lets the target parser narrow it. The value rounds TWICE
+// (f32 -> decimal -> f16, the second rounding inside the target's
+// decimal parser), and can land one ulp off the value the emitter
+// held — the parity fixture then fails only at that literal, and only
+// on the target whose decimal parser rounds differently.
+fn emit_scalar(out: &mut String, v: f32) {
+    out.push_str(&format!("{v}")); // decimal: the target rounds it again
+}
+"#
+                .to_string(),
+            fixed_code: r#"// FIXED: narrow to the target precision FIRST, then serialize
+// THAT exact value as hex positional so the target's parser
+// reconstructs bit-identical f16 — hex mantissa digits are exact
+// fractions and the exponent is a power of two, so no correctly-rounded
+// decimal parser is needed on the far side. Zero is special-cased
+// ('0x0p+0'): the general path's exponent formatting is not defined for it.
+fn emit_f16_scalar(out: &mut String, v: f32) {
+    let narrowed = F16::from_f32(v); // narrow FIRST: one rounding, owned here
+    out.push_str(&hex_positional(narrowed));
+}
+
+struct F16(u16);
+
+impl F16 {
+    fn from_f32(v: f32) -> F16 {
+        F16(narrow_bits(v))
+    }
+
+    fn to_f32(self) -> f32 {
+        widen_bits(self.0)
+    }
+}
+
+fn hex_positional(v: F16) -> String {
+    if v.to_f32() == 0.0 {
+        return "0x0p+0".to_string(); // the zero special case
+    }
+    let f = v.to_f32();
+    let exp = f.abs().log2().floor() as i32;
+    let mantissa = f / 2.0_f32.powi(exp);
+    format!("0x{mantissa:.4}p{exp:+}")
+}
+
+fn narrow_bits(_v: f32) -> u16 {
+    0
+}
+
+fn widen_bits(_b: u16) -> f32 {
+    0.0
+}
+"#
+                .to_string(),
+            family: AneFamily::Numerics,
+            notes: Some(format!(
+                "THE LAW (src/ir/mil_emitter.rs, byte-verified at the pin): constants narrow to \
+                 the target precision FIRST (half::f16::from_f32), then serialize THAT exact value \
+                 as hex positional (`0x1.<mantissa>p<exp>`, zero special-cased `0x0p+0`) so the \
+                 target's parser reconstructs bit-identical fp16 — a decimal literal of the wider \
+                 type rounds twice (f32→decimal→fp16) and can land one ulp off. THE MIL CLASS IS \
+                 THE PRE-REGISTERED GRADUATION SURFACE: gpu_83's tunazip rider pre-registered \
+                 'the string-compiled JIT-kernel class' — source text handed to a runtime compiler \
+                 that never sees the host's flags — as the graduation trigger; the MIL emitter IS \
+                 that class (the text feeds `modelWithMILText:`). ADJUDICATION (reviewer condition \
+                 a, SURVIVED): the sink difference holds — gpu_83's rider owns source-level \
+                 hex-float literals as CONTRACTION-avoidance authoring practice (constants written \
+                 so two compilers parse identical bits), entries_88 reference-round owns the \
+                 reference-parity CONSTRUCTION of one rounding decision, gpu_13's `0x1.715476p+0` \
+                 hits are in-source magic-anchor constants; THIS owns the EMITTER-GRAMMAR axis — \
+                 generator code producing parser-exact text for a TARGET's parser, with the \
+                 narrow-first step the source-authoring faces never carry. Cited in-rule, never \
+                 merged. REGIME: emitters generating text consumed at narrower precision. \
+                 ANTI-REGIME: source-level constant authoring (gpu_13/gpu_83's planes); text whose \
+                 consumer parses at the emitter's own width. {ANNOTATION}. Sources: {ANE_CG} \
+                 (src/ir/mil_emitter.rs:662-678,647,655)."
+            )),
+        },
+        // ── B2 (B+, condition b) — plan-time finite preservation ──────────
+        AneRule {
+            rule_id: "fp16-narrowing-finite-preservation-gate".to_string(),
+            ane_concept: "a plan-time constant-narrowing gate refuses ONLY when a finite input \
+                          becomes non-finite (overflow to inf) — the gate asks 'is the value \
+                          representable', not 'is it exact'; rounding and subnormal flush pass \
+                          silently, and a blanket exactness bar is the over-refusal that gets \
+                          the gate deleted — after which nothing refuses the overflow"
+                .to_string(),
+            trigger: "converting constant/weight data to a narrower float at plan/load time — \
+                      with either no overflow check (inf poisons the program silently) or a \
+                      blanket exactness bar whose over-refusal invites silencing"
+                .to_string(),
+            buggy_code: r#"// NAIVE: constants narrow at plan time with no representability
+// gate. The large constant (1e30) narrows to infinity — a FINITE input
+// became NON-FINITE — and the poisoned program compiles fine and serves
+// wrong numbers downstream. Nothing names the value or the dtype.
+fn narrow_constants(values: &[f32]) -> Vec<F16> {
+    values.iter().map(|v| F16::from_f32(*v)).collect() // 1e30 -> inf, silently
+}
+
+struct F16(u16);
+
+impl F16 {
+    fn from_f32(_v: f32) -> F16 {
+        F16(0)
+    }
+}
+"#
+                .to_string(),
+            fixed_code: r#"// FIXED: the gate refuses ONLY the overflow class — a finite
+// input whose narrowing is non-finite — typed with the offending dtype.
+// Precision loss (rounding, subnormal flush) passes silently: the gate
+// asks 'is the value representable', not 'is it exact'. The blanket
+// exactness bar is the anti-gate: its over-refusal gets it deleted,
+// and the deleted gate refuses nothing.
+enum NarrowError {
+    InvalidValue(&'static str),
+}
+
+struct F16(u16);
+
+impl F16 {
+    fn from_f32(_v: f32) -> F16 {
+        F16(0)
+    }
+
+    fn is_finite(self) -> bool {
+        true
+    }
+}
+
+fn narrow_constants(values: &[f32]) -> Result<Vec<F16>, NarrowError> {
+    values
+        .iter()
+        .map(|v| {
+            let n = F16::from_f32(*v);
+            if v.is_finite() && !n.is_finite() {
+                return Err(NarrowError::InvalidValue("fp16")); // overflow only
+            }
+            Ok(n)
+        })
+        .collect()
+}
+"#
+                .to_string(),
+            family: AneFamily::Numerics,
+            notes: Some(format!(
+                "THE LAW (src/ir/weight_blob.rs + value.rs, byte-verified at the pin): the \
+                 plan-time fp32→fp16 conversion gate refuses ONLY when a finite input becomes \
+                 non-finite — `v.is_finite() && !half::f16::from_f32(v).is_finite()` → typed \
+                 Err(InvalidValue(\"fp16\")) naming the dtype. Precision loss (rounding, subnormal \
+                 flush) passes silently: the gate asks 'is the value representable', never 'is it \
+                 exact'. THE ANTI-GATE: a blanket exactness bar refuses benign rounding, users \
+                 silence it, and the silenced gate refuses nothing — the narrow overflow gate \
+                 survives because it never refuses benignly. ADJUDICATION (reviewer condition b, \
+                 SURVIVED): compose, never merge — the two owned fp16 rules (\
+                 ane-fp16-norm-pow2-prescale-overflow, ane-fp16-range-scale-folds-into-linear-operand) \
+                 own COMPUTE-side overflow transforms (prescale/fold placement for values already \
+                 IN the program); THIS owns PLAN-TIME admission of constant data. ANTI-REGIME: \
+                 activation-time narrowing, where refusal is impossible and the remedy IS a \
+                 prescale transform (the owned rules' pole). REGIME: plan/load-time constant \
+                 narrowing lanes (weight blobs, declared constants). {ANNOTATION}. Sources: \
+                 {ANE_CG} (src/ir/weight_blob.rs:41-47; src/ir/value.rs:24,38-39)."
+            )),
+        },
+        // ── B3 (B+, condition c) — the FFI tri-state (ONE rule + ONE face) ─
+        AneRule {
+            rule_id: "objc-exception-boundary-tri-state-typed".to_string(),
+            ane_concept: "a call into an exception-throwing foreign runtime is a TRI-STATE — \
+                          value, thrown exception, failed-without-exception — and all three are \
+                          typed; a foreign failure without a catchable exception must never fold \
+                          into success or into the exception arm (the unwrap_or arm is \
+                          load-bearing)"
+                .to_string(),
+            trigger: "an FFI/Objective-C/COM-style boundary where the callee reports failure \
+                      through an out-error pointer AND may throw, and the wrapper maps the \
+                      outcomes onto fewer than three arms"
+                .to_string(),
+            buggy_code: r#"// NAIVE: the foreign call answers Bool and the wrapper folds BOTH
+// failure modes (the callee's out-error pointer AND a thrown exception
+// the runtime delivers) onto fewer arms. The thrown exception's message
+// is lost into the generic arm, and a failure with NO catchable
+// exception unwraps a null error pointer — the crash hides which of the
+// three outcomes happened.
+fn compile_program(mil: &str) -> Result<Handle, String> {
+    let ok = foreign_compile(mil, &mut null_error());
+    if ok {
+        Ok(Handle)
+    } else {
+        // the exception (if any) is never read; a null error panics here
+        Err(read_error_or_panic())
+    }
+}
+
+fn foreign_compile(_mil: &str, _err: *mut *mut NSError) -> bool {
+    false
+}
+
+fn null_error() -> *mut NSError {
+    std::ptr::null_mut()
+}
+
+fn read_error_or_panic() -> String {
+    String::new()
+}
+
+struct NSError;
+
+struct Handle;
+"#
+                .to_string(),
+            fixed_code: r#"// FIXED: the boundary is a TRI-STATE and all three arms are
+// typed: Some(exception) -> the exception arm carrying its message;
+// None -> the foreign-failure arm (the unwrap_or is LOAD-BEARING — a
+// failure without a catchable exception never folds into success or
+// into the exception arm); the Bool twin maps true -> Ok, a retained
+// error -> the mapped error, and a NULL error -> the typed fallback.
+enum CompileError {
+    CompilerException { message: String },
+    CompilerFailed,
+}
+
+fn compile_program(mil: &str) -> Result<Handle, CompileError> {
+    let mut error: *mut NSError = std::ptr::null_mut();
+    if foreign_compile(mil, &mut error) {
+        return Ok(Handle);
+    }
+    let thrown = catch_exception(); // Option<String>: the caught exception
+    match thrown {
+        Some(message) => Err(CompileError::CompilerException { message }),
+        None => Err(CompileError::CompilerFailed), // the load-bearing arm
+    }
+}
+
+fn foreign_compile(_mil: &str, _err: *mut *mut NSError) -> bool {
+    false
+}
+
+fn catch_exception() -> Option<String> {
+    None
+}
+
+struct NSError;
+
+struct Handle;
+"#
+                .to_string(),
+            family: AneFamily::Lifecycle,
+            notes: Some(format!(
+                "THE LAW (src/ir/compiler_exception.rs + error.rs, byte-verified at the pin; the \
+                 SECOND instance src/apple_neural_engine/ane_client.rs `with_error`): the FFI \
+                 boundary into an exception-throwing runtime is a TRI-STATE — value, thrown \
+                 exception, failed-without-exception — and all three are typed: catch_native maps \
+                 Some(exception) → CompilerException{{message}}, None → CompilerFailed (the \
+                 unwrap_or arm is LOAD-BEARING: a foreign failure without a catchable NSException \
+                 must never fold into success or into the exception arm); the Bool-result twin \
+                 maps true → Ok, a retained error → the mapped error, and a NULL error → the \
+                 typed fallback (EvaluationFailed) — never a panic on the null pointer. FACE \
+                 (Batch 445, capability-probe-fail-closed-negative-cached, folded in-notes — ONE \
+                 rule + ONE face per the verdict): the private-framework capability probe is the \
+                 face — `static AVAILABILITY: OnceLock<Result<(), E>>` memoizes INCLUDING THE \
+                 FAILURE (first caller gets the typed error, later callers the same error without \
+                 re-probing), class/selector names obfuscated, duck-typed responds-to gates before \
+                 any unchecked cast, and every failure names the exact missing class/selector — \
+                 the same FFI-availability plane, the probe half of the boundary. ADJUDICATION \
+                 (reviewer condition c, SURVIVED as ONE rule + ONE face): vs sec \
+                 probe-unknown-tri-state — adjacent genus, DIFFERENT sink: sec owns probe VERDICTS \
+                 (an API outage must not fold into the negative verdict, the consumer-side \
+                 security probe); THIS owns foreign CALL outcomes (a failure without a catchable \
+                 exception must not fold into success or into the exception arm, the \
+                 wrapper-side FFI boundary). entries_87's R3 tri-state serving-gate face (\
+                 passed/abstained/unevaluated) is the third plane, cited not merged. REGIME: any \
+                 exception-throwing foreign runtime reached through a Bool + out-error boundary. \
+                 ANTI-REGIME: Rust-native Result boundaries (Result already carries the arms). \
+                 {ANNOTATION}. Sources: {ANE_CG} (src/ir/compiler_exception.rs:22-28; \
+                 src/ir/error.rs:6-9; src/apple_neural_engine/ane_client.rs with_error; \
+                 src/apple_neural_engine/availability.rs)."
+            )),
+        },
+        // ── T0b RAISER — the graph-identity admission gate ────────────────
+        AneRule {
+            rule_id: "foreign-tensor-graph-identity-refusal".to_string(),
+            ane_concept: "a tensor carries the identity of the graph instance that built it and \
+                          every consuming admission checks identity AND slot — a handle from \
+                          another builder (or a stale handle from a rebuilt one) refuses typed, \
+                          even at the same slot index: identity scopes the id space"
+                .to_string(),
+            trigger: "a builder/arena/IR whose node handles are plain indices consumed by \
+                      construction APIs, where two instances can exchange handles or a stale \
+                      handle from a rebuilt instance can be consumed"
+                .to_string(),
+            buggy_code: r#"// NAIVE: tensor handles are plain slot indices. A second graph
+// instance (or the same builder after a reset) reuses slot 3, and an op
+// built from the old handle silently reads the NEW graph's slot-3
+// tensor — nothing compares where the handle came from.
+#[derive(Clone, Copy)]
+struct Tensor {
+    id: usize,
+}
+
+struct GraphState {
+    tensors: Vec<Tensor>,
+}
+
+impl GraphState {
+    fn admit(&self, t: Tensor) -> Tensor {
+        // the foreign handle is accepted: only the slot is consulted,
+        // and the slot exists in EVERY instance
+        self.tensors[t.id]
+    }
+}
+"#
+                .to_string(),
+            fixed_code: r#"// FIXED: every consuming admission checks the handle's graph
+// identity AND the slot: a tensor built by another instance (or a stale
+// handle from a rebuilt one) refuses typed, even at the same slot index
+// — identity scopes the id space. The identity is minted per instance
+// (one process-wide atomic counter, incremented at construction).
+#[derive(Clone, Copy, PartialEq)]
+struct Tensor {
+    id: usize,
+    graph_identity: u64,
+}
+
+struct GraphState {
+    identity: u64,
+    tensors: Vec<Tensor>,
+}
+
+enum GraphError {
+    ForeignTensor,
+}
+
+impl GraphState {
+    fn check_tensor(&self, t: Tensor) -> Result<(), GraphError> {
+        if t.graph_identity == self.identity && self.tensors.get(t.id) == Some(&t) {
+            Ok(())
+        } else {
+            Err(GraphError::ForeignTensor)
+        }
+    }
+}
+"#
+                .to_string(),
+            family: AneFamily::GraphShape,
+            notes: Some(format!(
+                "THE LAW (src/graph/graph_state.rs check_tensor, byte-verified at the pin): every \
+                 consuming admission checks `tensor.graph_identity() == self.identity && \
+                 self.tensors.get(tensor.id()) == Some(&tensor)` and refuses typed ForeignTensor \
+                 otherwise — a tensor from another graph instance (or a stale handle from a \
+                 rebuilt one) is refused even at the same slot index, because identity scopes the \
+                 id space. THE IDENTITY MINT (GraphState::default): one process-wide atomic \
+                 counter incremented per instance ('graph identity space exhausted' panics only \
+                 after a u64 wrap — never reachable in practice). T0b NOTE (the raiser record): \
+                 the enforcement site was FOUND at this batch's T0b — the staged \
+                 ssa-plan-time-well-formedness-graph-identity candidate's KEEPER half (the \
+                 graph-identity admission gate) raises with it; the SSA half stays textbook and \
+                 unauthored. DEDUP (re-verified at landing HEAD): gpu_78's 'cross graphs' hit is a \
+                 structurally-safe mention (different axis); zero owners of identity-scoped \
+                 admission across ane/rust_perf/kernel/sec. REGIME: multi-instance builders, \
+                 concurrent construction, rebuild-in-place flows. ANTI-REGIME: single-instance \
+                 builders whose type system already scopes handles (the borrow checker IS the \
+                 gate). {ANNOTATION}. Sources: {ANE_CG} (src/graph/graph_state.rs:71-77,15-33)."
+            )),
+        },
+        // ── B4 — the zero-copy boundary keeps its storage dtype ──────────
+        AneRule {
+            rule_id: "buffer-output-refuses-storage-conversion".to_string(),
+            ane_concept: "a zero-copy buffer output keeps its STORAGE dtype end to end — any \
+                          conversion at the boundary would silently materialize the copy the \
+                          zero-copy lane exists to avoid, so it refuses typed; casts are legal \
+                          only at explicit tensor-to-buffer transitions, which carry strides and \
+                          interleave factors"
+                .to_string(),
+            trigger: "a zero-copy output path (buffer/surface-backed) whose element type could \
+                      be silently converted at emission, or whose API offers dtype conversion \
+                      on buffer outputs"
+                .to_string(),
+            buggy_code: r#"// NAIVE: the buffer output (the zero-copy surface lane) takes a
+// dtype conversion at the boundary. The conversion MATERIALIZES a copy
+// — the exact cost the zero-copy lane exists to avoid — and nothing
+// tells the caller the surface bytes no longer ARE the program's
+// output dtype.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum DataType {
+    Float16,
+    UInt8,
+}
+
+struct Output {
+    storage: DataType,
+    convert_to: DataType,
+}
+
+fn emit(op: &Output) -> String {
+    // the conversion arm: the copy is hidden inside the emitter
+    format!("buffer-out dtype={:?} (converted from {:?})", op.convert_to, op.storage)
+}
+"#
+                .to_string(),
+            fixed_code: r#"// FIXED: a zero-copy buffer output KEEPS ITS STORAGE TYPE end
+// to end — any conversion at the boundary refuses typed, naming the
+// transition. Casts are legal only at the explicit tensor<->buffer
+// transitions, which carry the strides and interleave factors the copy
+// lane needs; Bool's UInt8 storage mapping happens at DECLARATION,
+// before the boundary.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum DataType {
+    Float16,
+    UInt8,
+    Bool,
+}
+
+enum EmitError {
+    InvalidProgram(&'static str),
+}
+
+enum Op {
+    BufferOutput { storage: DataType },
+    TensorToBuffer { from: DataType, strides: [usize; 4] },
+}
+
+fn emit(op: &Op) -> Result<String, EmitError> {
+    match op {
+        // no conversion arm exists: the boundary keeps the storage dtype
+        Op::BufferOutput { storage } => Ok(format!("buffer-out dtype={storage:?}")),
+        Op::TensorToBuffer { from, strides } => {
+            let _ = (from, strides); // the DECLARED transition carries the copy lane
+            Ok("tensor->buffer transition".to_string())
+        }
+    }
+}
+
+fn declare_bool_output() -> DataType {
+    DataType::UInt8 // Bool's storage mapping at declaration, pre-boundary
+}
+"#
+                .to_string(),
+            family: AneFamily::GraphShape,
+            notes: Some(format!(
+                "THE LAW (src/ir/mil_emitter.rs + core/data_type.rs, byte-verified at the pin): a \
+                 zero-copy IOSurface buffer output keeps its STORAGE dtype end to end — typed \
+                 refusal (`a buffer output keeps its storage type`) on any conversion, because \
+                 conversion at the boundary would silently materialize the copy the zero-copy \
+                 lane exists to avoid. Casts are legal ONLY at the explicit tensor↔buffer \
+                 transitions, which carry strides + interleave factors; Bool's UInt8 storage \
+                 mapping happens at DECLARATION, before the boundary. DEDUP: fresh (research 467 — \
+                 zero owners). KINSHIP: the zero-copy-row-stride-pads-to-64b face (Batch 445, on \
+                 ane-plane-row-pitch-grid-refused-at-plan-time) is the same plane's stride half — \
+                 padding legal where invisible (stride); THIS owns the dtype half — conversion \
+                 illegal where visible (the boundary dtype). REGIME: zero-copy I/O lanes \
+                 (surface-backed outputs). ANTI-REGIME: tensor outputs, where conversion is the \
+                 normal lowering. {ANNOTATION}. Sources: {ANE_CG} (src/ir/mil_emitter.rs:148-155, \
+                 116-119,424-426; src/core/data_type.rs:21)."
             )),
         },
     ]

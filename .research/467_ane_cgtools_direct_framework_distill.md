@@ -1,6 +1,6 @@
 # Research 467 — Distill: computer-graphics-tools/ane (the direct ANE framework bindings)
 
-**Status:** DISTILLED — delegated-owner verdict round 1 AGREE (Claude session `e5638a32-1aee-4b7b-8906-0b6fbe563c31`, 2026-12-01, one round; conditions folded into Plan 434). Batch plan: `.plans/434_ane_cgtools_direct_framework_batch.md`. Mining queue staged row landed in the same commit.
+**Status:** LANDED — Batch 445 (2026-12-02, zed-73f80079@amo): 7 rules + 5 count-neutral faces on their OWNERS, ane_rules 22→29; the plan file's T0b/landing notes carry the deltas. Delegated-owner verdict round 1 AGREE (Claude session `e5638a32-1aee-4b7b-8906-0b6fbe563c31`, 2026-12-01, one round; conditions folded into Plan 434). Batch plan: `.plans/434_ane_cgtools_direct_framework_batch.md`. Mining queue staged row landed in the same commit.
 
 ## Source
 
@@ -95,9 +95,10 @@ constexpr-decode-folds-in-graph (mil_emitter.rs:201-203,368-381,401-412 — cons
 
 - Private-framework API — decision content for ANE hosts only; no wasm/std port of the custody laws is implied (the generic concurrency halves — access registry, alias refusal, tri-state — are portable and stated as such in the rules).
 - Shallow clone — no git archaeology; every mechanism is the crate's own landed design, so P113 upstream-state is trivially PRESENT (decision content, outbound-PR empty by construction).
-- The README's fail-closed posture has NO in-repo enforcement site found at verdict time (`IrError::Lowering` zero construction sites — Lane A's caveat) — T0b verifies in the unread `ops/`/`graph/` tree or DROPS the framing; no rule may cite it (reviewer condition 3).
-- Young repo (the tip moved 20 days before the verdict; re-clone + re-pin at T0); quote anchors re-verified at any fresh pin.
-- Unread residue at verdict: `apple_neural_engine/*`, `graph/*`, `ops/*`, `device/*` (T0b rows in Plan 434).
+- **T0b RESOLVED (the Lowering note):** the fail-closed posture is enforced at the GRAPH-BUILDER layer — typed `GraphError::UnsupportedComposition` (×8, graph.rs:245-360: buffer output feeding ops, single-use floor + scalar scaling, attention fp32-in/fp16-out, >7 written state variables, Int32 misuse, 16-bit int outputs without ranking/cast) + `UnsupportedDataType` across ops/* — and at the FFI layer by memoized fail-closed availability probes (`OnceLock<Result<(),E>>`). `IrError::Lowering` is a DEAD VARIANT (zero construction sites, definition-only at ir/error.rs:11) — no rule may cite it. FACE on ane-int8-matmul-shape-silent-wrong-gate carries the composition-gate class.
+- **Landing correction:** the FACE-candidates row named `ane-entry-point-weight-share-verify-per-runtime` as a face target — NO such rule exists in any corpus (verdict-stage mis-reference); the compile-share face landed on its ONE real owner, rust_perf `one-program-many-functions-accelerator-service-memory`, with the correction recorded there and in the landing row.
+- Young repo (the tip moved 20 days before the verdict; re-clone + re-pin at T0 — **DONE: HEAD == pin `319b2cba` at the 2026-12-02 re-clone, the tip UNMOVED, every anchor re-verified at the same sha; no two-pin diff owed**).
+- Unread residue at verdict: `apple_neural_engine/*`, `graph/*`, `ops/*`, `device/*` (T0b rows in Plan 434 — **CLOSED at T0b: full reads of ane_client/availability/device_info/graph.rs/graph_builder.rs/graph_state.rs/memory_ops.rs + structural sweep of the remaining FFI/ops files; raisers found: the graph-identity keeper + the composition-gate face class**).
 
 ## Session
 

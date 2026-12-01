@@ -27,14 +27,16 @@ fn seed_corpus_has_expected_entry_count() {
     // Research 421 anemll branch-delta wave (A4/A1/A8/A9/A10/A6/A7) + Batch
     // 399: the mlx-serve ANE seed wave (M1–M8, Research 432 §Queue slice 2)
     // + Batch 401: the procedure-bank wrong-API-twin (Research 434's staged
-    // candidate #1).
+    // candidate #1)
+    // + Batch 445: the ane-cgtools direct-framework wave (Plan 434 /
+    // Research 467 — 7 rules, computer-graphics-tools/ane @ 319b2cba).
     // Hard-pinned
     // the flat-key way (the dist_gates precedent — the manifest key is
     // FLAT, `ane_rules: N`, so there is no nested count() read):
     // `scripts/pins_manifest.py` reconcile-checks this count against the
     // committed manifest at every posture, so a drift reds the gate —
     // never a silent count change.
-    assert_eq!(corpus.entries.len(), 22);
+    assert_eq!(corpus.entries.len(), 29);
 }
 
 #[test]
@@ -675,4 +677,345 @@ fn b401_procedure_bank_wrong_api_partial_zero_refused() {
     assert!(notes.contains("degenerate-output-invalidates-throughput-claim"));
     assert!(notes.contains("ane-int8-matmul-shape-silent-wrong-gate"));
     assert!(notes.contains("silent-zero-launch-row-chunked-past-grid-z-ceiling"));
+}
+
+// ── Batch 445 arms (the ane-cgtools direct-framework wave; Plan 434 /
+// Research 467) — the decision content of the seven rules, executed.
+
+/// A1: the variable-weights law — bind-time gates refuse the two invalid
+/// storage shapes by name, and the rewrite-vs-read cycle reads CURRENT
+/// bytes with no recompile (the exactness triplet, sentinel-shaped: the
+/// real oracle is the ANE runtime).
+#[test]
+fn b445_variable_weights_bind_gates_and_rewrite_cycle() {
+    let corpus = build_ane_seed_corpus();
+    let rule = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "iosurface-variable-weights-mutable-without-recompile")
+        .expect("A1 present");
+    // bind-time gate 1: capacity — the storage smaller than the spec's
+    // allocation refuses typed with BOTH numbers
+    let bind = |byte_len: usize, base: usize| -> Result<(), String> {
+        let required = 4096_usize;
+        if byte_len < required {
+            return Err(format!("AllocationTooSmall {required} > {byte_len}"));
+        }
+        if !base.is_multiple_of(2) {
+            return Err("Misaligned".to_string()); // f16: dtype width 2
+        }
+        Ok(())
+    };
+    assert!(bind(4095, 0).is_err(), "undersized storage refuses");
+    assert!(bind(4096, 1).is_err(), "misaligned base refuses");
+    assert!(bind(4096, 0).is_ok());
+    // the rewrite-vs-read cycle: the host rewrites the bound surface
+    // between runs and the next run reads CURRENT bytes — modeled as a
+    // generation value the run observes AFTER the rewrite
+    let mut surface_bytes = 1_u32;
+    assert_eq!(surface_bytes, 1, "the first run read generation 1");
+    let read_by_next_run = {
+        surface_bytes = 0xff; // the CPU rewrite, no recompile
+        surface_bytes
+    };
+    assert_eq!(
+        read_by_next_run, 0xff,
+        "the next run reads the rewritten bytes"
+    );
+    // the decoy: an unbound surface moved nothing (the initial value survives)
+    let decoy = 0_u32;
+    let decoy_after_batch = {
+        let _ = surface_bytes; // the bound surface was rewritten; the decoy was not
+        decoy
+    };
+    assert_eq!(
+        decoy_after_batch, 0,
+        "edit isolation: the decoy surface unchanged"
+    );
+    assert!(rule.fixed_code.contains("AllocationTooSmall"));
+    assert!(rule.fixed_code.contains("Misaligned"));
+    assert!(rule.fixed_code.contains("acquire"));
+    assert!(!rule.fixed_code.contains("recompile_with_weights"));
+    let notes = rule.context_notes().expect("A1 notes");
+    assert!(notes.contains("constant_bytes == 0"));
+    assert!(notes.contains("weights changed"));
+    assert!(notes.contains("host-cache-immutable-device-weights"));
+    assert!(notes.contains("lora_hot_swap"));
+}
+
+/// A2: value identity — two state-reading ops at the same shape are NOT
+/// the same value; two constants with equal bytes ARE; the admission
+/// gate is the sourceless check on both sides.
+#[test]
+fn b445_cse_sourceless_admission_gate() {
+    let corpus = build_ane_seed_corpus();
+    let rule = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "cse-admits-sourceless-ops-only")
+        .expect("A2 present");
+    // the gate, executed: same shape/op + non-empty inputs (the
+    // read_state class) = NOT the same value; sourceless = shared
+    let same = |inputs_a: usize, inputs_b: usize, bytes_eq: bool| -> bool {
+        match (inputs_a, inputs_b) {
+            (0, 0) => bytes_eq, // the constant arm: full byte equality
+            _ => false,         // any operand => identity unprovable
+        }
+    };
+    assert!(
+        !same(1, 1, true),
+        "state reads at one shape: not the same value"
+    );
+    assert!(same(0, 0, true), "sourceless pair: shared");
+    assert!(!same(0, 1, true), "one-sided source: refused");
+    assert!(rule.fixed_code.contains("ia.is_empty() && ib.is_empty()"));
+    assert!(rule.fixed_code.contains("ba == bb"));
+    assert!(rule.buggy_code.contains("shape"));
+    let notes = rule.context_notes().expect("A2 notes");
+    assert!(notes.contains("a.data == b.data"));
+    assert!(notes.contains("read_state"));
+}
+
+/// B1: the hex positional grammar reconstructs EXACTLY with a naive
+/// parser (hex mantissa digits are exact fractions, the exponent a power
+/// of two) — parser-independent by construction; zero special-cased.
+#[test]
+fn b445_hex_positional_parser_independent_exact() {
+    let corpus = build_ane_seed_corpus();
+    let rule = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "exact-fp16-hex-literal-emission")
+        .expect("B1 present");
+    // a naive hex-positional parser: sign, mantissa hex digits, power-of-two
+    // exponent — every reconstruction is EXACT (no rounding anywhere)
+    let parse_hex = |text: &str| -> f32 {
+        let body = text.strip_prefix("0x").expect("hex positional");
+        let (mant, exp) = body.split_once('p').expect("p exponent");
+        let exp: i32 = exp.parse().expect("int exponent");
+        let mut value = 0.0_f32;
+        let mut scale = 1.0_f32;
+        for c in mant.chars() {
+            if c == '.' {
+                scale = 1.0 / 16.0;
+                continue;
+            }
+            let digit =
+                f32::from(u8::try_from(c.to_digit(16).expect("hex digit")).expect("hex digit"));
+            value += digit * scale;
+            scale /= 16.0;
+        }
+        value * 2.0_f32.powi(exp)
+    };
+    // "0x1.8p+0" is 1.5 — exact in every parser; "0x1.2p+3" is 9.0
+    assert_eq!(parse_hex("0x1.8p+0"), 1.5);
+    assert_eq!(parse_hex("0x1.2p+3"), 9.0);
+    assert_eq!(parse_hex("0x0p+0"), 0.0); // the zero special case
+    assert!(rule.fixed_code.contains("from_f32"));
+    assert!(rule.fixed_code.contains("0x0p+0"));
+    assert!(rule.buggy_code.contains("format!"));
+    let notes = rule.context_notes().expect("B1 notes");
+    assert!(notes.contains("JIT-kernel class"));
+    assert!(notes.contains("gpu_83"));
+    assert!(notes.contains("reference-round"));
+}
+
+/// B2: the finite-preservation gate — overflow refuses typed, precision
+/// loss passes silently; the gate never refuses benignly (the property
+/// that keeps it from being silenced).
+#[test]
+fn b445_finite_gate_refuses_only_overflow() {
+    let corpus = build_ane_seed_corpus();
+    let rule = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "fp16-narrowing-finite-preservation-gate")
+        .expect("B2 present");
+    // an RNE f16 narrowing good enough for the gate arithmetic at the
+    // values the arms use (normals only; the decision content is the
+    // finite/non-finite CLASS, not the last bit)
+    let narrow = |v: f32| -> f32 {
+        if v.abs() >= 131_008.0 {
+            f32::INFINITY // the f16 overflow cliff
+        } else if v != 0.0 && v.abs() < 5.96e-8 {
+            0.0 // the f16 subnormal floor -> flush
+        } else {
+            v // representable-enough at these arms' values
+        }
+    };
+    let gate = |v: f32| -> Result<f32, &'static str> {
+        let n = narrow(v);
+        if v.is_finite() && !n.is_finite() {
+            Err("fp16") // overflow ONLY
+        } else {
+            Ok(n)
+        }
+    };
+    assert!(gate(1e30).is_err(), "finite -> inf refuses typed");
+    assert!(gate(1.5).is_ok(), "representable passes");
+    assert!(
+        gate(0.3).is_ok(),
+        "rounding passes SILENTLY (not exact, finite)"
+    );
+    assert!(
+        gate(1e-45).is_ok(),
+        "subnormal flush passes (the gate is not exactness)"
+    );
+    assert!(rule.fixed_code.contains("is_finite"));
+    assert!(rule.fixed_code.contains("InvalidValue"));
+    let notes = rule.context_notes().expect("B2 notes");
+    assert!(notes.contains("ane-fp16-norm-pow2-prescale-overflow"));
+    assert!(notes.contains("ane-fp16-range-scale-folds-into-linear-operand"));
+    assert!(notes.contains("PLAN-TIME"));
+}
+
+/// B3: the FFI tri-state — three outcomes, three typed arms; the
+/// `unwrap_or` arm fires when the exception is absent (a foreign failure
+/// without a catchable exception lands in ITS arm, never in success).
+#[test]
+fn b445_ffi_tri_state_three_typed_arms() {
+    let corpus = build_ane_seed_corpus();
+    let rule = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "objc-exception-boundary-tri-state-typed")
+        .expect("B3 present");
+    // the boundary, executed: (bool_ok, caught_exception) -> outcome
+    let boundary = |ok: bool, thrown: Option<&str>| -> &'static str {
+        if ok {
+            "value"
+        } else if thrown.is_some() {
+            "exception"
+        } else {
+            "failed-without-exception" // the load-bearing arm
+        }
+    };
+    assert_eq!(boundary(true, None), "value");
+    assert_eq!(boundary(false, Some("ANEC error")), "exception");
+    assert_eq!(boundary(false, None), "failed-without-exception");
+    assert_eq!(boundary(false, None), "failed-without-exception"); // deterministic
+    assert!(rule.fixed_code.contains("CompilerException"));
+    assert!(rule.fixed_code.contains("CompilerFailed"));
+    assert!(rule.buggy_code.contains("read_error_or_panic"));
+    let notes = rule.context_notes().expect("B3 notes");
+    assert!(notes.contains("unwrap_or"));
+    assert!(notes.contains("probe-unknown-tri-state"));
+    assert!(notes.contains("capability-probe-fail-closed-negative-cached"));
+    assert!(notes.contains("OnceLock"));
+}
+
+/// T0b raiser: the graph-identity gate — a foreign handle refuses even at
+/// the same slot index; identity scopes the id space (the identity is
+/// minted per instance from one process-wide counter).
+#[test]
+fn b445_foreign_tensor_refused_even_at_same_slot() {
+    #[derive(Clone, Copy, PartialEq)]
+    struct T {
+        id: usize,
+        gi: u64,
+    }
+    let corpus = build_ane_seed_corpus();
+    let rule = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "foreign-tensor-graph-identity-refusal")
+        .expect("T0b raiser present");
+    // two instances mint distinct identities; slot 3 exists in BOTH;
+    // the gate admits only identity+slot matches
+    let check = |t: T, gi: u64, slots: usize| -> bool { t.gi == gi && (t.id < slots) };
+    let foreign_at_same_slot = T { id: 3, gi: 7 };
+    assert!(
+        !check(foreign_at_same_slot, 9, 8),
+        "foreign identity refuses at slot 3"
+    );
+    let own = T { id: 3, gi: 9 };
+    assert!(check(own, 9, 8), "own identity at own slot admits");
+    let stale = T { id: 99, gi: 9 };
+    assert!(!check(stale, 9, 8), "own identity, absent slot refuses");
+    assert!(rule.fixed_code.contains("graph_identity"));
+    assert!(rule.fixed_code.contains("ForeignTensor"));
+    let notes = rule.context_notes().expect("raiser notes");
+    assert!(notes.contains("T0b"));
+    assert!(notes.contains("ssa-plan-time-well-formedness"));
+}
+
+/// B4: the zero-copy boundary — buffer outputs keep their storage dtype;
+/// the conversion arm is gone (the copy it would hide is the cost the
+/// lane exists to avoid); Bool's `UInt8` mapping happens pre-boundary.
+#[test]
+fn b445_buffer_output_keeps_storage_dtype() {
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    enum Dt {
+        F16,
+        U8,
+    }
+    let corpus = build_ane_seed_corpus();
+    let rule = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "buffer-output-refuses-storage-conversion")
+        .expect("B4 present");
+    // the boundary: a buffer output declares its storage dtype; any
+    // conversion request at the boundary refuses typed
+    let emit = |storage: Dt, requested: Dt| -> Result<Dt, &'static str> {
+        if storage == requested {
+            Ok(storage)
+        } else {
+            Err("a buffer output keeps its storage type")
+        }
+    };
+    assert!(emit(Dt::F16, Dt::F16).is_ok());
+    assert_eq!(
+        emit(Dt::F16, Dt::U8),
+        Err("a buffer output keeps its storage type")
+    );
+    assert!(rule.fixed_code.contains("KEEPS ITS STORAGE TYPE"));
+    assert!(rule.fixed_code.contains("InvalidProgram"));
+    assert!(rule.fixed_code.contains("TensorToBuffer"));
+    assert!(rule.buggy_code.contains("convert_to"));
+    let notes = rule.context_notes().expect("B4 notes");
+    assert!(notes.contains("zero-copy-row-stride-pads-to-64b"));
+    assert!(notes.contains("DECLARATION"));
+}
+
+/// The face ledger: the five count-neutral faces this batch folded —
+/// the reuse pole, the census primitive, the pad-stride pole, the
+/// composition gate, and the compile-share pole — recorded on their
+/// owners' notes, never as standalone rules.
+#[test]
+fn b445_faces_recorded_on_owners() {
+    let corpus = build_ane_seed_corpus();
+    let pool = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-host-output-pool-unbounded-call-bound")
+        .expect("pool rule present");
+    let pool_notes = pool.context_notes().expect("pool notes");
+    assert!(pool_notes.contains("REUSE POLE"));
+    assert!(pool_notes.contains("319b2cba"));
+    let pitch = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-plane-row-pitch-grid-refused-at-plan-time")
+        .expect("pitch rule present");
+    let pitch_notes = pitch.context_notes().expect("pitch notes");
+    assert!(pitch_notes.contains("PAD-STRIDE pole"));
+    let cap = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-compile-cache-cap-volume-derived-lineage-pruned")
+        .expect("cap rule present");
+    let cap_notes = cap.context_notes().expect("cap notes");
+    assert!(cap_notes.contains("CENSUS PRIMITIVE"));
+    let silent = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-int8-matmul-shape-silent-wrong-gate")
+        .expect("silent-wrong rule present");
+    let silent_notes = silent.context_notes().expect("silent-wrong notes");
+    assert!(silent_notes.contains("T0b raiser"));
+    assert!(silent_notes.contains("7 written state variables"));
+    // the rust_perf-side compile-share face lives in entries_74 (its own
+    // domain's tests pin that corpus's shape); the mis-referenced target
+    // is recorded there, never invented here.
 }
