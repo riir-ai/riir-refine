@@ -23,7 +23,7 @@ ddalcu/mlx-serve @ `2fe9be834a601c70ef1a597563026340f0e722fe` (tip 2026-11-21 "I
 - [x] T10 — score-bench/freeze adjudication: zero clippy_lints delta expected — assert, never run-to-pass
 - [x] T11 — lane-intel filing (NOT corpus): the league-doc watch rows recommendation (Bonsai MLX posture via prism_hadamard_qwen35 + the qwen3.8 family +1) as a riir-ai league-doc edit proposal — a scored-row ADD stays the perf-rematch charter's owner call, recommendation "watch + reference rows first"; the int8-qk lever pointer to the prefill lane owner (issue 1146 family addendum or lane mail); the Qwen3.8-MTP-onto-Bonsai graft noted beside 1179's paused record — no lane re-open from this batch
 - [x] T12 — Research 432 delta section + queue-snapshot landing row + AGENTS/queue counts
-- [ ] T13 — commit+push on develop (feat: prefix), teardown `.raw/mlx-serve` in the same session; the claim row lands when the lane starts
+- [x] T13 — commit+push on develop (feat: prefix), teardown `.raw/mlx-serve` in the same session; the claim row lands when the lane starts — **VERIFIED DONE 2026-12-02 (amo idle sweep): the batch landed (Batch 398/entries_gpu_161, 2026-11-23) and `.raw/mlx-serve` is gone from the tree (checked, absent); the checkbox was left unflipped at the landing session's close.**
 
 ## Pre-registered expectations
 
