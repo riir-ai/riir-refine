@@ -1,7 +1,11 @@
 # Plan 385 — codegraph kernel transcription batch (nominal Batch 371)
 
-**Status:** CLAIMED — shikuwa-4090-b371, epoch 1795005397, expires 2026-11-20T12:36:44+00:00 (claimed 2026-11-18T12:36Z; batch number re-derived at claim: 369 = sybil/Plan-384 landed, 370 = mlxlearn/Plan-383 landed → **Batch 371**, title renumbered from the stale nominal 369).
+**Status:** CLAIMED — zed-c135e896@amo, epoch 1796177818, expires 2026-12-04T02:16Z (claimed 2026-12-02T02:16Z; the REMAINDER batch — R1 landed B371, R2's wal-valve landed via B415 with the db/index enrichment; the pool correction's staged residue R3 `memory-headroom-cgroup-honest-not-host-counter` + R4 `unbounded-depth-walker-needs-stack-guard-typed-defer` verified UNOWNED at claim (corpus greps zero, claim_lease_check no claim on 385); batch number re-derived at claim: B446 = Plan 435/turso landed 2026-12-02 → **Batch 447**).
+**Claimed:** zed-c135e896@amo, 1796177818, expires 2026-12-04T02:16Z
 **Lease closed:** shikuwa-4090-b371, epoch 1795005397, was 2026-11-20T12:36:44+00:00 — LANDED as Batch 371 2026-11-18 (entries_85, R1 hex-encode-lut-two-chars-not-format-per-byte the GOAT lead, MEASURED ParetoDominant; R2–R4 re-staged to the queue per the plan's own staged-candidates block)
+**Claimed:** zed-c135e896@amo, 1796177818, expires 2026-12-04T02:16Z
+
+Claim scope (this lease): the REMAINDER batch — nominal **Batch 447** — T4 R3 `memory-headroom-cgroup-honest-not-host-counter` + T5 R4 `unbounded-depth-walker-needs-stack-guard-typed-defer` only; R1 = B371 entries_85, R2 = B415 entries_102 (wal-bulk-write valve + the db/index enrichment carried), R5 + the parse-budget candidate decided at authoring. T0 re-verified at claim: `.raw/codegraph` re-cloned at `cc17b69a66adeb41eab9b4bf6d2f61e8cd311b81` — rev-list pin..HEAD = 0, merge-base ancestor PASS (NO re-pin, NO two-pin diff owed); every R3/R4 quote byte-verified (memory-budget.ts:17/:56 + resolver-pool.ts:152 + stack.rs:9/:37/:231 + lib.rs:25).
 (Box state at claim: the 4090 holds the i1223 deciding-run exclusive window (Plan-337 zero-cargo posture) — T0/T1 zero-cargo work proceeded inside it; T4's cargo gate postures wait for the post-run quiet window or another rig. Plan-first; verdict recorded in `.research/418_codegraph_kernel_distill.md` (YES B corpus / lane LOW / product-coverage YES, 2026-11-17, pin `44098dec…`); batch number re-derived at claim: 369 = sybil/Plan-384 landed, 370 = mlxlearn/Plan-383 landed → **Batch 371**, title renumbered from the stale nominal 369.)
 
 Tasks:
