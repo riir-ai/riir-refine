@@ -1,10 +1,12 @@
-# Plan 436: Batch 448 — ANE M2 Numerics Corpus Batch (123-code/Apple-Neural-Engine)
+# Plan 436: Batch 449 — ANE M2 Numerics Corpus Batch (123-code/Apple-Neural-Engine)
+
+> **Title/naming alias:** the FILENAME stem keeps the original `436_batch448_…` spelling (allocated at the filing, when 448 was still free) so every existing citation resolves; the BATCH NUMBER was re-derived at the claim (448 taken by fast-decomp `7d763c70d`) and the landed batch is **Batch 449** — the title above is corrected, the stem stays.
 
 **Date:** 2026-12-02
 **Research:** [riir-refine/.research/469_apple_neural_engine_m2_numerics_distill.md](../.research/469_apple_neural_engine_m2_numerics_distill.md) (+ companion katgpt-rs Research 703 / Plan 642 for the primitive half)
 **Source:** 123-code/Apple-Neural-Engine @ `57c9eb1e9e865d3dc19ab8ca9a1124d202a1845e` (NO LICENSE — transcription-only, decision-content-only, original Rust fixtures mandatory, outbound-PR FAIL-CLOSED)
 **Domain:** `ane` (fp16-numerics + validation families)
-**Status:** LANDED — Batch 449, 2026-12-02 (zed-m3-ane-b449@m3): 3 rules + 2 count-neutral faces, all gates green; the landing record below
+**Status:** LANDED — Batch 449, 2026-12-02 (zed-m3-ane-b449@m3): 3 rules + 2 count-neutral faces, all gates green; delegated-owner VERDICT: AGREE (2-round negotiation, session `21ac54a5-5654-4c4f-846a-042e89c180ae`, closed round 2 — routing, the NO-LICENSE transcription posture, the R2 fold, the yield, and the caveats all adjudicated sound; two non-blocking follow-ups named and executed in the verdict-record commit: the 448→449 title alias + the quote-minimality check); the landing record below
 **Claimed:** zed-m3-ane-b449, 1796211071, expires 2026-12-04T11:31Z
 
 ---
@@ -62,3 +64,7 @@ Land the measured M2 ANE arithmetic as corpus decision content: the parity-refer
 Gates: lib default 4056/0; ane corpus tests 38/38 (incl. the new `b449_m2_numerics_rules_present` presence/parse gate); fixture `b449_ane_numerics.rs` 16/16 standalone debug AND -O; port fidelity 11,822 cases vs the source's Python scalar reference at the pin (54 published probe rows + 768 K=1 products + 3000 random dots K 1..80 + 8000 scale products), ZERO mismatches; pins_manifest --write (ane 29→32, total 1961→1964); count web one-landing (AGENTS.md bullet, README.md row, health_views stdout line + tree count + tree order swap + total); retrieval floors HELD (Layer-5b2 posture 30/0 by name); fmt gate PASS; clippy −D default clean; dual_allocation 0/0/0; numbering gate PASSED; claim lint clean. Score-bench/freeze NOT owed (zero clippy_lints delta — asserted); kernel G1 census NOT owed (zero kernel_opt surface — asserted). The EN-ROUTE REPAIR rides the landing: the prior session's interrupted edit had eaten the Batch-376 wave header + the int8 rule's `AneRule {` + `rule_id:` lines (the file was syntactically broken); repaired from git HEAD before any further authoring.
 
 Session: zed-m3-ane-b449, epoch 1796211071
+
+## Delegated-owner verdict (2026-12-02, recorded)
+
+**AGREE** — 2-round negotiation (round 1 AGREE; round 2 the close), reviewer session `21ac54a5-5654-4c4f-846a-042e89c180ae`. The reviewer verified the landing against `origin/develop` (commit present, fixture on disk, 32 `rule_id:` entries, pins_manifest `ane_rules: 32`) and adjudicated: the routing to `ane` correct (the kernel_opt trap check named and run); the R2 fold correct (a condition on R1's parity claim, not a separate decision); the overlap clauses present in-rule both directions (R3 vs B189 + B436; R4 vs ane-fp16-range-scale-folds); the 3-rules + 2-faces yield correct (the cold-wake and weight-stream cost terms are faces on existing owners, not new decisions); the licence handling sound (own Rust fixture, published-probe goldens = facts, the 11,822-case zero-mismatch port receipt strong, the four-arm fixture discriminates the two models); the landing stands with the disclosed caveats (single-generation pin, no live consumer — the Batch-409 posture — the 56-probe extension out of scope, Plan 642 separate + unclaimed). Two non-blocking follow-ups, executed in the verdict-record commit: (a) the plan title's 448→449 alias (the filename stem kept so citations resolve — this section's note above); (b) the Research-469 verbatim quotes re-checked minimal + attributed. NOTHING INVENTED. Session: zed-m3-ane-b449, epoch 1796211071
