@@ -47,6 +47,7 @@ const ANEM: &str = "Anemll/anemll-forge @ fe8de185 (v8-gpu-ane-prefill branch; r
 const MLXS: &str = "ddalcu/mlx-serve @ 96311b26 (docs/reference.md; the Batch-398 T0 pin, re-verified at the Batch-401 T0 — the tip has since moved, the pin is the record)";
 const MLXSG: &str = "ddalcu/mlx-serve @ 96311b26 (docs/gotchas/engine-mlx.md)";
 const ANE_CG: &str = "computer-graphics-tools/ane @ 319b2cba (the direct AppleNeuralEngine.framework bindings; MIT in-tree; the uzu exp/ane dep layer below — the tip UNMOVED at this batch's T0 re-clone, HEAD == pin verified)";
+const ANE_M2: &str = "123-code/Apple-Neural-Engine @ 57c9eb1e (the M2 (h14g) measured oracle + the author's M2-ANE blog; NO LICENSE — transcription-only, decision content quoted, original Rust fixtures; HEAD == pin at the batch T0)";
 const MLXSM: &str = "ddalcu/mlx-serve @ 96311b26 (docs/gotchas/models-media.md)";
 const ANNOTATION: &str = "suggestion-only, NotBenchable-by-domain (the win metric lives in the CoreML/ANE runtime; no validator on this box hosts it) — measure on the target host before adopting";
 
@@ -386,7 +387,324 @@ fn palette_quantize(_w: &[f32], bits: u8) -> Vec<u8> {
                  4.4/16.6 dB. REGIME-CONDITION DISCREPANCY RECORDED HONESTLY: FluidAudio ships 6-bit \
                  palettized encoder layers claiming WER-neutral — palette tolerance is METHOD-dependent \
                  (group size/quantizer differ); the rule lands as \"measure retention per posture, \
-                 never assume either published verdict transfers\". {ANNOTATION}."
+                 never assume either published verdict transfers\". {ANNOTATION}. FACE (Batch 449 / \
+                 Plan 436 / Research 469 — 123-code/Apple-Neural-Engine @ 57c9eb1e, NO LICENSE — \
+                 transcription-only; the blog's Memory section): the chip's weights stream from \
+                 DRAM on EVERY dispatch as a separate stream — compression is a THROUGHPUT \
+                 lever, not disk savings: int4 2.37x faster, sparse 1.55-1.64x (the M1 blog \
+                 measurements). The retention-gate decision already consumes this axis via the \
+                 cost model; the face names the MECHANISM so a palette-depth choice never reads \
+                 compression as a storage-only trade. Compose, never a second owner."
+            )),
+        },
+        // ── Batch 449 (Plan 436 / Research 469) — the ANE M2 numerics wave:
+        // 123-code/Apple-Neural-Engine @ 57c9eb1e (NO LICENSE —
+        // transcription-only). The measured M2 (h14g) MAC+epilogue contract,
+        // bit-exact against ~221k silicon outputs + 296,323 FPGA outputs.
+        // 3 rules + 2 count-neutral faces (the faces ride their owners
+        // in-place); R2's generation-pinned arithmetic clause FOLDED into R1
+        // at the T1.4 face-or-rule call (the pin is R1's regime condition,
+        // never a standalone rule).
+        // ── R1 (A− LEAD) — the parity reference for the MAC class ────
+        AneRule {
+            rule_id: "ane-mac-parity-reference-is-chip-model-not-host-ieee".to_string(),
+            ane_concept: "a bit-exactness/parity claim on the accelerator MAC class compares
+                          against the CHIP'S ARITHMETIC MODEL, never host IEEE fp16/fp32 — the
+                          M2 instance: products rounded onto a 2^-16 grid ties-away-from-zero,
+                          one exact 32-bit signed fixed-point sum (LSB 2^-16), sticky ±Inf when
+                          |sum| >= 2^15, NaN acting as inf WITH ITS OWN SIGN, denormal inputs
+                          kept, products dropped when Ea+Eb < -16 — host IEEE disagrees on
+                          predictable inputs (2048+1: chip 2050, RNE 2048; 4096+1024 ones:
+                          chip 5120, the M1 tile model 5116)"
+                .to_string(),
+            trigger: "a numerics-parity harness, a stage-parity comparison, or a ported
+                      kernel whose acceptance check taps host fp16/fp32 math as the ground
+                      truth for what the accelerator's multiply-accumulate must produce"
+                .to_string(),
+            buggy_code: r#"// The parity oracle is host math: fp16 products, fp32 accumulation,
+// round-half-to-even back to fp16, every NaN +Inf. It ACCEPTS a
+// graph whose MAC semantics differ from the chip's, and REJECTS
+// (or mis-tunes) a graph the chip executes exactly.
+fn mac_parity(x: &[u16], w: &[u16], ane_out: u16) -> Result<(), String> {
+    let host = host_dot(x, w); // IEEE: RNE + fp32 sum + NaN -> +Inf
+    if host != ane_out {
+        return Err(format!("parity drift: host {host:#06x} vs ane {ane_out:#06x}"));
+    }
+    Ok(())
+}
+
+fn host_dot(x: &[u16], w: &[u16]) -> u16 {
+    // 2048 + 1 lands at 2048 here; the chip says 2050.
+    let mut acc = 0.0f32;
+    for (xi, wi) in x.iter().zip(w.iter()) {
+        acc += f32::from(*xi) * f32::from(*wi);
+    }
+    f32::to_rne_fp16(acc)
+}
+
+trait F16Bits {
+    fn f32_from_bits(b: u16) -> f32;
+}
+"#
+            .to_string(),
+            fixed_code: r#"// FIXED: the parity reference is the chip's arithmetic MODEL — the
+// measured contract ported once, replayed against recorded outputs,
+// then used as the oracle for every MAC-class parity claim.
+enum ChipModel {
+    // M2 (h14g): the measured instance this workspace pins.
+    M2,
+}
+
+fn chip_dot(model: ChipModel, x: &[u16], w: &[u16], ane_out: u16) -> Result<(), String> {
+    let reference = match model {
+        ChipModel::M2 => m2_dot(x, w), // 2^-16 grid, ties away,
+    }; // 32-bit fixed-point sum, sticky ±Inf at 2^15
+    if reference != ane_out {
+        return Err(format!(
+            "parity drift: chip-model {reference:#06x} vs ane {ane_out:#06x}"
+        ));
+    }
+    Ok(())
+}
+
+fn m2_dot(_x: &[u16], _w: &[u16]) -> u16 {
+    0
+}
+
+enum ChipModelUnused {}
+"#
+            .to_string(),
+            family: AneFamily::Validation,
+            notes: Some(format!(
+                "THE LAW, verbatim at the pin (oracle/m2_mac.py docstring): products are the exact
+                 fp16 x fp16 product (a NaN acts as inf WITH ITS OWN SIGN; 0 x inf -> +0); if
+                 Ea + Eb < -16 the product is dropped (denormals count as exponent -14), else it
+                 is rounded to a multiple of 2^-16, ties away from zero; products are summed
+                 exactly (sign + 31-bit fixed point, LSB 2^-16); a running sum with |sum| >= 2^15
+                 sticks at +/-inf (no wrap-around; inf - inf -> +0; index order matched every
+                 order probe); the sum converts to fp16 ties away from zero. THE ORACLE GAP: 'standard
+                 CPUs round differently (IEEE ties-to-even and floating-point accumulation), so
+                 ordinary fp16 or float32 CPU math doesn't match the chip on every input' — the
+                 discriminating probes: [4096] + [1]*1024 -> chip 5120 vs the M1 tile model 5116;
+                 [B,-B,1]*16 keeps all 16 ones at B=4096 on the chip where the M1 model keeps 4;
+                 2048+1 -> 2050 (RNE 2048); an interior partial > 2^15 sticks at inf even when
+                 later terms cancel. THE MODEL IS VERIFIED, not fitted: replayed bit-exact against
+                 every vector in silicon/vectors/ (~221k outputs) and re-implemented in
+                 SystemVerilog, verified bit-for-bit on 296,323 FPGA outputs. THE GENERATION PIN
+                 (R2, folded at the T1.4 call): this contract is MEASURED ON M2 (h14g) ONLY — the
+                 paper's M1 model predicted only 26 of the 56 probe rows on the M2 ('same company,
+                 one generation apart, different arithmetic'); the repo's own open question is
+                 whether the M2 accumulator holds on M3/M4/M5 — an M1-class or unverified-silicon
+                 parity claim using these rules is the MISUSE class; re-pin per generation before
+                 trusting the reference. ADJUDICATIONS: compose with ane-stage-parity-gate-
+                 cpu-vs-ane-same-model (A1 — THAT owns WHEN to tap stages and the magnitude/
+                 subnormal checks; THIS supplies WHAT the comparison reference is for the MAC
+                 class; a stage tap whose oracle is host IEEE mis-classifies exact chip behavior
+                 as drift) and ane-int8-matmul-shape-silent-wrong-gate (A4 — form admission,
+                 host-checked; THIS the value-level oracle once the form admits); the third
+                 granularity is kernel_opt accelerator-backend-first-tile-acceptance-gate
+                 (adoption on the first real input). Distinct from ane-fp16-norm-pow2-prescale-
+                 overflow (norm-statistics overflow at a partial-sum seam — a RANGE lever, not
+                 the accumulator's arithmetic semantics) and from ane-fp16-range-scale-folds-
+                 into-linear-operand (range folding — R4 owns the epilogue contract). LANE DISCIPLINE:
+                 'for long contractions where precision matters, keep the accumulation off the ANE'
+                 (the blog's rules of thumb) — the fixed-point accumulator is still fp16 at the
+                 output, so error grows with long dot products; the chip oracle tells you EXACTLY
+                 how. REGIME: MAC-class bit-exactness/parity claims on Apple-silicon ANE (M2
+                 pinned; other generations re-measure first), direct-ANE compilation postures,
+                 ANE-vs-host reference-model debugging. ANTI-REGIME: tolerance-class checks (a
+                 1e-3 stage gate never needed bit-exactness — host IEEE is a fine REFERENCE THERE,
+                 disclosed as such); non-ANE backends. Fixture: src/domains/ane/corpus/fixtures/
+                 b449_ane_numerics.rs (the original Rust port of the contract — differentially
+                 tested against the source's Python scalar reference at the pin: 54 published
+                 probe rows + 768 K=1 products + 3000 random dots + 8000 scale products, ZERO
+                 mismatches; the goldens are the published probe values).
+                 {ANNOTATION}. Sources: Batch 449 / Plan 436 / Research 469 — {ANE_M2} (oracle/m2_mac.py:1-11 + docs/numerics.md §0
+                 table + README:22; the blog's M1-vs-M2 table and the tile probe; the FPGA
+                 verification README:7)."
+            )),
+        },
+        // ── R3 (B) — activation tables are MEASURED, no closed form ────────
+        AneRule {
+            rule_id: "ane-activation-tables-measured-no-closed-form".to_string(),
+            ane_concept: "the accelerator's activation functions are MEASURED 65,536-entry \
+                          tables, not formulas — no closed form reproduces them: a 33-knot \
+                          piecewise-linear fit misses ~40 ulp, a bit-segmented tanh fit \
+                          reaches only ~0.75 ulp, and the chip's gelu(0) reads -0.000754 \
+                          where the mathematical answer is exactly +0 — bit-exact activation \
+                          claims need the measured table, and tolerance claims must \
+                          DISCLOSE the ~0.003 error class"
+                .to_string(),
+            trigger: "an activation (gelu / sigmoid / tanh) on the accelerator is implemented \
+                      from a host formula, a fitted approximation, or a tolerance-band \
+                      check, and presented as matching the chip's numerics — bit-exact \
+                      or 'correct'"
+                .to_string(),
+            buggy_code: r#"// The activation is 'the formula': a host gelu assumed to match the
+// chip because the formula IS the mathematical definition. The
+// tolerance check even passes — the chip is CLOSE to the formula
+// (~3e-3 class) — so the drift ships as 'correct'.
+fn gelu_ane(x: &[f16], out: &mut [f16]) -> Result<(), &'static str> {
+    for (i, xi) in x.iter().enumerate() {
+        let f = 0.5 * f32::from(*xi) * (1.0 + erf(f32::from(*xi)));
+        out[i] = f16::from_f32(f);
+    }
+    Ok(()) // claimed: chip-parity
+}
+
+fn erf(_x: f32) -> f32 {
+    0.0
+}
+"#
+                .to_string(),
+            fixed_code: r#"// FIXED: the activation's oracle is the chip's MEASURED table —
+// dumped once per generation and loaded as data. A closed form may
+// serve only with its error class DISCLOSED, never as bit-exact.
+enum ActivationSource {
+    MeasuredTable,
+    ClosedForm { max_abs_err: f32 },
+}
+
+fn gelu_ane(source: ActivationSource, out: &mut [f16]) -> Result<(), String> {
+    match source {
+        // the chip's own numbers, bit-exact by construction
+        ActivationSource::MeasuredTable => lut_gelu(out),
+        // approximation: disclose the ~3e-3 class, never claim parity
+        ActivationSource::ClosedForm { max_abs_err } if max_abs_err > 0.0 => {
+            formula_gelu(out);
+            Ok(())
+        }
+        ActivationSource::ClosedForm { .. } => Err(
+            "a closed form is never bit-exact: the chip's gelu(0) is \
+             -7.54e-4, the formula's is +0"
+                .into(),
+        ),
+    }
+}
+
+fn lut_gelu(_out: &mut [f16]) {}
+fn formula_gelu(_out: &mut [f16]) {}
+"#
+                .to_string(),
+            family: AneFamily::Numerics,
+            notes: Some(format!(
+                "THE MEASUREMENT (epilogue_summary.json at the pin): the chip's activations are \
+                 measured 65,536-entry tables; the source tried to fit closed forms and \
+                 REJECTED them all — a uniform 33-knot piecewise-linear approximation misses \
+                 ~40 ulp, bit-segmented tables fit tanh to ~0.75 ulp only. THE DISCRIMINATING \
+                 BOUNDARIES: gelu(0) = -0.0007538795471191406 on the chip where the \
+                 mathematical answer is exactly +0 — bit-parity dies at f(0) alone; sigmoid's \
+                 max absolute error on |x| < 16 is ~0.0033548 — close, never bit-exact; \
+                 sigmoid reads flat below -9.93; exp saturates to Inf above 11.09. THE \
+                 CONSISTENCY LAW: the source reports fused epilogue == standalone activation \
+                 composed with the MAC output on its inputs — recorded here, not re-adjudicated \
+                 by the fixture. MANDATORY ADJUDICATIONS vs kernel_opt, both directions: \
+                 exact-bf16-domain-activation-lut (B189) is the FLOAT-domain EXACT table — \
+                 OUR class is the CHIP's own table being APPROXIMATE, so a 'recompute the \
+                 activation correctly' host formula can never be bit-exact; the two compose \
+                 (a float-domain exact LUT for a host kernel's own answer; a measured table \
+                 for chip parity) and neither subsumes the other; \
+                 sigmoid-lut-integer-domain-no-float-env (B436) is the no-float REGIME's \
+                 256-entry int8 clamp table — a legality boundary where float is banned, \
+                 disjoint from THIS's approximation-vs-measured axis on float hardware. \
+                 Distinct from ane-fp16-range-scale-folds-into-linear-operand (R4's epilogue \
+                 contract) and from ane-fp16-norm-pow2-prescale-overflow (range management). \
+                 Fixture: src/domains/ane/corpus/fixtures/b449_ane_numerics.rs \
+                 f449_r3_closed_form_fails + f449_r3_mac_identity (the K=1 MAC round-trip \
+                 census over ALL 65,536 fp16 inputs pins 20,479 change bits — the port's \
+                 fingerprint); the port is differentially tested against the source's Python \
+                 scalar reference: 54 published probe rows + 768 K=1 products + 3000 random \
+                 dots + 8000 scale products, ZERO mismatches. {ANNOTATION}. Sources: Batch 449 / \
+                 Plan 436 / Research 469 — {ANE_M2} \
+                 (oracle/m2_epilogue.py + silicon/vectors/act_*.npz + docs/numerics.md + \
+                 epilogue_summary.json)."
+            )),
+        },
+        // ── R4 (B−) — the epilogue CONTRACT: bias in the accumulator, scale after ─
+        AneRule {
+            rule_id: "ane-epilogue-contract-bias-in-accumulator-scale-after-conversion".to_string(),
+            ane_concept: "the accelerator's matmul epilogue is a CONTRACT with an order: the \
+                          bias (a 2^-16-grid value, ties-away) is the accumulator's FIRST \
+                          product — literally prepending (bias, 1.0) to the (x, w) lanes — \
+                          the sum converts to fp16 ties-away ONCE, the scale is a SEPARATE \
+                          ties-away fp16 multiply after that conversion (zero loses its \
+                          sign), and ReLU runs on the fp16 result — a bias-last epilogue \
+                          or a scale folded into an operand is a different contract, not \
+                          chip parity"
+                .to_string(),
+            trigger: "an epilogue implementation or a parity fixture places the bias or the \
+                      scale differently from the chip — a bias added in fp16 after the dot, \
+                      a scale folded into an operand, a swapped scale/ReLU order — and the \
+                      result is called chip-matching"
+                .to_string(),
+            buggy_code: r#"// The epilogue is 'bias, then scale' in host order: the dot runs, THEN
+// the fp16 bias is added, then the scale. The overflow timing is wrong
+// (bias-last survives rows the chip sticks at Inf) and 0 x scale keeps
+// -0 where the chip yields +0.
+fn epilogue_host(dot: f16, bias: f16, scale: f16) -> f16 {
+    let biased = dot + bias; // bias AFTER the sum — wrong place
+    let scaled = biased * scale; // -0 x scale -> -0 — wrong sign
+    if scaled < f16::ZERO {
+        f16::ZERO
+    } else {
+        scaled
+    } // relu
+}
+"#
+                .to_string(),
+            fixed_code: r#"// FIXED: the chip's order — bias enters the accumulator FIRST
+// (prepend (bias, 1.0) to the lanes), one fp16 conversion, then the
+// scale as a SEPARATE ties-away multiply (zero -> +0), then ReLU.
+fn epilogue_chip(x: &[u16], w: &[u16], bias: u16, scale: u16) -> u16 {
+    let mut lanes_x = vec![bias]; // the bias is the accumulator's first product
+    lanes_x.extend_from_slice(x);
+    let mut lanes_w = vec![ONE]; // w = 1.0 for the bias lane
+    lanes_w.extend_from_slice(w);
+    let sum = m2_dot(&lanes_x, &lanes_w); // fixed-point sum + ONE fp16 conversion
+    relu16(fp16_mul_away(sum, scale)) // separate mul, ties-away, 0 -> +0
+}
+
+const ONE: u16 = 0x3C00;
+
+fn relu16(v: u16) -> u16 {
+    if v >> 15 == 1 && v & 0x7FFF != 0 {
+        0x0000
+    } else {
+        v
+    }
+}
+"#
+                .to_string(),
+            family: AneFamily::Numerics,
+            notes: Some(format!(
+                "THE MEASURED ORDER (oracle/m2_epilogue.py at the pin): bias-first is the \
+                 overflow-timing DISCRIMINATOR — with bias +2e4 and lanes +2e4, -2e4 the chip \
+                 sticks at +Inf at the SECOND term (2e4 + 2e4 crosses the 2^15 sticky boundary \
+                 mid-accumulation) while a bias-last epilogue ends at 2e4 finite; the bias is \
+                 literally the lane (bias, 1.0) PREPENDED to the (x, w) lanes, and an fp32 \
+                 bias converts to fp16 RNE first. THEN one fp16 conversion, ties away from \
+                 zero (2048+1 -> 2050 where RNE gives 2048). THEN the scale: a SEPARATE fp16 \
+                 multiply, ties away — the oracle tie 0x3802 x 0x3900 lands halfway and rounds \
+                 to 0x3503 where the host half-even twin gives 0x3502 — and zero loses its \
+                 sign (0 x -2.5 -> +0; -0 in -> +0 out); 2^-14 x -2.5 lands exactly at 0x8900. \
+                 ReLU runs on the fp16 result. MANDATORY ADJUDICATION vs \
+                 ane-fp16-range-scale-folds-into-linear-operand, both directions: THAT rule \
+                 folds a RANGE scale into the linear operand to pre-manage overflow headroom \
+                 on ane statistics — a numerics-DESIGN lever that changes what the kernel \
+                 computes by construction; THIS owns the chip's OWN output contract at the \
+                 boundary the consumer cannot change — a scale folded into the operand is \
+                 exactly the BUGGY class here, so the two compose (fold for range on your own \
+                 kernels; keep the chip's order when you claim chip parity) and neither \
+                 replaces the other. The overflow-timing fact composes with R1 \
+                 (ane-mac-parity-reference-is-chip-model-not-host-ieee): bias-first is one of \
+                 the probes where the host-IEEE reference disagrees with the chip on \
+                 PREDICTABLE inputs. Fixture: src/domains/ane/corpus/fixtures/ \
+                 b449_ane_numerics.rs f449_r4_bias_first + f449_r4_scale_after + \
+                 f449_r4_output_ties; the port receipt (54 published probe rows + 768 K=1 \
+                 products + 3000 random dots + 8000 scale products vs the source's Python \
+                 reference, ZERO mismatches) covers the epilogue path. {ANNOTATION}. Sources: \
+                 Batch 449 / Plan 436 / Research 469 — {ANE_M2} (oracle/m2_epilogue.py + \
+                 docs/numerics.md epilogue section)."
             )),
         },
         // ── Batch 376 wave (Research 421, the anemll branch delta) ─────────
@@ -889,7 +1207,14 @@ impl Tensor {
                  fixed engine cost dominates so the GPU keeps the batch; past the TOKENS ceiling the program was \
                  never compiled so the shape refuses rather than recompiling per width (MAX_TOKENS's VALUE lives \
                  in the ane dep — cited as such, unread value). Face-default held: the prefill-scale floor rides \
-                 here, never a second owner.")),
+                 here, never a second owner. FACE (Batch 449 / Plan 436 / Research 469 — \
+                 123-code/Apple-Neural-Engine @ 57c9eb1e, NO LICENSE — transcription-only; the \
+                 blog's Power section): the rail turns OFF when idle and wakes COLD — the first \
+                 call after ~5 s of idle costs ~260 ms, the SECOND cost term in this same \
+                 fewer-bigger-calls decision beside the 0.11-0.23 ms per-call gap; a keep-alive \
+                 decision must price the cold wake against idle rails-off, not only the per-call \
+                 gap (kernel_opt B376's DEC_KA_HOLD_MS face is the GPU-side positive form of \
+                 the same hold-warm lever). Compose, never a second owner.")),
         },
         // ── A10 (B) — concurrent same-function calls corrupt silently ──────
         AneRule {

@@ -8,7 +8,7 @@
 use super::build_ane_seed_corpus;
 use crate::corpus::Corpus;
 use crate::domain::{HealDomain, HealEntry};
-use crate::domains::ane::{AneDomain, AneRule};
+use crate::domains::ane::{AneDomain, AneFamily, AneRule};
 
 #[test]
 fn seed_corpus_round_trips() {
@@ -29,14 +29,17 @@ fn seed_corpus_has_expected_entry_count() {
     // + Batch 401: the procedure-bank wrong-API-twin (Research 434's staged
     // candidate #1)
     // + Batch 445: the ane-cgtools direct-framework wave (Plan 434 /
-    // Research 467 — 7 rules, computer-graphics-tools/ane @ 319b2cba).
+    // Research 467 — 7 rules, computer-graphics-tools/ane @ 319b2cba)
+    // + Batch 449: the ANE M2 numerics wave (Plan 436 / Research 469 —
+    // 3 rules, 123-code/Apple-Neural-Engine @ 57c9eb1e; R2's generation
+    // clause folded into R1 at the T1.4 call).
     // Hard-pinned
     // the flat-key way (the dist_gates precedent — the manifest key is
     // FLAT, `ane_rules: N`, so there is no nested count() read):
     // `scripts/pins_manifest.py` reconcile-checks this count against the
     // committed manifest at every posture, so a drift reds the gate —
     // never a silent count change.
-    assert_eq!(corpus.entries.len(), 29);
+    assert_eq!(corpus.entries.len(), 32);
 }
 
 #[test]
@@ -1018,4 +1021,80 @@ fn b445_faces_recorded_on_owners() {
     // the rust_perf-side compile-share face lives in entries_74 (its own
     // domain's tests pin that corpus's shape); the mis-referenced target
     // is recorded there, never invented here.
+}
+
+#[test]
+fn b449_m2_numerics_rules_present() {
+    let corpus = build_ane_seed_corpus();
+    // R1: the MAC-class parity reference is the CHIP'S model, never host
+    // IEEE — the LEAD; R2's generation-pinned arithmetic folded as its
+    // regime clause (M2 = h14g pinned; re-measure per generation).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-mac-parity-reference-is-chip-model-not-host-ieee")
+        .expect("R1 present");
+    assert_eq!(r1.family, AneFamily::Validation);
+    let r1_notes = r1.context_notes().expect("R1 notes");
+    assert!(r1_notes.contains("M2 (h14g)"));
+    assert!(r1_notes.contains("26 of the 56 probe rows"));
+    assert!(r1_notes.contains("corpus/fixtures/"));
+    // R3: the activation tables are measured — no closed form; the two
+    // kernel_opt adjudications are IN-RULE.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-activation-tables-measured-no-closed-form")
+        .expect("R3 present");
+    assert_eq!(r3.family, AneFamily::Numerics);
+    let r3_notes = r3.context_notes().expect("R3 notes");
+    assert!(r3_notes.contains("exact-bf16-domain-activation-lut"));
+    assert!(r3_notes.contains("sigmoid-lut-integer-domain-no-float-env"));
+    assert!(r3_notes.contains("corpus/fixtures/b449_ane_numerics.rs"));
+    // R4: the epilogue contract — bias in the accumulator, scale after
+    // conversion; the range-scale fold adjudication is IN-RULE.
+    let r4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-epilogue-contract-bias-in-accumulator-scale-after-conversion")
+        .expect("R4 present");
+    assert_eq!(r4.family, AneFamily::Numerics);
+    let r4_notes = r4.context_notes().expect("R4 notes");
+    assert!(r4_notes.contains("ane-fp16-range-scale-folds-into-linear-operand"));
+    // every 449 rule carries the lineage needles + the annotation
+    for (id, notes) in [
+        (
+            "ane-mac-parity-reference-is-chip-model-not-host-ieee",
+            r1_notes,
+        ),
+        ("ane-activation-tables-measured-no-closed-form", r3_notes),
+        (
+            "ane-epilogue-contract-bias-in-accumulator-scale-after-conversion",
+            r4_notes,
+        ),
+    ] {
+        assert!(notes.contains("Batch 449"), "{id} carries the batch tag");
+        assert!(notes.contains("57c9eb1e"), "{id} carries the pin");
+        assert!(
+            notes.contains("NotBenchable-by-domain"),
+            "{id} discloses the annotation"
+        );
+    }
+    // the faces ride their owners in-place
+    let gap = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-prediction-gap-fewer-bigger-calls")
+        .expect("gap rule present");
+    let gap_notes = gap.context_notes().expect("gap notes");
+    assert!(gap_notes.contains("~260 ms"));
+    assert!(gap_notes.contains("DEC_KA_HOLD_MS"));
+    let palette = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-weight-palette-depth-retention-gate")
+        .expect("palette rule present");
+    let palette_notes = palette.context_notes().expect("palette notes");
+    assert!(palette_notes.contains("2.37x"));
+    assert!(palette_notes.contains("1.55-1.64x"));
 }
