@@ -3391,3 +3391,99 @@ fn batch447_codegraph_remainder_perf_rules_landed() {
         );
     }
 }
+
+#[test]
+fn batch448_fastdecomp_perf_rules_landed() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    for rid in [
+        "sparse-store-materialises-written-words-computes-background",
+        "op-property-const-table-not-match",
+        "page-index-exact-key-lookup-sorted-keys",
+        "monotone-fixpoint-over-forwarding-edges-unsorted",
+        "skip-fixpoint-round-when-edits-removal-only",
+        "parallel-tail-longest-first",
+        "shadow-run-capped-at-reference-event-budget",
+        "serial-solve-beside-parallel-pass",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-448 perf rule missing: {rid}"));
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        for mark in [
+            "b64727aded1f6bcd60d866de425a349978522f7b",
+            "Batch 448",
+            "fixtures/b448_perf_fixtures.rs",
+        ] {
+            assert!(hay.contains(mark), "batch-448 {rid} needle missing: {mark}");
+        }
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-448 {rid} buggy/fixed must both parse"
+        );
+    }
+    // The GOAT lead's measured grade rides the notes.
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "sparse-store-materialises-written-words-computes-background")
+        .expect("batch-448 r1");
+    let hay1 = r1.context_notes.as_deref().unwrap_or_default();
+    for mark in [
+        "ParetoDominant",
+        "materialise-on-write",
+        "dense-id-domain-hashmap-to-slot-array",
+        "vec-zero-alloc-zeroed",
+    ] {
+        assert!(hay1.contains(mark), "batch-448 r1 needle missing: {mark}");
+    }
+    // The honest regrades ride too: R2's measured dominated cell and R5's
+    // measured Mixed cell are disclosed, never hidden.
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "op-property-const-table-not-match")
+        .expect("batch-448 r2");
+    assert!(
+        r2.context_notes
+            .as_deref()
+            .unwrap_or_default()
+            .contains("ParetoDominated 0/3/0"),
+        "batch-448 r2 must disclose the measured dominated cell"
+    );
+    let r5 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "skip-fixpoint-round-when-edits-removal-only")
+        .expect("batch-448 r5");
+    assert!(
+        r5.context_notes
+            .as_deref()
+            .unwrap_or_default()
+            .contains("Mixed 0/0/3"),
+        "batch-448 r5 must disclose the measured Mixed cell"
+    );
+    // R6/R7/R8 are content rules — no bench spec (the field is
+    // rust_perf_bench-gated on the struct, so this arm matches posture).
+    #[cfg(feature = "rust_perf_bench")]
+    for rid in [
+        "parallel-tail-longest-first",
+        "shadow-run-capped-at-reference-event-budget",
+        "serial-solve-beside-parallel-pass",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-448 content rule missing: {rid}"));
+        assert!(
+            e.bench_spec.is_none(),
+            "batch-448 {rid} must be NotBenchable (bench_spec None)"
+        );
+    }
+}

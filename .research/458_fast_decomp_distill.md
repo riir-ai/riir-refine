@@ -1,6 +1,6 @@
 # Research 458 — DimitriFourny/fast-decomp distill verdict
 
-**Status:** DISTILLED — pending owner decision (verdict YES B+ corpus; batch staged as nominal Batch 433 / Plan 426; this note + the queue line + the plan land in one commit).
+**Status:** LANDED — Batch 448 / Plan 426 executed 2026-12-02 by zed-efe781a9@amo (the sprint-111 adjudication lane; the m3 lease lapsed at its 48 h window — m3 offline, no landing — and the queue head passed to the adjudicating lane). EIGHT rules + 4 faces landed: R1/R3/R4 BENCHABLE measured ParetoDominant (R1 the GOAT lead 2/0/1); R2/R5 re-graded content at their own GOAT cells (R2 measured ParetoDominated 0/3/0, R5 Mixed 0/0/3 — both disclosed, their landed decisions the evidence); R6/R7/R8 content NotBenchable-by-domain. Fixtures b448 14/14 standalone debug AND -O. Gates: lib 4055/0 + 4219/0 latent_retrieval, clippy -D x3, fmt PASS, retrieval floors HELD. Full record: Plan 426 landing record.
 
 ## Source
 
