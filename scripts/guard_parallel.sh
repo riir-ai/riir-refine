@@ -70,10 +70,13 @@
 # ever grows real wall-clock bars OR an in-tree writer, it moves to the
 # exclusive lane (alone is always sound) — do not widen the lanes instead.
 #
-# Disk: a lane dir grows to the size of the profile trees it builds. The
-# driver refuses to start under GUARD_PARALLEL_MIN_FREE_GB (default 20) free —
-# a lane that dies on a full disk at minute 40 is the run this floor exists to
-# prevent. The peak is transient: at gate close the lane target trees are torn
+# Disk: the campaign's PROJECTED write footprint must fit — warm-base size ×
+# every cloning/building lane (parallel + exclusive) ×
+# GUARD_PARALLEL_BUILD_FACTOR (tenths, default 25 = clone 1× + cold-build
+# headroom 1.5×), floored at GUARD_PARALLEL_MIN_FREE_GB (20). The i723 ENOSPC
+# incident (2026-12-02): clones + concurrent cold dev compiles consumed the
+# disk mid-campaign and every lane died — the static pre-clone floor could
+# not see the projection. Refuses BEFORE the clones, naming the arithmetic. The peak is transient: at gate close the lane target trees are torn
 # down (the next campaign re-clones them from the warm base in seconds, APFS
 # CoW), so a campaign no longer leaves dead gate-lane trees behind.
 # GUARD_PARALLEL_KEEP_TARGETS=1 (the exact literal) keeps the trees for
@@ -325,15 +328,32 @@ TARGET="${CARGO_TARGET_DIR:-$PWD/target}"
 DF_AT="$TARGET"
 while [ ! -d "$DF_AT" ]; do DF_AT="$(dirname "$DF_AT")"; done
 FREE_GB=$(( $(df -Pk "$DF_AT" | tail -1 | awk '{print $4}') / 1048576 ))
-echo "── box: $(sysctl -n hw.ncpu 2>/dev/null || nproc) cores, load $(uptime | sed 's/.*load averages*: //'), ${FREE_GB} GiB free"
+# load read: `uptime` is absent on Windows git-bash — degrade to n/a, never abort
+LOAD_STR=$(uptime 2>/dev/null | sed 's/.*load averages*: //' || true)
+echo "── box: $(sysctl -n hw.ncpu 2>/dev/null || nproc) cores, load ${LOAD_STR:-n/a}, ${FREE_GB} GiB free"
 
-if [ "$DRY_RUN" -eq 1 ]; then
-  PARALLEL_COMPLETED=1
-  echo "── dry run: nothing executed"
-  exit 0
-fi
-
-# ── refuse to start on a disk a lane can fill ───────────────────────────
+# ── write-footprint projection (the i723 ENOSPC incident, 2026-12-02) ────
+# The old floor (a static free-space minimum) cannot see a campaign's
+# PROJECTED footprint: the i723 incident burned 6 h to die at ENOSPC
+# mid-compile. The floor a campaign needs is the projection: warm-base size
+# × every lane that will clone and build (parallel lanes + the exclusive
+# lane) × a build factor. Refuse when free < projection — naming the
+# arithmetic, so the operator drops lane groups or frees disk instead of
+# burning hours to an ENOSPC wall.
+PROJ_LANES="$N_LIVE"
+[ "$EXCLUSIVE_RUN" != "-" ] && PROJ_LANES=$((PROJ_LANES + 1))
+BASE_PROFILES=""
+BASE_TARGET="$TARGET"
+for p in debug release; do
+  [ -d "$BASE_TARGET/$p" ] && BASE_PROFILES="$BASE_PROFILES $p"
+done
+BASE_MB=0
+for p in $BASE_PROFILES; do
+  BG=$(du -sm "$BASE_TARGET/$p" 2>/dev/null | awk '{print $1}')
+  BASE_MB=$((BASE_MB + ${BG:-0}))
+done
+BASE_GB=$(( BASE_MB / 1024 ))
+[ "$BASE_GB" -lt 1 ] && BASE_GB=1   # a sub-GiB base still projects; never a zero-projection pass
 MIN_FREE_GB="${GUARD_PARALLEL_MIN_FREE_GB:-20}"
 case "$MIN_FREE_GB" in
   ''|*[!0-9]*)
@@ -341,11 +361,34 @@ case "$MIN_FREE_GB" in
     VALIDATION_DONE=0
     exit 2 ;;
 esac
-if [ "$FREE_GB" -lt "$MIN_FREE_GB" ]; then
-  echo "✗ ${FREE_GB} GiB free on $DF_AT, floor is ${MIN_FREE_GB} (GUARD_PARALLEL_MIN_FREE_GB) — a lane dir grows to a gate target's size; free space or run on a roomier rig." >&2
+BUILD_FACTOR="${GUARD_PARALLEL_BUILD_FACTOR:-25}"   # tenths (2.5× = clone 1× + cold-build headroom 1.5×)
+case "$BUILD_FACTOR" in
+  ''|*[!0-9]*)
+    echo "✗ GUARD_PARALLEL_BUILD_FACTOR='$BUILD_FACTOR' is not a whole number of tenths — a factor that cannot be compared must not read as passed." >&2
+    VALIDATION_DONE=0
+    exit 2 ;;
+esac
+NEED_GB=$(( BASE_GB * PROJ_LANES * BUILD_FACTOR / 10 ))
+[ "$NEED_GB" -lt "$MIN_FREE_GB" ] && NEED_GB="$MIN_FREE_GB"   # the static floor stays the minimum
+PROJ_NOTE=""
+[ "$EXCLUSIVE_RUN" != "-" ] && [ "$N_LIVE" -gt 0 ] && PROJ_NOTE=" (incl. exclusive)"
+if [ "$PROJ_LANES" -gt 0 ]; then
+  echo "── disk projection: warm base ${BASE_GB} GiB × ${PROJ_LANES} lane(s)${PROJ_NOTE} × $(( BUILD_FACTOR / 10 )).$(( BUILD_FACTOR % 10 )) (clone+build) ≈ ${NEED_GB} GiB needed, ${FREE_GB} GiB free"
+fi
+if [ "$PROJ_LANES" -gt 0 ] && [ "$FREE_GB" -lt "$NEED_GB" ]; then
+  echo "✗ ${FREE_GB} GiB free on $DF_AT, the campaign's projected footprint is ≈${NEED_GB} GiB (base ${BASE_GB} GiB × ${PROJ_LANES} lane(s) × $(( BUILD_FACTOR / 10 )).$(( BUILD_FACTOR % 10 ))); cut GUARD_PARALLEL_GROUPS to fewer lane groups or free disk. Refusing BEFORE the clones — the i723 incident burned 6 h to die at ENOSPC mid-compile (2026-12-02)." >&2
   VALIDATION_DONE=0
   exit 2
 fi
+
+if [ "$DRY_RUN" -eq 1 ]; then
+  PARALLEL_COMPLETED=1
+  echo "── dry run: nothing executed"
+  exit 0
+fi
+
+# The static GUARD_PARALLEL_MIN_FREE_GB floor is folded into the projection
+# above (it is the projection's minimum), superseding the standalone check.
 
 # ── refuse to race a running guard/cargo in this repo ────────────────────
 # (CPU contention skews the exclusive lane's wall-clock rows; two drivers
@@ -405,10 +448,8 @@ echo "── lane logs: $LOGDIR"
 # ── lane dirs: clone the warm base profiles (APFS CoW), else cold ────────
 # This repo's guard builds the DEV profile (no dedicated gate profile), so
 # the warm base is target/debug (+ target/release when it exists).
-BASE_PROFILES=""
-for p in debug release; do
-  [ -d "$BASE_TARGET/$p" ] && BASE_PROFILES="$BASE_PROFILES $p"
-done
+# BASE_PROFILES/BASE_TARGET are computed early, in the write-footprint
+# projection above — the pre-clone gate needs them before anything runs.
 lane_dir() {
   # $1 = lane name (lane1|lane2|...|exclusive); prints the dir
   printf '%s' "$TARGET/gate-$1"
