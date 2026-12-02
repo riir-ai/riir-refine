@@ -3182,3 +3182,146 @@ fn batch441_opendaytona_perf_rules_landed() {
         );
     }
 }
+
+#[test]
+fn batch446_turso_perf_rules_landed() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    // R1 — the GOAT lead carries the two verdict conditions + the pin
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "hot-per-call-return-stays-register-class")
+        .unwrap_or_else(|| {
+            panic!("batch-446 perf rule missing: hot-per-call-return-stays-register-class")
+        });
+    assert_eq!(r1.category, "allocation", "batch-446 r1 category");
+    let hay1 = format!(
+        "{} {}",
+        r1.name,
+        r1.context_notes.as_deref().unwrap_or_default()
+    );
+    for mark in [
+        "453b59dcc6e3e78c4904c221abbd9579a8b7738b",
+        "returned in two registers",
+        "SysV x86_64 / AAPCS64",
+        "result_large_err",
+        "large_enum_variant",
+        "repr-u8-enum",
+        "Batch 446",
+        "fixtures/b446_perf_fixtures.rs",
+    ] {
+        assert!(hay1.contains(mark), "batch-446 r1 needle missing: {mark}");
+    }
+    assert!(
+        syn::parse_file(&r1.buggy_code).is_ok() && syn::parse_file(&r1.fixed_code).is_ok(),
+        "batch-446 r1 buggy/fixed must both parse"
+    );
+    // the NotBenchable cohort: notes carry the pin + the named kin
+    for (rid, cat, kin) in [
+        (
+            "sq-overflow-lane-drains-before-next-submit",
+            "io",
+            "bounded-batch-buffer-pool",
+        ),
+        (
+            "mvcc-group-commit-coordinator-batches-concurrent-committers",
+            "concurrency",
+            "deferred-command-flush-hoist-out-of-batch-loop",
+        ),
+    ] {
+        let r = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-446 perf rule missing: {rid}"));
+        assert_eq!(r.category, cat, "batch-446 {rid} category");
+        let hay = format!(
+            "{} {}",
+            r.name,
+            r.context_notes.as_deref().unwrap_or_default()
+        );
+        assert!(hay.contains(kin), "batch-446 {rid} must name its kin {kin}");
+        assert!(
+            hay.contains("453b59dcc6e3e78c4904c221abbd9579a8b7738b"),
+            "{rid} tip pin"
+        );
+        assert!(hay.contains("Batch 446"), "{rid} batch cite");
+        assert!(
+            syn::parse_file(&r.buggy_code).is_ok() && syn::parse_file(&r.fixed_code).is_ok(),
+            "batch-446 {rid} buggy/fixed must both parse"
+        );
+    }
+    // the six faces landed count-neutral on their OWNERS: the owner notes
+    // name the face + the batch
+    for (owner_rid, owner_file_needle) in [
+        ("bounded-batch-buffer-pool", "IovecPool"),
+        (
+            "deferred-command-flush-hoist-out-of-batch-loop",
+            "completion-slot hoist",
+        ),
+    ] {
+        let r = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == owner_rid)
+            .unwrap_or_else(|| panic!("batch-446 face owner missing: {owner_rid}"));
+        let hay = format!(
+            "{} {}",
+            r.name,
+            r.context_notes.as_deref().unwrap_or_default()
+        );
+        assert!(
+            hay.contains("Batch 446") && hay.contains(owner_file_needle),
+            "batch-446 face missing on {owner_rid}: needle {owner_file_needle}"
+        );
+    }
+    // the kernel_opt cross-domain faces (F4 gpu_170, F5 gpu_162) are
+    // asserted in the kernel_opt corpus tests (batch446_gpu_faces_landed)
+}
+
+/// Batch 446 GOAT — R1's pre-registered G2 Pareto cell (the only benchable
+/// rule; the ABI named in the receipt: the validator host is aarch64-darwin,
+/// usize == u64, the ≤ 2-word Result returns in registers there). SLOW
+/// (spawns a cargo build + run in a temp crate): run explicitly with
+/// `cargo test -p riir-refine --lib --features rust_perf_bench batch446_pareto
+/// -- --ignored --nocapture`. The ungoat law: ParetoDominated/Tie DEMOTES
+/// the rule in the landing commit.
+#[cfg(feature = "rust_perf_bench")]
+#[test]
+#[ignore = "slow: spawns a cargo build+run (temp bench crate); quiet-window-gated per plan 435 T4"]
+fn batch446_pareto_bench() {
+    let corpus = build_perf_seed_corpus();
+    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
+    let rid = "hot-per-call-return-stays-register-class";
+    let e = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == rid)
+        .unwrap_or_else(|| panic!("batch-446 rule '{rid}' missing"));
+    let verdict = validator.validate(rid, e.bench_spec.as_ref());
+    let b = match &verdict {
+        crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+        crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(n) => {
+            panic!("batch-446 '{rid}' unexpectedly NotBenchable: {n:?}")
+        }
+    };
+    assert!(b.ran, "batch-446 '{rid}' bench must run: {:?}", b.error);
+    println!(
+        "batch-446 {rid}: {:?} faster={} slower={} tie={} — measured ABI: aarch64-darwin (usize == u64, two-register Result return)",
+        b.overall, b.faster_count, b.slower_count, b.tie_count
+    );
+    for r in &b.results {
+        println!(
+            "  n={:>6} buggy={:>9}ns fixed={:>9}ns speedup={:.2}x allocs {}→{} bytes {}→{} outcome={:?}",
+            r.size,
+            r.buggy_ns,
+            r.fixed_ns,
+            r.speedup,
+            r.buggy_allocs,
+            r.fixed_allocs,
+            r.buggy_alloc_bytes,
+            r.fixed_alloc_bytes,
+            r.outcome
+        );
+    }
+}

@@ -251,7 +251,20 @@ faulted→wake), :193-211 (probe_stale_slots + the per-distinct-stream memo), :2
 (stream_is_faulted), device_future.rs:66-84 (signal/wake), :89-126 (StreamHealth + \
 probe_stream's capture-gate-before-query), tests/device_fault.rs:136-176 (the historical \
 hang + the sticky-fault propagation pin). Quotes byte-verified at the clone at the pin \
-this session. Batch 419 / Plan 415 / Research 450."
+this session. Batch 419 / Plan 415 / Research 450. FACE (Batch 446, Plan 435 / Research \
+468, count-neutral — the single-slot park + poll-checks-finished-before-waker instance): \
+tursodatabase/turso @ `453b59dcc6e3e78c4904c221abbd9579a8b7738b` (MIT, tip == pin at the \
+batch T0) `suspend_on_io` (core/vdbe/mod.rs:1743-1754 — the ONE completion slot: a debug \
+assert refuses a second park while one is armed, `io_completions = Some(io)`, answers IO \
+payload-less) + `finish_pending_io` (:2940-2955 — `if !io.finished() { io.set_waker(waker); \
+return Some(ProgramStep::IO); }` — the waker is re-set ONLY when the poll found the \
+completion unfinished; a finished completion is taken and dispatched without ever touching \
+the waker) + `take_suspended_io` before the yield decision (the dispatch loop takes the \
+completion back BEFORE deciding whether the statement yields to the caller) — the same \
+wake-discipline family at the app-side single-slot extreme: no armed-slot retirement \
+problem (one slot, taken before yield), the waker touched only on the unfinished path, \
+and the error stays at the waiter's own observation (the io error unwrapped at the poll \
+site, never synthesized at a notifier). Compose; never a second rule."
                 .to_string(),
             ref_shape: r"// NAIVE (a): the notifier GUESSES the error at the wake — the
 // future completes with a synthetic failure the driver never reported,
