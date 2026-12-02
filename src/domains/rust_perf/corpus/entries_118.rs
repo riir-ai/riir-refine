@@ -469,6 +469,6 @@ pub fn run_fixed(input: &[Insn]) {
     std::hint::black_box(taken);
 }
 "#
-            .to_string(),
+        .to_string(),
     }
 }

@@ -4846,10 +4846,10 @@ pub fn ring_write(cmd: &GpuCmd, ring: &mut Ring) {
     ring.push(unsafe { *addr });
 }
 ".to_string(),
-            fixed_code: r"/// FIXED: a bounded codec — SIZE const, exact-length gate,
+            fixed_code: r"#![forbid(unsafe_code)]
+/// FIXED: a bounded codec — SIZE const, exact-length gate,
 /// fieldwise from_le_bytes, pointer-shaped fields riding as
 /// opaque integers; forbid(unsafe_code) over the whole codec.
-#![forbid(unsafe_code)]
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GpuCmd {
@@ -4900,6 +4900,124 @@ impl GpuCmd {
     }
 }
 ".to_string(),
+            family: SecFamily::InputValidation,
+        },
+
+        // ── unbounded-depth-walker-needs-stack-guard-typed-defer (InputValidation; suggest-only) ──
+        SecRule {
+            rule_id: "unbounded-depth-walker-needs-stack-guard-typed-defer".to_string(),
+            sec_concept: "a recursive WALKER over attacker-controlled STRUCTURE (a pathologically nested document, a 16k-deep brace file, a fuzzer corpus) carries a STACK BUDGET with a TYPED DEFER, not an overflow crash: a parser may be iterative (tree-sitter parses fine) while the recursive VISITOR still overflows the native stack, and a native overflow is UNCATCHABLE — the SIGSEGV takes the whole worker process down with no message, no partial result and no per-item fallback. The fixed shape, verbatim at the pin (colbymchenry/codegraph @ cc17b69a66adeb41eab9b4bf6d2f61e8cd311b81, MIT, codegraph-kernel/src/stack.rs + lib.rs:25-31, read at the pin): a stack-pointer probe ('the address of a local' + black_box — stacks grow downward on every shipped target), a per-thread threshold from the OS bounds (pthread_getattr_np / pthread_get_stackaddr_np / GetCurrentThreadStackLimits — 'computed once per thread and cached, so the guard is exact on the 4 MiB worker, the 8 MiB main thread and any resourceLimits.stackSizeMb alike'; a fixed-descent fallback budget measured from the entry pointer 'where the bounds are unavailable'), a RED_ZONE kept free below the deepest frame ('256 KiB — the napi return path, tree-sitter's node accessors and the error formatting all still need to run after the guard trips'), an `exhausted()` check AT THE TOP OF EVERY RECURSIVE FN (the `stack_guard!` macro — 'once the stack pointer is inside the red zone, stop descending') that LATCHES a per-thread flag, and `run_guarded` wrapping the whole walk: when the flag is set the result is DISCARDED and replaced by a typed `defer:` error that the caller routes to its safe per-file fallback ('the wasm path') — 'the file lands as a partial result with a recorded parse error instead of a dead process'. The hot path is 'one thread-local load and one compare'. ⛔ ADJUDICATIONS (both directions, the plan T1 set): adjacent-DISTINCT `recursive-input-walk-explicit-stack-indices-not-copies` (rust_perf) — THAT owns the PERF axis (an explicit index stack instead of cloned vectors on the descent; the walk still recurses and can still overflow); THIS owns the SAFETY axis (overflow → typed defer + per-item fallback) — they compose on a walker that does both; `smallvec-stack`-class rules own the small-N stack allocation, not the budget; entries_51's misapplied-limit law ('a stack guard must count RECURSION DEPTH, never a per-input quantity') is the GUARD-DESIGN constraint this rule inherits — the threshold is a stack-pointer GEOMETRY fact, never a counter of inputs; sec B351's slowloris/read-timeout family owns the WALL-CLOCK starvation axis (time); THIS owns the SPACE axis (depth) — compose on a server that bounds both. The latch-and-DISCARD is load-bearing: a partially-walked result whose walk tripped the guard is UNTRUSTED (invariants mid-walk unknown) — never return it. REGIME: recursive visitors over nested input (AST walkers, JSON/XML/CFG depth walkers, expression trees, template includes), worker threads with small stacks (napi workers, thread-pool threads at 1-4 MiB), any process whose whole job dies with the thread. ANTI-REGIME: iterative rewrites that cannot recurse (the parser IS the guard — but audit the visitor too: the source's founding case is a recursive WALKER over an ITERATIVE parser's output); input with a compile-time depth contract (a schema that bounds nesting — then a debug_assert is the honest posture); a process that may legitimately abort per file (batch CLIs — still prefer the defer: the recorded error survives). Suggest-only. Detector: none at landing (stack geometry + which recursion is attacker-reachable are runtime facts; vocabulary-gated, deferred). Fixture: fixtures/b447_sec_fixtures.rs R4 (the GUARDED form on a 1 MiB std::thread stack: a deep walk trips exhausted() → the typed defer error, the latch RESETS between runs, shallow input passes unaffected, the fallback-budget posture bounds descent where OS bounds are unavailable; the buggy arm is UNEXECUTABLE by design — an unguarded 30k-deep recursion on a 1 MiB stack crashes the process, so the fixture asserts the guarded form's BEHAVIOR and documents the crash, never runs it). Batch 447 / Plan 385 / Research 418 (codegraph @ cc17b69a, MIT — the fixture is an original synthesis, standalone-compiled AND executed).".to_string(),
+            buggy_code: r#"/// NAIVE: the recursive walker trusts the stack — a native
+/// overflow is UNCATCHABLE: the SIGSEGV takes the whole worker
+/// process down with no message, no partial index and no
+/// per-file fallback (the source's own header). A pathologically
+/// nested file PARSES fine (the parser is iterative) and then
+/// overflows the WALKER.
+struct Node<'a> {
+    kind: &'a str,
+    children: Vec<Node<'a>>,
+}
+
+struct Stats {
+    calls: u32,
+    depth: u32,
+}
+
+fn visit(node: &Node, stats: &mut Stats) {
+    // THE DEFECT: no budget, no probe, no defer — depth is the
+    // attacker's dial and the stack is the fuse.
+    stats.depth += 1;
+    if node.kind == "call_expression" {
+        stats.calls += 1;
+    }
+    for child in &node.children {
+        visit(child, stats);
+    }
+    stats.depth -= 1;
+}
+
+pub fn extract(root: &Node) -> Result<Stats, String> {
+    let mut stats = Stats { calls: 0, depth: 0 };
+    visit(root, &mut stats);
+    Ok(stats)
+}
+"#.to_string(),
+            fixed_code: r#"// FIXED: the stack-budget guard — a stack-pointer probe, a
+// per-thread threshold from the OS bounds (fallback budget where
+// unavailable), a RED_ZONE kept free, a check at the top of every
+// recursive fn that LATCHES, and run_guarded discarding the walk
+// for a typed `defer:` error the caller routes to its safe
+// per-file fallback. Hot path: one thread-local load and one
+// compare.
+use std::cell::Cell;
+
+struct Node<'a> {
+    kind: &'a str,
+    children: Vec<Node<'a>>,
+}
+
+const RED_ZONE: usize = 256 * 1024;
+const FALLBACK_BUDGET: usize = 512 * 1024;
+
+thread_local! {
+    static THRESHOLD: Cell<usize> = const { Cell::new(0) };
+    static OVERFLOWED: Cell<bool> = const { Cell::new(false) };
+}
+
+fn current_sp() -> usize {
+    let marker = 0u8;
+    std::hint::black_box(&marker) as *const u8 as usize
+}
+
+/// The thread's stack LOW bound. In the real guard this reads the OS
+/// (pthread_getattr_np / pthread_get_stackaddr_np /
+/// GetCurrentThreadStackLimits) once per thread and caches it; this
+/// transcription arms from the walk's entry pointer with the fixed
+/// descent budget (the same fallback posture the source ships).
+fn begin() {
+    OVERFLOWED.with(|o| o.set(false));
+    if THRESHOLD.with(|t| t.get()) == 0 {
+        THRESHOLD.with(|t| t.set(current_sp().saturating_sub(FALLBACK_BUDGET).max(1)));
+    }
+}
+
+#[inline(always)]
+fn exhausted() -> bool {
+    if current_sp() < THRESHOLD.with(|t| t.get()) {
+        OVERFLOWED.with(|o| o.set(true));
+        true
+    } else {
+        false
+    }
+}
+
+fn visit(node: &Node, calls: &mut u32) {
+    // THE FIX: the stack_guard! arm — stop descending INSIDE the red
+    // zone; the latch makes run_guarded discard the whole walk.
+    if exhausted() {
+        return;
+    }
+    if node.kind == "call_expression" {
+        *calls += 1;
+    }
+    for child in &node.children {
+        visit(child, calls);
+    }
+}
+
+pub fn run_guarded(root: &Node) -> Result<u32, String> {
+    begin();
+    let mut calls = 0;
+    visit(root, &mut calls);
+    if OVERFLOWED.with(|o| o.get()) {
+        return Err(
+            "defer: nesting too deep for the native walker — recovery path handles it"
+                .to_string(),
+        );
+    }
+    Ok(calls)
+}
+"#.to_string(),
             family: SecFamily::InputValidation,
         },
 
@@ -5316,8 +5434,8 @@ mod tests {
         ];
         assert_eq!(
             all.len(),
-            115,
-            "the sec corpus count: 113 + 2 Batch 436 llm.asm eBPF-LSM egress-gate rules"
+            119, // ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
+            "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447 = 119"
         );
         for (id, family) in ids {
             let r = all

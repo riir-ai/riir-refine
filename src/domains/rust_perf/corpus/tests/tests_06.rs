@@ -3325,3 +3325,69 @@ fn batch446_pareto_bench() {
         );
     }
 }
+
+#[test]
+fn batch447_codegraph_remainder_perf_rules_landed() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "memory-headroom-cgroup-honest-not-host-counter")
+        .unwrap_or_else(|| {
+            panic!("batch-447 perf rule missing: memory-headroom-cgroup-honest-not-host-counter")
+        });
+    assert_eq!(r3.category, "measurement-honesty", "batch-447 r3 category");
+    let hay3 = format!(
+        "{} {}",
+        r3.name,
+        r3.context_notes.as_deref().unwrap_or_default()
+    );
+    for mark in [
+        "cc17b69a66adeb41eab9b4bf6d2f61e8cd311b81",
+        "57MB of headroom on a 6GB container",
+        "inactive_file",
+        "available_parallelism",
+        "macos-pressure-reads-footprint-not-rss",
+        "jemalloc-narenas-scales-with-host-not-cgroup-quota",
+        "Batch 447",
+        "fixtures/b447_perf_fixtures.rs",
+    ] {
+        assert!(hay3.contains(mark), "batch-447 r3 needle missing: {mark}");
+    }
+    assert!(
+        syn::parse_file(&r3.buggy_code).is_ok() && syn::parse_file(&r3.fixed_code).is_ok(),
+        "batch-447 r3 buggy/fixed must both parse"
+    );
+    // The sec tranche rides the same batch: the guard rule exists, carries
+    // the pin + its adjudication set, and both arms parse. (Gated: `sec` is
+    // opt-in — the sec battery owns its own gate row; this perf-side check
+    // compiles only when the lanes share a posture.)
+    #[cfg(feature = "sec")]
+    {
+        let sec_corpus = crate::domains::sec::corpus::build_sec_seed_corpus();
+        let r4 = sec_corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == "unbounded-depth-walker-needs-stack-guard-typed-defer")
+            .unwrap_or_else(|| {
+                panic!(
+                    "batch-447 sec rule missing: unbounded-depth-walker-needs-stack-guard-typed-defer"
+                )
+            });
+        let hay4 = &r4.sec_concept;
+        for mark in [
+            "cc17b69a66adeb41eab9b4bf6d2f61e8cd311b81",
+            "UNCATCHABLE",
+            "RED_ZONE",
+            "recursive-input-walk-explicit-stack-indices-not-copies",
+            "Batch 447",
+            "fixtures/b447_sec_fixtures.rs",
+        ] {
+            assert!(hay4.contains(mark), "batch-447 r4 needle missing: {mark}");
+        }
+        assert!(
+            syn::parse_file(&r4.buggy_code).is_ok() && syn::parse_file(&r4.fixed_code).is_ok(),
+            "batch-447 r4 buggy/fixed must both parse"
+        );
+    }
+}
