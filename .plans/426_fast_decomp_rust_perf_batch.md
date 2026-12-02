@@ -1,7 +1,8 @@
 # Plan 426 — Batch 433: the fast-decomp rust_perf transcription (Research 458)
 
-**Status:** STAGED — verdict YES B+ corpus recorded (Research 458 / queue line, one commit); no corpus edit has happened.
-**Claimed:** zed-m3-fastdecomp-distill@m3, 1796013047, expires 2026-12-02T04:30Z
+**Status:** EXECUTING — claim passed to the sprint-111 adjudication lane at the m3 lease lapse (2026-12-02T04:30Z); T0a re-clone done (tip == pin `b64727ade`, no two-pin diff owed), T0b unread re-read done (candidates + faces recorded below), T1 dedup greps in flight.
+**Lease closed:** zed-m3-fastdecomp-distill@m3, 1796013047, was expires 2026-12-02T04:30Z — lapsed (m3 offline, no landing in the 48 h window; verdict YES B+ corpus stands per Research 458; the queue-head convention hands the batch to the adjudicating lane).
+**Claimed:** zed-efe781a9@amo, 1796185845, expires 2026-12-04T04:35Z
 
 Stages the DimitriFourny/fast-decomp distill (PIN `b64727aded1f6bcd60d866de425a349978522f7b`, MIT): 8 rule candidates + 4 faces from `docs/internals/PERF.md`'s decision ledger. Owner verdict pending; this plan is the pre-registered proof path BEFORE any corpus edit (the ungoat law).
 
