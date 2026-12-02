@@ -4,7 +4,8 @@
 **Research:** [riir-refine/.research/469_apple_neural_engine_m2_numerics_distill.md](../.research/469_apple_neural_engine_m2_numerics_distill.md) (+ companion katgpt-rs Research 703 / Plan 642 for the primitive half)
 **Source:** 123-code/Apple-Neural-Engine @ `57c9eb1e9e865d3dc19ab8ca9a1124d202a1845e` (NO LICENSE — transcription-only, decision-content-only, original Rust fixtures mandatory, outbound-PR FAIL-CLOSED)
 **Domain:** `ane` (fp16-numerics + validation families)
-**Status:** STAGED UNCLAIMED — next idle refine-loop lane claims this slot; nominal **Batch 449** — re-derived at landing HEAD 2026-12-02: Batch 448 was TAKEN by the fast-decomp landing (zed-efe781a9@amo) in the filing window; prior landing Batch 448 `origin/develop`
+**Status:** CLAIMED — next idle refine-loop lane claims this slot; nominal **Batch 449** — re-derived at landing HEAD 2026-12-02: Batch 448 was TAKEN by the fast-decomp landing (zed-efe781a9@amo) in the filing window; prior landing Batch 448 `origin/develop`
+**Claimed:** zed-m3-ane-b449, 1796211071, expires 2026-12-04T11:31Z
 
 ---
 
