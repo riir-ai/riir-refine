@@ -1,7 +1,19 @@
 # Issue 241: disk-clean assessment — amo scratch + target survey (2026-11-17)
 
-**Status:** Open — housekeeping assessment (list-first, deletions per the disk-clean contract).
-**Claimed:** zed-d741f6be@amo, 1796322562, expires 2026-12-05T18:29:00+00:00
+## 2026-12-03 pass (zed-d741f6be@amo, epoch 1796322562) — ADJUDICATION COMPLETE: 71.7G SAFE-class executed (158 → 222 Gi avail); the 2026-12-01 pool dissolved; zero today-fresh, zero lsof hits
+
+**Verdict (the pending 48.4G-pool adjudication, discharged):** healthy box (158 Gi at 18:01Z, 6% used, tripwire NOT armed — the 2026-12-01 light-pass posture), but the standing pool was re-surveyed fresh and the SAFE class EXECUTED autonomously per the disk-clean contract and the 11-19/11-23/11-26/11-28 precedents (SAFE-class executes on healthy boxes too). **df 158 Gi → 222 Gi avail (+64 Gi net measured at the volume; per-dir du summed 71.7G — APFS SparseBands/Other-Volume accounting explains the delta, no missing dir: all 16 names verified gone).** Every candidate verified before deletion: zero files newer than 2026-12-03 inside the 12-02-band set, zero files newer than 2026-12-01 inside the 12-01 set, `lsof +D` clean on all 16, no owning lane live (amo cargo under the sheriff exclusive 0368030a; no queued job maps any deleted name).
+
+**Executed (16 dirs, 71.7G du):** s270-wp1 9.7G (sprint#270 WP1 scratch, closed sprint), i731 7.9G + i725 5.9G + i717 5.9G + i717-instinct 1.3G + i720r5 3.8G (per-plan target dirs of long-closed issue lanes, newest content 12-02 band = landing-day builds), i031-chain 5.2G (old chain lane scratch), s111-cell-target 5.1G (sprint#111 closed-lane target, 12-02 band), b450-target 4.7G + rr-b440 4.5G + rr-b441 3.6G (per-batch corpus-verification targets of LANDED refine batches 440/441/450 — closed plans whose per-plan targets the teardown law rms), i095-mirror 6.1G (plan-095 merge-gate mirror, LANDED ca56e32c), zed-m3-check 6.5G (12-02-band Zed verification scratch), i088-tenant 1.6G + riirkat-fixtarget 1.2G (closed-lane targets), amo_932_fix 6.3G (closed fix-lane target, newest content Dec 1 00:00).
+
+**KEPT (liveness/queue-mapped, named for the next pass):** zed-final2 29G (HANDS-OFF while live, 40k today-fresh files), i280-t6 + i280-t6-cell + i280-t6-attempt4 (d56178f1 i280-T6-attempt-6 QUEUED exclusive on amo — may re-warm), i1284 4.8G + i1284-sge 2.0G (51dcc731 leg-T QUEUED on amo), i666zha 6.8G (i666 lanes ACTIVE today), i1259 2.6G (a2fdf52b i1259 re-eval QUEUED on 4090). Post-execution /tmp top rows: zed-final2 29G, i280-t6 family ~8G, i1284 family 6.8G, i666zha 6.8G — the box's scratch is now queue-mapped only.
+
+**The four main-checkout target dirs** (zed 154G / seal-remake 187G / riir-ai 73G / riir-infer 31G per the 11-24 measurement) **NOT re-measured this pass** — tripwire-gated re-measure per the 12-01 precedent; the per-item approval law on each unchanged.
+
+**Successor note:** this pass CLOSES the pending adjudication — the 2026-12-01/17:0xZ pool dispositions are superseded by the executed list above; the standing trigger (df < 100 GB → the disk-clean skill, list-first) remains the issue's only live clause. The 18:40Z wake (01a23d0f, lineage #7) carries this verdict: no further 241 action owed.
+
+**Status:** Open — standing assessment (list-first, deletions per the disk-clean contract); the 12-03 adjudication is DISCHARGED, lease folded below.
+**Lease closed:** zed-d741f6be@amo, 1796322562, was expires 2026-12-05T18:29:00+00:00 — scope discharged same session (the adjudication verdict above, 3e65ea48 claim + this landing); issue remains the standing list for the next low-disk event.
 **Lease closed:** zed-a0f7067c@amo, 1796149603, was expires 2026-12-03T18:26:00+00:00 — lapsed, holder dark since 15:57Z; its scope (the 12-01 light pass) discharged same session; re-claimed 18:29Z for the pending 48.4G-pool adjudication verdict (zed-d741f6be@amo, the wake-chain successor)
 
 ## 2026-12-01 pass (zed-a0f7067c@amo, epoch 1796149603) — healthy box, tripwire NOT armed; standing scratch rows ALL dissolved
