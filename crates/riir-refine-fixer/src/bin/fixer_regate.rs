@@ -1112,6 +1112,25 @@ fn run_local(args: &Args, verifier: &ClippyVerifier, prepared: &[Prepared]) {
         );
         std::process::exit(2);
     }
+    // Plan 335 P1.3 — the per-repo cluster consent (the T4 seam on the
+    // cluster transport; the dispatch arms carry it through
+    // `escalate_rerank` already). AFTER the egress gate, BEFORE any
+    // socket (the smoke below is a transport too). Dark pin = zero
+    // change; armed, a refusal prints the exact vocabulary and exits.
+    // The frozen-bench posture: CWD repo root, never --yes (the same
+    // constants the dispatch arms use).
+    {
+        let snippet_lines = riir_refine_fixer::consent::max_snippet_lines(
+            prepared.iter().map(|p| p.sample.module.as_str()),
+        );
+        let repo_root = std::path::Path::new(".");
+        if let Err(vocab) =
+            riir_refine_fixer::consent::cluster_consent_decision(repo_root, snippet_lines, false)
+        {
+            eprintln!("REFUSED: {vocab}");
+            std::process::exit(2);
+        }
+    }
     let model = args.model.as_deref().unwrap_or("qwen3.8-27b");
     let client = OaiClient::local(base, model);
     let generate = |prompt: &str| -> Result<GenOut, String> {

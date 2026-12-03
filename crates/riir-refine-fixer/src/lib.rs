@@ -27,5 +27,10 @@
 //! (as `scripts/kat_sweeper/run_sweep.sh` does) so the quality history
 //! lands where `scripts/gen_dashboard.py` reads it.
 //!
-//! The migrated bin itself lands with issue 200 C2; until then this crate
-//! is a charter stub (lib only, no code).
+//! The migrated bin itself landed with issue 200 C2. The lib carries the
+//! tier's reusable seams — today only the plan 335 P1.3 consent layer
+//! (`consent`, DORMANT with `repo_consent::ENABLED`), which the cluster
+//! transports call after the egress gate and before any socket; P2's CLI
+//! consumes the same seam verbatim.
+
+pub mod consent;

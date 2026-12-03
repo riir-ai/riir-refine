@@ -66,6 +66,20 @@ pub const OPTION_LABELS: &[&str] = &["ask once per this repo", "always", "never"
 pub const REFUSAL_NEVER: &str = "repo consent: this repo is set to never send code off-machine (delete repo_consent/<repo>.json in the account dir to re-ask)";
 pub const REFUSAL_UNSET: &str = "repo consent: not asked yet for this repo — refusing (the hosted fix path asks once per repo; RIIR_REFINE_CODE_EGRESS=snippet still governs the egress scope)";
 
+/// The cluster lane's disclosure (plan 335 P1.3) — the P1.2 terms rows
+/// (`.docs/01_orientation/fixer_cluster_serving_posture.md` §7a, authored
+/// DORMANT) in the item-5 ask shape. First-party by construction: the
+/// recipient is an operator node (amo/bmo) or, after P2, a contributor
+/// node code-class-scoped to OSS-class targets. The rows state the same
+/// facts §7a's table states; a change to either reopens the posture doc,
+/// per its own §9. DORMANT with [`ENABLED`] — the ask renders only when
+/// the lane is armed (the posture doc §9 flip list).
+pub const DISCLOSURE_CLUSTER_PREFIX: &str = "This fix sends the code snippet (";
+pub const DISCLOSURE_CLUSTER_MIDDLE: &str = " lines, the span plus minimal context) to our own fixer cluster over an encrypted connection. We retain nothing beyond the request: the payload is dropped when the response returns, and serving logs carry metadata only — never snippet or response content. Live consumer code sent to a fixer node is never trained on, never mined, never added to any corpus. A local secret scanner runs first; anything with a finding never leaves your machine. Everything else — the scan, the draft, the verify — stays local.";
+/// The cluster lane's `Unset` refusal — names the cluster lane, not the
+/// hosted fix path (the CF wording above stays the hosted lane's).
+pub const REFUSAL_UNSET_CLUSTER: &str = "repo consent: not asked yet for this repo — refusing (the cluster fixer asks once per repo; RIIR_REFINE_CODE_EGRESS=snippet still governs the egress scope)";
+
 /// The per-repo answer. `Unset` means DO NOT SEND (the safe direction).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RepoAnswer {
@@ -191,10 +205,17 @@ pub fn write(dir: &Path, repo_root: &Path, answer: RepoAnswer) -> Result<(), Str
 /// the words without a TTY.
 #[must_use]
 pub fn render_prompt_lines(snippet_lines: usize) -> Vec<String> {
+    render_prompt_lines_with(DISCLOSURE_PREFIX, DISCLOSURE_MIDDLE, snippet_lines)
+}
+
+/// The disclosure-parametrized renderer — the hosted lane passes the
+/// memo-pinned CF words, the cluster lane (plan 335 P1.3) passes the
+/// §7a-rowed cluster words. The prompt LOOP and the persistence live in
+/// [`ask_once_with`].
+#[must_use]
+pub fn render_prompt_lines_with(prefix: &str, middle: &str, snippet_lines: usize) -> Vec<String> {
     let mut lines = Vec::new();
-    lines.push(format!(
-        "{DISCLOSURE_PREFIX}≤ {snippet_lines}{DISCLOSURE_MIDDLE}"
-    ));
+    lines.push(format!("{prefix}≤ {snippet_lines}{middle}"));
     lines.push(String::new());
     lines.push(format!(
         "  [o] {} (the next escalation in this repo confirms once)",
@@ -234,11 +255,33 @@ fn stdin_is_tty() -> bool {
 /// saw a prompt for).
 #[must_use]
 pub fn ask_once(dir: &Path, repo_root: &Path, snippet_lines: usize, yes_armed: bool) -> RepoAnswer {
+    ask_once_with(
+        dir,
+        repo_root,
+        snippet_lines,
+        yes_armed,
+        DISCLOSURE_PREFIX,
+        DISCLOSURE_MIDDLE,
+    )
+}
+
+/// The disclosure-parametrized ask (plan 335 P1.3 — the cluster lane
+/// passes the §7a-rowed words). Same loop, same persistence, same
+/// never-guess law as [`ask_once`].
+#[must_use]
+pub fn ask_once_with(
+    dir: &Path,
+    repo_root: &Path,
+    snippet_lines: usize,
+    yes_armed: bool,
+    prefix: &str,
+    middle: &str,
+) -> RepoAnswer {
     let _ = yes_armed;
     if !stdin_is_tty() {
         return RepoAnswer::Unset;
     }
-    for line in render_prompt_lines(snippet_lines) {
+    for line in render_prompt_lines_with(prefix, middle, snippet_lines) {
         println!("{line}");
     }
     for _ in 0..3 {
@@ -276,6 +319,54 @@ pub fn consult(
     snippet_lines: usize,
     yes_armed: bool,
 ) -> RepoConsentDecision {
+    consult_with(
+        dir,
+        repo_root,
+        snippet_lines,
+        yes_armed,
+        DISCLOSURE_PREFIX,
+        DISCLOSURE_MIDDLE,
+        REFUSAL_UNSET,
+    )
+}
+
+/// The cluster lane's consult (plan 335 P1.3) — the seam identical to
+/// [`consult`], the disclosure the §7a-rowed cluster words, the `Unset`
+/// refusal naming the cluster lane. DORMANT with [`ENABLED`]: while the
+/// pin is `false` this is [`RepoConsentDecision::Disabled`] with zero
+/// side effects, exactly like the hosted lane's consult.
+#[must_use]
+pub fn consult_cluster(
+    dir: &Path,
+    repo_root: &Path,
+    snippet_lines: usize,
+    yes_armed: bool,
+) -> RepoConsentDecision {
+    consult_with(
+        dir,
+        repo_root,
+        snippet_lines,
+        yes_armed,
+        DISCLOSURE_CLUSTER_PREFIX,
+        DISCLOSURE_CLUSTER_MIDDLE,
+        REFUSAL_UNSET_CLUSTER,
+    )
+}
+
+/// The disclosure-parametrized consult core — the record-or-ask flow is
+/// shared byte-for-byte across lanes; only the ask's words and the
+/// `Unset` refusal differ (the refusal vocabulary law: each lane names
+/// itself).
+#[must_use]
+pub fn consult_with(
+    dir: &Path,
+    repo_root: &Path,
+    snippet_lines: usize,
+    yes_armed: bool,
+    prefix: &str,
+    middle: &str,
+    refusal_unset: &'static str,
+) -> RepoConsentDecision {
     if !ENABLED {
         return RepoConsentDecision::Disabled;
     }
@@ -283,23 +374,23 @@ pub fn consult(
         RepoAnswer::Allowed => RepoConsentDecision::Allowed,
         RepoAnswer::Refused => RepoConsentDecision::Refused(REFUSAL_NEVER),
         RepoAnswer::Unset => {
-            let asked = ask_once(dir, repo_root, snippet_lines, yes_armed);
+            let asked = ask_once_with(dir, repo_root, snippet_lines, yes_armed, prefix, middle);
             match asked {
                 RepoAnswer::Refused => RepoConsentDecision::Refused(REFUSAL_NEVER),
                 // `Allowed` (unreachable here — the arm holds Allowed) and
                 // `Ask` (the armed mode: the just-given answer proceeds
                 // this call; a later run re-asks once) both allow.
                 RepoAnswer::Allowed | RepoAnswer::Ask => RepoConsentDecision::Allowed,
-                RepoAnswer::Unset => RepoConsentDecision::Refused(REFUSAL_UNSET),
+                RepoAnswer::Unset => RepoConsentDecision::Refused(refusal_unset),
             }
         }
         // The armed mode reached at a LATER run: the one-time confirm.
         RepoAnswer::Ask => {
-            let asked = ask_once(dir, repo_root, snippet_lines, yes_armed);
+            let asked = ask_once_with(dir, repo_root, snippet_lines, yes_armed, prefix, middle);
             match asked {
                 RepoAnswer::Allowed => RepoConsentDecision::Allowed,
                 RepoAnswer::Refused => RepoConsentDecision::Refused(REFUSAL_NEVER),
-                _ => RepoConsentDecision::Refused(REFUSAL_UNSET),
+                _ => RepoConsentDecision::Refused(refusal_unset),
             }
         }
     }
@@ -383,5 +474,57 @@ mod tests {
         let b = repo_fingerprint(Path::new("/tmp/two"));
         assert_ne!(a, b);
         assert_eq!(a, repo_fingerprint(Path::new("/tmp/one")));
+    }
+
+    #[test]
+    fn cluster_disclosure_carries_the_posture_row_words() {
+        // Plan 335 P1.3: the cluster ask renders the §7a terms rows (the
+        // P1.2 rows in ask spelling) — pinned by substring; a change to
+        // either side reopens the posture doc, per its own §9.
+        let lines =
+            render_prompt_lines_with(&DISCLOSURE_CLUSTER_PREFIX, &DISCLOSURE_CLUSTER_MIDDLE, 12);
+        let full = lines.join("\n");
+        assert!(full.contains("sends the code snippet"));
+        assert!(full.contains("to our own fixer cluster over an encrypted connection."));
+        // §7a row 1 + 2 (retain / duration).
+        assert!(full.contains("We retain nothing beyond the request"));
+        assert!(full.contains("the payload is dropped when the response returns"));
+        assert!(full.contains("never snippet or response content"));
+        // §7a row 3 (no-training).
+        assert!(full.contains("never trained on, never mined, never added to any corpus"));
+        // The scanner sentence is the posture's standing rule (it is in the
+        // hosted wording too — the client-side scanner survives verbatim).
+        assert!(full.contains("A local secret scanner runs first"));
+        assert!(full.contains("Everything else — the scan, the draft, the verify — stays local."));
+        assert!(full.contains("≤ 12"));
+        for label in OPTION_LABELS {
+            assert!(full.contains(label));
+        }
+        // The cluster `Unset` refusal names the cluster lane, never the
+        // hosted path (the vocabulary law: each lane names itself).
+        assert!(REFUSAL_UNSET_CLUSTER.contains("the cluster fixer asks once per repo"));
+        assert!(!REFUSAL_UNSET_CLUSTER.contains("hosted fix path"));
+    }
+
+    #[test]
+    fn cluster_consult_is_dark_and_side_effect_free() {
+        // The cluster consult rides the SAME pin as the hosted lane —
+        // while `ENABLED` is false it is Disabled with zero side effects
+        // (no record read, no file created, no prompt possible).
+        const {
+            assert!(
+                !ENABLED,
+                "the ENABLE flip is an owner act (plan 333 Phase B + posture doc §9) — flip this pin with the signature and update both lanes' dark tests in the same commit"
+            );
+        }
+        let tmp =
+            std::env::temp_dir().join(format!("repo_consent_cluster_dark_{}", std::process::id()));
+        let dir = tmp.join("account");
+        let repo = tmp.join("repo");
+        std::fs::create_dir_all(&dir).unwrap();
+        let d = consult_cluster(&dir, &repo, 40, false);
+        assert_eq!(d, RepoConsentDecision::Disabled);
+        assert!(!dir.join(REPO_CONSENT_DIR).exists());
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }
