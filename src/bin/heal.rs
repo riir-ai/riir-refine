@@ -13610,6 +13610,32 @@ fn run_candidates_gate(path: &std::path::Path, heal_root: &std::path::Path) {
     );
 }
 
+/// Issue 165's suggest-only fix CTA, extracted for the heuristic-only
+/// disclosure test. `oracle_ran && oracle_spans == 0` means the clippy
+/// oracle EXECUTED and found zero diagnostics: every row above the CTA is
+/// a retrieval lead (corpus vocabulary matched a span), not a finding —
+/// without the suffix the pct reads as "N% of defects are auto-fixable"
+/// on provably clean code.
+fn suggest_fix_cta(
+    fixable_clippy: usize,
+    total: usize,
+    oracle_ran: bool,
+    oracle_spans: usize,
+) -> String {
+    let mut cta = if fixable_clippy > 0 {
+        let pct = (fixable_clippy * 100) / total.max(1);
+        format!(
+            "🛠️ ~{pct}% fixable via `cargo refine fix` (compile-gated; the suggest-only rows stay manual)"
+        )
+    } else {
+        "🛠️ fixable via `cargo refine fix` to heal the fixable ones in place".to_string()
+    };
+    if oracle_ran && oracle_spans == 0 {
+        cta.push_str(" — heuristic matches only, 0 clippy findings");
+    }
+    cta
+}
+
 fn main() {
     // Issue 003 T15: the dials identify this binary — `cargo-refine/<v>
     // (build <hash>)` rides the UA the kat transports send (first install
@@ -19782,15 +19808,17 @@ fn main() {
             // The owner's UX law: one emoji line, the fixable share + the
             // command. The share is the compiled-set floor (fixable_clippy
             // ∩ compiled fix set over the total) — the honest '~' when the
-            // set cannot name one.
-            if domain_tally.fixable_clippy > 0 {
-                let pct = (domain_tally.fixable_clippy * 100) / domain_tally.total().max(1);
-                println!(
-                    "🛠️ ~{pct}% fixable via `cargo refine fix` (compile-gated; the suggest-only rows stay manual)"
-                );
-            } else {
-                println!("🛠️ fixable via `cargo refine fix` to heal the fixable ones in place");
-            }
+            // set cannot name one. The heuristic-only disclosure lives in
+            // suggest_fix_cta (the oracle-ran-zero-findings posture).
+            println!(
+                "{}",
+                suggest_fix_cta(
+                    domain_tally.fixable_clippy,
+                    domain_tally.total(),
+                    clippy_feed.is_some(),
+                    n_oracle_spans,
+                )
+            );
         } else if args.fix && n_fixed_edits > 0 {
             // The fix lane's emoji pair (owner UX law 2026-11-04): what
             // was fixed, then the honest split.
@@ -22465,6 +22493,32 @@ mod run_rollup_tests {
             "secrets are display-only, never fix-surface"
         );
         assert_eq!(t.fixable_clippy, 1);
+    }
+
+    /// The heuristic-only disclosure: when the clippy oracle ran and
+    /// anchored ZERO spans, the CTA must say the rows are retrieval leads,
+    /// never a bare "~N% fixable" a reviewer reads as defects.
+    #[test]
+    fn suggest_fix_cta_discloses_heuristic_only_runs() {
+        // Oracle ran, zero diagnostics → the suffix rides the pct line.
+        let s = suggest_fix_cta(30, 111, true, 0);
+        assert!(s.contains("~27% fixable"), "{s}");
+        assert!(
+            s.contains("heuristic matches only, 0 clippy findings"),
+            "{s}"
+        );
+        // Same posture at the zero-fixable pole → suffix rides the bare line.
+        let s = suggest_fix_cta(0, 5, true, 0);
+        assert!(s.starts_with("🛠️ fixable via"), "{s}");
+        assert!(s.contains("heuristic matches only"), "{s}");
+        // Real findings anchored → no disclosure (the pct IS about findings
+        // now — oracle rows force-include ahead of ranking).
+        let s = suggest_fix_cta(30, 111, true, 4);
+        assert!(!s.contains("heuristic matches only"), "{s}");
+        // No oracle at all (pure retrieval suggest) → citations are the
+        // documented surface, no suffix.
+        let s = suggest_fix_cta(0, 9, false, 0);
+        assert!(!s.contains("heuristic matches only"), "{s}");
     }
 
     #[test]
