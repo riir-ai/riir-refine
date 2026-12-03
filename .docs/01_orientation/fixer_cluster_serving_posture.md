@@ -28,6 +28,17 @@
 
 > This fix sends the code snippet (≤ N lines, the span plus minimal context) to OUR fixer serving node over an encrypted connection. It is not logged and is not retained after the response — nothing about your code is kept or trained on. A local secret scanner runs first; anything with a finding never leaves your machine. Everything else — the scan, the draft, the verify — stays local. [Ask once per this repo / Always / Never]
 
+**7a — The terms rows (plan 335 P1.2; authored DORMANT — they lift into the client-facing terms beside the item-7 disclosure at arming, per section 9):** the four consumer-facing rows behind items 4a/4b, scoped FIRST-PARTY (contributor nodes inherit P2's code-class scoping and never serve under these rows until P2 lands). Source list: Proposal 005 caveat #7 — the Phase-1 exit criteria. These rows state the SAME facts items 3-4 enforce in participant-facing spelling; nothing new is decided here.
+
+| Row | Terms |
+|---|---|
+| **What we retain** | Nothing beyond the request. The payload exists to answer the current request only — no store, no cache, no queue persistence of request or response bodies (item 4b). |
+| **How long we keep it** | Not past the response. Payload bytes are dropped when the response returns; serving logs carry metadata (timing, verdict, sizes) and never snippet or response content (item 4a). |
+| **No-training commitment** | Live consumer code sent to a fixer node is never trained on, never mined, never added to any corpus. Mined and donated data remain the corpus path under the unchanged sync ToS license (Proposal 005 caveat #7's data-license grant) — the fixer lane adds no second license and no new corpus intake. |
+| **Refunds / chargebacks** | Via non-transferable credit, unchanged (Proposal 005 caveats #7/#8): service credit is closed-loop prepaid — non-transferable, non-redeemable, no yield. A card dispute claws back through freeze/clawback against the reserved credit (the ops runbook step); Solana legs are final — no dispute path. The local lane bills the consumer nothing; hosted arms keep the shipped USD-cap posture. |
+
+Caveat #7's remaining Phase-1 exit rows — privacy policy, sanctions screening, sales-tax/VAT handling, the transferability/counsel gate — are shared service-plane surfaces, not fixer-lane rows: they stay in Proposal 005's launch checklist (one home, no duplication).
+
 **8 — Kill switches.** `RIIR_REFINE_CODE_EGRESS` unset = refuse (always, shipped); the per-node kill (the serving node's manifest row demote); the cluster-level kill (the lane's manifest/table demote — one edit stops every node); and the standing rule that serving takes rig capacity through `agent-mail rig run` like any other tenant — `--exclusive` benchmarks pre-empt serving or are scheduled around it, never raced.
 
 **9 — What arming flips (executed only after the P3 gate PASSES + the delegated verdict):** the ENABLE flip on the cluster lane; the item-7 disclosure lift into the client copy; plan 333 Phase B's rows re-anchored to the cluster posture; plan 335 P1.2 (ToS/data-license rows) and P1.3 (consent UX) land beside the flip. Until then this doc is the standing ruleset, dormant by construction.
