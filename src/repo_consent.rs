@@ -482,7 +482,7 @@ mod tests {
         // P1.2 rows in ask spelling) — pinned by substring; a change to
         // either side reopens the posture doc, per its own §9.
         let lines =
-            render_prompt_lines_with(&DISCLOSURE_CLUSTER_PREFIX, &DISCLOSURE_CLUSTER_MIDDLE, 12);
+            render_prompt_lines_with(DISCLOSURE_CLUSTER_PREFIX, DISCLOSURE_CLUSTER_MIDDLE, 12);
         let full = lines.join("\n");
         assert!(full.contains("sends the code snippet"));
         assert!(full.contains("to our own fixer cluster over an encrypted connection."));

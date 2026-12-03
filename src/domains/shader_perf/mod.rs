@@ -162,6 +162,10 @@ pub enum ShaderFamily {
     /// Precision/spec-semantics hazards (`pow` negative-base indeterminacy,
     /// the NaN classes) — the exact-arithmetic twin of the perf families.
     Numerics,
+    /// SDF/volumetric march classes (the raymarch family: local-array spill
+    /// in fragment scanners, exact lower-bound pruning, analytical span
+    /// bounds, distance-only query splits, numeric step/normal scaling).
+    Raymarch,
 }
 
 impl ShaderFamily {
@@ -175,6 +179,7 @@ impl ShaderFamily {
             Self::BranchCoherence => "branch-coherence",
             Self::DerivativeSafety => "derivative-safety",
             Self::Numerics => "numerics",
+            Self::Raymarch => "raymarch",
         }
     }
 }

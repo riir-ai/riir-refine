@@ -126,4 +126,98 @@ fn fs_main(v: FOut) -> @location(0) vec4<f32> {
 }
 "#,
     ),
+    // ── Batch 450 remainder (Plan 437 / Research 470 R2–R8) ────────────
+    (
+        "fragment-local-array-spill-top-k-recompute",
+        r#"@fragment
+fn site_scan(p: vec3<f32>) -> f32 {
+  var sites: array<vec3<f32>, 27>;
+  var keys: array<f32, 27>;
+  var n = 0u;
+  for (var l = 0; l < 3; l++) {
+    for (var k = -1; k <= 1; k++) {
+      for (var j = -1; j <= 1; j++) {
+        for (var i = -1; i <= 1; i++) {
+          let site = cell_site(vec3<f32>(f32(i), f32(j), f32(k)), l);
+          sites[n] = site;
+          keys[n] = distance(p, site);
+          n = n + 1u;
+        }
+      }
+    }
+  }
+  var best = 1e9;
+  for (var i = 0u; i < 27u; i++) { best = min(best, keys[i]); }
+  return best;
+}
+"#,
+    ),
+    (
+        "exact-lower-bound-prune-includes-blend-radius",
+        r#"@fragment
+fn smooth_field(p: vec3<f32>) -> f32 {
+  var md = 1e9;
+  for (var i = 0; i < 27; i++) {
+    let d = cell_distance(p, i);
+    if (d > 1.0) { continue; }
+    md = min(md, d);
+  }
+  return md;
+}
+"#,
+    ),
+    (
+        "squared-distance-compare-sign-guard",
+        r#"@fragment
+fn cull_check(v: vec3<f32>, thr: f32) -> bool {
+  return dot(v, v) > thr * thr;
+}
+"#,
+    ),
+    (
+        "volume-march-analytical-span-bound",
+        r#"@fragment
+fn fog_march(o: vec3<f32>, d: vec3<f32>) -> vec4<f32> {
+  var acc = vec4<f32>(0.0);
+  for (var i = 0; i < 64; i++) {
+    let t = f32(i) * 0.05;
+    acc = acc + vec4<f32>(fog_density(o + d * t), 0.0, 0.0, 1.0) * 0.05;
+  }
+  return acc;
+}
+"#,
+    ),
+    (
+        "distance-only-query-split-from-attribute-path",
+        r#"@fragment
+fn march_with_attrs(p0: vec3<f32>, dir: vec3<f32>) -> vec4<f32> {
+  var p = p0;
+  for (var i = 0; i < 48; i++) {
+    let d = field_distance(p);
+    let n = field_normal(p);
+    let uv = field_uv(p);
+    if (d < 0.001) { return palette(uv, n); }
+    p = p + dir * d;
+  }
+  return vec4<f32>(0.0);
+}
+"#,
+    ),
+    (
+        "sdf-numeric-step-and-normal-scaling",
+        r#"@fragment
+fn tetra_normal(p: vec3<f32>, e: f32) -> vec3<f32> {
+  let k = vec2<f32>(1.0, -1.0);
+  let n = normalize(
+    k.xyy * map(p + k.xyy * e * e) +
+    k.yyx * map(p + k.yyx * e * e) +
+    k.xyx * map(p + k.xyx * e * e) +
+    k.yxx * map(p + k.yxx * e * e));
+  return n;
+}
+fn step_len(d: f32) -> f32 {
+  return clamp(d * 0.9, 0.05, 1.0);
+}
+"#,
+    ),
 ];

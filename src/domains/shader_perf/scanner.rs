@@ -169,6 +169,22 @@ struct Block {
     /// Texture-fetch calls inside (any of the four intrinsics) — for the
     /// per-fn budget annotations.
     fetch_count: usize,
+    /// Local array declarations inside (`var x: array<T, N>` shapes) —
+    /// counted for the fragment spill annotation (Batch 450 R2): the
+    /// fn-close aggregate is the honest signal, the elements sum is the
+    /// spill-mass proxy.
+    array_decl_elems: usize,
+    /// Density-style march calls INSIDE loops (`density(`/`fog_density(`/
+    /// `volume_density(` tokens) — the volume-march mass for the
+    /// analytical-span-bound annotation (Batch 450 R5).
+    loop_density_calls: usize,
+    /// Attribute-path calls inside loops (`field_normal(`/`field_uv(`/
+    /// `palette(` tokens) — the per-step attribute mass for the
+    /// distance-only-split annotation (Batch 450 R6).
+    loop_attr_calls: usize,
+    /// The fn carries an analytical span precheck (`dot(a, a)`-class
+    /// quadratic or a `span` var) — R5 fires only on its ABSENCE.
+    span_bound_seen: bool,
 }
 
 impl Block {
@@ -249,6 +265,10 @@ impl ShaderScanner {
                     has_sample: false,
                     has_exit: false,
                     fetch_count: 0,
+                    array_decl_elems: 0,
+                    loop_density_calls: 0,
+                    loop_attr_calls: 0,
+                    span_bound_seen: false,
                 });
                 // A non-Else opener invalidates any pending if/else pair.
                 if kind != BlockKind::Else {
@@ -262,6 +282,10 @@ impl ShaderScanner {
                     has_sample: false,
                     has_exit: false,
                     fetch_count: 0,
+                    array_decl_elems: 0,
+                    loop_density_calls: 0,
+                    loop_attr_calls: 0,
+                    span_bound_seen: false,
                 });
                 last_closed_if = None;
             }
@@ -301,10 +325,41 @@ impl ShaderScanner {
                 if let Some(b) = stack.iter_mut().rev().find(|b| b.kind == BlockKind::Fn) {
                     b.fetch_count += 1;
                 }
-                // Vertex-stage per-fn annotation is emitted at fn close off
-                // `fetch_count` (the aggregate is the honest signal — a fn
-                // with any fetch is the cost note).
             }
+            if let Some(elems) = local_array_decl_elems(&line) {
+                if let Some(b) = stack.iter_mut().rev().find(|b| b.kind == BlockKind::Fn) {
+                    b.array_decl_elems += elems;
+                }
+            }
+            let in_loop = stack.iter().any(Block::is_loop);
+            let lower_line = line.to_ascii_lowercase();
+            if in_loop {
+                let density_call = lower_line.contains("density(");
+                let attr_call = lower_line.contains("field_normal(")
+                    || lower_line.contains("field_uv(")
+                    || lower_line.contains("palette(");
+                if density_call || attr_call {
+                    if let Some(b) = stack.iter_mut().rev().find(|b| b.kind == BlockKind::Fn) {
+                        if density_call {
+                            b.loop_density_calls += 1;
+                        }
+                        if attr_call {
+                            b.loop_attr_calls += 1;
+                        }
+                    }
+                }
+            }
+            if lower_line.contains("dot(a, a)")
+                || lower_line.contains("(a, a) - 1")
+                || lower_line.contains("span")
+            {
+                if let Some(b) = stack.iter_mut().rev().find(|b| b.kind == BlockKind::Fn) {
+                    b.span_bound_seen = true;
+                }
+            }
+            // Vertex-stage per-fn annotation is emitted at fn close off
+            // `fetch_count` (the aggregate is the honest signal — a fn
+            // with any fetch is the cost note).
 
             // 4. Per-line rules (extracted — the scan walk stays
             // readable; see per_line_rules for the rule table).
@@ -389,6 +444,39 @@ impl ShaderScanner {
         match closed.kind {
             BlockKind::Fn => {
                 // Per-fn aggregate annotations (Class B).
+                if stage == Stage::Fragment
+                    && closed.loop_density_calls >= 1
+                    && !closed.span_bound_seen
+                {
+                    findings.push(ShaderFinding {
+                        rule_id: "volume-march-analytical-span-bound",
+                        line: closed.open_line,
+                        excerpt: format!(
+                            "@fragment fn with {} in-loop density evaluations and no analytical span precheck (one dot-triple bounds the march)",
+                            closed.loop_density_calls
+                        ),
+                    });
+                }
+                if stage == Stage::Fragment && closed.loop_attr_calls >= 1 {
+                    findings.push(ShaderFinding {
+                        rule_id: "distance-only-query-split-from-attribute-path",
+                        line: closed.open_line,
+                        excerpt: format!(
+                            "@fragment fn with {} in-loop attribute-path calls (distance-only query + attributes on the winning hit)",
+                            closed.loop_attr_calls
+                        ),
+                    });
+                }
+                if stage == Stage::Fragment && closed.array_decl_elems >= 16 {
+                    findings.push(ShaderFinding {
+                        rule_id: "fragment-local-array-spill-top-k-recompute",
+                        line: closed.open_line,
+                        excerpt: format!(
+                            "@fragment fn with {} local array elements (the scratch-spill mass class — rolling top-K + recompute instead)",
+                            closed.array_decl_elems
+                        ),
+                    });
+                }
                 if stage == Stage::Fragment && closed.fetch_count >= FRAGMENT_FETCH_BUDGET {
                     findings.push(ShaderFinding {
                         rule_id: "fragment-sample-budget-annotation",
@@ -516,6 +604,27 @@ fn per_line_rules(
             excerpt: line.trim().to_string(),
         });
     }
+    // squared-distance-compare-sign-guard (Batch 450 R4): a squared-threshold
+    // compare (`> thr * thr` / `>= thr * thr` shape) on a line with no
+    // positivity guard (`> 0` / `<= 0` / `> 0.` spellings) — the squaring
+    // flips the predicate for thr <= 0 (prompt.md Pitfall E).
+    if unguarded_squared_compare(line) {
+        findings.push(ShaderFinding {
+            rule_id: "squared-distance-compare-sign-guard",
+            line: lineno,
+            excerpt: line.trim().to_string(),
+        });
+    }
+    // sdf-numeric-step-and-normal-scaling (Batch 450 R8a): the tetra-normal
+    // eps^2 form — a `* e * e` (or `e * e`-shaped double eps) feeding a
+    // `map(` offset. The underflow class (prompt.md §5.H.2).
+    if double_eps_offset(line) {
+        findings.push(ShaderFinding {
+            rule_id: "sdf-numeric-step-and-normal-scaling",
+            line: lineno,
+            excerpt: line.trim().to_string(),
+        });
+    }
 }
 
 /// `pow-square-undefined-negative-base`'s line predicate: a `pow(` call
@@ -568,6 +677,100 @@ fn unguarded_pow_square_base(line: &str) -> bool {
         return true;
     }
     false
+}
+
+/// `squared-distance-compare-sign-guard`'s line predicate: a compare
+/// against a squared threshold (`> thr * thr` / `>= x * x` / `> x*x`
+/// spellings, spaces optional) with NO positivity guard token on the line
+/// (`> 0`, `> 0.`, `<= 0`, `< 0`, `abs(`, `max(`). Multiline compares are
+/// out of scope (the balance must sit on the line).
+fn unguarded_squared_compare(line: &str) -> bool {
+    // The RHS of a `>`/`>=` compare must BE the squared token (`t * t`),
+    // spaces optional. LHS multiplications (color * color etc.) never
+    // fire; the RHS shape is the rewrite's own signature.
+    let lower = line.to_ascii_lowercase();
+    if !(lower.contains('>')) {
+        return false;
+    }
+    // positivity guard anywhere on the line = authored intent, silent
+    if lower.contains("> 0")
+        || lower.contains(">0")
+        || lower.contains("<= 0")
+        || lower.contains("< 0")
+        || lower.contains("<0")
+    {
+        return false;
+    }
+    // find the compare operator and inspect its RHS
+    for (op_len, rest) in op_rhs_candidates(&lower) {
+        let _ = op_len;
+        if squared_token_rhs(rest) {
+            return true;
+        }
+    }
+    false
+}
+
+/// The substrings after each `>` / `>=` compare operator (the RHS starts).
+fn op_rhs_candidates(lower: &str) -> Vec<(usize, &str)> {
+    let mut out = Vec::new();
+    let bytes = lower.as_bytes();
+    for i in 0..bytes.len() {
+        if bytes[i] == b'>' && (i == 0 || bytes[i - 1] != b'<') {
+            let start = if i + 1 < bytes.len() && bytes[i + 1] == b'=' {
+                i + 2
+            } else {
+                i + 1
+            };
+            out.push((start - i, &lower[start..]));
+        }
+    }
+    out
+}
+
+/// Is the RHS's leading expression a same-token square (`t * t`)?
+fn squared_token_rhs(rest: &str) -> bool {
+    let toks: Vec<&str> = rest
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '.' && c != '*')
+        .filter(|s| !s.is_empty())
+        .collect();
+    // shape: t, *, t (the square) — anything else is not the rewrite form
+    toks.len() >= 3 && toks[1] == "*" && toks[0] == toks[2]
+}
+
+/// `sdf-numeric-step-and-normal-scaling`'s line predicate: an offset
+/// expression multiplying the epsilon twice (`* e * e` / `* eps * eps` /
+/// `* x * x` where x is the eps token and the line feeds `map(`) — the
+/// eps^2 underflow class.
+fn double_eps_offset(line: &str) -> bool {
+    let lower = line.to_ascii_lowercase();
+    if !lower.contains("map(") {
+        return false;
+    }
+    for w in ["e", "eps", "epsilon", "e2"] {
+        let pat = format!("* {w} * {w}");
+        if lower.contains(&pat) {
+            return true;
+        }
+    }
+    false
+}
+
+/// `fragment-local-array-spill-top-k-recompute`'s line counter: a local
+/// `array<T, N>` declaration's element count (N), `Some(N)` when the line
+/// declares one (`var x: array<...>` / `let` spellings), else `None`.
+/// Non-literal N counts 0 (unknown size — the compile-time constant is
+/// the honest mass unit).
+fn local_array_decl_elems(line: &str) -> Option<usize> {
+    let t = line.trim();
+    if !(t.starts_with("var ") || t.starts_with("let ")) || !t.contains("array<") {
+        return None;
+    }
+    let after = t.split("array<").nth(1)?;
+    let inner = after.split('>').next()?;
+    // array<vec3<f32>, 27> — the LAST top-level comma segment is N
+    let n = inner.rsplit(',').next()?.trim();
+    n.parse::<usize>().ok()
 }
 
 /// Classify the block this line opens: `(kind, stage-when-Fn)`.

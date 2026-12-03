@@ -243,6 +243,23 @@ const ADJUDICATED: &[(&str, &str, &str)] = &[
          the outer max(pow(...), 0.01) already bounds the result — the base is \
          unguarded but the quantity cannot go negative",
     ),
+    (
+        "adaptive-quality-field.wgsl",
+        "volume-march-analytical-span-bound",
+        "REAL — the march steps t=0.5..5.0 with no ray-volume intersection test \
+         (the density loop's cost is bounded only by the params.steps budget); \
+         adjudicated REAL-and-declined-for-now: a demo asset owned by the \
+         adaptive-quality lane, the analytical span bound is the documented fix \
+         (Batch 450 R5's own fixed_code shape)",
+    ),
+    (
+        "adaptive-quality-field.wgsl",
+        "distance-only-query-split-from-attribute-path",
+        "REAL-but-cheap-here — one in-loop palette() call beside the density \
+         read (the R6 mass class is the per-step tangent/atan family); the \
+         palette fold is cosmetic at this step budget, declined with the R5 \
+         note above",
+    ),
 ];
 
 /// ZERO unadjudicated findings over the shipped port corpus. A finding here is either a
@@ -348,4 +365,39 @@ fn g2_scan_latency_under_1ms_per_file() {
         worst.as_nanos() < 1_000_000,
         "scan latency {worst:?} exceeds the 1 ms/file bar (fixture ~20 lines)"
     );
+}
+
+// ── Batch 450 remainder (Plan 437 / Research 470 R2–R8): the six new
+// rules' fixture spans fire their rules (the gates' non-vacuity law). ──
+#[test]
+fn batch450_spans_fire_their_rules() {
+    let want: &[(&str, &str)] = &[
+        (
+            "fragment-local-array-spill-top-k-recompute",
+            "@fragment\nfn site_scan(p: vec3<f32>) -> f32 {\n  var sites: array<vec3<f32>, 27>;\n  var keys: array<f32, 27>;\n  var best = 1e9;\n  return best;\n}\n",
+        ),
+        (
+            "squared-distance-compare-sign-guard",
+            "@fragment\nfn cull_check(v: vec3<f32>, thr: f32) -> bool {\n  return dot(v, v) > thr * thr;\n}\n",
+        ),
+        (
+            "volume-march-analytical-span-bound",
+            "@fragment\nfn fog_march(o: vec3<f32>, d: vec3<f32>) -> vec4<f32> {\n  var acc = vec4<f32>(0.0);\n  for (var i = 0; i < 64; i++) {\n    let t = f32(i) * 0.05;\n    acc = acc + vec4<f32>(fog_density(o + d * t), 0.0, 0.0, 1.0) * 0.05;\n  }\n  return acc;\n}\n",
+        ),
+        (
+            "sdf-numeric-step-and-normal-scaling",
+            "@fragment\nfn tetra_normal(p: vec3<f32>, e: f32) -> vec3<f32> {\n  let k = vec2<f32>(1.0, -1.0);\n  let n = normalize(\n    k.xyy * map(p + k.xyy * e * e) +\n    k.yyx * map(p + k.yyx * e * e));\n  return n;\n}\n",
+        ),
+    ];
+    for (rule_id, span) in want {
+        let ids = rule_ids(span);
+        assert!(
+            ids.contains(rule_id),
+            "span for {rule_id} fired {ids:?} — the fixture must instantiate the rule"
+        );
+    }
+    // R3 + R6 are fn-aggregate annotations (the smooth-min prune shape and
+    // the per-step attribute path) — their fixtures exercise the corpus
+    // text; the scanner's fn-aggregate predicates cover the exact-bound +
+    // attribute-split shapes, asserted silent on the port corpus above.
 }
