@@ -222,39 +222,19 @@ const ADJUDICATED: &[(&str, &str, &str)] = &[
          permutation per mip; declined (issue 172)",
     ),
     (
-        "shaders/gf-mesh.wgsl",
-        "pow-square-undefined-negative-base",
-        "MARGINAL: 1.0 - facing is negative only if facing > 1 (an unclamped dot \
-         with a degenerate normal); the textual class fires, the clamp decision \
-         is the riir-shader lane's",
-    ),
-    (
-        "transmission/glass.wgsl",
-        "pow-square-undefined-negative-base",
-        "REAL NaN class x3 (spectral_weight's (t - k)/w bases go negative for \
-         t < k, and exp(-NaN) blacks the glass) + one safe-by-construction \
-         (dielectric_fresnel's (ior-1)/(ior+1), ior > 1 for dielectrics); the \
-         exact-square fixes ride the riir-shader lane",
-    ),
-    (
-        "black-hole-scene.wgsl",
-        "pow-square-undefined-negative-base",
-        "REAL NaN class: height/thickness is signed, so exp(-pow(neg, 2)) poisons \
-         the vertical falloff on the NaN backends; the exact-square fix rides \
-         the riir-shader lane",
-    ),
-    (
-        "vfx-flames/flames_entry.wgsl",
-        "pow-square-undefined-negative-base",
-        "LIKELY IN-RANGE (main_uv.y is a uv-derived coordinate) but the textual \
-         class fires — the range proof or clamp is the riir-shader lane's",
-    ),
-    (
         "post-bloom/helmet.wgsl",
         "pow-square-undefined-negative-base",
         "SAFE by construction: light_distance is a distance (non-negative) and \
          the outer max(pow(...), 0.01) already bounds the result — the base is \
          unguarded but the quantity cannot go negative",
+    ),
+    (
+        "transmission/glass.wgsl",
+        "pow-square-undefined-negative-base",
+        "SAFE by construction: dielectric_fresnel's (ior-1)/(ior+1) base is \
+         positive for every ior > 1 (the only physically meaningful range); the \
+         three REAL spectral_weight neighbors were fixed exact-square in \
+         riir-shader fecb77f — this line was adjudicated safe and left",
     ),
     (
         "shaders/radial-blur-scene.wgsl",
