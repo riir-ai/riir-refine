@@ -97,7 +97,7 @@ is a per-span annotation, never a gate.
 | **sec** | `sec` | off | 119 rules | security classes — web trust, crypto hygiene, input validation, numerics, FFI/unsafe (7 fixable, 112 suggest-only) |
 | **docker** | `docker` | on | 31 rules | Dockerfile bounded fixes against the hadolint oracle |
 | **dist** | `dist` | on | 8 suggest-only rules | shipped-artifact build-config advice over `Cargo.toml` manifests |
-| **shader_perf** | `shader_perf` | on | 8 rules | WGSL render-pipeline (`@vertex`/`@fragment`) bounded fixes |
+| **shader_perf** | `shader_perf` | on | 9 rules | WGSL render-pipeline (`@vertex`/`@fragment`) bounded fixes + embedded-`.rs` reach (line rules) |
 | **ane** | `ane_pregate` | on | 32 rules | CoreML/ANE host-orchestration decisions (suggest-only) |
 | **rustc_errors** | *(default)* | on | error-code playbooks | compile-error repair via `cargo refine fix-compile`, keyed by rustc error code |
 

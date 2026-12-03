@@ -18678,12 +18678,13 @@ fn main() {
     // proposer ONLY (everything else ships suggest-only by design — the
     // DL3059 refusal table).
     #[cfg(feature = "shader_perf")]
-    let n_shader =
-        if args.domain.is_none_or(|d| d == DomainId::ShaderPerf) && !wgsl_files.is_empty() {
-            run_shader_lane(&wgsl_files, args.suggest, args.fix && args.write)
-        } else {
-            0
-        };
+    let n_shader = if args.domain.is_none_or(|d| d == DomainId::ShaderPerf)
+        && (!wgsl_files.is_empty() || !files.is_empty())
+    {
+        run_shader_lane(&wgsl_files, &files, args.suggest, args.fix && args.write)
+    } else {
+        0
+    };
     #[cfg(not(feature = "shader_perf"))]
     let n_shader = 0usize;
     let _ = n_shader;
@@ -20715,24 +20716,44 @@ fn run_docker_lane(paths: &[PathBuf], suggest: bool, fix: bool, write: bool) -> 
     printed
 }
 
-/// Plan 134 T0.2: the render-stage `.wgsl` lane. Suggest = stage-aware
-/// scanner citations (rule tags `fix`/`suggest` by `FIXABLE_SHADER`);
-/// fix+write = the bounded loop-guard proposer ONLY, with the Tier-0
-/// invariants asserted on the healed output (entry-point multiset +
-/// binding multiset) and the naga tier when `shader_verify` is compiled
-/// (degrades to Tier-0 with ONE line — the Issue 018 oracle-split).
+/// Plan 134 T0.2: the render-stage `.wgsl` lane, widened by Batch 450
+/// (Plan 437) to also reach WGSL embedded in `.rs` sources (raw-string
+/// shaders — the seal-render canvas class): same `has_render` gate, but
+/// LINE RULES ONLY — the block rules key on bare `loop`/`while` lines
+/// that plain host Rust also contains, so they stay `.wgsl`-file-only.
+/// Suggest = stage-aware scanner citations (rule tags `fix`/`suggest` by
+/// `FIXABLE_SHADER`); fix+write = the bounded loop-guard proposer ONLY,
+/// with the Tier-0 invariants asserted on the healed output (entry-point
+/// multiset + binding multiset) and the naga tier when `shader_verify` is
+/// compiled (degrades to Tier-0 with ONE line — the Issue 018 oracle-split).
 #[cfg(feature = "shader_perf")]
-fn run_shader_lane(paths: &[PathBuf], suggest: bool, fix_write: bool) -> usize {
+fn run_shader_lane(wgsl: &[PathBuf], rs: &[PathBuf], suggest: bool, fix_write: bool) -> usize {
     use riir_refine::domains::shader_perf::ShaderScanner;
     use riir_refine::domains::shader_perf::proposers::{FIXABLE_SHADER, collect_all_edits};
 
+    /// Line rules that stay decidable when the WGSL rides inside a Rust
+    /// source: each keys on render-only vocabulary (`@group`/`@binding`
+    /// field access, `dpdx`-class tokens, the `pow(` builtin shape) that
+    /// host Rust never carries.
+    const LINE_RULES_RS: &[&str] = &[
+        "const-fold-loop-bound",
+        "derivative-in-nonuniform-flow",
+        "pow-square-undefined-negative-base",
+    ];
+
     let mut printed = 0usize;
-    for path in paths {
+    let paths = wgsl
+        .iter()
+        .map(|p| (p, false))
+        .chain(rs.iter().map(|p| (p, true)));
+    for (path, embedded) in paths {
         let Ok(src) = std::fs::read_to_string(path) else {
             continue;
         };
         // Render-stage files only (the routing split: @compute is the
-        // kernel lane's territory).
+        // kernel lane's territory). The same predicate gates the embedded
+        // class: a `.rs` whose text carries no `@vertex`/`@fragment` skips
+        // here, so plain host files cost one cheap string scan.
         if !riir_refine::domains::shader_perf::entry_stages(&src).has_render() {
             continue;
         }
@@ -20741,6 +20762,9 @@ fn run_shader_lane(paths: &[PathBuf], suggest: bool, fix_write: bool) -> usize {
             continue;
         }
         for f in &findings {
+            if embedded && !LINE_RULES_RS.contains(&f.rule_id) {
+                continue;
+            }
             let kind = if FIXABLE_SHADER.contains(&f.rule_id) {
                 "fix    "
             } else {

@@ -118,3 +118,19 @@ consumer ran).
   unchanged; shader-on states inherit their twins' floors until a standing
   lane carries the feature (re-measure + re-pin then, per the Issue 020
   contract).
+
+## Batch 450 (2026-12-03) — the glsl-studies distill slice
+
+Nine rules now. `Numerics` family added with `pow-square-undefined-negative-base`
+(Batch 450 R1 — the glsl-studies distill, Plan 437 / Research 470): WGSL leaves
+`pow(x, y)` indeterminate for `x < 0`, and the exact square is the one defined
+one-fmul rewrite. The scanner shape is the square-exponent class only (literal-2
+exponent, unguarded balanced on-line base) — guarded, vec-exponent, and
+non-square shapes stay silent, and Rust host `.pow(` never matches. The lane
+also reaches WGSL embedded in `.rs` sources (raw-string shaders — the
+seal-render canvas class) under the same `has_render` gate, LINE RULES ONLY:
+the block rules key on bare `loop`/`while` lines host Rust also carries. The
+negative control adjudicated eight port-corpus lines (five REAL/MARGINAL NaN
+class + three safe-by-construction); `vfx-tornado/tornado.wgsl`'s
+twistedCylinder catch is a helper-only file the render-stage gate does not
+walk — recorded in Plan 437 for the riir-shader lane.

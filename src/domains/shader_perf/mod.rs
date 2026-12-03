@@ -159,6 +159,9 @@ pub enum ShaderFamily {
     BranchCoherence,
     /// Derivative/uniformity safety (`dpdx`/`fwidth` placement).
     DerivativeSafety,
+    /// Precision/spec-semantics hazards (`pow` negative-base indeterminacy,
+    /// the NaN classes) — the exact-arithmetic twin of the perf families.
+    Numerics,
 }
 
 impl ShaderFamily {
@@ -171,6 +174,7 @@ impl ShaderFamily {
             Self::StageTraffic => "stage-traffic",
             Self::BranchCoherence => "branch-coherence",
             Self::DerivativeSafety => "derivative-safety",
+            Self::Numerics => "numerics",
         }
     }
 }

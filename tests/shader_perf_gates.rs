@@ -59,9 +59,38 @@ const BUGGY_LOOP_SAMPLE: &str = "@fragment\nfn glow(t: texture_2d<f32>, s: sampl
 /// The branch-divergent buggy side (exactly one arm samples).
 const BUGGY_BRANCH: &str = "@fragment\nfn detail(t: texture_2d<f32>, s: sampler, uv: vec2<f32>, k: f32) -> @location(0) vec4<f32> {\n  if (k > 0.5) {\n    return textureSample(t, s, uv * 4.0);\n  } else {\n    return vec4<f32>(k, k, k, 1.0);\n  }\n}\n";
 
+/// The pow-square buggy side (the WGSL pow negative-base indeterminacy
+/// class — the base is a signed expression, uv.y spans the billboard).
+const BUGGY_POW: &str = "@fragment\nfn heat(uv: vec2<f32>) -> @location(0) vec4<f32> {\n  var r = pow(1.2 * (uv.y - 0.25), 2.0) + 0.18;\n  return vec4<f32>(vec3<f32>(r), 1.0);\n}\n";
+
+/// The exact-square twin — defined for every y, one fmul.
+const FIXED_POW: &str = "@fragment\nfn heat(uv: vec2<f32>) -> @location(0) vec4<f32> {\n  let p = 1.2 * (uv.y - 0.25);\n  var r = p * p + 0.18;\n  return vec4<f32>(vec3<f32>(r), 1.0);\n}\n";
+
 #[test]
 fn clean_fragment_fires_nothing() {
     assert_eq!(rule_ids(CLEAN_FRAGMENT), Vec::<&'static str>::new());
+}
+
+#[test]
+fn pow_square_pair_fires_and_is_silent_on_the_exact_square() {
+    let buggy = rule_ids(BUGGY_POW);
+    assert!(
+        buggy.contains(&"pow-square-undefined-negative-base"),
+        "{buggy:?}"
+    );
+    let fixed = rule_ids(FIXED_POW);
+    assert!(
+        !fixed.contains(&"pow-square-undefined-negative-base"),
+        "{fixed:?}"
+    );
+}
+
+#[test]
+fn pow_square_shape_bounds_are_silent() {
+    // Guarded bases, a non-2 exponent, a vec exponent, a literal base,
+    // a Rust host `.pow(` spelling — none is the unguarded-square shape.
+    let src = "@fragment\nfn fs(uv: vec2<f32>) -> @location(0) vec4<f32> {\n  let a = pow(clamp(uv.y, 0.0, 1.0), 2.0);\n  let b = pow(abs(uv.x), 2.0);\n  let c = pow(uv.y, 4.0);\n  let d = pow(uv.y, vec3<f32>(2.2));\n  let e = pow(0.5, 2.0);\n  let f = 4.0f32.pow(2u32);\n  return vec4<f32>(vec3<f32>(a + b + c.r + d + e + f), 1.0);\n}\n";
+    assert_eq!(rule_ids(src), Vec::<&'static str>::new(), "{src}");
 }
 
 #[test]
@@ -100,7 +129,13 @@ fn branch_divergent_pair() {
 
 #[test]
 fn scans_are_deterministic() {
-    for src in [CLEAN_FRAGMENT, BUGGY_LOOP, BUGGY_LOOP_SAMPLE, BUGGY_BRANCH] {
+    for src in [
+        CLEAN_FRAGMENT,
+        BUGGY_LOOP,
+        BUGGY_LOOP_SAMPLE,
+        BUGGY_BRANCH,
+        BUGGY_POW,
+    ] {
         assert_eq!(ShaderScanner.scan(src), ShaderScanner.scan(src));
     }
 }
@@ -126,7 +161,7 @@ fn every_pattern_cites_a_corpus_rule() {
         .into_iter()
         .map(|r| r.rule_id)
         .collect();
-    for src in [BUGGY_LOOP, BUGGY_LOOP_SAMPLE, BUGGY_BRANCH] {
+    for src in [BUGGY_LOOP, BUGGY_LOOP_SAMPLE, BUGGY_BRANCH, BUGGY_POW] {
         for f in ShaderScanner.scan(src) {
             assert!(
                 corpus.iter().any(|id| id == f.rule_id),
@@ -178,13 +213,57 @@ const PORT_ROOT: &str = "../riir-shader/crates";
 /// the rule's definition whose suggestion was deliberately declined —
 /// membership with a reason, never a count, and a row that stops matching
 /// reds (stale adjudications must not linger).
-const ADJUDICATED: &[(&str, &str, &str)] = &[(
-    "vfx-tornado/bloom_blur.wgsl",
-    "const-fold-loop-bound",
-    "tap_count varies PER BLOOM MIP inside one pipeline (vfx_tornado.rs per-mip \
-     blur params, three.js BloomNode port) — specializing costs one pipeline \
-     permutation per mip; declined (issue 172)",
-)];
+const ADJUDICATED: &[(&str, &str, &str)] = &[
+    (
+        "vfx-tornado/bloom_blur.wgsl",
+        "const-fold-loop-bound",
+        "tap_count varies PER BLOOM MIP inside one pipeline (vfx_tornado.rs per-mip \
+         blur params, three.js BloomNode port) — specializing costs one pipeline \
+         permutation per mip; declined (issue 172)",
+    ),
+    (
+        "shaders/gf-mesh.wgsl",
+        "pow-square-undefined-negative-base",
+        "MARGINAL: 1.0 - facing is negative only if facing > 1 (an unclamped dot \
+         with a degenerate normal); the textual class fires, the clamp decision \
+         is the riir-shader lane's",
+    ),
+    (
+        "transmission/glass.wgsl",
+        "pow-square-undefined-negative-base",
+        "REAL NaN class x3 (spectral_weight's (t - k)/w bases go negative for \
+         t < k, and exp(-NaN) blacks the glass) + one safe-by-construction \
+         (dielectric_fresnel's (ior-1)/(ior+1), ior > 1 for dielectrics); the \
+         exact-square fixes ride the riir-shader lane",
+    ),
+    (
+        "black-hole-scene.wgsl",
+        "pow-square-undefined-negative-base",
+        "REAL NaN class: height/thickness is signed, so exp(-pow(neg, 2)) poisons \
+         the vertical falloff on the NaN backends; the exact-square fix rides \
+         the riir-shader lane",
+    ),
+    (
+        "vfx-flames/flames_entry.wgsl",
+        "pow-square-undefined-negative-base",
+        "LIKELY IN-RANGE (main_uv.y is a uv-derived coordinate) but the textual \
+         class fires — the range proof or clamp is the riir-shader lane's",
+    ),
+    (
+        "post-bloom/helmet.wgsl",
+        "pow-square-undefined-negative-base",
+        "SAFE by construction: light_distance is a distance (non-negative) and \
+         the outer max(pow(...), 0.01) already bounds the result — the base is \
+         unguarded but the quantity cannot go negative",
+    ),
+    (
+        "shaders/radial-blur-scene.wgsl",
+        "pow-square-undefined-negative-base",
+        "SAFE by construction: light_distance is a distance (non-negative) and \
+         the outer max(pow(...), 0.01) already bounds the result — the base is \
+         unguarded but the quantity cannot go negative",
+    ),
+];
 
 /// ZERO unadjudicated findings over the shipped port corpus. A finding here is either a
 /// real anti-pattern someone should adjudicate (update this test with the

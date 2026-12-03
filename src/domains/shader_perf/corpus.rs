@@ -1,13 +1,16 @@
 //! The `shader_perf` seed corpus (Plan 134 T1.2/T1.3).
 //!
-//! Eight rules: one bounded (loop-guard, proposer-backed), one two-regime
+//! Nine rules: one bounded (loop-guard, proposer-backed), one two-regime
 //! (explicit-LOD, suggest-only v1 — the LOD is reconstructible only in the
 //! screen-space-uniform class), one decision (branch-divergent-select,
 //! suggest-only forever by the DL3059 refusal), one suggest-lean
-//! (const-fold), three Class B annotations, and one corpus-only entry
+//! (const-fold), three Class B annotations, one corpus-only entry
 //! (`invariant-recompute-to-varying` — not line-expressible in v1; the
 //! fixture pair exists for retrieval, the scanner pattern waits for a real
-//! buggy file to widen it, the `wgsl_scan` precedent).
+//! buggy file to widen it, the `wgsl_scan` precedent), and one numerics
+//! annotation (`pow-square-undefined-negative-base` — the WGSL
+//! pow(negative-base) indeterminacy class; Batch 450 R1, the glsl-studies
+//! distill lead, Plan 437 / Research 470).
 //!
 //! ## Dedup ledger (T1.1, checked against the LIVE corpora 2026-09-16)
 //!
@@ -123,7 +126,14 @@ pub fn build_shader_seed_corpus() -> ShaderSeedCorpus {
                 "// hoist the derivative above the branch — computed unconditionally,\n// selected after (one extra derivative op, uniform quad math):\n// @fragment\nfn edge(n: vec3<f32>, k: f32) -> f32 {\n  let wx = fwidth(n.x);\n  let wy = 0.5 * dpdy(n.y);\n  var w = 0.0;\n  if (k > 0.5) {\n    w = wx;\n  } else {\n    w = wy;\n  }\n  return w;\n}",
                 ShaderFamily::DerivativeSafety,
             ),
-            // ── Corpus-only (not line-expressible in v1) ─────────────────
+            rule(
+                "pow-square-undefined-negative-base",
+                "pow(base, 2.0) is INDETERMINATE in WGSL when the base is negative — the spec leaves every x < 0 undefined and the real backends disagree (NaN on SwiftShader/DX, value-or-NaN on Metal), so a squared signed expression silently poisons the pixel (the black-ring NaN class the glsl-studies repo measured across 147+ WebGL2 studies). The exact square is one fmul: bit-identical for a non-negative base and DEFINED for a negative one. For non-square exponents the guard form is pow(max(base, 1e-6), y). The scanner shape is textually unambiguous: a pow( call whose balanced on-line base carries no max/abs/clamp/sign/saturate guard and whose exponent is the literal 2 — guarded, vec-exponent, non-2 literal-exponent, and pure-literal-base shapes do not fire, and a Rust host `.pow(`/`powf(`/`powi(` never matches. Batch 450 R1 (the glsl-studies distill, Plan 437 / Research 470 §R1): fires at home on seal-render's fire heat-twister (bevy_canvas_fire.rs, the vfx-tornado twistedCylinder port) and on eight adjudicated lines across riir-shader's port corpus (the negative-control rows).",
+                "@fragment\nfn heat_twister(uv: vec2<f32>, t: f32) -> @location(0) vec4<f32> {\n  // uv.y spans the billboard, so the base goes negative below the apex.\n  var radius = pow(1.2 * (uv.y - 0.25), 2.0) + 0.18;\n  radius = radius + sin((uv.y - t) * 20.0) * 0.05;\n  return vec4<f32>(vec3<f32>(radius), 1.0);\n}",
+                "@fragment\nfn heat_twister(uv: vec2<f32>, t: f32) -> @location(0) vec4<f32> {\n  // The exact square: defined for every y, one fmul — no pow semantics.\n  let p = 1.2 * (uv.y - 0.25);\n  var radius = p * p + 0.18;\n  radius = radius + sin((uv.y - t) * 20.0) * 0.05;\n  return vec4<f32>(vec3<f32>(radius), 1.0);\n}",
+                ShaderFamily::Numerics,
+            ),
+            // ── Corpus-only (not line-expressible in v1) ─────────────────────
             rule(
                 "invariant-recompute-to-varying",
                 "A value recomputed per-fragment that is invariant across the primitive (depends only on builtin/interpolated inputs, not on fragment-dependent state) burns ALU in every fragment where the vertex stage would compute it 3 times per triangle and interpolate for free. The StageTraffic family lead. NOT LINE-EXPRESSIBLE in v1: the discriminator needs dataflow from the vertex outputs (which inputs are varying vs derived), which the text does not carry — the fixture pair exists for retrieval; the scanner pattern waits for a real buggy file to widen it (the wgsl_scan precedent).",

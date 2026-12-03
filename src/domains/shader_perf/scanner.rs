@@ -504,6 +504,70 @@ fn per_line_rules(
             excerpt: line.trim().to_string(),
         });
     }
+    // pow-square-undefined-negative-base: `pow(base, 2)` with an unguarded
+    // base — WGSL leaves pow indeterminate for a negative base, and the
+    // exact square is the one defined + one-fmul rewrite. No stage gate:
+    // the real catches are un-attributed helper fns (the twistedCylinder
+    // class).
+    if unguarded_pow_square_base(line) {
+        findings.push(ShaderFinding {
+            rule_id: "pow-square-undefined-negative-base",
+            line: lineno,
+            excerpt: line.trim().to_string(),
+        });
+    }
+}
+
+/// `pow-square-undefined-negative-base`'s line predicate: a `pow(` call
+/// whose byte before `pow(` is not `.`/alphanumeric/`_` (a Rust host
+/// `.pow(` and every `powf(`/`powi(` spelling never matches), whose parens
+/// balance ON the line, whose first top-level comma splits a base that
+/// carries no `max(`/`abs(`/`clamp(`/`sign(`/`saturate(` guard and is not
+/// a pure numeric literal, and whose exponent trims to the literal `2`.
+/// Multiline calls are skipped (the balance must close on the line).
+fn unguarded_pow_square_base(line: &str) -> bool {
+    let bytes = line.as_bytes();
+    let mut from = 0usize;
+    while let Some(rel) = line[from..].find("pow(") {
+        let open = from + rel;
+        from = open + 4;
+        let prev = if open == 0 { b' ' } else { bytes[open - 1] };
+        if prev.is_ascii_alphanumeric() || prev == b'_' || prev == b'.' {
+            continue;
+        }
+        let mut depth = 0usize;
+        let (mut close, mut top_comma) = (None, None);
+        for (i, &b) in bytes[open..].iter().enumerate() {
+            match b {
+                b'(' => depth += 1,
+                b')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        close = Some(open + i);
+                        break;
+                    }
+                }
+                b',' if depth == 1 && top_comma.is_none() => top_comma = Some(open + i),
+                _ => {}
+            }
+        }
+        let (Some(close), Some(comma)) = (close, top_comma) else {
+            continue; // multiline or single-arg — not this shape
+        };
+        let exponent = line[comma + 1..close].trim();
+        if exponent != "2" && exponent != "2.0" && exponent != "2." {
+            continue;
+        }
+        let base = &line[open + 4..comma];
+        let guarded = ["max(", "abs(", "clamp(", "sign(", "saturate("]
+            .iter()
+            .any(|g| base.contains(g));
+        if guarded || base.trim().parse::<f64>().is_ok() {
+            continue;
+        }
+        return true;
+    }
+    false
 }
 
 /// Classify the block this line opens: `(kind, stage-when-Fn)`.
@@ -658,6 +722,36 @@ mod tests {
     fn unbounded_loop_in_compute_does_not_fire() {
         let src = "@compute @workgroup_size(64)\nfn cs_main() {\n  loop { let x = 1.0; }\n}\n";
         assert_eq!(rule_ids(src), Vec::<&'static str>::new());
+    }
+
+    #[test]
+    fn pow_square_unguarded_fires() {
+        let src = "@fragment\nfn fs(uv: vec2<f32>) -> @location(0) vec4<f32> {\n  var r = pow(1.2 * (uv.y - 0.25), 2.0) + 0.18;\n  return vec4<f32>(vec3<f32>(r), 1.0);\n}\n";
+        let rules = rule_ids(src);
+        assert!(
+            rules.contains(&"pow-square-undefined-negative-base"),
+            "{rules:?}"
+        );
+    }
+
+    #[test]
+    fn pow_square_shape_bounds_are_silent() {
+        // Guarded bases, a non-2 exponent, a vec exponent, a literal base,
+        // a Rust host `.pow(` spelling — none is the unguarded-square shape.
+        let src = "@fragment\nfn fs(uv: vec2<f32>) -> @location(0) vec4<f32> {\n  let a = pow(clamp(uv.y, 0.0, 1.0), 2.0);\n  let b = pow(abs(uv.x), 2.0);\n  let c = pow(uv.y, 4.0);\n  let d = pow(uv.y, vec3<f32>(2.2));\n  let e = pow(0.5, 2.0);\n  let f = 4.0f32.pow(2u32);\n  return vec4<f32>(vec3<f32>(a + b + c.r + d + e + f), 1.0);\n}\n";
+        assert_eq!(rule_ids(src), Vec::<&'static str>::new(), "{src}");
+    }
+
+    #[test]
+    fn pow_square_in_unattributed_helper_fires() {
+        // The real catches are plain helper fns (no stage attribute) — the
+        // rule must not gate on a stage.
+        let src = "fn twisted_cylinder(y: f32) -> f32 {\n  return pow(y - 0.25, 2.0);\n}\n@fragment\nfn fs(uv: vec2<f32>) -> @location(0) vec4<f32> {\n  return vec4<f32>(vec3<f32>(twisted_cylinder(uv.y)), 1.0);\n}\n";
+        let rules = rule_ids(src);
+        assert!(
+            rules.contains(&"pow-square-undefined-negative-base"),
+            "{rules:?}"
+        );
     }
 
     #[test]
