@@ -24,6 +24,8 @@
 | [`mozilla_site_audit_2026_11_01.md`](mozilla_site_audit_2026_11_01.md) | Live audit of all four fronts vs the Mozilla principles/criteria (2026-11-01, four read-only subagents): refine.riir.ai sourced from riir-dapps (not riir-refine), the economy layer is structural, riir.ai IS the network home, "private moat" public leak, /pay devnet-mint wording — input to the Plan 324 re-scope |
 | [`points_privacy_id_design.md`](points_privacy_id_design.md) | The points-plane privacy + client-ID law (T16.1, blocks the points implementation): locally generated resettable client UUID, the refused-fingerprint table, consent text, retention/derivation table — cited by Proposal 026 + Plan 325 |
 | [`role_flows.md`](role_flows.md) | The four Get-started roles (coder / miner / fixer / trainer) as DO → GET → COST flow diagrams + the shared cost plane + the role × tier grid; the per-tab SVG renders the front page embeds (Issue 132) |
+| [`fixer_leak_posture_signoff_memo.md`](fixer_leak_posture_signoff_memo.md) | The leak-posture sign-off memo (Plan 333 T3): consent gate, numbered exclusions, CF vendor posture, disclosure copy, kill switches — PIVOTED 2026-11-03: its vendor half re-scopes to the trainer window; the fixer lane's posture of record is `fixer_cluster_serving_posture.md` below |
+| [`fixer_cluster_serving_posture.md`](fixer_cluster_serving_posture.md) | The fixer cluster serving posture (Plan 335 P1.1) — the local-cluster re-anchor of the sign-off: first-party trust surface, the OSS-class fail-closed check, capacity-not-USD circuit breaker, provider ladder via `../riir-llm`, pinned disclosure copy, arming checklist. DORMANT until P3 (the GLM re-gate) passes |
 
 ## See also
 
