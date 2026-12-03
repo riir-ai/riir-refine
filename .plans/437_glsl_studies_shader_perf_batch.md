@@ -1,6 +1,7 @@
 # Plan 437 — Batch 450: glsl-studies → shader_perf transcription batch
 
-**Status:** `[ ]` — claimed zed-m3-glslstudies-distill, epoch 1796330000, expires 2026-12-05T17:00Z
+**Status:** `[ ]`
+**Claimed:** zed-m3-glslstudies-distill, 1796330000, expires 2026-12-05T17:00Z
 - [ ] T0: re-clone `.raw/glsl-studies` at the Research 470 pin `eedc89ba` (or re-pin if moved); re-verify EVERY quote per-row at the tree — `prompt.md` is vintaged ("39 active studies" vs 454), per-row verification binds
 - [ ] T0b: unread residue — `materials/lib/17_coiling.glsl` (Bezier AABB bound), `sculpt/lib/13_coral.glsl` (center-first + distance-only helpers), fur/fibre/terrain collection READMEs, review sheets
 - [ ] T1: dedup re-verification at live HEAD (Research 470's greps re-run; the rust_perf pow rule read in full for the adjudication text)
