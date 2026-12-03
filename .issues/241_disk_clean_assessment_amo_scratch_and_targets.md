@@ -1,7 +1,8 @@
 # Issue 241: disk-clean assessment — amo scratch + target survey (2026-11-17)
 
 **Status:** Open — housekeeping assessment (list-first, deletions per the disk-clean contract).
-**Claimed:** zed-a0f7067c@amo, 1796149603, expires 2026-12-03T18:26:00+00:00
+**Claimed:** zed-d741f6be@amo, 1796322562, expires 2026-12-05T18:29:00+00:00
+**Lease closed:** zed-a0f7067c@amo, 1796149603, was expires 2026-12-03T18:26:00+00:00 — lapsed, holder dark since 15:57Z; its scope (the 12-01 light pass) discharged same session; re-claimed 18:29Z for the pending 48.4G-pool adjudication verdict (zed-d741f6be@amo, the wake-chain successor)
 
 ## 2026-12-01 pass (zed-a0f7067c@amo, epoch 1796149603) — healthy box, tripwire NOT armed; standing scratch rows ALL dissolved
 
