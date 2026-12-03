@@ -134,3 +134,32 @@ negative control adjudicated eight port-corpus lines (five REAL/MARGINAL NaN
 class + three safe-by-construction); `vfx-tornado/tornado.wgsl`'s
 twistedCylinder catch is a helper-only file the render-stage gate does not
 walk — recorded in Plan 437 for the riir-shader lane.
+
+## Batch 450 remainder (2026-12-03) — R2–R8, the `Raymarch` family
+
+Fifteen rules now. Six joined from the same distill (Plan 437 / Research 470,
+gokayfem/glsl-studies @ eedc89ba, quotes re-verified at the tree):
+`fragment-local-array-spill-top-k-recompute` (R2 — the 2.01x scratch-spill
+class; 15_fracture's rolling top-3 insert is the fixed shape),
+`exact-lower-bound-prune-includes-blend-radius` (R3 — the smooth-min bound
+must include k and never fold the runner-up into the primary exit; the
+source's maxDiff = 219 artifact is the anti-regime),
+`squared-distance-compare-sign-guard` (R4 — squaring flips the predicate for
+`thr <= 0`; the sign guard is the fix), `volume-march-analytical-span-bound`
+(R5 — one dot-triple bounds the march; the empty-span skip is the companion
+clause), `distance-only-query-split-from-attribute-path` (R6 — the measured
+1.17x on 01_feather), and `sdf-numeric-step-and-normal-scaling` (R8 — the
+eps^2 underflow + the minStep ring pair). The `Raymarch` family carries
+R2/R3/R5/R6/R8 (R4 stays `Numerics` — the predicate flip is semantics).
+R7 is a count-neutral FACE (the p-invariant cache is the loop-invariant
+axis — adjacent to `const-fold-loop-bound` +
+`invariant-recompute-to-varying`). Scanner shapes: R2 per-fn aggregate
+(>= 16 local array elements at fragment close), R4 per-line (the
+RHS-squared-token compare, sign-guard tokens silent), R5/R6 fn aggregates
+(in-loop density/attribute calls, the span precheck's absence), R8a
+per-line (the double-eps offset). R3's scanner predicate is DEFERRED (the
+blend-radius tightening is not line-shaped — the corpus + fixture are
+authoritative). Negative control: two adjudications on
+adaptive-quality-field.wgsl (the volume-march REAL-and-declined for the
+demo lane + its palette fold cheap); R2/R3's predicted may-fire measured
+don't over the 236-file port corpus.
