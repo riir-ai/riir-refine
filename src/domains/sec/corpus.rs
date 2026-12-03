@@ -1070,7 +1070,15 @@ custody regimes — BORROWED (`Arc::increment_strong_count` + deref, the boundar
 the count) or CONSUMING (`Arc::from_raw` exactly once) — and any mix of the two \
 (from_raw-then-forget, double from_raw, an increment stacked on a from_raw consume) \
 double-frees or leaks. Detector: `proposers::arc_raw_boundary` (the `into_raw` \
-round-trip is the legitimate shape and suppresses). Batch 325 / Plan 327 / Research 361 \
+round-trip is the legitimate shape and suppresses). Fixture: \
+`fixtures/b325_sec_fixtures.rs` R1 (the mixed-regime bug arm — the \
+leak read through `Arc::strong_count`, +1 standing per call, \
+never crashed on; the fixed borrowed/consumed regimes; the paired \
+path netting zero; the bug-vs-fixed differential over the same \
+pattern). RETRO battery 2026-12-03 — the batch predates the \
+standalone-fixture convention (first fixture file b342); the four \
+rules' batteries compiled AND executed debug AND -O retroactively. \
+Batch 325 / Plan 327 / Research 361 \
 (mozilla/uniffi-rs @ ef9625b6, MPL-2.0 — class provenance, original fixture) FACE (Batch 341, metal-graph — the WRAP-CUSTODY-AGREEMENT arm): a foreign-buffer wrap (taking raw outside storage into managed custody) requires an EXPLICIT retention regime AND callback/flag agreement in BOTH directions: 'Metal buffer wrap requires retained buffer or owner lifetime' — no regime selected refuses at entry; a RETAIN_OWNER flag with missing callbacks refuses ('owner retention is invalid') AND callbacks present without the flag refuse the mirror way ('owner callbacks require RETAIN_OWNER') — and write-access demands the mutability flag ('Metal buffer wrap write access requires MUTABLE flag') (metal_backend.mm:778-801). The two-regime custody law above owns the Arc count algebra; THIS owns the AGREEMENT axis — flag⇄callback consistency and access⇄mutability pairing checked BOTH directions at the boundary, fail-closed."
                 .to_string(),
             buggy_code: "use std::sync::Arc;\n\n// waker-shaped custody bug: the borrowed handout (increment) and the consuming\n// path (from_raw) collapse into one fn, and the consume is forgotten — the\n// count is over-handed AND never retired (double-own → double-free or leak).\nstruct InstinctWaker;\n\nunsafe fn clone_waker(ptr: *const InstinctWaker) {\n    Arc::increment_strong_count(ptr);\n    let waker = unsafe { Arc::<InstinctWaker>::from_raw(ptr) };\n    std::mem::forget(waker);\n}\n"
@@ -1087,7 +1095,13 @@ and INVOKED after the guard drops — invoking while the guard is live deadlocks
 callback re-enters this lock or holds a foreign runtime lock (the cross-FFI ABBA regime: \
 internal Mutex vs GIL/event-loop). Distinct-from `host-lock-across-reentrant-blocking-call` \
 (same-lock re-entry vs cross-FFI ABBA two-lock — in-rule adjudication note mandatory). \
-Detector: `proposers::callback_lock_invoke`. Batch 325 / Plan 327 / Research 361 \
+Fixture: `fixtures/b325_sec_fixtures.rs` R2 (the re-entry-while-held probe arm — \
+the deadlock precondition recorded structurally via `try_lock`, never performed; \
+the extract-under-lock/invoke-after-release arm; the wake-after-release law; \
+the scheduler state machine — latch + cancel + exactly-once fire, all outside \
+the state lock). RETRO battery 2026-12-03 — the batch predates the standalone- \
+fixture convention (first fixture file b342); compiled AND executed debug AND \
+-O retroactively. Detector: `proposers::callback_lock_invoke`. Batch 325 / Plan 327 / Research 361 \
 (mozilla/uniffi-rs @ ef9625b6, MPL-2.0 — class provenance, original fixture)."
                 .to_string(),
             buggy_code: "use std::sync::Mutex;\ntrait Invoke { fn invoke(&self, poll: u32); }\nstruct Scheduler { cb: Mutex<Option<Box<dyn Invoke>>> }\nimpl Scheduler {\n    fn poll_once(&self, poll: u32) {\n        let g = self.cb.lock().unwrap();\n        if let Some(cb) = g.as_ref() {\n            cb.invoke(poll); // guard live: the callback may re-enter — ABBA deadlock\n        }\n    }\n}\n"
@@ -1103,7 +1117,13 @@ Detector: `proposers::callback_lock_invoke`. Batch 325 / Plan 327 / Research 361
 FOREIGN caller allocates and the callee OVERWRITES exactly once — takes `&mut ManuallyDrop<T>` \
 (safe reads, explicit drop discipline, set-twice = a visible single-writer leak), never \
 `&mut MaybeUninit<T>`: MaybeUninit is for callee-initializes scratch the caller never reads \
-as initialized, not for a write-once caller-owned slot. Detector: \
+as initialized, not for a write-once caller-owned slot. Fixture: \
+`fixtures/b325_sec_fixtures.rs` R3 (the partial-write arm — the un-written field \
+reads the poison sentinel while the status line says ok, the deterministic UB \
+stand-in; the full-write contract arm — per-field write-once counters, set-twice \
+VISIBLE; the write-once/retire-exactly-once round-trip). RETRO battery 2026-12-03 \
+— the batch predates the standalone-fixture convention (first fixture file b342); \
+compiled AND executed debug AND -O retroactively. Detector: \
 `proposers::outparam_init_contract` (full-write sites fire; partial field init keeps \
 MaybeUninit). Batch 325 / Plan 327 / Research 361 (mozilla/uniffi-rs @ ef9625b6, MPL-2.0 — \
 class provenance, original fixture)."
@@ -1121,7 +1141,15 @@ class provenance, original fixture)."
 carries its own `catch_unwind` + graceful degradation — a panic escaping the handler during \
 an active unwind double-panics, and a panic from the reporting path masks the original error. \
 Distinct-from `ffi-extern-fn-catch-unwind` (extern BODY wrapper) and `drop-impl-no-panic` \
-(Drop bodies) — the handler PATH was unowned. Detector: `proposers::panic_handler_guard`. \
+(Drop bodies) — the handler PATH was unowned. Fixture: \
+`fixtures/b325_sec_fixtures.rs` R4 (the masking arm — the unguarded handler's \
+escaping panic MASKS the original error, observed through real `catch_unwind` \
+with payload comparison; the self-guarded arm — the handler contains its own \
+failure, the recovery completes, the empty buffer is the graceful fallback; \
+the payload-hygiene arm — the drop_catching_panic discipline over a counted \
+Drop). RETRO battery 2026-12-03 — the batch predates the standalone-fixture \
+convention (first fixture file b342); compiled AND executed debug AND -O \
+retroactively. Detector: `proposers::panic_handler_guard`. \
 Batch 325 / Plan 327 / Research 361 (mozilla/uniffi-rs @ ef9625b6, MPL-2.0 — class \
 provenance, original fixture)."
                 .to_string(),
