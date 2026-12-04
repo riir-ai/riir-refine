@@ -1,6 +1,8 @@
 # Plan 438 — workerd / Durable Objects transcription batch (Research 471)
 
-**Status:** CLAIMED — zed-m3-workerd-distill@m3, epoch 1796345565
+**Status:** Open — T0 routed to a riir-refine session per the delegated verdict (d1@m3, R1 REVISE → R2 AGREE); the distill session stays the record holder for Research 471 only
+**Lease closed:** zed-m3-workerd-distill@m3, 1796345565 — folded per the routing verdict (d1@m3 R2 AGREE: T0 goes to a riir-refine session); holder box m3 dark at handoff, T0 never started there (the distill's own scope — Research 471 + the plan file — landed 215466f7)
+**Claimed:** amo-idle-438-t0, 1796355926, expires 2026-12-06T03:45:00Z
 - [ ] T0 — re-clone workerd at the pin `2358d163…` (re-pin if the tip moved; two-pin diff) + re-fetch the four DO doc pages (compatibility-date-sensitive)
 - [ ] T0b — unread residue: `src/workerd/io/actor-sqlite.h`, `worker-entrypoint.c++` (gate impls), `hibernation-manager*.c++`, `repl/*` + `factory/worker-factory*.c++` (unique-key handover)
 - [ ] T1 — dedup re-verification (3+ vocabularies per candidate against the live corpora)
