@@ -9,7 +9,7 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 486 entries across 15 categories as of Batch 452 (+4: the Rivet Actors transcription — `adaptive-read-ahead-window-miss-driven-grow-shrink` (io BENCHABLE GOAT lead, the model-FS page-fetch-count axis) + `prefetch-metadata-persisted-inside-own-commits` (io content) + `notify-enable-before-poll-race` (concurrency content) + `durable-effect-three-phase-prepare-write-execute` (io content) — `rivet-dev/rivet` @ e0c3f070e Apache-2.0, Plan 439 / Research 472; the F3 faces count-neutral on `entries_101`; prior: 482 entries across 15 categories as of Batch 448 (+8: the fast-decomp transcription — `sparse-store-materialises-written-words-computes-background` (allocation BENCHABLE GOAT lead, MEASURED `ParetoDominant`) + `op-property-const-table-not-match` (dispatch, content — the measured dominated cell disclosed) + `page-index-exact-key-lookup-sorted-keys` (layout BENCHABLE co-lead, 3/0/0) + `monotone-fixpoint-over-forwarding-edges-unsorted` (complexity BENCHABLE, 3/0/0) + `skip-fixpoint-round-when-edits-removal-only` (complexity, content — the `Mixed` cell disclosed) + `parallel-tail-longest-first` (concurrency, `NotBenchable`) + `shadow-run-capped-at-reference-event-budget` (measurement-honesty) + `serial-solve-beside-parallel-pass` (concurrency) — `DimitriFourny/fast-decomp` @ b64727ade MIT, Plan 426 / Research 458; the 4 faces count-neutral on `entries_29`/`entries_85`/`gpu_152`/`entries_02`); prior: 419 entries across 15 categories as of Batch 416 (+6: the uutils/coreutils 0.13.0
+//! 488 entries across 15 categories as of `Batch 453` (+2: the workerd / DO transcription — `await-boundary-breaks-write-coalescing-window` (io, suggestion-only `NotBenchable` — the suspension point is the implicit atomicity delimiter: an `await` inside the write span commits a partial batch; the DO docs' own transfer example + workerd actor-sqlite.h L52-58 verbatim) + `idle-detector-renewed-by-outbound-traffic-never-expires` (concurrency, suggestion-only — an idle clock renewed by SERVICING OUTBOUND traffic never expires a dead client population; renewal keys on inbound events; the idle.mjs incident the home positive instance) — `cloudflare/workerd` @ 2358d163 Apache-2.0 + the DO docs re-fetched at mine time, Plan 438 / Research 471; RESUME: authored by amo-idle-438-t0 (T2 staged unpushed), landed by zed-3054d07a@amo after the claimed-but-stopped fold — the slice renumbered 121→122 vs the landed B452 Rivet slice; R3 decided FACE count-neutral [the constructor-rebuild law rides `entries_86`'s pool shape + the A2 epoch-swap + freeze/thaw], the F1 face folded count-neutral on `entries_117`'s deadline-enforcer); prior: 486 entries across 15 categories as of Batch 452 (+4: the Rivet Actors transcription — `adaptive-read-ahead-window-miss-driven-grow-shrink` (io BENCHABLE GOAT lead, the model-FS page-fetch-count axis) + `prefetch-metadata-persisted-inside-own-commits` (io content) + `notify-enable-before-poll-race` (concurrency content) + `durable-effect-three-phase-prepare-write-execute` (io content) — `rivet-dev/rivet` @ e0c3f070e Apache-2.0, Plan 439 / Research 472; the F3 faces count-neutral on `entries_101`; prior: 482 entries across 15 categories as of Batch 448 (+8: the fast-decomp transcription — `sparse-store-materialises-written-words-computes-background` (allocation BENCHABLE GOAT lead, MEASURED `ParetoDominant`) + `op-property-const-table-not-match` (dispatch, content — the measured dominated cell disclosed) + `page-index-exact-key-lookup-sorted-keys` (layout BENCHABLE co-lead, 3/0/0) + `monotone-fixpoint-over-forwarding-edges-unsorted` (complexity BENCHABLE, 3/0/0) + `skip-fixpoint-round-when-edits-removal-only` (complexity, content — the `Mixed` cell disclosed) + `parallel-tail-longest-first` (concurrency, `NotBenchable`) + `shadow-run-capped-at-reference-event-budget` (measurement-honesty) + `serial-solve-beside-parallel-pass` (concurrency) — `DimitriFourny/fast-decomp` @ b64727ade MIT, Plan 426 / Research 458; the 4 faces count-neutral on `entries_29`/`entries_85`/`gpu_152`/`entries_02`); prior: 419 entries across 15 categories as of Batch 416 (+6: the uutils/coreutils 0.13.0
 //! perf transcription — `sort-key-lazy-when-comparisons-per-item-low`
 //! (complexity BENCHABLE, MEASURED Mixed: k=1 lazy/pre 0.383 with the
 //! crossover MEASURED at k=8 1.212; the zero-owner `sort_by_cached_key`
@@ -990,6 +990,7 @@ mod entries_119;
 mod entries_12;
 mod entries_120;
 mod entries_121;
+mod entries_122;
 mod entries_13;
 mod entries_14;
 mod entries_15;
@@ -1503,6 +1504,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_119::entries());
     entries.extend(entries_120::b448_rules());
     entries.extend(entries_121::b452_rules());
+    entries.extend(entries_122::entries());
     Corpus::new(entries)
 }
 
