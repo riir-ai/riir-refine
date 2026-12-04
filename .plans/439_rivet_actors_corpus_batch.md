@@ -1,7 +1,7 @@
 # Plan 439 — Rivet Actors corpus batch (nominal Batch 452; Research 472)
 
 **Status:** STAGED — plan-first, UNCLAIMED (the verdict's queue line and research note landed in the same unit; the claim row in `.distill/001_mining_queue_snapshot.md` + this plan's lease are the only lawful path to a corpus edit). Source: https://github.com/rivet-dev/rivet @ `e0c3f070e76b3553e96800d03b091fcec0c647cc` (Apache-2.0, inspected 2026-12-04, `.raw/rivet` removed at close). Nominal Batch 452 — 451 held by the workerd batch (Plan 438); re-derive at landing HEAD.
-**Claimed:** — (empty until a lane claims; the push is the arbiter)
+(Claim slot — empty until a lane claims; the push is the arbiter. The gate grammar reads any `**Claimed:**`-prefixed line as claim-shaped, so the placeholder must not carry the prefix — reshape to `**Claimed:** <session>, <epoch>, expires <ISO-UTC>` at T0, nothing after the expiry token.)
 
 ## Tasks
 
