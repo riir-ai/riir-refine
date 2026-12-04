@@ -449,7 +449,22 @@ the match prefix through timing — compare in constant time via \
 `subtle::ConstantTimeEq` (dep-gated: fires only when the file already \
 imports subtle, so the swap cannot break the build; trigger scope: the \
 enclosing fn's name OR an operand name hits the secret vocabulary, and \
-both operands are plain identifiers)"
+both operands are plain identifiers). POSITIVE INSTANCE (Batch 452 \
+face, count-neutral — the digest-compare form): rivet-dev/rivet @ \
+`e0c3f070e…` (Apache-2.0, tip == pin at the claim T0 2026-12-04) \
+guard-core/src/auth.rs:78-83 `tokens_match`: 'Compares two tokens in \
+constant time. Comparing digests keeps the comparison constant-time \
+regardless of the tokens' lengths.' — `Sha256::digest` both sides then \
+`bool::from(expected_digest.ct_eq(&token_digest))`: the ct_eq runs on \
+32-byte digests, so the constant-time guarantee is INDEPENDENT of the \
+secret's length (a raw ct_eq over unequal-length strings can early-\
+exit on length). The bonus atoms ride the same site's notes: the \
+error-identity law ('Same identity as the shared auth crate's error, \
+so clients see one `auth.invalid_token` whichever check refused them' \
++ the fixed token-extraction order: WS subprotocol → header → bearer) \
+and the canonical-error reply path (`http_rejection` renders the \
+structured body + `x-rivet-error` header) — never a rule, the house \
+shape's second instance."
                 .to_string(),
             buggy_code: "use subtle::ConstantTimeEq;\n\npub fn check_token(provided: &[u8], expected: &[u8]) -> bool {\n    provided == expected\n}\n".to_string(),
             fixed_code: "use subtle::ConstantTimeEq;\n\npub fn check_token(provided: &[u8], expected: &[u8]) -> bool {\n    provided.ct_eq(expected).into()\n}\n".to_string(),
@@ -689,7 +704,24 @@ aims an outbound sink at a stored host list re-filters at the sink; the \
 honest framing is that use-time re-validation narrows the DNS-rebinding \
 window, never closes it. Batch 258 / Plan 262 / Research 292 \
 (cloudflare/security-audit-skill @ `c1c8a8c`, MIT — cited as class \
-provenance; the fixture is an original synthesis)."
+provenance; the fixture is an original synthesis). ADDRESS-CLASS TABLE \
+FACE (Batch 452, Plan 439 / Research 472, count-neutral — the typed \
+classification-table composition): rivet-dev/rivet @ `e0c3f070e…` \
+(Apache-2.0, tip == pin at the claim T0 2026-12-04) outbound-guard/\
+src/policy.rs `AddressClass` — a TYPED, per-class-reasoned address table \
+as the classification vocabulary the egress policy consults: Unspecified \
+/ Loopback / LinkLocal ('`169.254.0.0/16` or `fe80::/10`. Covers the \
+cloud metadata endpoint.') / Private / Broadcast / Multicast / \
+Documentation / Shared ('`100.64.0.0/10`, the carrier-grade NAT range' — \
+tailscale's home range!) / ProtocolAssignments / Benchmarking / Reserved \
+/ UniqueLocal / Discard / Ipv4Embedded ('An IPv6 address carrying an \
+IPv4 destination … held to the same rule as the private classes because \
+they are an easy way to smuggle a destination past a filter that only \
+understands one address family') + `BlockReason::BlockedAddress { addr, \
+class }` carrying the class in the refusal. The families own URL CHOICE \
+and RESOLUTION PINNING; the typed-with-reasons TABLE is the face text — \
+never a rule (the ranges are deployment policy; the table's value is \
+the REASON per class, the Ipv4Embedded smuggling arm named)."
                 .to_string(),
             buggy_code: "pub fn fetch_report(base: &str, probe: &str) -> Result<String, String> {\n    let url = format!(\"https://{base}/report/{probe}\");\n    let resp = ureq::get(&url).call().map_err(|e| e.to_string())?;\n    resp.into_string().map_err(|e| e.to_string())\n}\n"
                 .to_string(),
@@ -5046,6 +5078,54 @@ pub fn run_guarded(root: &Node) -> Result<u32, String> {
     Ok(calls)
 }
 "#.to_string(),
+            family: SecFamily::InputValidation,
+        },
+
+        // ══ Batch 452 (2026-12-04, Plan 439 / Research 472) — the Rivet ══
+        // ══ transcription: one suggest-only rule + two count-neutral   ══
+        // ══ faces on the owners below. Fixtures are ORIGINAL Rust      ══
+        // ══ syntheses (b452_sec_fixtures.rs), never source paste.      ══
+        // ── egress-clients-built-at-one-construction-site (InputValidation; suggest-only) ──
+        SecRule {
+            rule_id: "egress-clients-built-at-one-construction-site".to_string(),
+            sec_concept: "egress policy (scheme/host allowlists, private-range refusals, redirect \
+policy, resolver pinning) can only bind if every outbound HTTP client in the process is \
+minted at ONE construction site — an ad-hoc `reqwest::Client::new()` (or `ureq::Agent`/\
+`reqwest::get` free-call) anywhere else silently BYPASSES every egress rule, because a \
+client built outside the guarded builder carries none of its policy. The bounded repair is \
+ENFORCEMENT-PLACEMENT, not another check: funnel every client mint through the one guarded \
+constructor (the process's client module), and treat any other `Client::new`/`get` call site \
+as the finding. Suggest-only: which sites are legitimate policy seams is the operator's \
+answer. SOURCE (rivet-dev/rivet @ `e0c3f070e…`, Apache-2.0, tip == pin at the claim T0 \
+2026-12-04; quotes byte-verified): engine/packages/outbound-guard/src/lib.rs:5-8 verbatim — \
+'Serverless runner URLs are supplied by whoever can write a runner config, and the engine dials \
+them from inside its own trusted network. This crate is the trust boundary for those requests: \
+it decides which destinations are reachable, and supplies the resolver and redirect policy that \
+enforce that decision at connect time. Clients are built in `rivet_engine_context::reqwest`, \
+which owns every `reqwest::Client` in the process.' — the OWNERSHIP sentence is the law: the \
+policy crate can enforce only because construction is centralized (the guarded builders live in \
+engine/packages/engine-context/src/production/reqwest.rs: `peer_client`/`external_client`/\
+`outbound_policy(config)`); the typed class table the site binds (policy.rs `AddressClass` — \
+Unspecified/Loopback/LinkLocal 'Covers the cloud metadata endpoint'/Private/Broadcast/\
+Multicast/Documentation/Shared (the CGNAT 100.64/10 range — tailscale's home!)/\
+ProtocolAssignments/Benchmarking/Reserved/UniqueLocal/Discard/Ipv4Embedded, with per-class \
+reasons and the `outbound.allow_private_networks` governor) is F2's face on the egress family \
+owners. ADJUDICATION: `unvalidated-egress-url` (B258) owns URL-CHOICE policy on a call, \
+`egress-resolve-pinned-address-validate` (B415) owns the RESOLUTION pinning at the seam, \
+`egress-control-bypass-flag` (B342) owns a flag DEFEATING a control the deployment operates — \
+none owns WHERE CLIENTS ARE CONSTRUCTED (the placement axis): a client minted outside every \
+check makes the three moot, so THIS is the precondition law they compose behind; \
+`mdns-discovery-fed-egress-unauthenticated` (B398) owns the DISCOVERY-FEEDS-EGRESS axis (what \
+feeds the destination), not client construction. Honest recall limits: fires on free \
+`reqwest::Client::new()`/`Client::builder()`/`ureq::agent()` call sites and `reqwest::get`/\
+`ureq::get` free-calls OUTSIDE the fn that owns the guarded builder vocabulary; a legit \
+second builder site in a test mod suppresses (#[cfg(test)] skipped by convention); cross-fn \
+indirection (a helper wrapping Client::new that the policy module itself owns) is review's call."
+                .to_string(),
+            buggy_code: "use reqwest::Client;\n\n/// The process's guarded builder: every policy binds here.\npub fn guarded_client() -> Client {\n    let mut c = Client::builder();\n    c = c.redirect(redirect_policy());\n    c.build().expect(\"client\")\n}\n\npub fn probe_runner(runner_url: &str) -> Result<String, String> {\n    // THE DEFECT: an ad-hoc client minted at the call site — it\n    // carries NO resolver, NO redirect policy, NO address-class\n    // blocks: every egress rule silently bypassed.\n    let client = Client::new();\n    client.get(runner_url).send().map_err(|e| e.to_string())?\n        .text().map_err(|e| e.to_string())\n}\n"
+                .to_string(),
+            fixed_code: "use reqwest::Client;\n\n/// The ONE construction site: every client in the process mints here,\n/// so the policy binds everywhere by construction.\npub fn guarded_client() -> Client {\n    Client::builder()\n        .redirect(redirect_policy())\n        .build().expect(\"client\")\n}\n\npub fn probe_runner(runner_url: &str) -> Result<String, String> {\n    // FIXED: the guarded site is the only mint — the policy holds.\n    let client = guarded_client();\n    client.get(runner_url).send().map_err(|e| e.to_string())?\n        .text().map_err(|e| e.to_string())\n}\n"
+                .to_string(),
             family: SecFamily::InputValidation,
         },
 
