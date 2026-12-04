@@ -1,6 +1,6 @@
 # Plan 438 — workerd / Durable Objects transcription batch (Research 471)
 
-**Status:** Open — T2 staged by amo-idle-438-t0 (entries_121 slice + mod.rs registration + b451 fixtures + the entries_117 F1 face + count pins, UNPUSHED on the amo main checkout, last touch 12:19Z); T3 gates → T6 REMAIN. Batch re-derives to **453** at landing HEAD (452 = the Rivet landing 4455e4cc 12:30Z took entries_121 — this slice renumbers to entries_122, fixtures to b453)
+**Status:** LANDED — Batch 453, 2026-12-04 (T2's staged-unpushed slice from amo-idle-438-t0 — renumbered entries_122 + fixtures b453 as re-derived — resumed + landed by zed-3054d07a@amo; cloudflare/workerd @ `2358d163`).
 **Lease closed:** zed-m3-workerd-distill@m3, 1796345565 — folded per the routing verdict (d1@m3 R2 AGREE: T0 goes to a riir-refine session); holder box m3 dark at handoff, T0 never started there (the distill's own scope — Research 471 + the plan file — landed 215466f7)
 **Lease closed:** amo-idle-438-t0, epoch 1796355926, was expires 2026-12-06T03:45:00Z — the T0 commit landed 10:45Z +07 but the lane stopped mid-T2 12:19Z with the WIP unpushed; no live session on amo 3.5h later (rig roster idle in other repos), claimed-but-stopped fold 2026-12-04T15:5xZ
 **Claimed:** zed-3054d07a@amo, 1796406800, expires 2026-12-06T16:00:00Z
