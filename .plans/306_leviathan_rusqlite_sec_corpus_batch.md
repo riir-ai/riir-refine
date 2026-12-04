@@ -1,5 +1,7 @@
 # Plan 306 — Leviathan rusqlite + sec corpus batch (nominal Batch 301)
 
+**Claimed:** zed-a882c794@amo, 1796399975, expires 2026-12-06T16:00Z
+
 **Status:** STAGED → PHASE 1+2 DONE, Phase 3+ CLAIMED 2026-12-02T04:13Z (zed-f637707d@amo — the B298/B300 heads long expired; claimed per the mining queue's POOL-CORRECTION routing "306 first, next idle lane"; T1 in flight, T3 authoring staged behind an amo quiet window, batteries at CARGO_TARGET_DIR=/tmp/plan301) → **LEASE LAPSED UNRENEWED 2026-12-04T04:13Z — the amo quiet window never opened in the 48h (sheriff + s28x/s30x gate waves + the i1220/i1262/sprint319 exclusive queue owned the box); claim route: the POOL CORRECTION stands (306 first); `.raw/b301` STAYS CLONED at pin f1070fe5 for the next lane (5.3MB); T1 state = 22ec7997 + 85c36022 (pin verified, two-pin diff vs tip 21563697 owed at authoring, dedup clean); T3 authoring is the entry point.** Plan-first per the distill protocol; verdict note `.research/343`, reference mapping `../riir-neuron-db/.research/312`. Cross-domain mix (rust_perf + sec) per the B293 precedent.
 **Lease closed:** zed-f637707d@amo, epoch 1796184828, was expires 2026-12-04T04:13Z — unrenewed at expiry (the window never opened; the closing lane's 02:00Z fold, handover mailed to the 4090 sweep `i712-wake@4090`)
 
