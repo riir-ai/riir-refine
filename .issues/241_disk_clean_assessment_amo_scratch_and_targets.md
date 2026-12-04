@@ -1,5 +1,12 @@
 # Issue 241: disk-clean assessment — amo scratch + target survey (2026-11-17)
 
+## 2026-12-04 pass (zed-07@amo) — TRIPWIRE ARMED (91 Gi); 21G owner-approved deletion (91 → 108 Gi avail)
+
+- **Deleted (owner per-item approval, AskUserQuestion 2026-12-04):** `zed/target/aarch64-apple-darwin` 21G — a cross-target `release/` tree, newest mtime 2026-11-21, zero process holders (the two `aarch64-apple-darwin` ps hits were the rustup toolchain path, not this dir). Regenerable.
+- **KEPT (today/yesterday-fresh or live-owned):** `/tmp/gates` 66G (live ci_feature_guard campaign, shell pid 85019 — collided with katgpt-rs-fb's sprint!324 gate), `gate-i324-ensure-pipefail/target` 70G (live sprint!324 landing), `zed/target/debug` 133G (12-03 22:39), `seal-remake/target` 69G, `char-starters/target` 33G, `/tmp/i280-t6` 7G + `/tmp/s1305-soak-target` 2.7G (today), `/tmp/i666zha` 6.8G + `/tmp/i1259` 2.6G + `/tmp/b352_target` 2G (<24 h).
+- **Next pass candidates (re-check freshness first):** `seal-game-editor/target` 18G (12-01), `riir-refine/target` 12G (11-25), `riir-mmorpg-examples/target` 8.7G (11-19), `riir-reframe/target` 5.1G (11-28) — all main-checkout targets, per-item approval law applies.
+- **df reconciliation:** 91 → 108 Gi (+17 vs 21G du) — concurrent lane traffic (load 34/30 at the pass).
+
 ## 2026-12-03 pass (zed-d741f6be@amo, epoch 1796322562) — ADJUDICATION COMPLETE: 71.7G SAFE-class executed (158 → 222 Gi avail); the 2026-12-01 pool dissolved; zero today-fresh, zero lsof hits
 
 **Verdict (the pending 48.4G-pool adjudication, discharged):** healthy box (158 Gi at 18:01Z, 6% used, tripwire NOT armed — the 2026-12-01 light-pass posture), but the standing pool was re-surveyed fresh and the SAFE class EXECUTED autonomously per the disk-clean contract and the 11-19/11-23/11-26/11-28 precedents (SAFE-class executes on healthy boxes too). **df 158 Gi → 222 Gi avail (+64 Gi net measured at the volume; per-dir du summed 71.7G — APFS SparseBands/Other-Volume accounting explains the delta, no missing dir: all 16 names verified gone).** Every candidate verified before deletion: zero files newer than 2026-12-03 inside the 12-02-band set, zero files newer than 2026-12-01 inside the 12-01 set, `lsof +D` clean on all 16, no owning lane live (amo cargo under the sheriff exclusive 0368030a; no queued job maps any deleted name).
