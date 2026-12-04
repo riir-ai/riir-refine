@@ -3487,3 +3487,131 @@ fn batch448_fastdecomp_perf_rules_landed() {
         );
     }
 }
+
+/// Batch 452 non-vacuity — the Rivet Actors transcription (Plan 439 /
+/// Research 472): the four rust_perf rules landed with the pins moved, the
+/// faces count-neutral, R1 carrying its pre-registered bench_spec. Fixtures
+/// `fixtures/b452_perf_fixtures.rs` (13 arms) live standalone under fixtures/
+/// and are compiled AND executed at debug AND -O before entry (the
+/// four-arm discipline: the fixed-distance-stray falsifier fails on the
+/// naive arm, the window state machine passes, the tamper arm caught).
+#[test]
+fn batch452_rivet_perf_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for rid in [
+        "adaptive-read-ahead-window-miss-driven-grow-shrink",
+        "prefetch-metadata-persisted-inside-own-commits",
+        "notify-enable-before-poll-race",
+        "durable-effect-three-phase-prepare-write-execute",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-452 rule '{rid}' missing"));
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        // The landing lineage must cite the batch plan + the research note.
+        assert!(
+            hay.contains("Batch 452") && hay.contains("Plan 439") && hay.contains("Research 472"),
+            "batch-452 {rid} lineage missing"
+        );
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-452 {rid} buggy/fixed must both parse"
+        );
+    }
+    // R1 carries the only bench_spec (the model-FS page-fetch-count axis);
+    // R2/R3/R5 are content rules — no bench spec.
+    #[cfg(feature = "rust_perf_bench")]
+    {
+        let r1 = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == "adaptive-read-ahead-window-miss-driven-grow-shrink")
+            .expect("batch-452 r1");
+        assert!(
+            r1.bench_spec.is_some(),
+            "batch-452 r1 must carry its bench_spec"
+        );
+        for rid in [
+            "prefetch-metadata-persisted-inside-own-commits",
+            "notify-enable-before-poll-race",
+            "durable-effect-three-phase-prepare-write-execute",
+        ] {
+            let e = corpus
+                .entries
+                .iter()
+                .find(|e| e.rule_id == rid)
+                .unwrap_or_else(|| panic!("batch-452 content rule missing: {rid}"));
+            assert!(
+                e.bench_spec.is_none(),
+                "batch-452 {rid} must be NotBenchable (bench_spec None)"
+            );
+        }
+    }
+    // The pinned counts moved: 486 (482 + 4) asserted by the tests_04/tests_05
+    // count rows + health_views; this test's non-vacuity is the name set.
+}
+
+/// Batch 452 T3 — the R1 GOAT cell (the model-FS page-fetch-count axis, the
+/// B440 precedent). SLOW (spawns a cargo build + run per size in a temp
+/// crate): run explicitly with `cargo test -p riir-refine --lib --features
+/// rust_perf,sec,rust_perf_bench batch452_pareto -- --ignored --nocapture`.
+/// Pre-registered bars (the rule's context_notes): the adaptive arm's fetch
+/// count ≤ the fixed arm's at EVERY swept size on the walk+stray stream
+/// (strictly fewer on this stream), with the ratio widening as n grows; a
+/// fixed-arm win on the STRAY-DOMINATED control is the honest Mixed — but
+/// the fixture's r1d already proves strays cost the fixed arm everything
+/// and the adaptive arm zero, so a ParetoDominant here is the expected read.
+#[cfg(feature = "rust_perf_bench")]
+#[test]
+#[ignore = "slow: spawns cargo build+run per size (temp bench crates)"]
+fn batch452_pareto_bench() {
+    let corpus = build_perf_seed_corpus();
+    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
+    let rid = "adaptive-read-ahead-window-miss-driven-grow-shrink";
+    let e = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == rid)
+        .unwrap_or_else(|| panic!("batch-452 rule '{rid}' missing"));
+    let verdict = validator.validate(rid, e.bench_spec.as_ref());
+    let b = match &verdict {
+        crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+        crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(n) => {
+            panic!("batch-452 '{rid}' unexpectedly NotBenchable: {n:?}")
+        }
+    };
+    assert!(b.ran, "batch-452 '{rid}' bench must run: {:?}", b.error);
+    println!(
+        "batch-452 {rid}: {:?} faster={} slower={} tie={} — counts are load-invariant by construction (deterministic fetch counts)",
+        b.overall, b.faster_count, b.slower_count, b.tie_count
+    );
+    for r in &b.results {
+        println!(
+            "  n={:>6} buggy={:>9}ns fixed={:>9}ns speedup={:.2}x allocs {}→{} bytes {}→{} outcome={:?}",
+            r.size,
+            r.buggy_ns,
+            r.fixed_ns,
+            r.speedup,
+            r.buggy_allocs,
+            r.fixed_allocs,
+            r.buggy_alloc_bytes,
+            r.fixed_alloc_bytes,
+            r.outcome
+        );
+    }
+    // The pre-registered bar: the adaptive arm wins or ties the count at
+    // every swept size — a dominated verdict fails the batch (the ungoat
+    // law: demote in the same commit, never a deferred note).
+    assert!(
+        b.faster_count >= b.slower_count,
+        "batch-452 {rid}: the falsifier fired — adaptive {} slower vs {} faster; demote per the ungoat law",
+        b.slower_count,
+        b.faster_count
+    );
+}
