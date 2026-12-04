@@ -619,5 +619,5 @@ async fn attempt_once(effects: &impl Effects, event: &Event) -> Result<Attempt> 
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
         },
-    ],
+    ]
 }
