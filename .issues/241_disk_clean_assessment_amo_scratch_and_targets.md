@@ -1,5 +1,10 @@
 # Issue 241: disk-clean assessment — amo scratch + target survey (2026-11-17)
 
+## 2026-12-04 second pass (zed-07@amo, ~13:0x +07) — TRIPWIRE ARMED again (84 Gi); ZERO deletions, approval asked and unanswered
+
+- Free fell 108 → 84 Gi in ~2 h under lane traffic (the 661 T2 agent's own target is already deleted).
+- Candidates re-verified stale (no file newer than 48 h, no process holding them) and put to the owner per item; no answer, so nothing deleted: `seal-game-editor/target` 18G (12-01), `riir-refine/target` 12G (11-25), `riir-mmorpg-examples/target` 8.7G (11-19), `riir-reframe/target` 5.1G (11-28; zed-d567b57d holds 002/003 leases). ~44G total, all regenerable.
+
 ## 2026-12-04 pass (zed-07@amo) — TRIPWIRE ARMED (91 Gi); 21G owner-approved deletion (91 → 108 Gi avail)
 
 - **Deleted (owner per-item approval, AskUserQuestion 2026-12-04):** `zed/target/aarch64-apple-darwin` 21G — a cross-target `release/` tree, newest mtime 2026-11-21, zero process holders (the two `aarch64-apple-darwin` ps hits were the rustup toolchain path, not this dir). Regenerable.
