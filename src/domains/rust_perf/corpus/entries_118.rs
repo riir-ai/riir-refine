@@ -450,7 +450,9 @@ pub fn run_buggy(input: &[Insn]) {
         // Result through memory (sret) in this arm
         match dispatch(insn) {
             Ok(_) => taken += 1,
-            Err(e) => std::hint::black_box(e),
+            Err(e) => {
+                std::hint::black_box(e);
+            }
         }
     }
     std::hint::black_box(taken);
@@ -463,7 +465,9 @@ pub fn run_fixed(input: &[Insn]) {
         // the same loop: the Result is two words, returned in registers
         match dispatch(insn) {
             Ok(_) => taken += 1,
-            Err(e) => std::hint::black_box(e),
+            Err(e) => {
+                std::hint::black_box(e);
+            }
         }
     }
     std::hint::black_box(taken);
