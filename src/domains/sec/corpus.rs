@@ -5129,6 +5129,98 @@ indirection (a helper wrapping Client::new that the policy module itself owns) i
             family: SecFamily::InputValidation,
         },
 
+        // ══ fts-query-dsl-term-requote (InputValidation; suggest-only; Batch 454) ══
+        SecRule {
+            rule_id: "fts-query-dsl-term-requote".to_string(),
+            sec_concept: "free-text USER INPUT flowing into a search-engine QUERY DSL (FTS5 MATCH, Lucene, tantivy) is TOKENIZED, RE-QUOTED, and TERM-CAPPED before it enters the expression — never interpolated raw: query operators inside user input (NOT/AND/OR/NEAR, prefix `*`, column filters `col:`, `^` boosts, parentheses) must be INERT (every term wrapped as a quoted string literal, an embedded quote doubled), and the term count is CAPPED so a pasted blob cannot build an unbounded OR-chain (the measured harm: expression-EVALUATION cost is superlinear in OR-term count — 908 ms per query at 10K diverse terms on a 798-row table, and a keystroke-driven search re-runs the expression every query change). THE CLASS: a query DSL is a language the sink EVALUATES, so user text crossing into it is code-shaped data — the re-quote makes the syntax inert, the cap bounds the evaluation, and a cap must carry a NEVER-SILENT truncation notice. Distinct-from `shell-string-command-interpolation` (CWE-88 process-argument injection — the sink there EXECUTES a program, here it EVALUATES a query) and from `sql-query-value-interpolation-unbound` (a SQL VALUE slot — bindable, the repair is the bind parameter; a full-text MATCH argument is NOT a bindable value position — the whole expression IS the query, so QUOTING is the bind) and from `sql-identifier-interpolation-unallowlisted` (the identifier position — allowlist; a term is neither a value slot nor an identifier). THE KNOWN-GOOD INSTANCE AT HOME (measured + fixed by this batch's plan-306 Phase 2, seal-game-editor): `editor-data/src/quest_search/mod.rs` `fts_match_expr` re-tokenizes input and OR-joins re-quoted terms (quote-carrying tests at tests.rs:79/205); the cap was the measured gap — fixed by sge issue 273 (dedupe-before-cap, 32 terms + 4 KiB byte budget through one shared helper, never-silent truncation notice; issue closed 24911ab4e). SOURCE (elstongun/leviathan @ f1070fe525527eec8ed52bfaf014b9e927224889, Apache-2.0, tag v0.2.0; the two-pin diff to tip 21563697 v0.3.0 — 7 commits, aggregate/bucket limits + symlink walk — touched NONE of the anchors; quotes byte-verified at BOTH pins 2026-12-04): src/text.rs:34-79 — the doc comment 'A free-text query: words (ranked, any may match), \"quoted phrases\", and `-excluded` words or phrases. Everything is re-quoted for FTS5, so query syntax in user input is inert.'; the expression builders `fts()` (words.chain(phrases).take(64).map(|t| format!(\"\\\\\"{t}\\\\\"\")) — the 64-term cap on positive terms) and `not_fts()` (excluded.iter().take(32) — the 32-term cap on exclusions), each joined with ' OR '; the tokenizer's word grammar admits letters/digits lead + [_.-] ride-along so operator characters never survive into a term. THE MEASUREMENT (plan 306 T2.1, real 798-quest cache copy, rusqlite 0.32 / SQLite 3.46.0, M3 Max, within-run median of 7, load-disclosed): the re-quoted OR expression at 10K diverse terms = 908 ms/query (5K diverse 554 ms; 10 terms 525 µs; shared-prefix 102 ms) with EXPLAIN QUERY PLAN IDENTICAL at every scale ('SCAN f VIRTUAL TABLE INDEX 0:M2') — the cost is FTS5 EXPRESSION EVALUATION superlinear in OR-term count, never a planner blowup (the plan's planner hypothesis REFUTED by the identical plans). DEDUP (3+ vocabularies at landing HEAD): fts|MATCH|re-quote|term cap over the sec corpus = ZERO owners; the workspace FTS consumer is seal-game-editor's quest_search ONLY (the known-good). REGIME: any user-text entry into a query DSL (FTS5/Lucene/tantivy MATCH expressions, log-query languages, facet-filter DSLs). ANTI-REGIMES: inputs that are query syntax BY CONTRACT (a power-user query box whose grammar is the feature — operator preservation is intended); already-bound parameters (a bound value never enters the DSL text). Suggest-only: the cap constant and the tokenizer's term grammar are the application's contract decisions. Detector: none at landing (the DSL dialect + the trust boundary are call-graph facts; vocabulary-gated, deferred). Fixture: corpus/fixtures/b454_sec_fixtures.rs r1a-r1d (operators inert, cap-with-notice, the exclusions cap, the raw-interpolation tamper — the falsifier: the raw form's expression EVALUATES the operator and returns the wrong row set). Batch 454 / Plan 306 / Research 343 (leviathan @ f1070fe5, Apache-2.0 — the fixture is an original synthesis, standalone-compiled AND executed).".to_string(),
+            buggy_code: r#"/// NAIVE: user text interpolated RAW into the query-DSL
+/// expression — every operator in the input becomes LIVE query
+/// syntax, and the term count is unbounded (a pasted blob builds
+/// a 10K-term OR-chain the engine evaluates per keystroke).
+fn build_match_expr(user_text: &str) -> String {
+    // THE DEFECT: raw interpolation — operators in user input are
+    // query SYNTAX now, and nothing bounds the term count.
+    format!("({user_text})")
+}
+
+pub fn search(conn: &Connection, user_text: &str) -> Vec<i64> {
+    let expr = build_match_expr(user_text);
+    let mut stmt = conn
+        .prepare("SELECT rowid FROM docs WHERE docs MATCH ?1")
+        .expect("prepare");
+    stmt.query_map([&expr], |r| r.get(0))
+        .expect("query")
+        .filter_map(Result::ok)
+        .collect()
+}
+"#.to_string(),
+            fixed_code: r#"// FIXED: tokenize → re-quote → cap, with a never-silent
+// truncation notice. Operators are INERT (each term a quoted
+// string literal, an embedded quote doubled), and the term count
+// is capped so the expression stays bounded.
+const MAX_TERMS: usize = 32;
+
+/// Word tokenizer: letters/digits lead, `.`, `-`, `_` ride along —
+/// operator characters never form a term.
+fn query_words(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut prev_alnum = false;
+    for c in text.chars() {
+        let alnum = c.is_alphanumeric();
+        if alnum || (prev_alnum && (c == '.' || c == '-' || c == '_')) {
+            cur.push(c);
+        } else if !cur.is_empty() {
+            out.push(std::mem::take(&mut cur));
+        }
+        prev_alnum = alnum;
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+/// Re-quote one term for the MATCH DSL: wrap as a string literal,
+/// double any embedded quote — query syntax inside is inert.
+fn requote(term: &str) -> String {
+    format!("\"{}\"", term.replace('"', "\"\""))
+}
+
+/// The expression builder: dedupe → cap (with a NOTICE, never a
+/// silent truncation) → re-quote → OR-join.
+fn build_match_expr(user_text: &str) -> (String, usize) {
+    let mut seen = std::collections::HashSet::new();
+    let words: Vec<String> = query_words(user_text)
+        .into_iter()
+        .filter(|t| seen.insert(t.clone()))
+        .collect();
+    let dropped = words.len().saturating_sub(MAX_TERMS);
+    let terms: Vec<String> = words
+        .into_iter()
+        .take(MAX_TERMS)
+        .map(|t| requote(&t))
+        .collect();
+    (terms.join(" OR "), dropped)
+}
+
+pub fn search(conn: &Connection, user_text: &str) -> Vec<i64> {
+    let (expr, dropped) = build_match_expr(user_text);
+    if dropped > 0 {
+        eprintln!("query truncated: {dropped} term(s) past the {MAX_TERMS}-term cap");
+    }
+    let mut stmt = conn
+        .prepare("SELECT rowid FROM docs WHERE docs MATCH ?1")
+        .expect("prepare");
+    stmt.query_map([&expr], |r| r.get(0))
+        .expect("query")
+        .filter_map(Result::ok)
+        .collect()
+}
+"#.to_string(),
+            family: SecFamily::InputValidation,
+        },
+
     ]
 }
 
@@ -5542,8 +5634,8 @@ mod tests {
         ];
         assert_eq!(
             all.len(),
-            120, // ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
-            "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452 = 120"
+            121, // ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
+            "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454 = 121"
         );
         for (id, family) in ids {
             let r = all
@@ -7516,5 +7608,62 @@ fn batch436_rules_present_families_and_provenance() {
     assert!(
         !r2.buggy_code.contains("mirrored"),
         "R2 buggy: the stateless shape carries no mirror"
+    );
+}
+
+/// Batch 454 (the leviathan transcription, Plan 306 / Research 343,
+/// elstongun/leviathan @ f1070fe5, Apache-2.0, tag v0.2.0; the
+/// two-pin diff to tip 21563697 v0.3.0 touched none of the rule's
+/// anchors — quotes byte-verified at BOTH pins 2026-12-04) —
+/// presence, family, provenance discipline. Suggest-only, never
+/// `FIXABLE_SEC`.
+#[test]
+fn batch454_rules_present_families_and_provenance() {
+    let all = entries();
+    let ids = [("fts-query-dsl-term-requote", SecFamily::InputValidation)];
+    for (id, family) in ids {
+        let r = all
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-454 rule '{id}' missing from corpus"));
+        assert_eq!(r.family, family, "batch-454 {id} family");
+        assert!(
+            r.sec_concept
+                .contains("Batch 454 / Plan 306 / Research 343"),
+            "batch-454 {id} must cite its landing lineage"
+        );
+        assert!(
+            r.sec_concept
+                .contains("f1070fe525527eec8ed52bfaf014b9e927224889"),
+            "batch-454 {id} must cite the leviathan pin"
+        );
+        assert!(
+            r.sec_concept.contains("21563697 v0.3.0"),
+            "batch-454 {id} must carry the two-pin diff note"
+        );
+        assert!(
+            r.sec_concept.contains("Suggest-only"),
+            "batch-454 {id} must be suggest-only"
+        );
+        // the adjudication needles: the two interpolation rules it
+        // composes against, + the measured number + the known-good
+        for needle in [
+            "shell-string-command-interpolation",
+            "sql-query-value-interpolation-unbound",
+            "908 ms",
+            "fts_match_expr",
+            "24911ab4e",
+        ] {
+            assert!(
+                r.sec_concept.contains(needle),
+                "batch-454 {id} adjudication/measurement needle {needle:?} missing"
+            );
+        }
+    }
+    // Suggest-only discipline: the batch id may not be --fix-eligible.
+    assert!(
+        !crate::domains::sec::proposers::FIXABLE_SEC.contains(&"fts-query-dsl-term-requote"),
+        "batch-454 fts-query-dsl-term-requote must stay suggest-only \
+             (never FIXABLE_SEC)"
     );
 }

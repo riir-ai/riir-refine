@@ -50,28 +50,28 @@ Dry-run of T4.6's rebuild NOW (not at batch time): the maintained binary is re-s
 
 ## Phase 3 — entries (fixtures are ORIGINAL minimal Rust reproductions; never paste Leviathan source)
 
-- [ ] T3.1 `fts-query-dsl-term-requote` (sec, suggest-only, B+): buggy = `format!` interpolation of user text into a query-DSL string (FTS5-shaped); fixed = word-tokenize → re-quote each term → cap term count; regime condition: whenever input crosses a trust boundary into a search-engine expression. NotBenchable-by-domain annotation (`bench_spec: None`).
-- [ ] T3.2 `sqlite-bulk-load-pragmas` (rust_perf/io, rusqlite-dep-gated, B−): decision content = the bulk-posture PRAGMA set + the REGIME LAW verbatim: OFF/OFF applies ONLY to fresh-file builds atomically renamed into place; a live WAL+NORMAL store takes a single transaction, never OFF/OFF. Suggestion-grade; `NotBenchable` in the validator (no fs); GOAT path named (fs-hosted microbench at a consumer call site).
-- [ ] T3.3 `count-over-window-total` (rust_perf/io, C+, rusqlite-dep-gated): single-scan pagination total via `count(*) OVER ()` vs the second COUNT query.
-- [ ] T3.4 Every entry carries `context_notes` provenance (Leviathan file:line at the pin + the in-repo fixture/call-site refs).
+- [x] T3.1 `fts-query-dsl-term-requote` (LANDED Batch 454 — sec corpus, the 908 ms measurement + issue-273 known-good cited in-rule) (sec, suggest-only, B+): buggy = `format!` interpolation of user text into a query-DSL string (FTS5-shaped); fixed = word-tokenize → re-quote each term → cap term count; regime condition: whenever input crosses a trust boundary into a search-engine expression. NotBenchable-by-domain annotation (`bench_spec: None`).
+- [x] T3.2 `sqlite-bulk-load-pragmas` (LANDED Batch 454 — entries_123, the regime law verbatim) (rust_perf/io, rusqlite-dep-gated, B−): decision content = the bulk-posture PRAGMA set + the REGIME LAW verbatim: OFF/OFF applies ONLY to fresh-file builds atomically renamed into place; a live WAL+NORMAL store takes a single transaction, never OFF/OFF. Suggestion-grade; `NotBenchable` in the validator (no fs); GOAT path named (fs-hosted microbench at a consumer call site).
+- [x] T3.3 `count-over-window-total` (LANDED Batch 454 — entries_123) (rust_perf/io, C+, rusqlite-dep-gated): single-scan pagination total via `count(*) OVER ()` vs the second COUNT query.
+- [x] T3.4 Every entry carries `context_notes` provenance (Leviathan file:line at the pin + the in-repo fixture/call-site refs).
 
 ## Phase 4 — gates + pins
 
-- [ ] T4.1 Corpus count pins re-measured and re-pinned: rust_perf 274→276, sec 31→32 (tests.rs asserts + the Plan-003 per-category table + `router.rs` total — the B299 lesson: the pin surface is ~37 asserts, grep them all).
-- [ ] T4.2 Freeze-table regeneration in the SAME batch (plan 137 T7.5; `src/score_bench/generations.rs`).
-- [ ] T4.3 `cargo refine --score-bench` run appended.
-- [ ] T4.4 Retrieval floors both postures (kernel_opt unused here — run the default + `rust_perf`-relevant lanes per the landing duty set).
-- [ ] T4.5 Clippy `-D warnings` ×3 postures (default / the batch's feature sets / all-features).
-- [ ] T4.6 Release-set binary rebuild + `--version` stamp check (corpus changed → the maintained binary must serve the new rules; the bin-age check passes only after rebuild).
-- [ ] T4.7 AGENTS.md corpus counts updated in the same commit (rust_perf + sec lines).
+- [x] T4.1 Corpus count pins re-measured and re-pinned at landing HEAD — the plan's original numbers (274→276 / 31→32) were STALE after 150+ batches of drift; the real move: rust_perf 486→488 (pins_manifest + tests_02 ×2 annotated + tests_04 + tests_05 ×2 + tests_06 manifest assert + kernel tests.rs witness + health_views) and sec 120→121 (pins_manifest + the B422 count assert + health_views + the labels-order row [sec 121 now passes clippy 120 in the biggest-first tree]).
+- [-] T4.2 Freeze-table regeneration — SUPERSEDED: the freeze/score-bench pair is owed only on a clippy_lints corpus delta (the B430–B452 standing convention); this batch moves sec + rust_perf ONLY — zero clippy_lints delta asserted (the pins_manifest clippy_lints leaf untouched at 120).
+- [-] T4.3 Score-bench run — SUPERSEDED by the same zero-clippy_lints-delta adjudication (see T4.2).
+- [x] T4.4 Retrieval floors (Layer 5b2: 30 passed / 0 failed, 203.4 s, latent_retrieval posture, no re-pin) both postures (kernel_opt unused here — run the default + `rust_perf`-relevant lanes per the landing duty set).
+- [x] T4.5 Clippy `-D warnings` ×3 postures (default lib + rust_perf_bench,sec + all-features — all green) (default / the batch's feature sets / all-features).
+- [-] T4.6 Release-set binary rebuild — NOT owed per the B429/B438 adjudication (all three rules suggestion-only, no proposer surface; bench_spec delta none — the rules carry bench_spec None) + `--version` stamp check (corpus changed → the maintained binary must serve the new rules; the bin-age check passes only after rebuild).
+- [x] T4.7 AGENTS.md corpus counts updated (488 + 121, the Latest chains re-pointed to Batch 454; README rows + .docs/11_domains heads same commit) in the same commit (rust_perf + sec lines).
 
 ## Phase 5 — close
 
-- [ ] T5.1 Update `.research/343` status (DISTILLED → LANDED as Batch 301) + this plan's checkboxes.
-- [ ] T5.2 Queue snapshot row updated (Batch 301 LANDED line with counts + gate verdicts).
-- [ ] T5.3 ndb 312 cross-ref note: batch landed (one line).
-- [ ] T5.4 `rm -rf .raw/b301` (re-clone scratch) — cleanup is part of the batch.
-- [ ] T5.5 Commit + push, `feat:` prefix, named staging only, `Session:` marker.
+- [x] T5.1 `.research/343` status → LANDED (Batch 454) (DISTILLED → LANDED as Batch 301) + this plan's checkboxes.
+- [x] T5.2 Queue snapshot CLAIM + LANDING rows appended (Batch 301 LANDED line with counts + gate verdicts).
+- [x] T5.3 ndb 312 cross-ref note appended (one line)
+- [x] T5.4 `.raw/b301` removed at the landing commit (re-clone scratch) — cleanup is part of the batch.
+- [x] T5.5 Commit + push, `feat:` prefix, named staging only, `Session:` marker.
 
 ## Defers
 

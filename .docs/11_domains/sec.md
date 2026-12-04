@@ -6,6 +6,7 @@
 > 2026-08-29** — see below. **The secret-blind scan surface (Issue 151)
 > landed 2026-10-06 — see the section at the bottom.**
 
+> **Batch 454 (2026-12-04, Plan 306 / Research 343)**: corpus 120 → 121 — `fts-query-dsl-term-requote` (InputValidation, suggest-only; the query-DSL family seed — free text into FTS5/Lucene/tantivy MATCH is tokenized → re-quoted → term-capped with a never-silent truncation notice; operators inert, the 908 ms @ 10K OR-terms measured harm, the sge issue-273 known-good fixture; elstongun/leviathan @ `f1070fe5` Apache-2.0, two-pin diff to 21563697 v0.3.0 touched none of the anchors, quotes byte-verified at BOTH pins). Fixtures b454_sec 4/4 standalone debug AND -O.
 > **Batch 452 (2026-12-04, Plan 439 / Research 472)**: corpus 119 → 120 — `egress-clients-built-at-one-construction-site` (InputValidation, suggest-only; the enforcement-PLACEMENT law — egress policy binds only if every outbound client mints at ONE guarded site; rivet-dev/rivet @ `e0c3f070e` Apache-2.0) + two count-neutral faces: F1 the digest-compare positive instance on `constant-time-secret-compare` (auth.rs:78-83 `tokens_match` — ct_eq over 32-byte digests makes the guarantee length-independent) + F2 the typed `AddressClass` table on the egress families (14 classes with per-class reasons, the Ipv4Embedded smuggling arm named). Fixtures b452_sec 4/4 standalone debug AND -O.
 
 ## What it is

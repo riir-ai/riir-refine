@@ -3615,3 +3615,90 @@ fn batch452_pareto_bench() {
         b.faster_count
     );
 }
+
+/// Batch 454 non-vacuity — the leviathan rusqlite + sec transcription
+/// (Plan 306 / Research 343): the two rust_perf rules landed with the
+/// pins moved, R2/R3 ALL-ANNOTATED decision content (no bench specs —
+/// the validator hosts no fs/SQLite, the B136 annotation class; the
+/// fs-hosted GOAT path stays the recorded defer, plan 306 T-D1).
+/// Fixtures `fixtures/b454_perf_fixtures.rs` (5 arms) live standalone
+/// under fixtures/ and are compiled AND executed at debug AND -O
+/// before entry (the four-arm discipline: the regime classifier,
+/// the rename law, the live-store tamper falsifier, the one-scan arm,
+/// the second-query cost falsifier).
+#[test]
+fn batch454_leviathan_perf_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for rid in ["sqlite-bulk-load-pragmas", "count-over-window-total"] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-454 rule '{rid}' missing"));
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        // The landing lineage must cite the batch plan + the research note.
+        assert!(
+            hay.contains("Batch 454") && hay.contains("Plan 306") && hay.contains("Research 343"),
+            "batch-454 {rid} lineage missing"
+        );
+        // The two-pin note (the tip moved AFTER the verdict pin).
+        assert!(
+            hay.contains("21563697"),
+            "batch-454 {rid} must carry the two-pin diff note"
+        );
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-454 {rid} buggy/fixed must both parse"
+        );
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(
+            e.bench_spec.is_none(),
+            "batch-454 {rid} must be NotBenchable (bench_spec None)"
+        );
+    }
+    // The regime law is the content: R2's notes must carry the
+    // fresh-file/rename admission AND the live-store refusal.
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "sqlite-bulk-load-pragmas")
+        .expect("batch-454 r2");
+    let notes = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "fresh file",
+        "fs::rename",
+        "single transaction",
+        "wal-bulk-write-defers-auto-checkpoint-growth-keyed-valve",
+        "store_open.rs:142-143",
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-454 r2 regime/adjudication needle {needle:?} missing"
+        );
+    }
+    // R3's adjudication: zero prior owners + the window mechanism.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "count-over-window-total")
+        .expect("batch-454 r3");
+    let notes3 = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in ["count(*) OVER ()", "ZERO prior owners", "B446"] {
+        assert!(
+            notes3.contains(needle),
+            "batch-454 r3 needle {needle:?} missing"
+        );
+    }
+    // The pinned counts moved (486 → 488) — asserted by the
+    // tests_04/tests_05 count rows + health_views; this test's
+    // non-vacuity is the name set + the regime needles.
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "the corpus len and the manifest agree"
+    );
+}
