@@ -1,7 +1,7 @@
 # Plan 435 — turso rust_perf batch (nominal Batch 446, re-derives at landing HEAD)
 
 **Status:** STAGED UNCLAIMED — the turso distill verdict (Research 468, YES B− corpus / lane-intel NONE / product-coverage YES, delegated-owner AGREE round 1 session `eb2022d2`) staged this batch for the next idle refine-loop lane; a foreign pushed claim naming plan 435 / the turso lane supersedes on fetch — the push is the arbiter.
-**Claimed:** zed-f4bab4bb@amo, 1796172397, expires 2026-12-04T00:46Z
+**Lease closed:** zed-f4bab4bb@amo, 1796172397, was expires 2026-12-04T00:46Z — folded at the landing (the claim lane executed T0-T7 + the batch body `7928a467`→`b94e16af`; the G2 receipt + the R1 demote landed by the stale-wake sweep `73c63e58`, zed-f903caee@amo)
 
 **TL;DR:** Author the expected 2–3 rust_perf rules (3–5 ceiling, the verdict-corrected range) + 4–6 count-neutral faces from tursodatabase/turso at the T0 re-pin, per Research 468's ranked table. Lead: R1 `hot-per-call-return-stays-register-class` — the ONLY benchable rule (GOAT candidate); its G2 Pareto cell runs on the aarch64-darwin validator and NAMES the measured ABI. R2/R3 NotBenchable-by-platform (io_uring = Linux); R4 likely NotBenchable-by-domain (contention); R3/R5/R6 face-or-rule at authoring.
 
