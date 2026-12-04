@@ -81,8 +81,9 @@ pub fn make_input(n: usize) -> usize {
     n
 }
 
-pub fn run_buggy(n: usize) {
+pub fn run_buggy(input: &usize) {
     // fixed-distance: every miss fetches DIST pages
+    let n = *input;
     let mut fetched = 0usize;
     let mut page = 1usize;
     let mut step = 0usize;
@@ -100,8 +101,9 @@ pub fn run_buggy(n: usize) {
     std::hint::black_box(fetched);
 }
 
-pub fn run_fixed(n: usize) {
+pub fn run_fixed(input: &usize) {
     // adaptive window over the same stream
+    let n = *input;
     let mut fetched = 0usize;
     let mut window: Option<(usize, usize, usize)> = None; // (edge, size, dir)
     let mut last_miss: Option<usize> = None;
@@ -126,7 +128,7 @@ pub fn run_fixed(n: usize) {
                 matches!(last_miss, Some(last) if last + 1 == pgno);
             if direction_continue || (open_adjacent && window.is_some()) {
                 // past the edge: double
-                let (edge, size, _) = window.expect("open");
+                let (_edge, size, _) = window.expect("open");
                 let new_size = (size * 2).min(WINDOW_MAX);
                 fetched += new_size.min(n + 1 - pgno);
                 window = Some((pgno + new_size, new_size, 1));
