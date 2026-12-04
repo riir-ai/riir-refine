@@ -250,3 +250,22 @@ unstable`) — poll once, classify any red by log-grep (FC8).
 FC14 shipped self-duplication · FC15 the vacuous green test · FC16 comment voice/length in the diff ·
 FC17 the nested-clone path artifact. Fourteen earlier verdict rounds cleared the body, the bench and
 the root cause and never read the diff as a maintainer would.
+
+## REVIEW RESPONSE 3 (2026-12-03/04) — sylvestre's 8th comment (the SlowRawLevel ask), fix `9e23e38`, reply POSTED
+
+The 8th inline (2026-12-03T21:02:12Z, thread 4791445544): "`SlowMissingLevel` now stalls on
+`get_raw` too, so is `SlowRawLevel` still needed?" — adjudicated RIGHT (the shared fixture gained
+the raw path in this round's own consolidation; the raw-only fixture has been dead weight since).
+Fix `9e23e38` (append-only `92da707→9e23e38`; `SlowRawLevel` deleted, the raw-contract test switched
+to `SlowMissingLevel`; lib 755/3 = the recorded environmental set, fmt + clippy clean at the pushed
+sha). CI matrix settled on the fixed head — 51 runs 33/17/1, our 17 red names a strict subset of
+main's own 21 at base `27ecce8`, zero diff-attributable reds.
+
+**Send (2026-12-04T00:02:24Z):** the reply posted IN-THREAD (`discussion_r4793342593`, in_reply_to
+4791445544) as `katopz` via the owner's fresh `gh auth login` on m3 (owner-directed verdict+reply
+after the earlier credential-block) by zed-b5ebf1f5@m3. **G-PR2 verdict AGREE round 1**; polish
+adopted: bare SHAs, the full run URL, no "right now"; the CI sentence included (reds from main,
+zero delta from our branch). The queued-copy custodian (mail 01a23e12) cancelled at the record
+fold; the 05:34Z triple + 07:24Z poller arms re-verify only. Fold row: `.issues/218` (same commit).
+**The PR now waits on sylvestre's re-review + main's own CI going green — rebase only if needed;
+no chase.**
