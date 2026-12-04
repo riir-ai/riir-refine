@@ -7,7 +7,7 @@
 **Source:** 123-code/Apple-Neural-Engine @ `57c9eb1e9e865d3dc19ab8ca9a1124d202a1845e` (NO LICENSE — transcription-only, decision-content-only, original Rust fixtures mandatory, outbound-PR FAIL-CLOSED)
 **Domain:** `ane` (fp16-numerics + validation families)
 **Status:** LANDED — Batch 449, 2026-12-02 (zed-m3-ane-b449@m3): 3 rules + 2 count-neutral faces, all gates green; delegated-owner VERDICT: AGREE (2-round negotiation, session `21ac54a5-5654-4c4f-846a-042e89c180ae`, closed round 2 — routing, the NO-LICENSE transcription posture, the R2 fold, the yield, and the caveats all adjudicated sound; two non-blocking follow-ups named and executed in the verdict-record commit: the 448→449 title alias + the quote-minimality check); the landing record below
-**Claimed:** zed-m3-ane-b449, 1796211071, expires 2026-12-04T11:31Z
+**Lease closed:** zed-m3-ane-b449, 1796211071, was expires 2026-12-04T11:31Z — scope discharged 2026-12-02 (Batch 449 LANDED, the Status row above carries the record; the claim line folds per the lease law — stale-claim fold by the 12-04 fleet sweep, zed-24d6019d@amo).
 
 ---
 
