@@ -300,7 +300,8 @@ index_cache = []
 # `dist` joined default 2026-09-13 (Issue 085 promotion — see its comment).
 clippy_lints = []
 
-# Phase 2: rust performance healing domain (rust-optimize skill checklist
+# Phase 2: rust performance healing domain (optimize-rust skill checklist
+# [renamed from rust-optimize 2026-12-05]
 # + nnethercote/perf-book + rustc-hash/bevy real-world patterns). DEFAULT-ON
 # since 2026-08-13 (Bench 013 GOAT G1+G5 PASS). 4 of 31 benchable
 # rules (`precompute-table`, `papaya-lockfree`, `dedupe-hashset-vs-vec`,

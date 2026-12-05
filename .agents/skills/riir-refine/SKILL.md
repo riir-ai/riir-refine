@@ -146,7 +146,7 @@ Cycle summaries end with the standard `## Summary` - its five sections are the m
 | 8 | **Benchmark regression sweep** | GPU-exclusivity check FIRST (see discipline), then pinned suites; compare vs `.benchmarks/` baselines; drift → bisect → root-cause fix → new bench file. |
 | 9 | **Online unblock search** | For each blocked/`[-]` item: web search the error/blocker, fetch via `https://r.jina.ai/...` per global Search rules. |
 | 10 | **Defer-marking sweep** | Plans/issues with silently-stalled tasks → mark `- [-]` WITH a reason + unblock condition; file a follow-up issue when the blocker is external. |
-| 11 | **Online rust/kernel perf search** | rust-optimize checklist, nnethercote/perf-book, bevy, CubeCL/burn, wgpu, CUDA best practices → candidate rules → into the batch pipeline. |
+| 11 | **Online rust/kernel perf search** | optimize-rust checklist (renamed from rust-optimize 2026-12-05; a stub at the old path keeps the name resolving), nnethercote/perf-book, bevy, CubeCL/burn, wgpu, CUDA best practices → candidate rules → into the batch pipeline. |
 | 12 | **Related-paper research** | Hand off to the `research` skill (its pre-flight + prior-art gate are mandatory — ad-hoc "search online" is the #1 false-PASS mode). |
 | 13 | **doc-sync pass** | Invoke the doc-sync skill against repos with landed-but-undocumented work. |
 | 14 | **Post-mining sweep** | Mine improvement candidates from the rulewright's OWN usage artifacts (Protocol C below) — misses, created-warnings, verify reverts, memory.json tier stats, score-bench delta. Contrast with items 5/11/12 which are PRE-mining (external sources). |
@@ -445,7 +445,7 @@ skill points agents there). Per sweep:
 | `substrate-first` | `katgpt-rs/.agents/skills/substrate-first/` | symlink ✓ |
 | `doc-sync` | `katgpt-rs/.agents/skills/doc-sync/` | symlink ✓ |
 | `build-hygiene` | `katgpt-rs/.agents/skills/build-hygiene/` | symlink ✓ |
-| `rust-optimize` | `katgpt-rs/.agents/skills/rust-optimize/` | no symlink (manual `/optimize` invocation only) |
+| `optimize-rust` | `katgpt-rs/.agents/skills/optimize-rust/` (renamed from rust-optimize 2026-12-05; stub at `rust-optimize/` until one clean housekeeping cycle) | no symlink (manual invocation only) |
 | `feature-gate-audit`, `goat-audit`, `proposal`, `research` | `katgpt-rs/.agents/skills/` (tracked) | no symlink yet |
 
 Copies drift — the substrate-first global duplicate (identical today,
