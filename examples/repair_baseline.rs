@@ -161,7 +161,8 @@ fn main() {
                     continue;
                 }
             }
-            .with_check_extra_args(task.extra_args.clone());
+            .with_check_extra_args(task.extra_args.clone())
+            .with_clippy_lints(task.clippy_lints.clone());
         let mut session = session;
         let mut client = ChatClient::new(&args.endpoint, &args.model);
         client.max_tokens = 2048;
@@ -173,17 +174,17 @@ fn main() {
         let log = run_episode(&mut session, &task.instruction, &mut policy, &cfg);
         let mut specs = task.f2p.clone();
         specs.extend(task.p2p.iter().cloned());
-        let verdict = match measure_pins_after_with(&task.root, &specs, &task.extra_args) {
-            Ok(pins) => {
-                let split = task.f2p.len();
-                let (f2p, p2p) = pins.split_at(split);
-                adjudicate(f2p, p2p)
-            }
-            Err(e) => {
-                eprintln!("task {}: pin measurement failed: {e}", task.id);
-                continue;
-            }
+        let Ok(pins) =
+            measure_pins_after_with(&task.root, &specs, &task.extra_args, &task.clippy_lints)
+        else {
+            eprintln!("task {}: pin measurement failed", task.id);
+            continue;
         };
+        let split = task.f2p.len();
+        let (f2p, p2p) = pins.split_at(split);
+        let verdict = adjudicate(f2p, p2p);
+        let f2p_after: Vec<Option<i64>> = f2p.iter().map(|p| p.after).collect();
+        let p2p_after: Vec<Option<i64>> = p2p.iter().map(|p| p.after).collect();
         let refusal = first_guard_refusal(&session.guard_tally());
         let row = RepairEpisodeRow::new(
             &args.run_id,
@@ -222,6 +223,8 @@ fn main() {
             "verdict_pin": pin,
             "guard_refusal": refusal.map(|r| r.label()),
             "patch_ops": log.patch_ops.len(),
+            "f2p_after": f2p_after,
+            "p2p_after": p2p_after,
             "tool_calls": log.tool_calls,
         });
         report.push_str(&serde_json::to_string(&line).unwrap_or_default());

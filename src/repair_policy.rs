@@ -71,12 +71,18 @@ pub struct RepairTask {
     /// Pass-to-pass pins (no-regression floors).
     #[serde(default)]
     pub p2p: Vec<PinSpec>,
-    /// Extra cargo args for the task's measurement posture (e.g.
+    /// Extra CARGO flags for the task's measurement posture (e.g.
     /// `["--all-features"]` for a task mined from a gated-posture sweep).
     /// The episode's clippy tool and the pin grader both run at this
     /// posture.
     #[serde(default)]
     pub extra_args: Vec<String>,
+    /// Bare clippy lint names enabled explicitly (`-W clippy::<name>`) for
+    /// the task's posture (e.g. `["pedantic"]` for a pedantic-group task).
+    /// These ride `run_clippy`'s lint channel — after the `--` separator —
+    /// never the cargo-arg list (`-W` as a cargo arg is refused loud).
+    #[serde(default)]
+    pub clippy_lints: Vec<String>,
 }
 
 /// One pinned count in a task spec (`before` measured at task preparation).
@@ -658,6 +664,7 @@ pub fn measure_pins_after_with<'a>(
     root: &Path,
     specs: &'a [PinSpec],
     extra: &[String],
+    clippy_lints: &[String],
 ) -> Result<Vec<PinRead<'a>>, String> {
     let clippy_needed = specs.iter().any(|s| s.key.starts_with("clippy:"));
     let test_needed = specs.iter().any(|s| s.key.starts_with("test:"));
@@ -666,7 +673,10 @@ pub fn measure_pins_after_with<'a>(
     if clippy_needed {
         let out = CheckRunner::new()
             .with_extra_args(extra.to_vec())
-            .run_clippy(root, &[])?;
+            .run_clippy(root, clippy_lints)?;
+        if std::env::var_os("RIIR_I268_DEBUG").is_some() {
+            std::fs::write("/tmp/i268-grader-debug.json", &out.json).ok();
+        }
         clippy_total =
             Some(i64::try_from(count_clippy_findings(&out.json, None)).unwrap_or(i64::MAX));
         clippy_per_lint = distinct_lints(&out.json)
@@ -721,7 +731,7 @@ pub fn measure_pins_after<'a>(
     root: &Path,
     specs: &'a [PinSpec],
 ) -> Result<Vec<PinRead<'a>>, String> {
-    measure_pins_after_with(root, specs, &[])
+    measure_pins_after_with(root, specs, &[], &[])
 }
 
 /// Distinct clippy lint names in a clippy JSON stream with their site
@@ -1139,6 +1149,21 @@ mod tests {
             Some(("a.rs".to_string(), 3))
         );
         assert_eq!(first_clippy_site(json, "needless_return"), None);
+    }
+
+    /// The real-stream regression probe (Issue 268 T5): the grader's dump
+    /// from the live grams run. Runs only when the dump exists — the
+    /// committed fixture above carries the shape; this carries the stream.
+    #[test]
+    fn parses_the_live_grader_dump_when_present() {
+        let Ok(json) = std::fs::read_to_string("/tmp/i268-grader-debug.json") else {
+            return;
+        };
+        let lints = distinct_lints(&json);
+        eprintln!("live dump: {lints:?}");
+        let doc = count_clippy_findings(&json, Some("doc_markdown"));
+        eprintln!("live dump doc_markdown = {doc}");
+        assert!(doc > 0, "the live dump carries doc_markdown — parse must see it");
     }
 
     fn tmp_repo(name: &str) -> PathBuf {

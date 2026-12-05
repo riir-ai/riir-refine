@@ -108,6 +108,10 @@ pub struct RepairSession {
     test_deadline: Duration,
     calls: Vec<&'static str>,
     guard: GuardTally,
+    /// Bare clippy lint names the session's clippy tool enables
+    /// (`-W clippy::<name>` after the `--` separator) — the task's
+    /// posture, so the policy sees the findings the grader counts.
+    clippy_lints: Vec<String>,
 }
 
 impl RepairSession {
@@ -126,6 +130,7 @@ impl RepairSession {
             test_deadline,
             calls: Vec::new(),
             guard: GuardTally::default(),
+            clippy_lints: Vec::new(),
         })
     }
 
@@ -144,6 +149,14 @@ impl RepairSession {
     #[must_use]
     pub fn with_check_extra_args(mut self, args: Vec<String>) -> Self {
         self.runner = self.runner.with_extra_args(args);
+        self
+    }
+
+    /// Bare clippy lint names the session's clippy tool enables
+    /// (`-W clippy::<name>`) — see [`RepairTask`]'s `clippy_lints`.
+    #[must_use]
+    pub fn with_clippy_lints(mut self, lints: Vec<String>) -> Self {
+        self.clippy_lints = lints;
         self
     }
 
@@ -170,7 +183,9 @@ impl RepairSession {
                 replace,
             } => self.apply_patch(path, find, replace),
             ToolCall::CargoCheck => Self::check_result(self.runner.run_check(&self.root)),
-            ToolCall::CargoClippy => Self::check_result(self.runner.run_clippy(&self.root, &[])),
+            ToolCall::CargoClippy => {
+                Self::check_result(self.runner.run_clippy(&self.root, &self.clippy_lints))
+            }
             ToolCall::CargoTest { filter } => self.cargo_test(filter),
         }
     }

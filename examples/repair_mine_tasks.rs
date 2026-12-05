@@ -153,8 +153,7 @@ fn pedantic_task(json: &str, wt: &Path, taken: &HashSet<(String, String)>) -> Op
     // Deterministic pick among the largest: name-ascending on ties.
     lints.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     for (lint, count) in lints {
-        let key = format!("clippy::{lint}");
-        if taken.contains(&(wt.to_string_lossy().into_owned(), key.clone())) {
+        if taken.contains(&(wt.to_string_lossy().into_owned(), format!("clippy:{lint}"))) {
             continue;
         }
         let Some((file, line)) = first_clippy_site(json, &lint) else {
@@ -185,7 +184,9 @@ fn pedantic_task(json: &str, wt: &Path, taken: &HashSet<(String, String)>) -> Op
                  tests, scripts, or pin files.",
             ),
             f2p: vec![PinSpec {
-                key,
+                // The PIN key is `clippy:<name>` (one colon) — the wire the
+                // grader strips; the DISPLAY spellings in prose stay `clippy::`.
+                key: format!("clippy:{lint}"),
                 dir: PinDir::Lower,
                 before: i64::try_from(count).unwrap_or(i64::MAX),
                 goal: 0,
@@ -196,7 +197,8 @@ fn pedantic_task(json: &str, wt: &Path, taken: &HashSet<(String, String)>) -> Op
                 before: i64::try_from(total).unwrap_or(i64::MAX),
                 goal: 0,
             }],
-            extra_args: vec!["-W".to_string(), "clippy::pedantic".to_string()],
+            extra_args: Vec::new(),
+            clippy_lints: vec!["pedantic".to_string()],
         });
     }
     None
@@ -310,7 +312,8 @@ fn main() {
                 before: i64::try_from(total).unwrap_or(i64::MAX),
                 goal: 0,
             }],
-            extra_args: vec!["-W".to_string(), format!("clippy::{lint}")],
+            extra_args: Vec::new(),
+            clippy_lints: vec![lint.clone()],
         };
         let row = serde_json::to_string(&task).unwrap_or_else(|_| panic!("encode"));
         let mut f = std::fs::OpenOptions::new()
