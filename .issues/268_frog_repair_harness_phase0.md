@@ -1,7 +1,7 @@
 # Issue 268 — FrogNano repair harness, Phase 0: the 5-tool loop + F2P/P2P oracle + anti-hack guard over FixVerifier
 
-**Status:** IN PROGRESS 2026-12-05 — filed from riir-train plan 392 Phase 0 (substrate-first verdict, katgpt-rs-30@m3); T3 guard (`5a39326e`) + T2 oracle (`d335fcdd`) LANDED; T4 record (`977d971e`) LANDED; T1 driver (`1257688c`) LANDED. Remaining: T5 (zero-training baseline) — needs a POLICY to drive the tools (riir-train plan 392's base-model selection + a serving lane for it), then a rig run. 0 GPU-h; CPU harness work in this repo.
-**Claimed:** katgpt-rs-30@m3, 1796454108, expires 2026-12-07T09:00:00Z
+**Status:** OPEN — T1–T4 LANDED 2026-12-05; T5 blocked on a policy (riir-train plan 392 base-model selection). Was: IN PROGRESS 2026-12-05 — filed from riir-train plan 392 Phase 0 (substrate-first verdict, katgpt-rs-30@m3); T3 guard (`5a39326e`) + T2 oracle (`d335fcdd`) LANDED; T4 record (`977d971e`) LANDED; T1 driver (`1257688c`) LANDED. Remaining: T5 (zero-training baseline) — needs a POLICY to drive the tools (riir-train plan 392's base-model selection + a serving lane for it), then a rig run. 0 GPU-h; CPU harness work in this repo.
+**Lease closed:** katgpt-rs-30@m3, 1796454108, was expires 2026-12-07T09:00:00Z — T1–T4 landed same session (5a39326e, d335fcdd, 977d971e, 1257688c); T5 waits on riir-train plan 392's policy
 **Repos:** refine (home) · riir-train (consumer of the rollout bytes, plan 392 G0+)
 
 ## Why here, not riir-train
