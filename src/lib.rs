@@ -99,6 +99,9 @@ pub mod bench_guard;
 // refuses RH6-class diffs (tests / gate scripts / count pins / bench targets).
 #[cfg(feature = "repair_harness")]
 pub mod reward_guard;
+// Issue 268 T2: the F2P/P2P oracle adapter over pinned counts.
+#[cfg(feature = "repair_harness")]
+pub mod repair_oracle;
 pub mod build_stamp;
 pub mod corpus;
 pub mod dispersion;
