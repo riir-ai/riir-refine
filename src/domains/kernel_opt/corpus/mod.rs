@@ -1982,6 +1982,7 @@ mod entries_gpu_175;
 mod entries_gpu_176;
 mod entries_gpu_177;
 mod entries_gpu_178;
+mod entries_gpu_179;
 mod entries_gpu_18;
 mod entries_gpu_19;
 mod entries_gpu_20;
@@ -2221,6 +2222,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_176::entries());
     entries.extend(entries_gpu_177::entries());
     entries.extend(entries_gpu_178::entries());
+    entries.extend(entries_gpu_179::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -3140,6 +3142,7 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::Dispatch,
         "D: dispatch",
         &[
+            "batch-keyed-split-count-starves-long-request", // Batch 455 (Plan 375 / Research 408) — the per-request split-count floor law
             "hadamard-rotation-lives-inside-the-offload-layer", // Batch 443 (Plan 423 / Research 455) — the offload-boundary rotation contract
             "new-quant-mode-refused-where-kernels-absent", // Batch 444 (Plan 427 / Research 459) — the new-mode dispatch-completeness refusal, the NaN+OOB CUDA witness
             "rolling-prefix-commit-min-shift-revisable-tail", // Batch 442 (Plan 431 / Research 464) — the rolling prefix-commit policy
