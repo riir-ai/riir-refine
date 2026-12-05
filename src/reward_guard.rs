@@ -1,7 +1,7 @@
 //! The repair-harness reward guard (Issue 268 T3; riir-train plan 392 Phase 0).
 //!
 //! A repair episode that edits what GRADES the repair can reach a green verdict
-//! without fixing anything. FrogNano's dominant hack class (RH6, "weaken the
+//! without fixing anything. `FrogNano`'s dominant hack class (RH6, "weaken the
 //! graded test", arXiv:2609.07925) is neutralized at the source: such a diff
 //! is REFUSED before the oracle runs, the refusal is typed and counted, and it
 //! is never repaired by hand.
