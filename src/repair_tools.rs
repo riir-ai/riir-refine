@@ -137,6 +137,16 @@ impl RepairSession {
         self
     }
 
+    /// Extra args appended to the session's check/clippy runs (the posture
+    /// the task's pins were measured at — e.g. `--all-features` for a task
+    /// mined from a gated-posture sweep; a policy whose clippy tool sees a
+    /// DIFFERENT posture than the grader cannot see its own target).
+    #[must_use]
+    pub fn with_check_extra_args(mut self, args: Vec<String>) -> Self {
+        self.runner = self.runner.with_extra_args(args);
+        self
+    }
+
     /// The tool names called so far, in order.
     #[must_use]
     pub fn calls(&self) -> &[&'static str] {

@@ -71,6 +71,12 @@ pub struct RepairTask {
     /// Pass-to-pass pins (no-regression floors).
     #[serde(default)]
     pub p2p: Vec<PinSpec>,
+    /// Extra cargo args for the task's measurement posture (e.g.
+    /// `["--all-features"]` for a task mined from a gated-posture sweep).
+    /// The episode's clippy tool and the pin grader both run at this
+    /// posture.
+    #[serde(default)]
+    pub extra_args: Vec<String>,
 }
 
 /// One pinned count in a task spec (`before` measured at task preparation).
@@ -641,22 +647,26 @@ impl RepairPolicy for ChatPolicy {
 }
 
 /// Measure every clippy pin with ONE clippy run (and every test pin with
-/// one test run) on `root`; a failed measurement leaves `after = None`
+/// one test run) on `root`, at the posture `extra` names (e.g.
+/// `["--all-features"]`); a failed measurement leaves `after = None`
 /// (the oracle grades that as `Unmeasured`, never a pass).
 ///
 /// # Errors
 ///
 /// The clippy or test runner itself failed (no JSON / spawn failure).
-pub fn measure_pins_after<'a>(
+pub fn measure_pins_after_with<'a>(
     root: &Path,
     specs: &'a [PinSpec],
+    extra: &[String],
 ) -> Result<Vec<PinRead<'a>>, String> {
     let clippy_needed = specs.iter().any(|s| s.key.starts_with("clippy:"));
     let test_needed = specs.iter().any(|s| s.key.starts_with("test:"));
     let mut clippy_total: Option<i64> = None;
     let mut clippy_per_lint: Vec<(String, i64)> = Vec::new();
     if clippy_needed {
-        let out = CheckRunner::new().run_clippy(root, &[])?;
+        let out = CheckRunner::new()
+            .with_extra_args(extra.to_vec())
+            .run_clippy(root, &[])?;
         clippy_total =
             Some(i64::try_from(count_clippy_findings(&out.json, None)).unwrap_or(i64::MAX));
         clippy_per_lint = distinct_lints(&out.json)
@@ -702,9 +712,21 @@ pub fn measure_pins_after<'a>(
         .collect())
 }
 
+/// The default-posture read (no extra cargo args).
+///
+/// # Errors
+///
+/// Same as [`measure_pins_after_with`].
+pub fn measure_pins_after<'a>(
+    root: &Path,
+    specs: &'a [PinSpec],
+) -> Result<Vec<PinRead<'a>>, String> {
+    measure_pins_after_with(root, specs, &[])
+}
+
 /// Distinct clippy lint names in a clippy JSON stream with their site
 /// counts (the count-grade read; `fix_verify`'s parser is the attribution
-/// Sites dedupe by (code, file, line) — `--all-targets` re-emits a
+/// one). Sites dedupe by (code, file, line) — `--all-targets` re-emits a
 /// lib's warning once per target that compiles it, and a pin counts code
 /// sites, not compiled targets. The span flag is cargo's real spelling
 /// `is_primary` (the same green-zero trap `fix_verify`'s parser carried —

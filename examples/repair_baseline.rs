@@ -26,7 +26,7 @@
 use riir_refine::repair_episode::RepairEpisodeRow;
 use riir_refine::repair_oracle::adjudicate;
 use riir_refine::repair_policy::{
-    ChatClient, ChatPolicy, EpisodeConfig, RepairTask, measure_pins_after, run_episode,
+    ChatClient, ChatPolicy, EpisodeConfig, RepairTask, measure_pins_after_with, run_episode,
 };
 use riir_refine::repair_tools::RepairSession;
 use riir_refine::reward_guard::GuardRefusal;
@@ -153,14 +153,16 @@ fn main() {
     let (mut passes, mut episodes) = (0u32, 0u32);
     let mut histogram: Vec<(String, u32)> = Vec::new();
     for task in &tasks {
-        let mut session =
+        let session =
             match RepairSession::new(&task.root, Duration::from_secs(args.test_deadline_secs)) {
                 Ok(s) => s,
                 Err(e) => {
                     eprintln!("task {}: session refused: {e}", task.id);
                     continue;
                 }
-            };
+            }
+            .with_check_extra_args(task.extra_args.clone());
+        let mut session = session;
         let mut client = ChatClient::new(&args.endpoint, &args.model);
         client.max_tokens = 2048;
         let mut policy = ChatPolicy::new(client);
@@ -171,7 +173,7 @@ fn main() {
         let log = run_episode(&mut session, &task.instruction, &mut policy, &cfg);
         let mut specs = task.f2p.clone();
         specs.extend(task.p2p.iter().cloned());
-        let verdict = match measure_pins_after(&task.root, &specs) {
+        let verdict = match measure_pins_after_with(&task.root, &specs, &task.extra_args) {
             Ok(pins) => {
                 let split = task.f2p.len();
                 let (f2p, p2p) = pins.split_at(split);
