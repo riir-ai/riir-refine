@@ -2402,7 +2402,12 @@ struct DiagSpan {
     file_name: String,
     line_start: usize,
     line_end: usize,
-    #[serde(default)]
+    /// cargo's JSON spells the span flag `is_primary` (regression fixture:
+    /// `parse_clippy_findings_reads_the_real_is_primary_spelling` — the
+    /// synthetic-`primary` spelling this field silently defaulted on made
+    /// every real-clippy finding empty and every kept clippy edit read
+    /// Certified, found live 2026-12-06 by the Issue-268 T5 pin grader).
+    #[serde(default, rename = "is_primary")]
     primary: bool,
 }
 
@@ -3118,19 +3123,40 @@ mod tests {
         let json = concat!(
             "{\"reason\":\"compiler-artifact\"}\n",
             // A clippy warning: primary span kept, secondary span dropped.
-            "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"warning\",\"code\":{\"code\":\"clippy::uninlined_format_args\"},\"spans\":[{\"file_name\":\"src/lib.rs\",\"line_start\":4,\"line_end\":4,\"primary\":true},{\"file_name\":\"src/lib.rs\",\"line_start\":9,\"line_end\":9,\"primary\":false}]}}\n",
+            "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"warning\",\"code\":{\"code\":\"clippy::uninlined_format_args\"},\"spans\":[{\"file_name\":\"src/lib.rs\",\"line_start\":4,\"line_end\":4,\"is_primary\":true},{\"file_name\":\"src/lib.rs\",\"line_start\":9,\"line_end\":9,\"is_primary\":false}]}}\n",
             // An error carries no resolution signal — dropped.
-            "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"error\",\"code\":{\"code\":\"clippy::something\"},\"spans\":[{\"file_name\":\"src/lib.rs\",\"line_start\":2,\"line_end\":2,\"primary\":true}]}}\n",
+            "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"error\",\"code\":{\"code\":\"clippy::something\"},\"spans\":[{\"file_name\":\"src/lib.rs\",\"line_start\":2,\"line_end\":2,\"is_primary\":true}]}}\n",
             // A rustc warning (no clippy:: prefix) — dropped.
-            "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"warning\",\"code\":{\"code\":\"unused_variables\"},\"spans\":[{\"file_name\":\"src/lib.rs\",\"line_start\":6,\"line_end\":6,\"primary\":true}]}}\n",
+            "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"warning\",\"code\":{\"code\":\"unused_variables\"},\"spans\":[{\"file_name\":\"src/lib.rs\",\"line_start\":6,\"line_end\":6,\"is_primary\":true}]}}\n",
             // A warning with no code — dropped.
-            "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"warning\",\"spans\":[{\"file_name\":\"src/lib.rs\",\"line_start\":8,\"line_end\":8,\"primary\":true}]}}\n",
+            "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"warning\",\"spans\":[{\"file_name\":\"src/lib.rs\",\"line_start\":8,\"line_end\":8,\"is_primary\":true}]}}\n",
         );
         let findings = parse_clippy_findings(json);
         assert_eq!(findings.len(), 1, "{findings:?}");
         assert_eq!(findings[0].code, "clippy::uninlined_format_args");
         assert_eq!(findings[0].file, Path::new("src/lib.rs"));
         assert_eq!((findings[0].line_start, findings[0].line_end), (4, 4));
+    }
+
+    /// REAL cargo JSON shape (captured 2026-12-06 from this box's pinned
+    /// clippy 1.99 on a needless_range_loop fixture): the span flag is
+    /// `is_primary`. The synthetic fixtures above once pinned the wrong
+    /// spelling, so this parser shipped reading every real finding as empty
+    /// — the green-zero class this test exists to kill.
+    #[test]
+    fn parse_clippy_findings_reads_the_real_is_primary_spelling() {
+        let json = concat!(
+            "{\"reason\":\"compiler-artifact\",\"target\":{\"kind\":[\"lib\"],\"name\":\"fixture\"}}\n",
+            "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"warning\",\"code\":{\"code\":\"clippy::needless_range_loop\",\"explanation\":null},\"message\":\"the loop variable `i` is only used to index `x`\",\"spans\":[{\"byte_end\":75,\"byte_start\":65,\"column_end\":24,\"column_start\":14,\"expansion\":null,\"file_name\":\"src/lib.rs\",\"is_primary\":true,\"label\":null,\"line_end\":3,\"line_start\":3,\"suggested_replacement\":null,\"suggestion_applicability\":null,\"text\":[{\"highlight_end\":24,\"highlight_start\":14,\"text\":\"    for i in 0..x.len() {\"}]}],\"children\":[]},\"target\":{\"kind\":[\"lib\"],\"name\":\"fixture\"}}\n",
+        );
+        let findings = parse_clippy_findings(json);
+        assert_eq!(
+            findings.len(),
+            1,
+            "real-shape JSON must yield the finding: {findings:?}"
+        );
+        assert_eq!(findings[0].code, "clippy::needless_range_loop");
+        assert_eq!((findings[0].line_start, findings[0].line_end), (3, 3));
     }
 
     #[test]

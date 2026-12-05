@@ -1652,6 +1652,19 @@ required-features = ["kernel_opt"]
 name = "repair_066_corpus_store"
 required-features = ["latent_retrieval"]
 
+# Issue 268 T5 (riir-train plan 392): the zero-training repair baseline —
+# the served chat policy drives the 5-tool loop over the prepared task set,
+# pins re-measured after each episode and graded by the repair oracle,
+# episodes recorded into the `repair:` trajectory namespace for riir-train.
+# Run (endpoint = the local llama-server serving Qwen3.5-0.8B-Chat-Q8_0):
+#   cargo run --release --features repair_harness,latent_retrieval \
+#     --example repair_baseline -- --tasks <tasks.jsonl> \
+#     --endpoint http://127.0.0.1:8090/v1 --model qwen3.5-0.8b-chat \
+#     --run-id t5-baseline [--max-rounds 16] [--limit N]
+[[example]]
+name = "repair_baseline"
+required-features = ["repair_harness", "latent_retrieval"]
+
 [[example]]
 name = "ruliology_search_demo"
 required-features = ["ruliology_search"]
