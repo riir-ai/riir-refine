@@ -1,6 +1,7 @@
 # Issue 268 — FrogNano repair harness, Phase 0: the 5-tool loop + F2P/P2P oracle + anti-hack guard over FixVerifier
 
-**Status:** OPEN 2026-12-05 — filed from riir-train plan 392 Phase 0 (substrate-first verdict, katgpt-rs-30@m3). Unclaimed. 0 GPU-h; CPU harness work in this repo.
+**Status:** IN PROGRESS 2026-12-05 — filed from riir-train plan 392 Phase 0 (substrate-first verdict, katgpt-rs-30@m3); T3 (the guard) first. 0 GPU-h; CPU harness work in this repo.
+**Claimed:** katgpt-rs-30@m3, 1796454108, expires 2026-12-07T09:00:00Z
 **Repos:** refine (home) · riir-train (consumer of the rollout bytes, plan 392 G0+)
 
 ## Why here, not riir-train
