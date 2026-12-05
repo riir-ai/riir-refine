@@ -250,6 +250,9 @@ log = "0.4"
 ed25519-dalek = "2"
 
 [features]
+# Issue 268 (riir-train plan 392 Phase 0): the FrogNano repair harness —
+# T3 reward guard first. Opt-in, default OFF; zero deps.
+repair_harness = []
 # kernel_pregate joined default 2026-11-06 (owner call: "any gain no perf
 # hurt must enabled by default, dont make good goat sad") — the Bench-137
 # composed posture (GATE+SCOPE+LINE_CAP=2+QUERY_TEXT_CAP=2048) cleared the

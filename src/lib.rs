@@ -95,6 +95,10 @@ pub mod adaptive_drafter;
 // STALE binary is precisely one that has few features, so the module that
 // diagnoses staleness must be in every build.
 pub mod bench_guard;
+// Issue 268 T3: the repair-harness reward guard (riir-train plan 392 Phase 0) —
+// refuses RH6-class diffs (tests / gate scripts / count pins / bench targets).
+#[cfg(feature = "repair_harness")]
+pub mod reward_guard;
 pub mod build_stamp;
 pub mod corpus;
 pub mod dispersion;
