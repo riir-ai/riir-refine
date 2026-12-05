@@ -102,6 +102,10 @@ pub mod reward_guard;
 // Issue 268 T2: the F2P/P2P oracle adapter over pinned counts.
 #[cfg(feature = "repair_harness")]
 pub mod repair_oracle;
+// Issue 268 T1: the 5-tool driver (path-confined, guard-before-write,
+// deadline-bounded cargo test).
+#[cfg(feature = "repair_harness")]
+pub mod repair_tools;
 // Issue 268 T4: the rollout record (`repair:` rows in the trajectory store,
 // which compiles under `latent_retrieval`; `repair_harness` stays zero-dep).
 #[cfg(all(feature = "repair_harness", feature = "latent_retrieval"))]
