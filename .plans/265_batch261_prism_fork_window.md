@@ -1,6 +1,6 @@
 # Plan 265 — Batch 261: the PrismML fork prism-b10787 window (3 own rules)
 
-**Status:** IN_FLIGHT — claimed 2026-10-20 ~07:4x +07 (shikuwa/4090, riir-refine idle loop), claim row pushed `a38e4dd94`, expiry 2026-10-22 ~07:4x +07.
+**Status:** LANDED 2026-10-20 (status line closed 2026-12-05, katgpt-rs-30@m3) — batch 261 `b419b459`; every row ticked. Was: IN_FLIGHT — claimed 2026-10-20 ~07:4x +07 (shikuwa/4090, riir-refine idle loop), claim row pushed `a38e4dd94`, expiry 2026-10-22 ~07:4x +07.
 
 The standing-watch fork leg FIRED: the prism branch moved `1180918489` → `73bfe6cc4` (+4 commits) and **the tip carries a NEW SCORED TAG `prism-b10787-73bfe6c`** (the claim row's initial ls-remote grep `prism-b[0-9]+$` missed it — the tagging convention appends `-<sha>`; **CORRECTED here: the decode re-cut trigger FIRES**, the bout queues behind a verified-idle 4090 (StartLux resident to 13:30Z), recorded in the snapshot landing row). The kernel-opt mining lane converts the window: 3 own rules (A/D/B), zero riders (Slice B's kinship find: the decode-identity/tail/alignment atoms were already consumed by B180/B217 — disclosed in-rule as consumed components, the novel atom is the warp-topology re-shape).
 

@@ -1,6 +1,6 @@
 # Plan 106 — Batches 125/126: the ds4 PR rebase-surge re-mine
 
-**Status:** PLANNED 2026-09-07 — trigger verified by API (Plan 102 T7 discharge); `.raw` clone NOT staged yet; mine not started. Batch 125 = Part A (Metal perf lanes, kernel_opt). Batch 126 = Part B (tool-text + QA methodology, rust_perf). Part C = league intel, named-not-edited. **→ COMPLETE 2026-09-07: Batch 125 LANDED (Research 148); Batch 126 CONFIRMED N/A at the trigger re-check (no ds4 delta since the B125 pin); T7 clone removal verified. No open tasks.**
+**Status:** COMPLETE 2026-09-07 (status line closed 2026-12-05, katgpt-rs-30@m3) — batch 125 `af3d1dc39`; plan complete `b054d4e36` (Batch 126 N/A at the trigger re-check). Was: PLANNED 2026-09-07 — trigger verified by API (Plan 102 T7 discharge); `.raw` clone NOT staged yet; mine not started. Batch 125 = Part A (Metal perf lanes, kernel_opt). Batch 126 = Part B (tool-text + QA methodology, rust_perf). Part C = league intel, named-not-edited. **→ COMPLETE 2026-09-07: Batch 125 LANDED (Research 148); Batch 126 CONFIRMED N/A at the trigger re-check (no ds4 delta since the B125 pin); T7 clone removal verified. No open tasks.**
 
 ## Trigger (verified 2026-09-07 09:15 +07, Plan 102 T7 re-scan)
 

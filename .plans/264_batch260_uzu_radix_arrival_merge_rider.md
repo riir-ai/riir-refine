@@ -1,6 +1,6 @@
 # Plan 264 — Batch 260: the uzu #991 radix arrival-merge rider (B223 host)
 
-**Status:** IN_FLIGHT — claimed 2026-10-20 ~04:3x +07 (shikuwa/4090, riir-refine idle loop), claim row pushed `5e77b5041` (+ LF normalize `9d3baf735`), expiry 2026-10-22 ~04:3x +07.
+**Status:** LANDED 2026-10-20 (status line closed 2026-12-05, katgpt-rs-30@m3) — batch 260 `8c98f76b`; every row ticked. Was: IN_FLIGHT — claimed 2026-10-20 ~04:3x +07 (shikuwa/4090, riir-refine idle loop), claim row pushed `5e77b5041` (+ LF normalize `9d3baf735`), expiry 2026-10-22 ~04:3x +07.
 
 Thin-watch batch: ONE count-neutral rider, ZERO own rules, ZERO count moves. Source: trymirai/uzu @ `56dbb91e9bd6658b397041823270f36832f9234b` (MIT) — #991 "DFlash-TfM clean up and radix top-k race fix". Host rule: `bounded-cross-worker-barrier-protocol-polling-fan-in-ladder` (B223, entries_gpu_85.rs).
 

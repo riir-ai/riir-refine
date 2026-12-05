@@ -1,6 +1,6 @@
 # Plan 272 — Batch 269: the llama.cpp Metal reduction conversion (two-pass argmax + the pool_1d cooperative face)
 
-**Status:** IN_PROGRESS — claimed 2026-10-21 ~22:4x +07 (zed-m3/M3, riir-refine idle loop; renumbered from a live collision — the shikuwa/4090 lane's batch 267 claim `ac1ae01a` landed first and keeps 267/271; this batch's lead fell into their llama.cpp "rest NULL" bucket and renumbers here)
+**Status:** LANDED 2026-10-21 (status line closed 2026-12-05, katgpt-rs-30@m3) — batch 269 `f5a38a08`; every row ticked. Was: IN_PROGRESS — claimed 2026-10-21 ~22:4x +07 (zed-m3/M3, riir-refine idle loop; renumbered from a live collision — the shikuwa/4090 lane's batch 267 claim `ac1ae01a` landed first and keeps 267/271; this batch's lead fell into their llama.cpp "rest NULL" bucket and renumbers here)
 **Claim:** zed-m3/M3 idle lane, expires 2026-10-23 ~22:4x +07 (48 h); push is the arbiter; other lanes re-fetch before staging and yield to this row.
 
 ## Source
