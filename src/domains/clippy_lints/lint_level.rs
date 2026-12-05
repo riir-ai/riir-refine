@@ -150,6 +150,7 @@ pub const LINT_GROUPS: &[(&str, &str)] = &[
     ("needless_late_init", "style"),
     ("needless_lifetimes", "complexity"),
     ("needless_match", "complexity"),
+    ("needless_option_as_deref", "pedantic"),
     ("needless_pass_by_ref_mut", "nursery"),
     ("needless_range_loop", "style"),
     ("needless_return", "style"),

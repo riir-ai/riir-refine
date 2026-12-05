@@ -3489,8 +3489,8 @@ fn batch448_fastdecomp_perf_rules_landed() {
 }
 
 /// Batch 452 non-vacuity — the Rivet Actors transcription (Plan 439 /
-/// Research 472): the four rust_perf rules landed with the pins moved, the
-/// faces count-neutral, R1 carrying its pre-registered bench_spec. Fixtures
+/// Research 472): the four `rust_perf` rules landed with the pins moved, the
+/// faces count-neutral, R1 carrying its pre-registered `bench_spec`. Fixtures
 /// `fixtures/b452_perf_fixtures.rs` (13 arms) live standalone under fixtures/
 /// and are compiled AND executed at debug AND -O before entry (the
 /// four-arm discipline: the fixed-distance-stray falsifier fails on the
@@ -3617,7 +3617,7 @@ fn batch452_pareto_bench() {
 }
 
 /// Batch 454 non-vacuity — the leviathan rusqlite + sec transcription
-/// (Plan 306 / Research 343): the two rust_perf rules landed with the
+/// (Plan 306 / Research 343): the two `rust_perf` rules landed with the
 /// pins moved, R2/R3 ALL-ANNOTATED decision content (no bench specs —
 /// the validator hosts no fs/SQLite, the B136 annotation class; the
 /// fs-hosted GOAT path stays the recorded defer, plan 306 T-D1).

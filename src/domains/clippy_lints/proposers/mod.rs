@@ -269,6 +269,7 @@ pub mod needless_borrowed_reference;
 pub mod needless_late_init;
 pub mod needless_lifetimes;
 pub mod needless_match;
+pub mod needless_option_as_deref;
 pub mod needless_pass_by_ref_mut;
 pub mod needless_range_loop;
 pub mod needless_return;
@@ -823,6 +824,14 @@ pub const FIXABLE_LINTS: &[&str] = &[
     // class. Style-group (default-on; pinned by the plan160 probe's
     // no-flags run).
     "into_iter_on_ref",
+    // ── the post-mining-intake solo lane (2026-12-05, the riir-deployer
+    // measured gap) — Option<&T>::as_deref is type-identical to the
+    // receiver (std: as_deref = as_ref().map(Deref::deref), the inner is
+    // already a reference) — pure method-name deletion, clippy's own
+    // MachineApplicable shape; receivers proven Option<&T> by the fn
+    // signature only (the into_iter_on_ref provenance precedent);
+    // Option<String> — the legitimate conversion — refuses.
+    "needless_option_as_deref",
     // Every TAB in a doc comment → four spaces. FIXABLE by construction:
     // comment bytes carry zero semantics and the replacement is clippy's
     // own per-occurrence suggestion shape (probe: one `\t` → '    ', two →
@@ -1456,6 +1465,8 @@ fn collect_rule_edits(
         // ── Batch 169 (the coverage-report pack XIII — Plan 160) ──
         "match_ref_pats" => match_ref_pats::collect_edits(source, file),
         "into_iter_on_ref" => into_iter_on_ref::collect_edits(source, file),
+        // ── the post-mining-intake solo lane (2026-12-05) ──
+        "needless_option_as_deref" => needless_option_as_deref::collect_edits(source, file),
         // ── Batch 171 (the coverage-report pack XIV — Plan 163) ──
         "tabs_in_doc_comments" => tabs_in_doc_comments::collect_edits(source, file),
         "map_clone" => map_clone::collect_edits(source, file),

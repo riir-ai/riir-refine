@@ -1056,6 +1056,19 @@ pub fn build_seed_corpus() -> Corpus<ClippyLintDomain> {
             buggy_code: "fn f(hits: &mut Vec<u8>, v: Vec<u64>) -> Option<u64> { hits.push(0); (&v).into_iter().next().copied() }".to_string(),
             fixed_code: "fn f(hits: &mut Vec<u8>, v: Vec<u64>) -> Option<u64> { hits.push(0); v.iter().next().copied() }".to_string(),
         },
+        // ── the post-mining-intake solo lane (2026-12-05, the intake row
+        // 2026-11-28 zed-b0a76d7c — the riir-deployer measured gap, 2x
+        // machine-applicable; probe 2026-12-05 clippy 1.99: the no-op
+        // Option<&str> arm fires `help: try`, the legitimate
+        // Option<String> arm stays silent). pedantic group; the receiver
+        // is signature-proven Option<&T> (the into_iter_on_ref
+        // provenance precedent). ──
+        ClippyFixEntry {
+            lint_name: "needless_option_as_deref".to_string(),
+            lint_group: "pedantic".to_string(),
+            buggy_code: "fn f(hits: &mut Vec<u8>, s: Option<&str>) -> String { hits.push(0); s.as_deref().unwrap_or(\"?\").len().to_string() }".to_string(),
+            fixed_code: "fn f(hits: &mut Vec<u8>, s: Option<&str>) -> String { hits.push(0); s.unwrap_or(\"?\").len().to_string() }".to_string(),
+        },
         // ── Batch 171 (the coverage-report pack XIV, Plan 163): the
         // comment-byte tab spacing (probe: `///`/`//!`/`/** */`/code
         // samples all fire; regular `//` silent — mirrored) + the

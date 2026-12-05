@@ -96,6 +96,7 @@ fn allow_by_default_blast_radius_is_pinned_by_membership() {
         "match_same_arms",
         "missing_errors_doc",
         "missing_panics_doc",
+        "needless_option_as_deref",
         "needless_pass_by_ref_mut",
         "range_plus_one",
         "redundant_closure_for_method_calls",
@@ -489,7 +490,7 @@ fn gated_lints_honours_crate_level_and_group_opt_in() {
     );
     assert_eq!(
         all_gated.len(),
-        26,
+        27,
         "the pinned allow-by-default fix-set membership (plan 354: the doc-section pair joins — both pedantic, the same KIND as doc_markdown)"
     );
 
