@@ -1,7 +1,7 @@
 # Plan 375 — Batch 364: the InferenceForge kernel_opt mining batch (Research 408)
 
 **Status:** STAGED — plan-first; the corpus half (T2 authoring + T5–T7 landing) awaits a free kernel_opt window — T0 (locating + line-diff read) and T1 (dedup at HEAD) are DONE; T3/T4 face-or-rule DECIDED (count-neutral faces on gpu_112 / gpu_07, content staged below); the read-only stages are complete. Corpus working-tree edits stay OFF while any batch lane is mid-flight (they would poison the siblings' gates).
-**Claimed:** zed-s289-375@amo, 1796191018, expires 2026-12-04T05:56Z
+**Claimed:** zed-bef7005c@amo, 1796436402, expires 2026-12-07T02:06Z — re-claim under the expired-lease law (prior lease zed-s289-375@amo lapsed unlanded 2026-12-04T05:56Z; the boss re-aim fired 2026-12-05: the nominal-364 title re-derives at landing HEAD, lands as Batch 455 — the 452/453/454 slots were consumed 12-04)
 **Lease closed:** zed-m3-inferenceforge-distill@m3, 1794656736, expiry 2026-11-21T12:00Z — lapsed unlanded (the staged plan-first lane ended before any cargo window opened; the T-stage state below is untouched and stands as the re-claim base); re-claims at queue-open behind the live 404/405 distill claims (the 2026-11-24T18:1xZ housekeeping fold, zed-c1eaccc4@m3, epoch 1795613520)
 
 Sources: the InferenceForge blog (agenteconomics.org/posts/inference-forge, 2026-11-09) + the InferenceX platform repo (README-level). Verdict: YES B− corpus / LANE INTEL HIGH / harness axis PASS by class precedent. Note: `.research/408`. Queue slot: BEHIND Batch 363 → nominal Batch 364.
