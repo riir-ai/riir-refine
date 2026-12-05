@@ -1903,7 +1903,11 @@ impl TrajStore {
 
     /// Encode + put one row IFF the stored bytes differ (the import path's
     /// idempotence counter: `false` = unchanged, nothing written).
-    fn put_row_if_changed(&self, key: &[u8], row: &impl serde::Serialize) -> Result<bool, String> {
+    pub(crate) fn put_row_if_changed(
+        &self,
+        key: &[u8],
+        row: &impl serde::Serialize,
+    ) -> Result<bool, String> {
         let bytes = serde_json::to_vec(row).map_err(|e| format!("encode row: {e}"))?;
         if self
             .kv
@@ -2149,6 +2153,28 @@ impl TrajStore {
             }
         }
         Ok((seen, written))
+    }
+
+    /// Decode every row under `prefix` as `T` (key order). A corrupt row is
+    /// named (`family` labels the log line) and skipped, never fatal. Issue
+    /// 268 T4's reader; generic so a future side family reuses it.
+    #[cfg(feature = "repair_harness")]
+    pub(crate) fn scan_prefix_docs<T: serde::de::DeserializeOwned>(
+        &self,
+        prefix: &[u8],
+        family: &str,
+    ) -> Vec<T> {
+        let mut out = Vec::new();
+        for (key, bytes) in self.kv.scan_prefix(prefix) {
+            match serde_json::from_slice::<T>(&bytes) {
+                Ok(row) => out.push(row),
+                Err(e) => eprintln!(
+                    "traj-store: skipping corrupt {family} row {}: {e}",
+                    String::from_utf8_lossy(&key)
+                ),
+            }
+        }
+        out
     }
 
     // ── Issue 072 T1/T3: the construction-pair family ─────────────────
