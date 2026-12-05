@@ -113,14 +113,14 @@ pub mod repair_episode;
 // Issue 268 T5: the policy driver — `RepairPolicy` (scripted + loopback
 // chat), the episode loop over the tool session, the pin measurer that
 // feeds the oracle. Zero new deps; std + serde_json only.
-#[cfg(feature = "repair_harness")]
-pub mod repair_policy;
 pub mod build_stamp;
 pub mod corpus;
 pub mod dispersion;
 pub mod domain;
 pub mod drafter;
 pub mod edit_emitter;
+#[cfg(feature = "repair_harness")]
+pub mod repair_policy;
 // Issue 208 / Bench 131: the kernel pregate — detect kernel-bearing files
 // BEFORE the kernel matcher fans out, then scope the fan-out to the
 // indexed/mapped files only (Bench-129 lever (b), owner-directed).
