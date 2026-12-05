@@ -1,6 +1,6 @@
 # Research 408 — InferenceForge (Agent Economics blog) + SemiAnalysisAI/InferenceX — distill-source verdict
 
-**Status:** DISTILLED — pending owner decision
+**Status:** LANDED — Batch 455 (commit 2d3cf68b, pushed 2026-12-05, the boss-re-aimed lane zed-bef7005c@amo): R1 `batch-keyed-split-count-starves-long-request` landed as kernel_opt entries_gpu_179 (NotBenchable-by-domain, GOAT axis empty); R2/R3 landed as the staged count-neutral faces on gpu_07 + gpu_112; the rust_perf SLA candidate stood DROPPED at T1; yield 1 rule + 2 faces (the staged T3/T4 content verbatim); fixtures b364 7/7 standalone debug AND -O + 5 embedded arms; floors HELD; the plan-375 lease folded at landing
 
 **Sources:**
 - Blog: <https://agenteconomics.org/posts/inference-forge> — "InferenceForge: Agents Optimizing Agentic Serving" (Agent Economics, 2026-11-09), read live over the wire — COMPLETE at the prose level: method, three named fixes each with measured kernel numbers, three-model serving frontiers (Kimi K3 / K3.1 / GLM-5.3), acknowledgments, authors.
