@@ -1,6 +1,6 @@
 # Issue 268 — FrogNano repair harness, Phase 0: the 5-tool loop + F2P/P2P oracle + anti-hack guard over FixVerifier
 
-**Status:** IN PROGRESS 2026-12-05 — filed from riir-train plan 392 Phase 0 (substrate-first verdict, katgpt-rs-30@m3); T3 guard LANDED (`5a39326e`); T1/T2/T4/T5 next. 0 GPU-h; CPU harness work in this repo.
+**Status:** IN PROGRESS 2026-12-05 — filed from riir-train plan 392 Phase 0 (substrate-first verdict, katgpt-rs-30@m3); T3 guard (`5a39326e`) + T2 oracle (`d335fcdd`) LANDED; T1 (5-tool driver over FixVerifier), T4 (rollout record), T5 (zero-training baseline, rig) next. 0 GPU-h; CPU harness work in this repo.
 **Claimed:** katgpt-rs-30@m3, 1796454108, expires 2026-12-07T09:00:00Z
 **Repos:** refine (home) · riir-train (consumer of the rollout bytes, plan 392 G0+)
 
@@ -11,7 +11,7 @@ Plan 392's Phase 0 is a tool-use repair loop around cargo. riir-train's BOUNDARY
 ## Tasks
 
 - [ ] T1 — **5-tool harness** (`read_file` / `apply_patch` / `cargo check` / `cargo clippy` / `cargo test`) as a thin driver over `FixVerifier`. `apply_patch` reuses the `FileEditSet`/`EditAtLine` splice. check/clippy reuse the verify loop's JSON attribution. `cargo test` is the one new runner, bounded by a wall-clock deadline that kills the process group. Opt-in feature, default off.
-- [ ] T2 — **Oracle adapter.** F2P = a pinned test/clippy count moves red→green. P2P = every other pinned floor is unchanged (the repo's count-pinned gate culture IS the P2P harness). Typed verdict enum, with no stringly status.
+- [x] T2 — (LANDED 2026-12-05 `d335fcdd`: `src/repair_oracle.rs` behind `repair_harness`; `adjudicate(f2p, p2p) -> OracleVerdict` — Pass / NoTarget / NotRedBefore / NotGreen / Regressed / Unmeasured, per-pin `PinDirection`; 4/4 lib tests, clippy -D warnings clean — amo job `92974072`) **Oracle adapter.** F2P = a pinned test/clippy count moves red→green. P2P = every other pinned floor is unchanged (the repo's count-pinned gate culture IS the P2P harness). Typed verdict enum, with no stringly status.
 - [x] T3 — (LANDED 2026-12-05 `5a39326e`+`cc315230`: `src/reward_guard.rs` behind opt-in `repair_harness`; `GuardRefusal` ×5 typed `#[repr(u8)]` + `GuardTally`; `bench_guard::is_bench_target` reused for the bench class; 5/5 lib tests incl. every planted-hack class; clippy -D warnings clean at the feature posture — amo jobs `fb31ca04`) **Reward guard (anti-hack, the paper's RH6 class).** Refuse any diff that touches test files (`tests/`, `#[cfg(test)]` modules, `*_test.rs`), gate scripts (`scripts/*gate*`), or pin files (`*_floors.txt`, `*_expected.txt`, `.highwater`). The refusal is a typed reason, counted, and never repaired by hand. Planted-hack fixtures prove each refusal class fires.
 - [ ] T4 — **Rollout record.** One row per episode (task digest, tool calls, final diff, oracle verdict, guard refusals), BLAKE3-keyed, appended to the trajectory store riir-train already harvests (riir-train plan 510 T0.2 found `.refine/trajectories.kv` live).
 - [ ] T5 — **Zero-training baseline** (the paper's harness finding: 8.3% → 37.2% with no training). Run the harness with the incumbent L4 fallback posture on the held-out miss family. This is the number plan 392's G0 must beat. Run it on a rig (`agent-mail rig run --est`), never on m3.
