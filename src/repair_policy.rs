@@ -783,6 +783,54 @@ pub fn count_clippy_findings(json: &str, lint: Option<&str>) -> usize {
         .sum()
 }
 
+/// The first primary-span site of one lint (file, line) in a clippy JSON
+/// stream — the example site a task's instruction quotes. `None` when the
+/// lint does not appear.
+#[must_use]
+pub fn first_clippy_site(json: &str, lint: &str) -> Option<(String, usize)> {
+    for line in json.lines() {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(line.trim()) else {
+            continue;
+        };
+        if v.get("reason").and_then(serde_json::Value::as_str) != Some("compiler-message") {
+            continue;
+        }
+        let Some(msg) = v.get("message") else {
+            continue;
+        };
+        if msg.get("level").and_then(serde_json::Value::as_str) != Some("warning") {
+            continue;
+        }
+        let matches = msg
+            .get("code")
+            .and_then(|c| c.get("code"))
+            .and_then(serde_json::Value::as_str)
+            .and_then(|c| c.strip_prefix("clippy::"))
+            .is_some_and(|l| l == lint);
+        if !matches {
+            continue;
+        }
+        let spans = msg.get("spans").and_then(serde_json::Value::as_array);
+        let Some(spans) = spans else { continue };
+        for s in spans {
+            if s.get("is_primary").and_then(serde_json::Value::as_bool) != Some(true) {
+                continue;
+            }
+            let file = s
+                .get("file_name")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let line_no = s
+                .get("line_start")
+                .and_then(serde_json::Value::as_u64)
+                .unwrap_or(0);
+            return Some((file, usize::try_from(line_no).unwrap_or(0)));
+        }
+    }
+    None
+}
+
 /// Run `cargo test [filter]` in `root` and sum the `N passed` counts across
 /// every `test result:` line (multi-binary suites sum; a killed run's
 /// partial counts still parse).
@@ -1057,6 +1105,18 @@ mod tests {
             OracleVerdict::NotRedBefore("clippy:needless_range_loop")
         );
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn first_clippy_site_finds_the_primary_span() {
+        let json = concat!(
+            "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"warning\",\"code\":{\"code\":\"clippy::needless_range_loop\"},\"spans\":[{\"file_name\":\"a.rs\",\"line_start\":3,\"is_primary\":false},{\"file_name\":\"a.rs\",\"line_start\":3,\"is_primary\":true}],\"children\":[]}}\n",
+        );
+        assert_eq!(
+            first_clippy_site(json, "needless_range_loop"),
+            Some(("a.rs".to_string(), 3))
+        );
+        assert_eq!(first_clippy_site(json, "needless_return"), None);
     }
 
     fn tmp_repo(name: &str) -> PathBuf {

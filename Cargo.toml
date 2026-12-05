@@ -1665,6 +1665,16 @@ required-features = ["latent_retrieval"]
 name = "repair_baseline"
 required-features = ["repair_harness", "latent_retrieval"]
 
+# Issue 268 T5: the task miner — one invocation per (repo, commit, lints);
+# prepares the reverted worktree, measures with the grader's own counting,
+# appends red-before task rows.
+#   cargo run --release --features repair_harness,latent_retrieval \
+#     --example repair_mine_tasks -- --repo ../riir-dao --commit bad6ab7 \
+#     --lints vec_with_capacity --out /tmp/i268-tasks/tasks.jsonl
+[[example]]
+name = "repair_mine_tasks"
+required-features = ["repair_harness", "latent_retrieval"]
+
 [[example]]
 name = "ruliology_search_demo"
 required-features = ["ruliology_search"]
