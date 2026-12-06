@@ -184,33 +184,59 @@ test was in a suite we never invoked (`--test system`). The harness, in order:
    A baseline measured from a different location than the candidate is
    not a baseline.
 7. **A rebase conflict resolution is DESIGN CODE (the 2026-12-03 #3025
-   class).** When an open PR is rebased and a conflict lands in a region
-   the PR's own design touches, the resolution is a fresh design decision
-   and takes G-PR2 as one — the same verdict, the same own-diff read, the
-   same per-feature gates. It is NOT a mechanical step on the way to a
-   push. The measured failure: upstream grew a fallback level into an arm
-   our PR wrapped; the conflict was resolved by gating the whole two-level
-   chain (it compiled, the tests were green, it was pushed) and that
-   shortcut never went to a verdict. Three days later the lead maintainer
-   showed the whole-chain gate NEVER trips — the chain reports a level
-   that outlasted its share as an ordinary error, which the wrapper's
-   match arm sees as an answer and resets the gate with; and neither inner
-   level carried a gate, so a stalled backend was cut on every lookup and
-   never skipped. That resolution also left two comment defects (one
-   contradicting the code under it, one duplicated) that the same review
-   flagged. A rebase that touches design is never silent: it is verdicted,
-   and it takes the review-response flow's own-diff read even though no
-   maintainer commented.
-8. **Wrapper placement (the general form of step 7):** a gate or a bound
+   class — the cause of the real bug).** When an open PR is rebased and a
+   conflict lands in a region the PR's own design touches, the resolution
+   is a fresh design decision and takes G-PR2 as one — the same verdict,
+   the same own-diff read, the same per-feature gates, and steps 8–9 like
+   any other commit. It is NOT a mechanical step on the way to a push. The
+   measured failure: upstream grew a fallback level into the arm our PR
+   wrapped; the conflict was resolved by gating the whole two-level chain
+   (it compiled at default features, the tests were green, it was pushed)
+   and that resolution never went to a verdict. It also failed the
+   per-feature checks: it left a feature-gated import ungated, E0432 plus
+   two E0433 under `--no-default-features --features webdav`, which CI
+   caught days later while the default-feature build stayed green. Three days later the lead maintainer showed the
+   whole-chain gate NEVER trips — the chain reports a level that outlasted
+   its share as an ordinary error, which the wrapper's match arm sees as an
+   answer and resets the gate with; and neither inner level carried a gate,
+   so a stalled backend was cut on every lookup and never skipped. The same
+   resolution wrote a comment contradicting the two lines under it, and the
+   fix push after it left the comment's old 2-line form beside the new
+   4-line one (two more findings of that review). A rebase that touches
+   design is never silent: it is verdicted, and it takes the
+   review-response flow's own-diff read even though no maintainer commented.
+8. **Trace every wrapper and bound to the line that handles its failure,
+   in EVERY commit (the general form of step 7).** A wrapper's tests being
+   green says nothing about the wrapper: the tests may build the wrapped
+   thing and read its shape while none drives a failure THROUGH the wrapper
+   (#3025's tests built the wrapped pair and read its level list; none
+   drove a level's failure through it). For every wrapper or bound the diff
+   adds, answer in one written sentence "when the inner thing fails, what
+   does my wrapper's match arm see?" And after writing any comment, read it
+   against the lines directly under it.
+9. **Wrapper placement, and the test that proves it.** A gate or a bound
    only works where it can see the failure AS a failure. A wrapper around
    a composite does not observe the composite's internal failure modes.
    Wrap the LEAF where the timer can actually drop the future; the layer
-   above only classifies. For every wrapper or bound the diff adds, answer
-   in one written sentence: "when the inner thing fails, what does my
-   wrapper's match arm see?" — and name the test that observes it. Add a
-   behaviour test through a helper the PRODUCTION path also calls, never a
-   `cfg(test)` copy of the arm's logic (a structural assertion would have
-   passed on the broken code).
+   above only classifies. Name the test that observes the failure THROUGH
+   the wrapper, and prove it red by restoring the old shape before trusting
+   its green. The test goes through a helper the PRODUCTION path also
+   calls, never a `cfg(test)` copy of the arm's logic (a structural
+   assertion would have passed on the broken code).
+
+**Finding a line's origin for a post-mortem (learned the hard way on the
+same round).** A post-mortem that blames the wrong commit aims the standing
+rule at the wrong cause. On a rebased branch `git log -S` names the
+REWRITTEN commit and keeps its original AUTHOR date, so a line written
+during last week's rebase reads as if it were in the PR's first commit.
+Read the COMMITTER date; check whether the upstream commit that introduced
+the surrounding code is an ancestor; and read the PRE-rebase objects (old
+pushed heads, the reflog). The #3025 round-3 origin was written three
+times before it was right — "four of five findings came from the rebase"
+(off by one), then "none" (wrong on the three that mattered, including
+the real bug), then "three from the rebase lane, two from the first
+commit", confirmed on the pre-rebase objects. The first was inferred from
+an issue record; the second from a rebased `git log -S` author date.
 
 G-PR1b failure = the fix is NOT ready, regardless of G-PR1's local green.
 
