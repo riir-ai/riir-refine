@@ -183,6 +183,34 @@ test was in a suite we never invoked (`--test system`). The harness, in order:
    detached worktrees, diff the named failure sets, delete the worktrees.
    A baseline measured from a different location than the candidate is
    not a baseline.
+7. **A rebase conflict resolution is DESIGN CODE (the 2026-12-03 #3025
+   class).** When an open PR is rebased and a conflict lands in a region
+   the PR's own design touches, the resolution is a fresh design decision
+   and takes G-PR2 as one — the same verdict, the same own-diff read, the
+   same per-feature gates. It is NOT a mechanical step on the way to a
+   push. The measured failure: upstream grew a fallback level into an arm
+   our PR wrapped; the conflict was resolved by gating the whole two-level
+   chain (it compiled, the tests were green, it was pushed) and that
+   shortcut never went to a verdict. Three days later the lead maintainer
+   showed the whole-chain gate NEVER trips — the chain reports a level
+   that outlasted its share as an ordinary error, which the wrapper's
+   match arm sees as an answer and resets the gate with; and neither inner
+   level carried a gate, so a stalled backend was cut on every lookup and
+   never skipped. That resolution also left two comment defects (one
+   contradicting the code under it, one duplicated) that the same review
+   flagged. A rebase that touches design is never silent: it is verdicted,
+   and it takes the review-response flow's own-diff read even though no
+   maintainer commented.
+8. **Wrapper placement (the general form of step 7):** a gate or a bound
+   only works where it can see the failure AS a failure. A wrapper around
+   a composite does not observe the composite's internal failure modes.
+   Wrap the LEAF where the timer can actually drop the future; the layer
+   above only classifies. For every wrapper or bound the diff adds, answer
+   in one written sentence: "when the inner thing fails, what does my
+   wrapper's match arm see?" — and name the test that observes it. Add a
+   behaviour test through a helper the PRODUCTION path also calls, never a
+   `cfg(test)` copy of the arm's logic (a structural assertion would have
+   passed on the broken code).
 
 G-PR1b failure = the fix is NOT ready, regardless of G-PR1's local green.
 
@@ -313,6 +341,36 @@ has an exact default.
    say so plainly with the reproducing fact, one sentence, and leave their
    bug alone unless asked.
 7. Patch the existing comment (PATCH API) rather than posting duplicates.
+8. **Prove each new or changed test discriminates before its green counts.**
+   Restore the bug (or the old design) and watch the test go RED at the
+   assertion that names the bug; restore the fix and watch it go green;
+   report both runs. A mutation that compiles to a NO-OP (a closure on a
+   path the future never reaches, a branch the timer pre-empts) is
+   INCONCLUSIVE — never report it as a pass; mutate the thing the
+   assertion actually reads instead (#3025: a `.map_err` on a caller-owned
+   read was dead code because the chain drops the future at the cut; the
+   gate-never-opens mutation was the one that counted). Grep new tests for
+   `from_secs` and ask of each whether the wait is ever really sat through
+   — a test costing 5 real seconds that proves nothing about timeouts is
+   a review round (the 2026-12-06 round).
+9. **The independent full-diff read before every push.** Read
+   `git diff <base>..HEAD` in full — the WHOLE PR diff, not the
+   incremental change — through a different model or a fresh agent, so it
+   is not anchored on the author's reading. Check every added comment
+   against the code beside it, for duplicates, for non-ASCII glyphs, for
+   internal jargon, and that each test's name and assert messages match
+   what its body proves. Three review rounds on #3025 found diff hygiene
+   this read would have caught; each round patched the flagged lines and
+   the next found the same classes elsewhere in the file. Apply a comment
+   as a CLASS: the flagged line, every sibling site of the same literal or
+   phrase, and the messages that cite it.
+10. **The per-feature arms carry a WARNING-COUNT delta, not just an exit
+    code.** `cargo check --no-default-features --features <x>` passes with
+    warnings while CI's clippy runs `-D warnings`: a helper whose only
+    caller sits under a feature gate is a dead-code red that the check arm
+    hides (#3025: 8 warnings vs pristine main's 7 on the arm that read
+    PASS). Diff the warning count against pristine main on every arm, at
+    the pushed sha, and match the neighbouring `cfg_attr` allowance.
 
 ## The pre-push harness script (mechanized G-PR1b — `scripts/outbound_pr_ci_harness.sh`)
 
