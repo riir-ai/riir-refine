@@ -80,3 +80,8 @@ Plan 441 (`441_dial9_allocator_contention_thresher_batch.md`) filed same commit;
 
 NOTHING INVENTED — every quote read at the live blog page / the raw thresher files this session; every corpus claim a live grep at 490-rule HEAD this session.
 Session: zed-m3-dial9-alloc-distill@m3, epoch 1796553600.
+
+## Verdict record
+
+- **Round 1 REVISE** (delegated-owner Claude, session `80019dd2-2fab-416f-9afb-bd2856141cd5`, 2026-12-06): grades (YES B; R1 B+ lead / R2 B / R3 B− / R4 lean FACE / R5 corroboration), dedup (reviewer re-grepped `off-cpu|parked|false-shar|cache-line ping|sharded counter|per-thread counter` — no owner beyond align-64-false-sharing, already R3's named adjudication), counter repairs, and disclosures all held. Two optimize-rust sentences misstated the source, both FIXED in katgpt-rs `1cc550f9b`: (a) the Profiling bullet said contention "reads as inflated on-CPU share" — contradicted the parked-time law; now the minimum-share form + the blog's footnote-7 stalled-load nuance; (b) the Don't row's "looked 3× worse" mixed the 12→38 MB/s ratio into the claim — now the >9× production p50 vs the ~2.3× single-threaded parser deficit.
+- **Landing note (post-verdict state):** the batch landed as Batch 457 (`b4a367f98`, zed-9f01a3a2@amo) while this verdict was in flight — rust_perf 492→495 (R1+R2+R3 rules in entries_125, R4 FACE held count-neutral, R5 recorded count-neutral), thresher re-cloned at pin `79a87f07` (the UNPINNED caveat above discharged). Hygiene routed to the holder (lease live to 2026-12-07T14:00Z): Plan 441's nine original `- [ ]` task lines remain below the landing's combined `- [x]` line, and the `**Claimed:**` line is unfolded despite the landing message's "lease folded" claim (STALE-CLAIM class, `claim_lease_check --lint`).
