@@ -1,10 +1,14 @@
 # Issue 241: disk-clean assessment — amo scratch + target survey (2026-11-17)
 
+## 2026-12-07 third pass (zed riir-refine idle lane, m3, ~03:4x) — Protocol H; internal 245 Gi / SDXC 738 Gi avail, tripwire NOT armed; the `/tmp/FTABHarvest` open question DISCHARGED
+
+- **`/tmp/FTABHarvest` DISCHARGED — GONE from disk** (m3 `/tmp`; not present at this pass's `ls`/`du`/`stat`, no lsof holders). The 12-05 "one more pass before deletion candidate + owner-check mail" condition is moot — macOS periodic `/tmp` cleanup removed it; nothing to adjudicate, no mail owed.
+
 ## 2026-12-05 second pass (zed-4903d662@amo, ~14:5x +07) — verification pass, ZERO deletions; the i1266-doc-wt KEPT row DISCHARGED (retires)
 
 - Tripwire NOT armed (431 GB avail at pass start; no deletion owed on a healthy box this size).
 - **`/Users/katopz/git/i1266-doc-wt` DISCHARGED — the row retires.** The boss's LAND verdict was already executed: the residue (phase-3 per-leg scoreboard WIP) landed on riir-infer develop at `b452966b` (2026-12-05 08:41+07, `crates/riir-infer-dist/src/multi.rs` + `scripts/i1266_t2_footprint_probe.sh`, origin/develop contains it — verified this pass), and the worktree dir itself is GONE from disk (only `riir-infer` main worktree registered). Issue 1266's own Status row records the land. Remaining 1266 work (T1's attributing RUN + T2–T4) is rig-gated timing work behind the amo starvation incident (sprint!346), lease-held by katgpt-rs-46@amo until 08:10Z — NOT a disk-clean matter.
-- **`/tmp/FTABHarvest` (11-22, ownership unresolved — listed):** still present, still unresolved; renamed below as the next pass's open question (one more pass before it becomes a deletion candidate with an owner-check mail).
+- **`/tmp/FTABHarvest` (11-22, ownership unresolved — listed):** still present, still unresolved; renamed below as the next pass's open question (one more pass before it becomes a deletion candidate with an owner-check mail). — **[DISCHARGED 2026-12-07: gone from disk, see the third pass above; no owner-check mail owed]**
 
 ## 2026-12-05 pass (zed-7fe8e65d@amo, ~01:5x +07) — Protocol H housekeeping pass; tripwire NOT armed (130 Gi at pass start); ~148G SAFE-class executed (130 → 237 Gi avail, +107G net)
 
