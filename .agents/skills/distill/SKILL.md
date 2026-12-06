@@ -156,6 +156,8 @@ Do not let a lane-intel zero suppress a product-coverage YES; do not let product
 
 ## Recording the verdict
 
+Every path below passes through the **Verdict gate** (next section) first — the delegated-owner negotiation precedes the recording at EVERY grade.
+
 - **NO / MARGINAL, no lane mapping** → conversation only. No files, no queue entry.
 - **NO / MARGINAL, WITH lane mapping** → the lane-intel line in the queue snapshot (committed, `docs:` prefix) + the issue-filing recommendation recorded in that line. No research note, no plan, no corpus batch.
 - **YES** (any B-band grade — B+/B/B−; a C-band YES records the same artifacts plus an explicit weak-grade caveat; the letter is informational, the STATUS drives recording) → three artifacts, same commit:
@@ -163,13 +165,19 @@ Do not let a lane-intel zero suppress a product-coverage YES; do not let product
   2. A `.research/` note in riir-refine following the repo's research-note shape — `**Status:** DISTILLED — pending owner decision` (the vocabulary is RECORD / DISTILLED / NEGATIVE), born-complete, no checkboxes. Number per `.research/.highwater` monotonic discipline. The note records: source URL, inspection date, provenance chain, ranked table, dedup-grep evidence, caveats, queue slot. Future mining batches cite it.
   3. **The batch plan** — `riir-refine/.plans/NNN_*.md` (next number per `.plans/.highwater`, re-scan the folder at write time), created BEFORE any corpus edit when the verdict proceeds to a mining batch. `- [ ]` checkbox tasks for: dedup re-verification, entry authoring, standing gates, count pins, GOAT (G1/G2/G3 + retrieval floors), research note, docs/AGENTS/queue-snapshot updates, commit+push. Mark `[x]` on completion, `- [-]` for defers with a reason. The verdict note + queue line cite the plan number. (Adopted 2026-08-18, owner call — the canonical retroactive plan is 006/Batch 60; every batch after it is plan-FIRST.)
 
-## Verdict gate — YES-corpus verdicts negotiate before filing (added 2026-12-06, the meshoptimizer miss)
+## Verdict gate — EVERY verdict negotiates before recording (added 2026-12-06, the meshoptimizer miss; made unconditional same day — owner decree "call verdict every time")
 
-A verdict that files artifacts (research note + plan — any YES grade) runs the research skill §5's delegated-owner negotiation (`request_verdict`, the `#Verdict: AGREE/REVISE` contract; Summary carries the paraphrase, the pinned one-sentence claim, per-track verdicts, the 2–3 closest cousins, and the weakest points named by you) BEFORE or WITH the filing commit, and records the reviewer session id in the note + queue row. **A "docs-only recording" exemption does NOT exist** — the filing commit is the gate's deadline, not a substitute for it.
+**Every** distill verdict — YES, MARGINAL (with or without lane mapping), NO — runs the research skill §5's delegated-owner negotiation (`request_verdict`, the `#Verdict: AGREE/REVISE` contract; Summary carries the paraphrase, the pinned one-sentence claim, the per-track verdict, the dedup evidence, the 2–3 closest cousins, and the weakest points named by you) BEFORE the verdict is recorded, at every grade:
+
+- **YES (files artifacts: research note + plan)** → negotiate BEFORE or WITH the filing commit; reviewer session id recorded in the research note + queue row.
+- **MARGINAL with a lane-intel line** → negotiate BEFORE the lane-intel line is committed; session id recorded in the queue-snapshot line.
+- **NO / MARGINAL conversation-only** → negotiate BEFORE the verdict is delivered in conversation; the session id is quoted in the verdict line itself.
+
+**A "docs-only recording" exemption does NOT exist** — conversation-only is a RECORDING POSTURE, not a gate exemption. The gate's deadline is the recording act, whatever medium records it.
 
 Provenance (the miss that added this section): the meshoptimizer verdict (2026-12-06, YES B−) was committed without the gate under that misread — while the fleet's own YES verdicts (stateright, turso, ane-cgtools, open-daytona, RES dLLM) all carry negotiation session ids in their queue rows. When the gate ran late (owner challenge), it caught a real technical defect in the filed artifacts: the pre-registered R1 bench axis was ORDER-BLIND (a single-ACMR metric cannot discriminate the pipeline order — the reversed fetch→cache order ties or wins ACMR while regressing fetch overfetch) and would have crowned the wrong order in a staged plan. The gate is cheap; a wrong pre-registered axis is not.
 
-NO/MARGINAL verdicts without artifacts keep the conversation-only path (the Tacit precedent). A MARGINAL verdict filing a lane-intel line MAY run the gate when the lane mapping carries an issue-filing recommendation; optional otherwise. The reviewer's scope: the graded verdict, the routing, the dedup evidence, the ranked table's grades + falsifiers, the lane-intel claims (live-state verified), and the pre-registered gates/bars — every condition folds into the filing or the follow-up commit, session id recorded.
+The reviewer's scope is the same at every grade: the graded verdict, the routing, the dedup evidence, the ranked table's grades + falsifiers, the lane-intel claims (live-state verified), and the pre-registered gates/bars — every condition folds into the recording act, session id recorded. (Pre-gate precedent stays honest: the Tacit MARGINAL verdict of 2026-12-05 recorded conversation-only without a negotiation — a valid recording SHAPE, but under this gate its verdict would have negotiated first.)
 
 ## Canonical worked example (thermite, 2026-08-18)
 
