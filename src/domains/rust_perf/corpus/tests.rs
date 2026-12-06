@@ -513,10 +513,20 @@ fn no_corpus_note_carries_a_pasted_block() {
 /// verbatim back-to-back inside a longer note MUST fire.
 #[test]
 fn pasted_face_twice_fires() {
-    let face: String = "the memory ceiling is a per-pool budget read from the platform counter; \
-        the census sums resident bytes beyond the process and the cgroup accounting — "
-        .repeat(2);
-    let note = format!("measured verdict prose. {face}{face} trailing adjudication prose.");
+    // B456 en-route repair (the e706f50b fixture bug): the old face was
+    // `"...".repeat(2)` — self-referentially duplicated — so the
+    // smallest-block-first detector always returned the INNER repeat
+    // (152), never the full face (304), and the assert could not pass.
+    // The face is now two DIFFERENT halves joined once; the only
+    // duplicated block in the note is the full face itself.
+    let half_a = "the memory ceiling is a per-pool budget read from the platform counter; ";
+    let half_b = "the census sums resident bytes beyond the process and the cgroup accounting — ";
+    let face = format!("{half_a}{half_b}");
+    // The prefix carries NO trailing space: a leading-space block would
+    // also match shifted-by-one (" " + face[..156] repeats), and the
+    // detector would legally return that offset instead of the aligned
+    // face run.
+    let note = format!("measured verdict prose.{face}{face} trailing adjudication prose.");
     let run = find_consecutive_duplicate_run(&note, MIN_PASTE_BLOCK_CHARS)
         .expect("the pasted-face incident shape must fire");
     assert_eq!(run.block_len, face.len());
@@ -532,10 +542,17 @@ fn pasted_face_twice_fires() {
 /// silent — the detector is a paste gate, never a prose critic.
 #[test]
 fn legit_prose_with_short_repeats_stays_silent() {
+    // B456 en-route repair: the literal was 267 chars — under the
+    // test's own 400-char floor (4 * MIN_PASTE_BLOCK_CHARS), so the
+    // guard assert could not hold. The prose extended (same short-repeat
+    // structure, still no >=100-char exact run).
     let note = "the rule fires only under contention. the rule fires only under \
         contention when the pool is saturated; see the measured ladder and the \
         distinct-from set for the sibling axes. the measured ladder carries the \
-        load-invariant counts and the anti-regime the source names. ";
+        load-invariant counts and the anti-regime the source names. the \
+        measured ladder and the distinct-from set carry the regime gate and \
+        the two-regime boundary the verdict named, the measured ladder and \
+        the anti-regime the source names carry the rest. ";
     assert_eq!(note.len(), note.len()); // keep the literal honest
     assert!(note.len() >= 4 * MIN_PASTE_BLOCK_CHARS);
     assert!(find_consecutive_duplicate_run(note, MIN_PASTE_BLOCK_CHARS).is_none());
@@ -546,7 +563,13 @@ fn legit_prose_with_short_repeats_stays_silent() {
 /// accidental paste).
 #[test]
 fn near_duplicate_stays_silent() {
-    let block: String = "a adjudication sentence long enough to clear the block floor; ".repeat(3);
+    // B456 en-route repair: the copies were `repeat(3)` (186 chars) —
+    // a fully-clean 124-char window existed BEFORE the single-byte edit,
+    // so the detector legally fired and the assert could not hold. At
+    // `repeat(2)` (124-char copies, the edit at the midpoint) EVERY
+    // candidate window straddles the edit byte, so only the near-dup
+    // property is exercised — which is the test's own intent.
+    let block: String = "a adjudication sentence long enough to clear the block floor; ".repeat(2);
     let mut twin = block.clone();
     let mid = twin.len() / 2;
     twin.replace_range(mid..mid + 1, "b");

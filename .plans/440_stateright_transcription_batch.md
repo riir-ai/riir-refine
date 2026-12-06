@@ -1,14 +1,14 @@
 # 440 — Stateright transcription batch (Research 473, nominal Batch 456)
-**Status:** staged plan-first, UNCLAIMED — claim before any corpus edit (push is the arbiter). Research 473 verdict YES B− / lane-intel NONE / product-coverage MODERATE. Source pinned `stateright/stateright @ ab8c8be9341505e0f71edbe5dd88ed275bd976a4` (MIT) — re-clone `.raw/stateright` at the pin if gone.
+**Status:** LANDED 2026-12-06 as Batch 456 (zed-d5db5162@amo — entries_124 R2+M2, fixtures 7/7, all gates green; the claim line below folds per the lease law on the landing commit). Research 473 verdict YES B− / lane-intel NONE / product-coverage MODERATE. Source pinned `stateright/stateright @ ab8c8be9341505e0f71edbe5dd88ed275bd976a4` (MIT) — re-clone `.raw/stateright` at the pin if gone.
 
 Stateright (Rust model checker, v0.31.0, ~12.6K lines): u64-fingerprint state dedup with identity hasher, block-bounded shared liveness checks, symmetry-reduction canonical representatives (DFS-only), work-share job broker. Candidates: R1 `prehashed-key-identity-hasher` (B+ GOAT lead, six sites across three checkers), R2 `bounded-overshoot-shared-liveness-check` (B− suggestion — the block constant is the staleness bound; REFRAMED at verdict round 1), R3 `canonical-representative-dedup-key` (B− suggestion, DFS-only, two in-source soundness conditions), R4 `pinned-seed-stable-hasher` (C, face-or-rule at authoring), F1/F2 count-neutral faces, D1–D4 drops. Yield forecast 2 rules + 2 faces.
 
 ## Phase 0 — claim + source
 
-- [ ] T0.1 Claim the batch lane: append `**Claimed:**` lease line to this plan (session, epoch, 48 h expiry), push BEFORE any corpus edit; re-derive the batch number at claim HEAD (nominal 456; 452/453/454/455 landed 12-04/12-05).
-- [ ] T0.2 Re-clone `.raw/stateright` at the pinned sha if absent; `git -C .raw/stateright rev-parse HEAD` == `ab8c8be9…` else STOP and re-pin; record license MIT.
-- [ ] T0.3 Read the unread-at-depth list (Research 473 caveats): `checker/on_demand.rs` body, `checker/explorer.rs`, `checker/simulation.rs`, `semantics/linearizability.rs` (Wing & Gong checker — the one file that may add candidates), `actor/model.rs` (protocol plumbing — skim for surprises only). `checker/dfs.rs` was read at depth in verdict round 2 (check_block + the symmetry test); no re-read owed unless a quote needs widening. Any NEW candidate found → dedup grep + add row to this plan before authoring.
-- [ ] T0.4 Re-run every dedup grep at landing HEAD (Research 473's six lines): `nohash|identity_hasher|prehashed|NoHashHasher`; `symmetry|relabel|canonicaliz`; `event.sourc|undo log|replay`; `work.shar|split_and_push|steal`; `NonZero|niche`; `amortize|per-block`. Any new hit → read it, re-adjudicate before entry authoring.
+- [x] T0.1 Claim the batch lane: append `**Claimed:**` lease line to this plan (session, epoch, 48 h expiry), push BEFORE any corpus edit; re-derive the batch number at claim HEAD (nominal 456; 452/453/454/455 landed 12-04/12-05).
+- [x] T0.2 Re-clone `.raw/stateright` at the pinned sha if absent; `git -C .raw/stateright rev-parse HEAD` == `ab8c8be9…` else STOP and re-pin; record license MIT.
+- [x] T0.3 Read the unread-at-depth list (Research 473 caveats): `checker/on_demand.rs` body, `checker/explorer.rs`, `checker/simulation.rs`, `semantics/linearizability.rs` (Wing & Gong checker — the one file that may add candidates), `actor/model.rs` (protocol plumbing — skim for surprises only). `checker/dfs.rs` was read at depth in verdict round 2 (check_block + the symmetry test); no re-read owed unless a quote needs widening. Any NEW candidate found → dedup grep + add row to this plan before authoring.
+- [x] T0.4 Re-run every dedup grep at landing HEAD (Research 473's six lines): `nohash|identity_hasher|prehashed|NoHashHasher`; `symmetry|relabel|canonicaliz`; `event.sourc|undo log|replay`; `work.shar|split_and_push|steal`; `NonZero|niche`; `amortize|per-block`. Any new hit → read it, re-adjudicate before entry authoring.
 
 ## Phase 1 — authoring
 
@@ -35,4 +35,4 @@ Stateright (Rust model checker, v0.31.0, ~12.6K lines): u64-fingerprint state de
 - [ ] T3.2 Research 473 Status → LANDED (batch number, commits); queue snapshot LANDING row (supersedes the verdict row); plan checkboxes `[x]` / `- [-]` with reasons.
 - [ ] T3.3 Commit `feat: batch <NNN>` (re-derived) + lease fold + push; verify `.raw/stateright` removed; `CARGO_TARGET_DIR=/tmp/i440-b<NNN>` rm'd.
 
-**Claimed:** zed-d5db5162@amo, 1796559616, expires 2026-12-08T12:20:16Z
+**Lease closed:** zed-d5db5162@amo (landed as Batch 456 the same session; the push was the arbiter).

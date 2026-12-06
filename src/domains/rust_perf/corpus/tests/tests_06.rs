@@ -3702,3 +3702,85 @@ fn batch454_leviathan_perf_rules_landed() {
         "the corpus len and the manifest agree"
     );
 }
+
+#[test]
+fn batch456_stateright_perf_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for rid in [
+        "bounded-overshoot-shared-liveness-check",
+        "no-op-transition-refusal-under-invariant-contract",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-456 rule '{rid}' missing"));
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        // The landing lineage must cite the batch plan + the research note.
+        assert!(
+            hay.contains("Batch 456") && hay.contains("Plan 440") && hay.contains("Research 473"),
+            "batch-456 {rid} lineage missing"
+        );
+        // The source pin must be named (the re-clone-at-pin contract).
+        assert!(hay.contains("ab8c8be"), "batch-456 {rid} source pin missing");
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-456 {rid} buggy/fixed must both parse"
+        );
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(
+            e.bench_spec.is_none(),
+            "batch-456 {rid} must be NotBenchable (bench_spec None)"
+        );
+    }
+    // R2's adjudications + the identity-hasher face needle.
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "bounded-overshoot-shared-liveness-check")
+        .expect("batch-456 r2");
+    let notes = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "staleness",
+        "finish_when",
+        "hasher-choice-by-key-provenance-not-habit",
+        "NoHashHasher",
+        "reactive-memory-gate-needs-hard-backstop",
+        "bfs.rs:139",
+        "dfs.rs:135",
+        "on_demand.rs:196",
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-456 r2 needle {needle:?} missing"
+        );
+    }
+    // M2's contract clause + the canonical-order pin needle.
+    let m2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "no-op-transition-refusal-under-invariant-contract")
+        .expect("batch-456 m2");
+    let notes2 = m2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "envelopes on the network",
+        "variant_order",
+        "Arc::new(next_actor_state)",
+        "clone-before-mutating-loop-borrow-appeasement",
+        "actor/model.rs:420",
+    ] {
+        assert!(
+            notes2.contains(needle),
+            "batch-456 m2 needle {needle:?} missing"
+        );
+    }
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "the corpus len and the manifest agree"
+    );
+}

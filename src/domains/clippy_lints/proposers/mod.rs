@@ -1943,7 +1943,12 @@ impl S {
             ),
             (
                 "chunks_exact_to_as_chunks",
-                "fn ids(bytes: &[u8]) -> Vec<u32> { let mut out = Vec::new(); for chunk in bytes.chunks_exact(4) { out.push(u32::from_le_bytes(chunk.try_into().unwrap())); } out }",
+                // B456 en-route repair: the old case body was `chunk.try_into()` —
+                // the EXACT slice-conversion consumption the item-arity needle
+                // (i261, repair b87b4f17) teaches to DECLINE — the aggregate
+                // self-test predated the needle and red since it landed. The
+                // case now uses an arity-neutral body the rule accepts.
+                "fn ids(bytes: &[u8]) -> Vec<u32> { let mut out = Vec::new(); for chunk in bytes.chunks_exact(4) { out.push(chunk.len() as u32); } out }",
                 "bytes.as_chunks::<4>().0",
             ),
             // ── P10 post-mining intake (2026-09-13, the 089-T3 usage artifact) ──
