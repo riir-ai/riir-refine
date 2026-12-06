@@ -506,6 +506,13 @@ pub struct ChatClient {
     pub temperature: f32,
     /// Per-call generation cap.
     pub max_tokens: u32,
+    /// Disable the template's thinking block (`chat_template_kwargs:
+    /// {"enable_thinking": false}`). Qwen3.5-Chat is a reasoning model —
+    /// with the default template its thinking consumed the whole
+    /// generation budget and `content` came back empty (the T5 first cell
+    /// measured 19/20 episodes ending malformed for exactly this). The
+    /// harness measures tool use, so the no-think posture is its default.
+    pub no_think: bool,
     /// Whole-call budget (connect + read).
     pub timeout: Duration,
 }
@@ -518,6 +525,7 @@ impl ChatClient {
             model: model.to_string(),
             temperature: 0.0,
             max_tokens: 1024,
+            no_think: true,
             timeout: Duration::from_secs(180),
         }
     }
@@ -530,7 +538,7 @@ impl ChatClient {
     /// a non-200 status, or a body without `choices[0].message.content`
     /// (the message names which).
     pub fn complete(&self, messages: &[(&str, &str)]) -> Result<String, String> {
-        let body = serde_json::json!({
+        let mut body = serde_json::json!({
             "model": self.model,
             "messages": messages
                 .iter()
@@ -540,6 +548,9 @@ impl ChatClient {
             "max_tokens": self.max_tokens,
             "stream": false,
         });
+        if self.no_think {
+            body["chat_template_kwargs"] = serde_json::json!({"enable_thinking": false});
+        }
         let body = serde_json::to_string(&body).map_err(|e| e.to_string())?;
         let rest = self.base.strip_prefix("http://").ok_or_else(|| {
             format!(
@@ -1163,7 +1174,10 @@ mod tests {
         eprintln!("live dump: {lints:?}");
         let doc = count_clippy_findings(&json, Some("doc_markdown"));
         eprintln!("live dump doc_markdown = {doc}");
-        assert!(doc > 0, "the live dump carries doc_markdown — parse must see it");
+        assert!(
+            doc > 0,
+            "the live dump carries doc_markdown — parse must see it"
+        );
     }
 
     fn tmp_repo(name: &str) -> PathBuf {
