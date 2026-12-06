@@ -1,6 +1,7 @@
 # Plan 445 — the vLLM KV-offload distill pool, Batch 1 (quiescence/release + eviction family)
 
-**Status:** STAGED (verdict recorded 2026-12-07, Research 478; delegated-verdict AGREE round 1 session `88118368-86da-4d22-b0cd-a6a0b33ca909`; UNCLAIMED — the authoring lane takes the `**Claimed:**` lease below before authoring; the push is the arbiter).
+**Status:** CLAIMED (authoring lane Batch 1; verdict recorded 2026-12-07, Research 478; delegated-verdict AGREE round 1 session `88118368-86da-4d22-b0cd-a6a0b33ca909`).
+**Claimed:** zed-m3-riir-refine-idle, 1765064340, expires 2026-12-09T21:45Z
 
 - [ ] T0 re-pin + five-commit re-fetch: blobless clone `.raw/vllm` at the LIVE tip (drift check vs `a43016526df7be761f82ed02cb6a0cfaf0d52264` disclosed), FULL-fetch the five staged lead commits (`b5d252b`, `cc5f57a`, `1b7ddf0`, `22573dc`, `b6fc215`) and byte-verify every Research-478 quote per candidate at T0 (the grafted verdict clone could not resolve them — this gate is the provenance repair)
 - [ ] T0b per-promoted-rule pinning-test read: BEFORE authoring each rule, read its pinning test (Lane A pointers: `tests/v1/kv_offload/tiering/test_backpressure.py`, `cpu/test_canonical_layout.py`, the LRU/retention/async-lookup test files; Lane B: `tests/v1/kv_connector/unit/offloading_connector/test_scheduler.py` symbol map) — the ~32k unread test LOC stay a named gate, never a silent pass
