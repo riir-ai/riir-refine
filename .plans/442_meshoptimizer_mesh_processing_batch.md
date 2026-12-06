@@ -1,6 +1,7 @@
 # Plan 442 — meshoptimizer → rust_perf mesh-processing transcription (nominal Batch 458)
 
-**Status:** STAGED — plan-first, UNCLAIMED (verdict: YES B− corpus / LANE INTEL HIGH / product-coverage YES — Research 475; delegated-owner negotiation AGREE round 1 session `afbcb1b8-e581-48a0-bb12-74e89ab2f606`, ran post-filing, conditions folded into T2/T3 below)
+**Status:** STAGED — plan-first, claimed for execution (verdict: YES B− corpus / LANE INTEL HIGH / product-coverage YES — Research 475; delegated-owner negotiation AGREE round 1 session `afbcb1b8-e581-48a0-bb12-74e89ab2f606`, ran post-filing, conditions folded into T2/T3 below)
+**Claimed:** zed@m3, 1796573141, expires 2026-12-08T16:05Z
 
 Source: zeux/meshoptimizer @ `a225a5772c29aef9fc8c182791dcaba048817cf9` (MIT, v1.3-era tip = PR #1116 merge). Verdict note: `.research/475_meshoptimizer_distill.md`. Claim-lease law applies at T0 (claim row + lease pushed BEFORE any corpus edit; the push is the arbiter).
 
