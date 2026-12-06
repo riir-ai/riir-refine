@@ -642,6 +642,14 @@ pub fn build_seed_corpus() -> Corpus<ClippyLintDomain> {
             // verify-revert. rustc-verified + upstream-FIRES-verified
             // 2026-09-28. Entry count unchanged; the ATOM's code changed
             // → freeze-table regen in this batch.
+            // The item-arity needle (the 2026-11-28 intake, the i261
+            // riir-train `ciacot_bomber_real.rs` casualty, repair
+            // `b87b4f17`): the `ids`/`tails` buggy spans carry the
+            // slice-typed body (`chunk.try_into()`) — the PROPOSER now
+            // declines those spans (the body edit to the `*c` gold form
+            // below is outside its span); the `firsts` chain span stays
+            // fixable. The gold `fixed_code` is the full-correct answer
+            // incl. the body; the suggest lane stops at the decline.
             fixed_code: "fn ids(bytes: &[u8]) -> Vec<u32> {\n    let mut out = Vec::new();\n    for chunk in bytes.as_chunks::<4>().0 {\n        out.push(u32::from_le_bytes(*chunk));\n    }\n    out\n}\nfn firsts(bytes: &[u8]) -> Vec<u8> {\n    bytes.as_chunks::<4>().0.iter().map(|p| p[0]).collect()\n}\nfn tails(payload: &[u8]) -> u32 {\n    let mut t = 0u32;\n    for c in payload[5..].as_chunks::<4>().0 {\n        t += u32::from_le_bytes(*c);\n    }\n    t\n}".to_string(),
         },
         // ── P10 post-mining intake (2026-09-13, the 089-T3 usage artifact) ──

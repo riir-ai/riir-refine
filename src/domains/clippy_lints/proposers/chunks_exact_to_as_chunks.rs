@@ -35,6 +35,23 @@
 //!   which is why the guard runs on a file-wide binding/static pre-pass,
 //!   not on the path's shape.
 //!
+//! PROACTIVE decline — the item-arity divergence needle (the 2026-11-28
+//! intake, the i261 riir-train `ciacot_bomber_real.rs` casualty, repair
+//! `b87b4f17`): `slice::as_chunks::<N>` items are `&[u8; N]`, NEVER
+//! `&[u8]` — a loop body / first chain closure that consumes the chunk
+//! through a SLICE-typed conversion compiled against the slice item and
+//! breaks at the first gated posture after the rewrite (`c.try_into()`
+//! has no `TryFrom<&[u8; N]> for [u8; N]` path; the valid post-rewrite
+//! spelling is `f32::from_le_bytes(*c)` — a body edit outside this
+//! proposer's span, which is what the atom's gold `fixed_code` carries).
+//! Parse-only cannot see the consumer's expected type, so the bounded
+//! shape is a needle scan of the consuming body for the chunk ident in
+//! exactly those positions (`try_into` receiver, direct `from_*_bytes`
+//! argument); a hit declines the whole rewrite rather than burning a
+//! verify cycle. Deref forms (`(*c).try_into()`, `from_le_bytes(*c)`)
+//! compile in BOTH postures and stay eligible — the needle matches the
+//! bare ident only.
+//!
 //! SAFER-than-clippy divergence (measured, 2026-09-14 probe): for the MUT
 //! chain root clippy literally suggests `as_chunks_mut::<N>().0.iter()` —
 //! but `.iter()` on `&mut [[T; N]]` yields IMMUTABLE `&[T; N]` items, an
@@ -46,7 +63,7 @@ use super::helpers::drops_interior_comment;
 use super::{SourceEdit, edit, src};
 use syn::spanned::Spanned;
 use syn::visit::Visit;
-use syn::{Expr, ExprForLoop, ExprLit, ExprMethodCall, ExprParen, File, Lit};
+use syn::{Expr, ExprForLoop, ExprLit, ExprMethodCall, ExprParen, File, Lit, Pat};
 
 /// Names that make a single-segment path size argument provably NOT a
 /// const argument: every runtime binding of the file (let / fn / closure
@@ -80,6 +97,69 @@ fn non_const_names(file: &File) -> NonConstNames {
     };
     v.visit_file(file);
     v.out
+}
+
+/// The item-arity divergence needle (see the module doc's PROACTIVE
+/// decline paragraph): does the consuming body use the chunk ident as a
+/// `try_into` receiver or a direct `from_*_bytes` argument — the
+/// slice-typed conversion class that compiles against the `&[u8]` item
+/// and breaks against `&[u8; N]` at the first gated posture.
+struct ArityNeedle<'a> {
+    ident: &'a str,
+    hit: bool,
+}
+
+impl<'ast> Visit<'ast> for ArityNeedle<'_> {
+    fn visit_expr_method_call(&mut self, m: &'ast ExprMethodCall) {
+        if m.method == "try_into" && is_bare_ident(&m.receiver, self.ident) {
+            self.hit = true;
+        }
+        syn::visit::visit_expr_method_call(self, m);
+    }
+
+    fn visit_expr_call(&mut self, c: &'ast ExprCall) {
+        if let Expr::Path(p) = &*c.func {
+            if p.qself.is_none() {
+                if let Some(last) = p.path.segments.last() {
+                    let name = last.ident.to_string();
+                    if name.starts_with("from_")
+                        && name.ends_with("_bytes")
+                        && c.args.iter().any(|a| is_bare_ident(a, self.ident))
+                    {
+                        self.hit = true;
+                    }
+                }
+            }
+        }
+        syn::visit::visit_expr_call(self, c);
+    }
+}
+
+/// The chunk ident bare — a single-segment path, one paren layer deep at
+/// most. Deref forms are deliberately NOT matched: `(*c).try_into()` and
+/// `from_le_bytes(*c)` compile in both item postures (`&[u8]` autorefs to
+/// the `TryFrom<&[u8]>` impl; `&[u8; N]` derefs to the array), so they
+/// stay eligible for the rewrite.
+fn is_bare_ident(expr: &Expr, ident: &str) -> bool {
+    match expr {
+        Expr::Path(p) if p.qself.is_none() && p.path.segments.len() == 1 => {
+            p.path.segments[0].ident == ident
+        }
+        Expr::Paren(inner) => is_bare_ident(&inner.expr, ident),
+        _ => false,
+    }
+}
+
+fn needle_in_block(block: &syn::Block, ident: &str) -> bool {
+    let mut n = ArityNeedle { ident, hit: false };
+    n.visit_block(block);
+    n.hit
+}
+
+fn needle_in_expr(expr: &Expr, ident: &str) -> bool {
+    let mut n = ArityNeedle { ident, hit: false };
+    n.visit_expr(expr);
+    n.hit
 }
 
 /// Collect the lint's edits against the original source. Empty = no match.
@@ -131,7 +211,25 @@ impl<'ast> Visit<'ast> for Collector<'_> {
             _ => return,
         };
         if let Some(replacement) = self.rewrite_chain_root(target) {
-            self.edits.push(edit(target, replacement));
+            // The item-arity needle on the FIRST adapter's closures — they
+            // consume the chunk items directly, so a slice-typed
+            // conversion in the closure body breaks at the first gated
+            // posture. Deeper adapters never fire here (the root is no
+            // longer their direct receiver), which is what keeps this
+            // scan bounded to the arity-shifted params.
+            let declined = m.args.iter().any(|arg| {
+                if let Expr::Closure(c) = arg {
+                    c.inputs.iter().any(|p| match p {
+                        Pat::Ident(pi) => needle_in_expr(&c.body, &pi.ident.to_string()),
+                        _ => false,
+                    })
+                } else {
+                    false
+                }
+            });
+            if !declined {
+                self.edits.push(edit(target, replacement));
+            }
         }
     }
 }
@@ -143,7 +241,18 @@ impl Collector<'_> {
         let Expr::MethodCall(m) = &*f.expr else {
             return None;
         };
-        self.rewrite_call(m)
+        let replacement = self.rewrite_call(m)?;
+        // The item-arity needle: a slice-typed conversion on the chunk in
+        // the loop body breaks at the first gated posture (the i261
+        // riir-train class) — decline rather than emit a verify-revert.
+        // A non-`Pat::Ident` pattern (destructuring) cannot name the
+        // chunk for the scan and keeps the VERIFY-tier emit.
+        if let Pat::Ident(pi) = &*f.pat {
+            if needle_in_block(&f.body, &pi.ident.to_string()) {
+                return None;
+            }
+        }
+        Some(replacement)
     }
 
     fn rewrite_call(&self, m: &ExprMethodCall) -> Option<String> {
@@ -216,7 +325,7 @@ mod tests {
 
     #[test]
     fn literal_size_fires() {
-        let input = "fn f(bytes: &[u8], out: &mut Vec<u32>) { for chunk in bytes.chunks_exact(4) { out.push(u32::from_le_bytes(chunk.try_into().unwrap())); } }";
+        let input = "fn f(bytes: &[u8], out: &mut Vec<u32>) { for chunk in bytes.chunks_exact(4) { out.push(chunk.len() as u32); } }";
         let out = propose_fix("chunks_exact_to_as_chunks", input).expect("matched");
         assert!(
             out.contains("bytes.as_chunks::<4>().0"),
@@ -225,11 +334,53 @@ mod tests {
         // The iterable is the ONLY thing rewritten — the loop body's byte
         // text is untouched (whether it still compiles as `&[u8; N]` is the
         // --verify compile gate's call, not the proposer's).
+        assert!(out.contains("chunk.len() as u32"), "body must stay: {out}");
+        syn::parse_file(&out).expect("re-parses");
+    }
+
+    #[test]
+    fn slice_conversion_body_refused() {
+        // The item-arity needle (the i261 riir-train `ciacot_bomber_real.rs`
+        // casualty, repair `b87b4f17`): the loop body consumes the chunk
+        // through a SLICE-typed conversion — `c.try_into()` compiles against
+        // the `&[u8]` item and breaks against `&[u8; N]` (the valid
+        // post-rewrite spelling is `f32::from_le_bytes(*c)`, a body edit
+        // outside this proposer's span). The rewrite declines instead of
+        // burning a verify cycle.
+        let input = "fn f(bytes: &[u8], out: &mut Vec<u32>) { for chunk in bytes.chunks_exact(4) { out.push(u32::from_le_bytes(chunk.try_into().unwrap())); } }";
+        let out = propose_fix("chunks_exact_to_as_chunks", input);
+        assert!(out.is_none(), "slice-typed body must decline: {out:?}");
+        // One paren layer around the ident is the same consumption.
+        let input = "fn f(bytes: &[u8]) -> u32 { let mut t = 0; for c in bytes.chunks_exact(4) { t += u32::from_le_bytes((c).try_into().unwrap()); } t }";
+        let out = propose_fix("chunks_exact_to_as_chunks", input);
+        assert!(out.is_none(), "paren ident must decline too: {out:?}");
+    }
+
+    #[test]
+    fn from_bytes_direct_arg_refused() {
+        // The from_*_bytes arm of the needle: the chunk ident as the DIRECT
+        // argument. That body never compiled against the slice item either
+        // — declined rather than emitted onto a shape that stays broken.
+        let input = "fn f(bytes: &[u8]) -> u32 { let mut t = 0; for c in bytes.chunks_exact(4) { t += u32::from_le_bytes(c); } t }";
+        let out = propose_fix("chunks_exact_to_as_chunks", input);
         assert!(
-            out.contains("chunk.try_into().unwrap()"),
+            out.is_none(),
+            "direct from_*_bytes arg must decline: {out:?}"
+        );
+    }
+
+    #[test]
+    fn deref_conversion_body_still_fires() {
+        // The needle matches the BARE ident only: `from_le_bytes(*chunk)`
+        // is exactly the valid post-rewrite spelling (the corpus gold for
+        // this entry, the B183 repair), so the rewrite stays eligible.
+        let input = "fn f(bytes: &[u8], out: &mut Vec<u32>) { for chunk in bytes.chunks_exact(4) { out.push(u32::from_le_bytes(*chunk)); } }";
+        let out = propose_fix("chunks_exact_to_as_chunks", input).expect("matched");
+        assert!(out.contains("bytes.as_chunks::<4>().0"), "{out}");
+        assert!(
+            out.contains("from_le_bytes(*chunk)"),
             "body must stay: {out}"
         );
-        syn::parse_file(&out).expect("re-parses");
     }
 
     #[test]
@@ -379,7 +530,7 @@ mod tests {
         // The two visitors are disjoint on the legacy shape: exactly one
         // rewrite, without an `.iter()` suffix (for consumes the slice
         // directly).
-        let input = "fn f(bytes: &[u8], out: &mut Vec<u32>) { for chunk in bytes.chunks_exact(4) { out.push(u32::from_le_bytes(chunk.try_into().unwrap())); } }";
+        let input = "fn f(bytes: &[u8], out: &mut Vec<u32>) { for chunk in bytes.chunks_exact(4) { out.push(chunk.len() as u32); } }";
         let out = propose_fix("chunks_exact_to_as_chunks", input).expect("matched");
         assert_eq!(
             out.matches("as_chunks::<4>().0").count(),
@@ -426,6 +577,20 @@ mod tests {
         assert!(
             fixed.contains("a.as_chunks::<4>().0.iter()"),
             "receiver root rewritten: {fixed}"
+        );
+    }
+
+    #[test]
+    fn chain_closure_conversion_refused() {
+        // The chain twin of the item-arity needle: the FIRST adapter's
+        // closure consumes the chunk items directly — a slice-typed
+        // conversion in its body breaks at the first gated posture, so the
+        // root rewrite declines (the i261 class, the chain posture).
+        let input = "fn f(bytes: &[u8]) -> Vec<f32> { bytes.chunks_exact(4).map(|p| f32::from_le_bytes(p.try_into().unwrap())).collect() }";
+        let out = propose_fix("chunks_exact_to_as_chunks", input);
+        assert!(
+            out.is_none(),
+            "chain closure conversion must decline: {out:?}"
         );
     }
 }
