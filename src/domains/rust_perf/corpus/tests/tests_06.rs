@@ -3910,3 +3910,158 @@ fn batch457_dial9_thresher_perf_rules_landed() {
         "the corpus len and the manifest agree"
     );
 }
+
+/// Batch 458 — the meshoptimizer mesh-processing transcription (Plan 442 /
+/// Research 475): the five rules' presence + parse + category + lineage
+/// needles + the NotBenchable posture + the adjudication needles. The
+/// mesh-processing family seed (0 prior owners). Fixtures b458 (7 arms)
+/// live standalone under fixtures/ and are compiled AND executed
+/// pre-entry (the b363+ discipline): `rustc --edition 2021 --test
+/// b458_perf_fixtures.rs && ./b458_perf_fixtures` — green at debug AND
+/// -O, zero warnings. R1's fixture carries the REVERSED-ORDER FALSIFIER
+/// ARM (ACMR ties exactly across the two pipeline orders while the
+/// overfetch axis regresses 59% — the pre-registered proof that the
+/// single-ACMR axis is order-blind and the two-metric pair
+/// load-bearing).
+#[test]
+fn batch458_meshoptimizer_perf_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for (rid, category) in [
+        ("pipeline-order-cache-before-fetch-reorder", "layout"),
+        (
+            "spatial-morton-presort-before-vertex-optimization",
+            "layout",
+        ),
+        ("simplify-locks-seam-border-vertices", "complexity"),
+        (
+            "sloppy-simplify-fast-path-exact-for-final-tiers",
+            "measurement-honesty",
+        ),
+        (
+            "overdraw-reorder-optional-two-regime",
+            "measurement-honesty",
+        ),
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-458 rule '{rid}' missing"));
+        assert_eq!(e.category, category, "batch-458 '{rid}' category");
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        // The landing lineage must cite the batch plan + the research note.
+        assert!(
+            hay.contains("Batch 458") && hay.contains("Plan 442") && hay.contains("Research 475"),
+            "batch-458 {rid} lineage missing"
+        );
+        // The pin: the meshoptimizer T0 re-clone sha (tip == pin verified).
+        assert!(hay.contains("a225a577"), "batch-458 {rid} pin missing");
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-458 {rid} buggy/fixed must both parse"
+        );
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(
+            e.bench_spec.is_none(),
+            "batch-458 {rid} must be NotBenchable (bench_spec None)"
+        );
+    }
+    // R1's pre-registered two-metric rewiring + the validator fallback.
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "pipeline-order-cache-before-fetch-reorder")
+        .expect("batch-458 r1");
+    let notes1 = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "the order is important!",
+        "TWO-METRIC AXIS",
+        "ORDER-BLIND",
+        "VALIDATOR FALLBACK",
+        "final index buffer",
+        "kCacheSizeMax = 16",
+    ] {
+        assert!(
+            notes1.contains(needle),
+            "batch-458 r1 needle {needle:?} missing"
+        );
+    }
+    // R2's popcorn Morton adjudication (both directions in-rule).
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "spatial-morton-presort-before-vertex-optimization")
+        .expect("batch-458 r2");
+    let notes2 = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "Fabian Giesen. Decoding Morton codes. 2009",
+        "entries_popcorn.rs:463",
+        "meshopt_spatialSortRemap",
+        "cite both directions, never merge",
+    ] {
+        assert!(
+            notes2.contains(needle),
+            "batch-458 r2 needle {needle:?} missing"
+        );
+    }
+    // R3's lattice quotes + the lane mapping.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "simplify-locks-seam-border-vertices")
+        .expect("batch-458 r3");
+    let notes3 = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "collapsing kind A into kind B preserves the kind B in the target vertex",
+        "meshopt_SimplifyLockBorder = 1 << 0",
+        "Garland & Heckbert 1997",
+    ] {
+        assert!(
+            notes3.contains(needle),
+            "batch-458 r3 needle {needle:?} missing"
+        );
+    }
+    // R4's amplification budget quotes.
+    let r4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "sloppy-simplify-fast-path-exact-for-final-tiers")
+        .expect("batch-458 r4");
+    let notes4 = r4.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "sacrificing mesh appearance for simplification performance",
+        "scale error up to account for appearance degradation",
+        "simplify_error_factor_sloppy",
+    ] {
+        assert!(
+            notes4.contains(needle),
+            "batch-458 r4 needle {needle:?} missing"
+        );
+    }
+    // R5's decision-content witness + the composition.
+    let r5 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "overdraw-reorder-optional-two-regime")
+        .expect("batch-458 r5");
+    let notes5 = r5.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "(optional) Overdraw optimization",
+        "gltf/",
+        "pipeline step 3",
+    ] {
+        assert!(
+            notes5.contains(needle),
+            "batch-458 r5 needle {needle:?} missing"
+        );
+    }
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "the corpus len and the manifest agree"
+    );
+}

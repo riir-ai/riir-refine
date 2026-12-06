@@ -1,6 +1,6 @@
 # Research 475 — meshoptimizer distill
 
-**Status:** DISTILLED — pending owner decision
+**Status:** LANDED (Batch 458, 2026-12-06 — entries_126, the five rules R1–R5 landed exactly as graded; the pre-registered two-metric fixture executed 7/7 standalone debug AND -O with the reversed-order falsifier arm green — ACMR ties 0.2689==0.2689 across the two pipeline orders while the overfetch axis regresses 59%; the VALIDATOR FALLBACK clause fired as pre-registered — the rust_perf_bench template prices ns/iter+allocs only, a two-metric conjunction on modeled renderer behavior is inexpressible, so R1 landed suggestion-only bench_spec None with the fixture the executed evidence; lane intel T7 recorded-not-filed: the seal body-LOD quadric-upgrade issue rides the landing row verbatim, the adopting lane files it)
 
 **Source:** github.com/zeux/meshoptimizer @ `a225a5772c29aef9fc8c182791dcaba048817cf9` — MIT © 2016-2026 Arseny Kapoulkine, v1.3-era tip (merge of PR #1116 `simdtune`); shallow clone `.raw/meshoptimizer` read 2026-12-06 on m3 (user-directed @distill: "may be new goat for our LOD"), removed at the verdict commit. ~8.5k lines across 21 `src/*.cpp` + `meshoptimizer.h` (89 `MESHOPTIMIZER_API` declarations), plus two in-tree companions: `gltf/` (gltfpack) and `demo/clusterlod.h` (continuous cluster LOD, same author, MIT).
 
