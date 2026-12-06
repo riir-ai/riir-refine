@@ -10,6 +10,7 @@
 #[cfg(feature = "rust_perf_bench")]
 pub(super) use super::entries_03::division_invariant_bench_spec;
 use super::*;
+use crate::domain::{HealDomain, HealEntry};
 pub(super) use crate::domains::rust_perf::PerfRule;
 
 // The batch219 tail — extracted verbatim so the gate fn stays under the
@@ -386,6 +387,183 @@ fn batch360_assert_entries_76_header() {
             "batch-360 entries_76 header {needle:?} missing"
         );
     }
+}
+
+// ── P126: the context_notes consecutive-paste detector ─────────────────
+//
+// The 2026-11-24 intake (zed-d91fbf6b@m3): entries_84 carried a FACE text
+// pasted twice verbatim back-to-back and every standing gate stayed green —
+// the fixture gate compiles AND executes rule fixtures but never reads
+// context_notes, so a duplicate-face paste is invisible. The detector below
+// is the standing gate: a consecutive identical run >= 200 chars inside one
+// context_notes string (a block >= 100 repeated back-to-back — the intake's
+// own metric; the entries_84 repair + the 2026-11-24 family scan's clean
+// state are the expected floor). The walk test scans EVERY `HealDomain`
+// corpus, not just this one: a paste defect is a corpus-authoring class,
+// not a rust_perf class.
+
+/// One pasted run: `note[offset..offset + 2 * block_len]` is `X X` with
+/// `block_len >= min_block` (both copies byte-identical, back-to-back).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct PastedRun {
+    /// Byte offset of the first copy inside the note.
+    pub offset: usize,
+    /// The repeated block's length in bytes (the run total is `2 * block_len`).
+    pub block_len: usize,
+}
+
+/// Find a consecutive identical run of total length >= `2 * min_block`
+/// inside `note` — a block of at least `min_block` bytes repeated
+/// back-to-back. Returns the FIRST (smallest-block) witness. Natural prose
+/// never repeats a >= 100-char block verbatim back-to-back; a hit is a
+/// paste defect (the entries_84 class).
+fn find_consecutive_duplicate_run(note: &str, min_block: usize) -> Option<PastedRun> {
+    let b = note.as_bytes();
+    let n = b.len();
+    if min_block == 0 || n < min_block * 2 {
+        return None;
+    }
+    let mut block = min_block;
+    while block <= n / 2 {
+        let mut i = 0;
+        while i + block * 2 <= n {
+            // Cheap prefilter before the slice compare: the copies must
+            // agree on their first and last bytes.
+            if b[i] == b[i + block]
+                && b[i + block - 1] == b[i + block * 2 - 1]
+                && b[i..i + block] == b[i + block..i + block * 2]
+            {
+                return Some(PastedRun {
+                    offset: i,
+                    block_len: block,
+                });
+            }
+            i += 1;
+        }
+        block += 1;
+    }
+    None
+}
+
+/// The block floor: a run of `2 * MIN_PASTE_BLOCK_CHARS` chars total (the
+/// intake's "consecutive identical run >= 200 chars").
+const MIN_PASTE_BLOCK_CHARS: usize = 100;
+
+/// Scan every `HealDomain` corpus's `context_notes` strings and report any
+/// pasted block. The expected result on a clean corpus is EMPTY (the
+/// entries_84 repair + the 2026-11-24 family scan). A finding names the
+/// domain, rule, offset and a preview of the duplicated text so the
+/// dedupe edit is a copy-paste of the report.
+#[cfg(test)]
+fn scan_all_corpus_notes_for_pasted_blocks() -> Vec<String> {
+    fn scan_domain<D: HealDomain>(domain: &str, findings: &mut Vec<String>) {
+        for entry in D::build_corpus() {
+            let Some(note) = entry.context_notes() else {
+                continue;
+            };
+            if let Some(run) = find_consecutive_duplicate_run(note, MIN_PASTE_BLOCK_CHARS) {
+                let copy = &note[run.offset..run.offset + run.block_len];
+                let mut preview = copy.chars().take(80).collect::<String>();
+                if copy.chars().count() > 80 {
+                    preview.push('…');
+                }
+                findings.push(format!(
+                    "{domain}/{}: pasted block of {} chars at byte offset {} — {preview:?}",
+                    entry.rule_id(),
+                    run.block_len,
+                    run.offset
+                ));
+            }
+        }
+    }
+
+    let mut findings = Vec::new();
+    #[cfg(feature = "clippy_lints")]
+    scan_domain::<crate::domains::clippy_lints::ClippyLintDomain>("clippy_lints", &mut findings);
+    scan_domain::<RustPerfDomain>("rust_perf", &mut findings);
+    #[cfg(feature = "kernel_opt")]
+    scan_domain::<crate::domains::kernel_opt::KernelOptDomain>("kernel_opt", &mut findings);
+    #[cfg(feature = "docker")]
+    scan_domain::<crate::domains::docker::DockerDomain>("docker", &mut findings);
+    #[cfg(feature = "dist")]
+    scan_domain::<crate::domains::dist::DistDomain>("dist", &mut findings);
+    #[cfg(feature = "shader_perf")]
+    scan_domain::<crate::domains::shader_perf::ShaderPerfDomain>("shader_perf", &mut findings);
+    #[cfg(feature = "sec")]
+    scan_domain::<crate::domains::sec::SecDomain>("sec", &mut findings);
+    #[cfg(feature = "ane")]
+    scan_domain::<crate::domains::ane::AneDomain>("ane", &mut findings);
+    findings
+}
+
+/// The standing gate: ZERO pasted blocks in ANY domain corpus. A red here
+/// is a real paste defect — dedupe the named note in the same commit (the
+/// entries_84 precedent), never relax the detector.
+#[test]
+fn no_corpus_note_carries_a_pasted_block() {
+    let findings = scan_all_corpus_notes_for_pasted_blocks();
+    assert!(
+        findings.is_empty(),
+        "pasted context_notes blocks found (dedupe, never relax):\n{}",
+        findings.join("\n")
+    );
+}
+
+/// The entries_84 incident shape: a FACE text (~150 chars) pasted twice
+/// verbatim back-to-back inside a longer note MUST fire.
+#[test]
+fn pasted_face_twice_fires() {
+    let face: String = "the memory ceiling is a per-pool budget read from the platform counter; \
+        the census sums resident bytes beyond the process and the cgroup accounting — "
+        .repeat(2);
+    let note = format!("measured verdict prose. {face}{face} trailing adjudication prose.");
+    let run = find_consecutive_duplicate_run(&note, MIN_PASTE_BLOCK_CHARS)
+        .expect("the pasted-face incident shape must fire");
+    assert_eq!(run.block_len, face.len());
+    assert_eq!(&note[run.offset..run.offset + run.block_len], face);
+    // The run is exactly the paste: copy 2 sits immediately after copy 1.
+    assert_eq!(
+        &note[run.offset + run.block_len..run.offset + 2 * run.block_len],
+        face
+    );
+}
+
+/// Legitimate prose with short repeated phrases (< the block floor) stays
+/// silent — the detector is a paste gate, never a prose critic.
+#[test]
+fn legit_prose_with_short_repeats_stays_silent() {
+    let note = "the rule fires only under contention. the rule fires only under \
+        contention when the pool is saturated; see the measured ladder and the \
+        distinct-from set for the sibling axes. the measured ladder carries the \
+        load-invariant counts and the anti-regime the source names. ";
+    assert_eq!(note.len(), note.len()); // keep the literal honest
+    assert!(note.len() >= 4 * MIN_PASTE_BLOCK_CHARS);
+    assert!(find_consecutive_duplicate_run(note, MIN_PASTE_BLOCK_CHARS).is_none());
+}
+
+/// A near-duplicate (one byte differs between the copies) is NOT a paste —
+/// the detector is byte-exact by design (a near-dup is an edit, not an
+/// accidental paste).
+#[test]
+fn near_duplicate_stays_silent() {
+    let block: String = "a adjudication sentence long enough to clear the block floor; ".repeat(3);
+    let mut twin = block.clone();
+    let mid = twin.len() / 2;
+    twin.replace_range(mid..mid + 1, "b");
+    let note = format!("{block}{twin}");
+    assert!(find_consecutive_duplicate_run(&note, MIN_PASTE_BLOCK_CHARS).is_none());
+}
+
+/// Notes shorter than the minimum run are structurally silent.
+#[test]
+fn short_note_stays_silent() {
+    let block = "x".repeat(MIN_PASTE_BLOCK_CHARS - 1);
+    let note = format!("{block}{block}");
+    assert!(find_consecutive_duplicate_run(&note, MIN_PASTE_BLOCK_CHARS).is_none());
+    // At exactly the floor (block == min) a real paste still fires.
+    let block = "y".repeat(MIN_PASTE_BLOCK_CHARS);
+    let note = format!("{block}{block}");
+    assert!(find_consecutive_duplicate_run(&note, MIN_PASTE_BLOCK_CHARS).is_some());
 }
 
 mod tests_01;
