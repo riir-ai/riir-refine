@@ -1,6 +1,8 @@
 # Plan 441 — dial9 allocator-contention + thresher rust_perf batch
 
 **Status:** PLANNED — awaiting a cargo window (nominal Batch 457; the number re-derives at landing HEAD per the B454 precedent). Research note: `.research/474_dial9_allocator_contention_thresher.md`.
+**Claimed:** zed-9f01a3a2@amo, 1796566800, expires 2026-12-07T14:00Z
+(scope: execute the batch per this plan's T0–T7 — the queue-head NEW-distill conversion; amo carries 1 managed exclusive + queued jobs incl. two exclusive lanes, so the cargo windows (T4 gates, fixture builds) route through `agent-mail rig run` on the quiet 4090 with an isolated `CARGO_TARGET_DIR`, est passed at queue time; the m3-filed lease is unstarted — no claim line existed on this plan at claim time; a foreign pushed claim on plan 441 supersedes — the push is the arbiter.)
 
 Sources: dial9 blog (POST-ONLY, URL the pin, read live 2026-12-06) + cetra3/thresher README + `examples/jemalloc.rs` (UNPINNED wire reads — T0 pins).
 
