@@ -72,6 +72,20 @@ caveat: this proves the TWIN's bytes; the shipped ledger carries the same
 proof modulo that gap — closing it is the follow-on lane, filed in
 riir-dapps where the shipped surface lives).
 
+**RESOLVED 2026-12-07 (riir-dapps i170 T1/T2/T3, landed `51766b8` + the
+proof-gate commit):** the twin↔shipped gap is CLOSED at the extraction
+posture — the REAL crate's documented extraction build reproduces this
+file's §1 byte literal EXACTLY (sha256 26a7c053…7b5f553, four postures:
+twin + real crate × 1.98.1 + 1.99.0), and the proof module ships inside
+riir-dapps `.proofs/RiirDappsProof/Kat/SplitBinary.lean` (51-theorem gate,
+no sorryAx). Two NEW disclosures there: the shipped release rlib fully
+inlines `split_burn_with` (the refinement binds the extraction posture;
+`split_burn` — the DEFAULT-params pool-backing view — is the standalone
+shipped caller at 120 B), and the DEPLOYED artifact is the kat-service
+worker's wasm32 codegen (the production chain runs through the
+arch-independent source-match tests; a wasm semantics lane is the named
+follow-on, riir-dapps i170 T5).
+
 ## Provenance
 
 - Bytes: google-deepmind/code-verification @ `4cdd81c5` (Apache-2.0),
