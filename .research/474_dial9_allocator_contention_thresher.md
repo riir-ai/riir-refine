@@ -1,6 +1,6 @@
 # Research 474 — dial9 allocator-contention blog + cetra3/thresher jemalloc example
 
-**Status:** DISTILLED — plan 441 filed, batch pending a window (nominal Batch 457; the number re-derives at landing HEAD per the B454 precedent)
+**Status:** LANDED — Batch 457 2026-12-06 (zed-9f01a3a2@amo; plan 441 all boxes closed; T0b thresher src/ read at the T0 re-clone pin `79a87f07`, the R3 implementation laws quoted from src/shared.rs/local.rs at the pin)
 
 ## Sources & pins
 

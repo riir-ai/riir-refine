@@ -3726,7 +3726,10 @@ fn batch456_stateright_perf_rules_landed() {
             "batch-456 {rid} lineage missing"
         );
         // The source pin must be named (the re-clone-at-pin contract).
-        assert!(hay.contains("ab8c8be"), "batch-456 {rid} source pin missing");
+        assert!(
+            hay.contains("ab8c8be"),
+            "batch-456 {rid} source pin missing"
+        );
         assert!(
             syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
             "batch-456 {rid} buggy/fixed must both parse"
@@ -3776,6 +3779,129 @@ fn batch456_stateright_perf_rules_landed() {
         assert!(
             notes2.contains(needle),
             "batch-456 m2 needle {needle:?} missing"
+        );
+    }
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "the corpus len and the manifest agree"
+    );
+}
+
+/// Batch 457 — the dial9 allocator-contention + thresher transcription
+/// (Plan 441 / Research 474): the three rules' presence + parse +
+/// category + lineage/pin needles + the NotBenchable posture + the
+/// adjudication needles. Fixtures b457 (6 arms) live standalone under
+/// fixtures/ and are compiled AND executed pre-entry (the b363+
+/// discipline): `rustc --edition 2021 --test b457_perf_fixtures.rs &&
+/// ./b457_perf_fixtures` — green at debug AND -O, zero warnings.
+#[test]
+fn batch457_dial9_thresher_perf_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for (rid, category) in [
+        (
+            "cross-thread-free-allocator-contention-override-global-allocator",
+            "allocation",
+        ),
+        (
+            "cpu-flamegraph-allocator-frames-understate-parked-contention",
+            "measurement-honesty",
+        ),
+        (
+            "per-op-shared-counter-local-fold-drift-threshold",
+            "concurrency",
+        ),
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-457 rule '{rid}' missing"));
+        assert_eq!(e.category, category, "batch-457 '{rid}' category");
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        // The landing lineage must cite the batch plan + the research note.
+        assert!(
+            hay.contains("Batch 457") && hay.contains("Plan 441") && hay.contains("Research 474"),
+            "batch-457 {rid} lineage missing"
+        );
+        // The pins: the POST-ONLY blog + the thresher re-clone sha.
+        assert!(
+            hay.contains("dial9-rs.github.io") || hay.contains("dial9"),
+            "batch-457 {rid} blog pin missing"
+        );
+        assert!(
+            hay.contains("79a87f07"),
+            "batch-457 {rid} thresher pin missing"
+        );
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-457 {rid} buggy/fixed must both parse"
+        );
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(
+            e.bench_spec.is_none(),
+            "batch-457 {rid} must be NotBenchable (bench_spec None)"
+        );
+    }
+    // R1's compose set: the entries_100 census + narenas + musl rows.
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "cross-thread-free-allocator-contention-override-global-allocator")
+        .expect("batch-457 r1");
+    let notes = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "allocator-census-blind-to-unprefixed-c-deps",
+        "jemalloc-narenas-scales-with-host-not-cgroup-quota",
+        "musl-allocator-perf-annotation",
+        "tcache_count",
+        "steal-batch-not-per-item",
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-457 r1 needle {needle:?} missing"
+        );
+    }
+    // R2's blindness-family adjudications + the alias trap.
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "cpu-flamegraph-allocator-frames-understate-parked-contention")
+        .expect("batch-457 r2");
+    let notes2 = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "instruction-count-cache-blindness",
+        "wall-clock-ungated-shared-ci-noise-floor",
+        "cfree@GLIBC_2.17",
+        "--minwidth 0",
+        "sampled-gauge-extremum-between-sparse-exports",
+    ] {
+        assert!(
+            notes2.contains(needle),
+            "batch-457 r2 needle {needle:?} missing"
+        );
+    }
+    // R3's fold laws + the entries_59/entries_02 adjudications.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "per-op-shared-counter-local-fold-drift-threshold")
+        .expect("batch-457 r3");
+    let notes3 = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "RECONCILE_BATCH",
+        "align-64-false-sharing",
+        "batch-reserve-monotonic-counters-offload-bulk",
+        "transiently negative",
+        "79a87f07",
+    ] {
+        assert!(
+            notes3.contains(needle),
+            "batch-457 r3 needle {needle:?} missing"
         );
     }
     assert_eq!(
