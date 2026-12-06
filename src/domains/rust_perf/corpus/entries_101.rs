@@ -694,6 +694,10 @@ impl LogFile {
 
 // ---------------------------------------------------------------------------
 // Rule 5 — hasher-choice-by-key-provenance-not-habit
+// FACE rider (Batch 456, entries_124 R2's notes): the identity-hasher TERMINAL rung —
+// keys that ARE internally-computed 64-bit digests skip the second hash entirely
+// (`BuildHasherDefault<NoHashHasher<u64>>`, the stateright bfs/dfs/on_demand visited-sets).
+// Bench-cell re-open trigger: only if this rule ever needs a benchable terminal-rung instance.
 // ---------------------------------------------------------------------------
 #[must_use]
 fn r5_hasher_choice_by_key_provenance() -> PerfRule {

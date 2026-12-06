@@ -1,9 +1,17 @@
 //! Entries slice — Batch 456 (2026-12-06): the stateright transcription
 //! (Plan 440, Research 473; stateright/stateright @
 //! `ab8c8be9341505e0f71edbe5dd88ed275bd976a4`, MIT, v0.31.0).
-//! TWO `rust_perf` rules from the Rust model checker — the T0.3
-//! depth-read's NEW candidates (the five staged candidates
-//! re-adjudicated at landing HEAD, see the plan + the notes below).
+//! TWO `rust_perf` rules: R2 `bounded-overshoot-shared-liveness-check`
+//! (staged at filing) + M2 `no-op-transition-refusal-under-invariant-contract`
+//! (the T0.3 depth-read's NEW candidate). Dispositions of the other staged
+//! candidates (fidelity verdict `2fd28943`, AGREE round 1 — the landing
+//! recorded none; these are the repair's records): the identity-hasher
+//! observation → the FACE in R2's notes below (owner: `entries_101`'s
+//! `hasher-choice-by-key-provenance-not-habit`); R3
+//! `canonical-representative-dedup-key` NOT executed at landing (no reason
+//! recorded) — re-queued as a candidate (Research 473 carries its two
+//! in-source soundness conditions); R4 `pinned-seed-stable-hasher` dropped
+//! as forecast; F1/F2 faces not landed — count-neutral face backlog.
 //! ALL suggestion-grade `NotBenchable` `bench_spec: None`.
 //!
 //! T0.4 dedup re-runs (landing HEAD, this batch's claim commit
