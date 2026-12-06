@@ -214,8 +214,7 @@ fn cache_reorder(tris: &[u32]) -> Vec<u32> {
                 if let Some(lt) = last_emit {
                     let ltri = &tris[lt * 3..lt * 3 + 3];
                     for t2 in 0..n {
-                        if !emitted[t2]
-                            && tris[t2 * 3..t2 * 3 + 3].iter().any(|v| ltri.contains(v))
+                        if !emitted[t2] && tris[t2 * 3..t2 * 3 + 3].iter().any(|v| ltri.contains(v))
                         {
                             pick = Some(t2);
                             break;
@@ -289,9 +288,7 @@ fn f458_r1a_two_metric_pipeline_comparison_with_reversed_falsifier() {
     );
     // The corrected pipeline's fetch is near-ideal (layout fitted to the
     // final traversal — re-references land inside the fetch window).
-    println!(
-        "b458 metrics: naive {naive:.4?} correct {correct:.4?} reversed {reversed:.4?}"
-    );
+    println!("b458 metrics: naive {naive:.4?} correct {correct:.4?} reversed {reversed:.4?}");
     assert!(
         correct.1 < 1.5,
         "fetch-fitted layout should be near-ideal (the residual is the 64/24 line-granularity cost + cross-line misses), got {}",
@@ -394,7 +391,9 @@ fn f458_r2a_morton_bit_law_and_presort_locality() {
         d[0] * d[0] + d[1] * d[1] + d[2] * d[2]
     };
     let mean_stride = |pts: &[[f32; 3]]| -> f64 {
-        pts.windows(2).map(|w| dist2(&w[0], &w[1]) as f64).sum::<f64>()
+        pts.windows(2)
+            .map(|w| dist2(&w[0], &w[1]) as f64)
+            .sum::<f64>()
             / (pts.len() - 1) as f64
     };
     let authored_stride = mean_stride(&points);
@@ -462,7 +461,12 @@ fn collapse_naive(mesh: &mut WedgeMesh, src: usize, dst: usize) {
 
 /// The LATTICED collapse: the gate runs FIRST; seam/border locked by
 /// default (the LockBorder posture).
-fn collapse_latticed(mesh: &mut WedgeMesh, kinds: &[Kind], src: usize, dst: usize) -> Result<(), &'static str> {
+fn collapse_latticed(
+    mesh: &mut WedgeMesh,
+    kinds: &[Kind],
+    src: usize,
+    dst: usize,
+) -> Result<(), &'static str> {
     const LOCK_BORDER: bool = true; // meshopt_SimplifyLockBorder = 1 << 0
     let (ka, kb) = (kinds[src], kinds[dst]);
     if LOCK_BORDER && matches!(ka, Kind::Border | Kind::Seam) {
@@ -491,7 +495,10 @@ fn f458_r3a_lattice_refuses_the_seam_collapse_naive_welds() {
         after_naive < before,
         "the naive weld must LOSE wedges (the seam cracks): {before} -> {after_naive}"
     );
-    assert_eq!(after_naive, 3, "2 seam wedges + 1 target wedge weld into 1 (1+1+1)");
+    assert_eq!(
+        after_naive, 3,
+        "2 seam wedges + 1 target wedge weld into 1 (1+1+1)"
+    );
 
     // the latticed path REFUSES the same edge.
     let mut latticed_mesh = WedgeMesh {
@@ -531,7 +538,8 @@ fn f458_r3b_tamper_one_lattice_entry_cracks_the_seam() {
     // collapse through the lattice with the lock off.
     const LOCK_BORDER: bool = false;
     let (ka, kb) = (kinds[1], kinds[0]);
-    let proceeds = !LOCK_BORDER && (ka == kb || can_collapse(ka, kb) || ka == Kind::Seam && kb == Kind::Manifold);
+    let proceeds = !LOCK_BORDER
+        && (ka == kb || can_collapse(ka, kb) || ka == Kind::Seam && kb == Kind::Manifold);
     assert!(proceeds, "the tampered gate admits the seam->manifold edge");
     // ...and the crack follows.
     m.wedges[0] = 1;
@@ -559,7 +567,7 @@ fn build_lod(target_tris: usize, tier: usize, raw_sloppy_error: f32) -> Result<B
     if tier < FINAL_TIER {
         // near tier: exact quadric — raw error IS the booked error.
         Err(NoSloppy::NearTierRequiresExact) // the fixture's exact path is a refusal stub:
-        // the LAW asserted is that sloppy is never BOOKED below FINAL_TIER.
+    // the LAW asserted is that sloppy is never BOOKED below FINAL_TIER.
     } else {
         let _ = target_tris;
         Ok(Booked {
