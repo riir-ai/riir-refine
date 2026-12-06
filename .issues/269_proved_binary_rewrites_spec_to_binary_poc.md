@@ -1,6 +1,9 @@
 # Issue 269 — Proved binary rewrites (Tacit / AlphaProof lane): the spec→binary FV-closure POC
 
 **Status:** OPEN — filed from the Tacit Research distill verdict 2026-12-05 (MARGINAL B− corpus / lane-intel MODERATE / no product-coverage axis; no mining batch — the verdict line lives in `.distill/001_mining_queue_snapshot.md`). Fusion novelty TBD; this issue owns the exploration lane and its one-leaf-function POC gate.
+**Claimed:** amo-idle-i269 (session 341), 1796680400, expires 2026-12-08T10:00:00+00:00
+
+Claim scope: T1 (the twin-binary POC scoping) + T2/T3 if the wall does not land first.
 **Repos:** refine (verdict home) · katgpt-rs + riir-chain + riir-dapps + riir-ai + riir-neuron-db (the five `.proofs/` instances the fusion would close onto) · riir-auth + riir-chain (constant-time surfaces, follow-on only)
 
 ## Source + provenance
