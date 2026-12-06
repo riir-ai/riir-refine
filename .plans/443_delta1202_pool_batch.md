@@ -1,7 +1,7 @@
 # Plan 443 — Batch 459: the 12-02 delta-sweep staged pool, slice A (the STRONG rows + faces)
 
-**Status:** IN PROGRESS — slice A authoring
-**Claimed:** zed-b459@m3, epoch 1796576734, expires 2026-12-08T17:10:00Z
+**Status:** LANDED 2026-12-07 — slice A all boxes closed; slice B restaged (the snapshot landing row)
+**Lease closed:** zed-b459@m3, epoch 1796576734, expires 2026-12-08T17:10:00Z
 
 The queue-head pool: `## STAGED LEADS ADDENDUM — 12-02 delta sweep` (amo-idle-1202@amo,
 2026-12-02) + the T0 freshness receipt 2026-12-04T19:09Z (zed-90752f0a@amo — every pin
@@ -11,39 +11,39 @@ pair + thin rows) rides the NEXT mining window's head, re-staged in the snapshot
 
 ## Slice A — the rules
 
-- [ ] T0 clone at pins + byte-verify every quote + tip-drift disclosure
-      (tensorfold `952b54b2` [c824037d / dfbf558b / 9f943b43+9651da0b],
-      llamacpp `0df4073` [9e213cd / 94f17f6 / 01d5774 / 3fcb10c + ca38ac3],
-      mlx `b16ae445` [b16ae44 = the lead IS the pin])
-- [ ] T1 dedup 3+ vocabularies at landing HEAD per candidate (pool greps were 12-02;
-      B458 landed entries_126 since — re-grep the new-file neighbors)
-- [ ] T2 R1 sec `keyless-mode-destructive-route-loopback-only` (tensorfold c824037d —
-      docs/api.md + keyless_local.zig; suggest-only InputValidation; the B420/B329/B393/B398
-      adjudications carried in-rule; house positive instances recorded never landed)
-- [ ] T2 R2 kernel_opt `restrict-derived-load-hoist-breaks-pdl-dependency-wait` (llamacpp
-      9e213cd + #24030; sm_90+ regime; NotBenchable-by-platform; the B425/gpu_172 +
-      gpu_142 in-rule adjudications; gpu_142's regime line gains the exclusion clause)
-- [ ] T2 R3 rust_perf `global-config-read-through-thread-local-shadow` (mlx b16ae44 #5024 —
-      the three-tier read path + read-through promotion + wholesale invalidation; the
-      entries_66 single-slot memo adjudication both directions; the tiny-map swap as the
-      rule's second atom; NotBenchable-by-domain HERE, fixtures original)
-- [ ] T2 R4 kernel_opt `chunk-tier-stable-segmentation-under-host-parameter-variation`
-      (tensorfold 9f943b43+9651da0b — the remainder-extraction law; gpu_152 pure-grid owns
-      the GRID side, corroborated same commits; adjacent-distinct adjudication in-rule)
-- [ ] T2 faces: (a) fewrow NVFP4 instance on the fewrow family (llamacpp 94f17f6,
-      count-neutral on entries_gpu_75/166 owners); (b) DropLeak failed-half release face
-      (vllm be92092, on arc-refcount-across-raw-boundary B325 / the B439 WHEN-TO-LEAK
-      rule); (c) mul_mat_scale skip-sentinel face-or-DROP at T0 (llamacpp 01d5774, the
-      B427-R3 pad-rows family adjacent); (d) bind-scope wildcard face-or-rule at T0
-      (tensorfold dfbf558b — kin B337 takeover / B329 inbound / B393 fence)
-- [ ] T3 fixtures standalone-compiled AND executed pre-entry (debug AND -O, zero
-      warnings): b459_perf (rust_perf), b459_fixtures (kernel_opt), b459_sec (sec)
-- [ ] T4 gates: domain lib tests + clippy -D postures (default / rust_perf / kernel_opt /
-      sec) + pins_manifest --write + retrieval floors BOTH lanes + fmt gate
-- [ ] T5 count web one-landing (AGENTS §Role chains, README rows, .docs/11_domains,
-      health_views, tests_02/04/05 witnesses, kernel-side rust_perf witness)
-- [ ] T6 research note 476 + snapshot landing row + `feat: batch 459` commit + push +
-      lease fold + teardown (.raw clones, /tmp)
+- [x] T0 clone at pins + byte-verify every quote + tip-drift disclosure
+      (tensorfold `952b54b2` +1144 [c824037d / dfbf558b / 9f943b43+9651da0b],
+      llamacpp `0df4073` +94 [9e213cd / 94f17f6 / 01d5774 / 3fcb10c + ca38ac3],
+      mlx `b16ae445` +16 [b16ae44 = the lead IS the pin], vllm commits verified
+      at origin/main [429733c / be92092 / bf60474 / ca38ac3])
+- [x] T1 dedup 3+ vocabularies at landing HEAD per candidate (the pool greps
+      re-run at the claim HEAD 60b3b8df; the B458 neighbors re-grepped; the
+      gpu_127 sentinel-skip owner FOUND — face (c) decided FACE not rule)
+- [x] T2 R1 sec `keyless-mode-destructive-route-loopback-only`
+- [x] T2 R2 kernel_opt `restrict-derived-load-hoist-breaks-pdl-dependency-wait`
+      (gpu_142's exclusion clause rode as its face note)
+- [x] T2 R3 rust_perf `global-config-read-through-thread-local-shadow`
+      (entries_127)
+- [x] T2 R4 kernel_opt `chunk-tier-stable-segmentation-under-host-parameter-variation`
+      (the gpu_152 corroboration rides R4's notes)
+- [x] T2 faces: (a) NVFP4 fewrow on gpu_119 ✓ (b) DropLeak failed-half release on
+      sec arc-refcount ✓ (c) mul_mat_scale skip-sentinel DECIDED FACE on gpu_127 ✓
+      (d) bind-scope wildcard DECIDED RULE (R5) ✓
+- [x] T3 fixtures standalone-compiled AND executed pre-entry (debug AND -O, zero
+      warnings): b459_perf 5/5 + b459_fixtures 10/10 + b459_sec 13/13 — the gates
+      caught 7 authoring defects en route (the ledger in Research 476)
+- [x] T4 gates: domain lib suites (default 4087/0 + no-default 1089/0 + rust_perf
+      4087/0 + rust_perf_bench 4118/0 + kernel_opt 4087/0 + sec 4593/0) + clippy -D
+      ×4 postures (17 mechanicals via cargo refine fix + 2 manual) + pins_manifest
+      --write + retrieval floors BOTH lanes HELD 30/0 + fmt gate PASSED 999 files
+      + G1 census --full re-emitted 309/0/858/1167 PASS (the Issue-260 discipline:
+      entries_gpu_180 joined both censuses at landing)
+- [x] T5 count web one-landing (AGENTS §Role chains ×3, README rows ×3,
+      .docs/11_domains/rust_perf.md, health_views kernel+perf+sec+total+sort,
+      tests_02/04/05 witnesses, kernel-side rust_perf witness, router.rs,
+      goat_g1.rs count pin, sec corpus.rs count test)
+- [x] T6 research note 476 + snapshot landing row + `feat: batch 459` commit + push
+      + lease fold + teardown (.raw/delta1202 + /tmp scratch)
 
 ## Slice B — staged for the NEXT window (not this batch)
 

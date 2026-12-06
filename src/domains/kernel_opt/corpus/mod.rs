@@ -1984,6 +1984,7 @@ mod entries_gpu_177;
 mod entries_gpu_178;
 mod entries_gpu_179;
 mod entries_gpu_18;
+mod entries_gpu_180;
 mod entries_gpu_19;
 mod entries_gpu_20;
 mod entries_gpu_21;
@@ -2223,6 +2224,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_177::entries());
     entries.extend(entries_gpu_178::entries());
     entries.extend(entries_gpu_179::entries());
+    entries.extend(entries_gpu_180::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -2338,6 +2340,14 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::MemoryAccess,
         "A: memory access",
         &[
+            // Batch 459 +1 (Plan 443, the 12-02 delta-sweep staged pool
+            // slice A): the PDL/restrict mutual-exclusion law — an
+            // exclusivity annotation on an inlined helper licenses the
+            // hoist of its loads above the dependency wait as
+            // non-coherent reads; empty exactly when (PDL && arch >=
+            // Hopper), the compile-time gate IS the fixture;
+            // ggml-org/llama.cpp @ 9e213cd, MIT.
+            "restrict-derived-load-hoist-breaks-pdl-dependency-wait",
             // Batch 427 +1 (Plan 420 / Research 454, Picom-code/pico-dgx-ds4 @
             // 922dddb1, MIT): the duplicated-pad-rows law — a fixed-graph row
             // bucket fills rows past R with COPIES of the last real row (same
@@ -3734,6 +3744,15 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::Parallelism,
         "E: parallelism",
         &[
+            // Batch 459 +1 (Plan 443, the 12-02 delta-sweep staged pool
+            // slice A): tier-stable segmentation — a kernel TIER keyed on
+            // chunk SIZE places its size-class boundaries at FIXED row
+            // positions (align grid + the sub-small remainder as a chunk
+            // of its own) so the same rows take the same tier at every
+            // host chunk width; the pure-grid rule's SEGMENTATION-side
+            // twin, corroborated by the same commits; TensorFold @
+            // 9f943b43+9651da0b, MIT.
+            "chunk-tier-stable-segmentation-under-host-parameter-variation",
             // Batch 427 +2 (Plan 420 / Research 454): the Gumbel noise
             // keyed (seed, position, id) shared by draft + verify rows
             // (sampled specdec stays lossless) and the topology-keyed

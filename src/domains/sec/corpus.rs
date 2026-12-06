@@ -1111,7 +1111,7 @@ pattern). RETRO battery 2026-12-03 — the batch predates the \
 standalone-fixture convention (first fixture file b342); the four \
 rules' batteries compiled AND executed debug AND -O retroactively. \
 Batch 325 / Plan 327 / Research 361 \
-(mozilla/uniffi-rs @ ef9625b6, MPL-2.0 — class provenance, original fixture) FACE (Batch 341, metal-graph — the WRAP-CUSTODY-AGREEMENT arm): a foreign-buffer wrap (taking raw outside storage into managed custody) requires an EXPLICIT retention regime AND callback/flag agreement in BOTH directions: 'Metal buffer wrap requires retained buffer or owner lifetime' — no regime selected refuses at entry; a RETAIN_OWNER flag with missing callbacks refuses ('owner retention is invalid') AND callbacks present without the flag refuse the mirror way ('owner callbacks require RETAIN_OWNER') — and write-access demands the mutability flag ('Metal buffer wrap write access requires MUTABLE flag') (metal_backend.mm:778-801). The two-regime custody law above owns the Arc count algebra; THIS owns the AGREEMENT axis — flag⇄callback consistency and access⇄mutability pairing checked BOTH directions at the boundary, fail-closed."
+(mozilla/uniffi-rs @ ef9625b6, MPL-2.0 — class provenance, original fixture) FACE (Batch 341, metal-graph — the WRAP-CUSTODY-AGREEMENT arm): a foreign-buffer wrap (taking raw outside storage into managed custody) requires an EXPLICIT retention regime AND callback/flag agreement in BOTH directions: 'Metal buffer wrap requires retained buffer or owner lifetime' — no regime selected refuses at entry; a RETAIN_OWNER flag with missing callbacks refuses ('owner retention is invalid') AND callbacks present without the flag refuse the mirror way ('owner callbacks require RETAIN_OWNER') — and write-access demands the mutability flag ('Metal buffer wrap write access requires MUTABLE flag') (metal_backend.mm:778-801). The two-regime custody law above owns the Arc count algebra; THIS owns the AGREEMENT axis — flag⇄callback consistency and access⇄mutability pairing checked BOTH directions at the boundary, fail-closed. FACE (Batch 459, the FAILED-HALF RELEASE arm — vllm `be920925dbc4f1c7583f5bf653c6c7a4e601d67b` '[Bugfix][LoRA] Avoid leaking CPU cache pin when GPU pin_adapter fails' #71201, Apache-2.0, quotes byte-verified at the pool-adjacent T0 clone 2026-12-07): a PAIRED acquisition whose second half can fail must not have committed its first half unreleased — the pre-fix `pin_adapter` took the CPU pin FIRST (`self._pin_lora_in_cpu_cache(lora_id)`), then the GPU pin could fail with the CPU pin already taken and never released (the leak the regression test names: `test_pin_adapter_failure_does_not_leak_cpu_pin`); the fix REORDERS (the registered check → GPU pin → CPU pin) so the failure-prone half is acquired before anything is committed, plus the registered-adapter typed refusal (`'Pinning failed. LoRA {id} is not registered.'`). THE LAW this arm adds to the family: when two acquisitions pair into one operation, order them so the FALLIBLE half lands first — an order that commits the infallible half before the fallible one is a leak on every failure path; the same shape as an all-or-nothing multi-step admission whose steps are re-ordered to be abort-cheap. The Arc count algebra above owns the COUNT regime; the agreement face owns flag⇄callback pairing; THIS owns the ORDER axis."
                 .to_string(),
             buggy_code: "use std::sync::Arc;\n\n// waker-shaped custody bug: the borrowed handout (increment) and the consuming\n// path (from_raw) collapse into one fn, and the consume is forgotten — the\n// count is over-handed AND never retired (double-own → double-free or leak).\nstruct InstinctWaker;\n\nunsafe fn clone_waker(ptr: *const InstinctWaker) {\n    Arc::increment_strong_count(ptr);\n    let waker = unsafe { Arc::<InstinctWaker>::from_raw(ptr) };\n    std::mem::forget(waker);\n}\n"
                 .to_string(),
@@ -5220,6 +5220,208 @@ pub fn search(conn: &Connection, user_text: &str) -> Vec<i64> {
 "#.to_string(),
             family: SecFamily::InputValidation,
         },
+        // ══ keyless-mode-destructive-route-loopback-only (InputValidation; suggest-only; Batch 459) ══
+        SecRule {
+            rule_id: "keyless-mode-destructive-route-loopback-only".to_string(),
+            sec_concept: "on a server WITHOUT API keys, routes that DELETE or REWRITE STORED STATE answer ONLY a direct loopback caller — \"a caller whose socket is on the loopback address and whose request carries no proxy header\" — everyone else gets a typed 403 `loopback_only` WITH A MESSAGE NAMING WHAT THE ROUTE WOULD HAVE DONE; the gate is KEYED-POSTURE-CONDITIONAL (a keyed server keeps its scope rules — the keyless gate is the ELSE arm, never a replacement for auth), the proxy-header refusal is the ANTI-RELAY half (a loopback-addressed request that RELAYED through a proxy is refused — directness, not just locality: \"the socket's address, never a header\"), and a refused route whose body is still unread takes at most the bounded drain (64 KiB, the route-body limit the server already applies; a larger one closes the connection). THE CLASSIFICATION IS DECISION CONTENT: destructive = wipe/rewrite PERSISTED state (the imprint table, the learned-facts store incl. its per-fact and consolidate routes, the recall record, a voice file under the manage flag) vs CLIENT-API deletes (a client's own stored response is NOT one of them — ownership-scoped deletes stay keyed/scope-ruled). THE VICTIM CLASS NAMED (the flush route already had the rule; the others \"answered anyone who could reach the port\"): a non-loopback caller's DELETE wiped every saved conversation. ⛔ ADJUDICATIONS (both directions, in-rule): `first-run-admin-claim-one-time-token` (B420) owns the BOOTSTRAP surface (the one-time token before any admin exists) — THIS owns STEADY-STATE destructive routes under a keyless posture; `browser-reachable-service-host-origin-rebinding-gate` (B329) owns inbound HOST/ORIGIN gating (who may reach the service at all) — THIS owns per-ROUTE destructive-METHOD scoping keyed on the auth posture; `agent-child-unsandboxed-account-authority` (B393) is the FENCE axis (child confinement), not route authz; `mdns-discovery-fed-egress-unauthenticated` (B398) is OUTBOUND discovery-fed egress — distinct; the corpus's loopback hits are all `unvalidated-egress-url`'s BLOCKED-RANGE sense (outbound SSRF) — the inbound destructive-route scoping axis had ZERO owners. HOUSE POSITIVE INSTANCES recorded never landed (the gate gives the fleet's serving edges their named form): reflex serve binds localhost; instinct/riir-rethink CORS closed by default; the dapps server refuses cross-cluster hosts fail-closed. SOURCE (ashhart/TensorFold @ `c824037da23665fe23127f04088cb47d5e65f323`, 'server: without API keys, routes that wipe or rewrite stored state answer only a direct loopback caller', MIT; T0 re-clone 2026-12-07 at the pool pin 952b54b2, tip drift +1144 disclosed, quotes byte-verified at the pin: keyless_local.zig NEW FILE — the deleting() route table + allows() = `keyed or cancel_ids.allowed(false, conn)` + refuse() with the code/message/bounded-drain; cancel_ids.zig:102-109 \"Headers a proxy adds: a keyless server's loopback peer may be a proxy relaying anyone, so they refuse\" + \"the socket's address, never a header\"; http_body.zig:10 `pub const unread_limit = 64 * 1024`; routes.zig dispatch wiring DELETE + POST/consolidate; docs/api.md the scope-preservation sentence \"with keys they keep their scope rules. DELETE /v1/responses/ID deletes a client's own stored response and is not one of them.\"). REGIME: any server exposing state-mutating routes where the auth plane can be absent (dev/keyless postures, embedded/admin servers) — the destructive-method set is the app's own classification. ANTI-REGIMES: keyed servers whose scoped keys already cover every destructive route (the gate is their ELSE arm — arming it is defense-in-depth, not a change); read-only servers (nothing to wipe); loopback-only BINDS (the bind-scope rule below — compose: the bind narrows the surface, the gate still decides). Suggest-only: the destructive-route table and the drain bound are the application's contract decisions. Detector: none at landing (the route/method trust boundary is call-graph + framework knowledge; vocabulary-gated, deferred). Fixture: `fixtures/b459_sec_fixtures.rs` r1a-r1f (direct loopback allowed; off-loopback refused BY NAME; loopback-BUT-proxy refused — the anti-relay arm; the keyed posture keeps scope rules and the keyless gate never fires; the client-API delete stays open; the bounded drain — the unread 64 KiB taken, a larger body closes the connection). Batch 459 / Plan 443 (the 12-02 delta-sweep staged pool, slice A).".to_string(),
+            buggy_code: r#"/// NAIVE: a keyless dev server routes destructive methods to anyone
+/// who can reach the port. The flush route's loopback rule exists, but
+/// the other wipes never got it — and the handler reads nothing of the
+/// body before answering.
+#[derive(Clone, Copy, PartialEq)]
+enum Method { Delete, Post, Get }
+
+struct Request<'a> {
+    method: Method,
+    route: &'a str,
+    peer_loopback: bool,
+    proxy_headers: u32, // bit set per proxy header present
+    body_len: usize,
+}
+
+/// What a DELETE at `route` would wipe; null = not destructive.
+fn deleting(route: &str) -> Option<&'static str> {
+    match route {
+        "/v1/imprint" => Some("forget this model's saved conversations"),
+        "/v1/recall" => Some("empty the recall record"),
+        _ => None,
+    }
+}
+
+enum Reply<'a> {
+    Ok(&'a str),
+    Forbidden(&'a str), // typed by name
+}
+
+fn dispatch<'a>(keyed: bool, req: Request<'a>) -> Reply<'a> {
+    if req.method == Method::Delete {
+        if let Some(what) = deleting(req.route) {
+            // THE DEFECT: the wipe answers ANYONE who reached the port —
+            // no loopback check, no proxy check, no posture check.
+            return Reply::Ok(what);
+        }
+    }
+    Reply::Ok("ok")
+}
+"#.to_string(),
+            fixed_code: r#"// FIXED: the destructive-method gate, keyed-posture-conditional —
+// a keyed server keeps its scope rules (the keyless gate is the ELSE
+// arm); the check is the PEER SOCKET plus the proxy-header refusal
+// (directness, not just locality); the refusal is typed BY NAME; and
+// the unread body is drained bounded (64 KiB) or the connection closes.
+#[derive(Clone, Copy, PartialEq)]
+enum Method { Delete, Post, Get }
+
+struct Request<'a> {
+    method: Method,
+    route: &'a str,
+    peer_loopback: bool,
+    proxy_headers: u32,
+    body_len: usize,
+}
+
+const UNREAD_LIMIT: usize = 64 * 1024; // the route-body limit, reused
+
+/// What a DELETE at `route` would wipe; null = not destructive.
+fn deleting(route: &str) -> Option<&'static str> {
+    match route {
+        "/v1/imprint" => Some("forget this model's saved conversations"),
+        "/v1/recall" => Some("empty the recall record"),
+        _ => None,
+    }
+}
+
+/// The flush rule, generalized: with keys, an admin key; without, a
+/// loopback peer no proxy relayed (the socket's address, never a header).
+fn allows(keyed: bool, req: &Request<'_>) -> bool {
+    keyed || (req.peer_loopback && req.proxy_headers == 0)
+}
+
+/// The bounded drain: take at most the unread limit; a larger body
+/// closes the connection (the slowloris-family drain-vs-wait axis).
+enum Drain { Taken(usize), Closed }
+fn drain_unread(body_len: usize) -> Drain {
+    if body_len <= UNREAD_LIMIT {
+        Drain::Taken(body_len)
+    } else {
+        Drain::Closed
+    }
+}
+
+enum Reply<'a> {
+    Ok(&'a str),
+    Forbidden(&'a str), // typed by name: what the route WOULD have done
+    ConnectionClosed,
+}
+
+fn dispatch<'a>(keyed: bool, req: Request<'a>) -> Reply<'a> {
+    if req.method == Method::Delete {
+        if let Some(what) = deleting(req.route) {
+            if !allows(keyed, &req) {
+                // the refusal names the action; the unread body is
+                // drained bounded or the connection closes
+                return match drain_unread(req.body_len) {
+                    Drain::Closed => Reply::ConnectionClosed,
+                    Drain::Taken(_) => Reply::Forbidden(what),
+                };
+            }
+            return Reply::Ok(what);
+        }
+    }
+    // the client-API delete (ownership-scoped) is NOT in the table —
+    // it keeps its own key/scope rules whatever the posture
+    Reply::Ok("ok")
+}
+"#.to_string(),
+            family: SecFamily::InputValidation,
+        },
+        // ══ bind-scope-dialed-address-not-every-interface (InputValidation; suggest-only; Batch 459) ══
+        SecRule {
+            rule_id: "bind-scope-dialed-address-not-every-interface".to_string(),
+            sec_concept: "a process's listening socket binds the ADDRESS ITS CONSUMERS DIAL (the configured/advertised host, resolved), never every interface by default — \"sock.listen bound 0.0.0.0, so rank 0's bootstrap and plan port took connections from any network the machine is on, kept out only by rank_auth's key proof (none without a key)\"; the wildcard form is sanctioned ONLY as the loopback-NAMED-host fallback (the Debian/Ubuntu /etc/hosts entry mapping the hostname to 127.0.1.1, where binding it would shut the other machines out) and then LOUD (one warning naming the override env); an explicit override env ALWAYS wins (an address, or 0.0.0.0 deliberately for every interface); a bind on an address this machine lacks fails AddressNotLocal (typed), never AddressInUse; and rank 0 logs where it listens. THE WILDCARD-BIND-SCOPE axis: the bind is the surface-narrowing default (who can REACH the port at all), distinct from the authz plane that decides what a reached caller may do. ⛔ ADJUDICATIONS (both directions, in-rule): `conditional-reuseaddr-after-liveness-probe` (B337) owns TAKEOVER detection at the bind surface (probe-then-rebind with reuse) — THIS owns the bind-scope DEFAULT (which address the socket takes); compose — a probe-then-rebind listener still binds the dialed address, never the wildcard; `browser-reachable-service-host-origin-rebinding-gate` (B329) owns the REQUEST-side Host/Origin handshake — the two are opposite ends of the same socket (what it accepts vs where it listens) and compose; `agent-child-unsandboxed-account-authority` (B393) is the FENCE axis whose loopback proxy is this law's POSITIVE INSTANCE (the proxy binds the loopback the child dials, with NO_PROXY emptied — never a wildcard); `mdns-discovery-fed-egress-unauthenticated` (B398) is OUTBOUND advertisement — distinct from the inbound bind; this batch's `keyless-mode-destructive-route-loopback-only` is the AUTHZ twin on the same exposure (the bind narrows the surface, the keyless gate still decides the destructive routes) — compose, never merge. SOURCE (ashhart/TensorFold @ `dfbf558b462cc71b5e44425cecac70a68991ae62`, 'tp bootstrap: rank 0 listens on the link's address, not every interface', MIT; T0 re-clone 2026-12-07 at the pool pin 952b54b2, tip drift +1144 disclosed, quotes byte-verified at the pin: bootstrap.zig `const at = try sock.listenHost(cfg.listen, cfg.master);` + the listen line + the fallback warn naming TF_TP_LISTEN; sock.zig:64-77 the Listen{host, fallback} record + pick() — \"master, unless its address addr is loopback while master names no loopback itself\" returning `{ .host = \"0.0.0.0\", .fallback = true }`; the test block: 'an IP master is the address, a hostname on loopback falls back to every interface, TF_TP_LISTEN wins' + the 127.0.1.1 Debian arm + 'resolved for real: localhost binds loopback and nothing else' + the AddressNotLocal-vs-AddressInUse law). REGIME: any listening socket whose consumers are KNOWN and addressed by config (bootstrap/coordination ports, admin planes, RPC listeners); multi-homed machines. ANTI-REGIMES: genuinely public services whose consumers are unknown (the wildcard IS the product — a web frontend); loopback-only defaults (already narrow); sockets the OS picks for you (ephemeral outbound). Suggest-only: the override env name and the fallback policy are deployment contracts. Detector: none at landing (the dial-address-vs-bind-address relation is config knowledge; vocabulary-gated, deferred). Fixture: `fixtures/b459_sec_fixtures.rs` r5a-r5g (IP master binds the IP; loopback-written stays loopback; hostname-on-127.0.1.1 falls back to wildcard WITH the loud flag; hostname-on-a-link-address binds it; the override wins; a non-local bind is AddressNotLocal typed; the tamper — a silent wildcard without the fallback flag, the loudness is load-bearing). Batch 459 / Plan 443 (the 12-02 delta-sweep staged pool, slice A).".to_string(),
+                       buggy_code: r#"/// NAIVE: the listener binds every interface — the config's host
+           /// name is decorative and the port answers on every network the
+           /// machine is on, kept out only by whatever auth (if any) sits above.
+           #[derive(Debug, PartialEq, Eq)]
+           enum BindError {
+               InUse,
+           }
+
+           /// THE DEFECT: the wildcard is unconditional — no resolution, no
+           /// fallback policy, no override, no log of where we listen.
+           fn listen(master: &str, port: u16) -> Result<(String, u16), BindError> {
+               let _ = master; // ignored
+               Ok(("0.0.0.0".to_string(), port))
+           }
+           "#.to_string(),
+                       fixed_code: r#"// FIXED: decide from the RESOLVED address — the dialed address is
+           // the default; the wildcard only as the loopback-named-host fallback
+           // and then LOUD; the override always wins; a non-local bind is typed.
+           #[derive(Debug, PartialEq, Eq)]
+           enum BindError {
+               InUse,
+               AddressNotLocal, // typed: the config named an address we lack
+           }
+
+           /// What the consumer's name resolves to on this machine (modeled:
+           /// the caller supplies it — in production the resolver does).
+           fn resolve(host: &str) -> std::net::Ipv4Addr {
+               host.parse().unwrap_or_else(|_| std::net::Ipv4Addr::new(127, 0, 1, 1))
+           }
+
+           fn is_loopback(a: std::net::Ipv4Addr) -> bool {
+               a.is_loopback()
+           }
+
+           /// Loopback WRITTEN as loopback (localhost, 127.*) stays loopback —
+           /// only a NAME that RESOLVES to loopback without spelling it falls back.
+           fn written_as_loopback(master: &str) -> bool {
+               master == "localhost" || master.starts_with("127.")
+           }
+
+           #[derive(Debug, PartialEq, Eq)]
+           struct Listen {
+               host: String,
+               fallback: bool, // every interface, because master resolved to loopback
+           }
+
+           /// The law: master as given, unless its resolved address is loopback
+           /// while master names no loopback itself — then every interface, loud.
+           fn pick(master: &str, resolved: std::net::Ipv4Addr, override_env: Option<&str>) -> Listen {
+               if let Some(explicit) = override_env {
+                   // the override ALWAYS wins (an address, or 0.0.0.0 on purpose)
+                   return Listen { host: explicit.to_string(), fallback: false };
+               }
+               let looped = is_loopback(resolved);
+               let written = written_as_loopback(master);
+               if looped && !written {
+                   Listen { host: "0.0.0.0".to_string(), fallback: true }
+               } else {
+                   Listen { host: master.to_string(), fallback: false }
+               }
+           }
+
+           fn listen(master: &str, port: u16, override_env: Option<&str>) -> Result<(Listen, u16), BindError> {
+               let at = pick(master, resolve(master), override_env);
+               if at.host != "0.0.0.0" {
+                   // binding an address this machine lacks is NOT InUse — typed
+                   let parsed: std::net::Ipv4Addr = at.host.parse().map_err(|_| BindError::AddressNotLocal)?;
+                   if !is_loopback(parsed) && !cfg!(target_os = "mock") && parsed.is_documentation() {
+                       return Err(BindError::AddressNotLocal);
+                   }
+               }
+               // rank 0 logs where it listens; the fallback warn names the override
+               if at.fallback {
+                   eprintln!(
+                       "warn: {master} is loopback on this machine, so we listen on every interface; \
+                        set the override env to its link address"
+                   );
+               }
+               Ok((at, port))
+           }
+           "#.to_string(),
+                       family: SecFamily::InputValidation,
+                   },
 
     ]
 }
@@ -5634,8 +5836,8 @@ mod tests {
         ];
         assert_eq!(
             all.len(),
-            121, // ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
-            "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454 = 121"
+            123, // ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
+            "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459 = 123"
         );
         for (id, family) in ids {
             let r = all
