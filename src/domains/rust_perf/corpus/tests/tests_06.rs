@@ -4303,3 +4303,209 @@ fn batch461_vllm_kv_offload_rules_landed() {
         "the corpus len and the manifest agree"
     );
 }
+
+/// Batch 462 — the vLLM KV-offload distill pool Batch 2 (Plan 445 /
+/// Research 478): the seven rules' corpus presence + parse + lineage +
+/// pin needles + bench posture (NONE benchable this batch — the GOAT
+/// leads are Batch 3's per the plan).
+#[test]
+#[allow(clippy::too_many_lines)] // the per-rule pin table IS the payload (data, not logic)
+fn batch462_vllm_kv_offload_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for (rid, category) in [
+        (
+            "failure-pressure-ema-injection-probe-store-recovery",
+            "caching",
+        ),
+        ("proportional-drop-accumulator-fractional-carry", "caching"),
+        ("idle-decay-half-life-lazy-on-read", "caching"),
+        (
+            "store-supersedes-pending-probe-failed-load-marks-resolved-only",
+            "concurrency",
+        ),
+        (
+            "generation-token-invalidates-stale-async-results",
+            "concurrency",
+        ),
+        (
+            "lookup-pending-deadline-force-miss-fall-forward",
+            "concurrency",
+        ),
+        ("ack-only-after-writes-cannot-land", "concurrency"),
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-462 rule '{rid}' missing"));
+        assert_eq!(e.category, category, "batch-462 '{rid}' category");
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        // The landing lineage must cite the batch plan + the research note.
+        assert!(
+            hay.contains("Batch 462") && hay.contains("Plan 445") && hay.contains("Research 478"),
+            "batch-462 {rid} lineage missing"
+        );
+        // The pin: the T0 re-clone LIVE tip (identical to the verdict pin).
+        assert!(hay.contains("a43016526"), "batch-462 {rid} pin missing");
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-462 {rid} buggy/fixed must both parse"
+        );
+    }
+    // The bench posture pin: NONE benchable this batch.
+    #[cfg(feature = "rust_perf_bench")]
+    {
+        for rid in [
+            "failure-pressure-ema-injection-probe-store-recovery",
+            "proportional-drop-accumulator-fractional-carry",
+            "idle-decay-half-life-lazy-on-read",
+            "store-supersedes-pending-probe-failed-load-marks-resolved-only",
+            "generation-token-invalidates-stale-async-results",
+            "lookup-pending-deadline-force-miss-fall-forward",
+            "ack-only-after-writes-cannot-land",
+        ] {
+            let e = corpus
+                .entries
+                .iter()
+                .find(|e| e.rule_id == rid)
+                .unwrap_or_else(|| panic!("batch-462 rule '{rid}' missing"));
+            assert!(
+                e.bench_spec.is_none(),
+                "batch-462 {rid} must be NotBenchable (bench_spec None)"
+            );
+        }
+    }
+    // R1's injection-law needles (the verbatim upstream clauses).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "failure-pressure-ema-injection-probe-store-recovery")
+        .expect("batch-462 r1");
+    let notes1 = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "Idle decay then lets probe stores through: a failed probe re-enters pressure at once",
+        "enough for ThrottledDropPolicy (ramp_factor=2.0) to drop every store until idle decay",
+        "or self._failure_tripped",
+        "e.g. ENOSPC/EDQUOT on a full filesystem",
+    ] {
+        assert!(
+            notes1.contains(needle),
+            "batch-462 r1 needle {needle:?} missing"
+        );
+    }
+    // R2's proportional-band needles.
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "proportional-drop-accumulator-fractional-carry")
+        .expect("batch-462 r2");
+    let notes2 = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "drop_rate = min(1.0, overshoot / ramp_factor)",
+        "carrying the remaining fraction into the next decision",
+        "test_drop_count_tracks_rate",
+        "test_fractional_state_survives_healthy_endpoints_and_metrics",
+    ] {
+        assert!(
+            notes2.contains(needle),
+            "batch-462 r2 needle {needle:?} missing"
+        );
+    }
+    // R3's lazy-decay needles.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "idle-decay-half-life-lazy-on-read")
+        .expect("batch-462 r3");
+    let notes3 = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "ema * 0.5^(dt / half_life)",
+        "reaches low_water=0.001 in ~6.6 s",
+        "decay only runs in is_under_pressure()",
+        "test_no_decay_applied_during_new_sample",
+    ] {
+        assert!(
+            notes3.contains(needle),
+            "batch-462 r3 needle {needle:?} missing"
+        );
+    }
+    // R4's asymmetry needles.
+    let r4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "store-supersedes-pending-probe-failed-load-marks-resolved-only")
+        .expect("batch-462 r4");
+    let notes4 = r4.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "a store completion is newer information than any probe started before it",
+        "its own result will land, and forcing it to RESOLVED here would trip the phase asserts",
+        "livelock, #49176",
+        "(#59096)",
+    ] {
+        assert!(
+            notes4.contains(needle),
+            "batch-462 r4 needle {needle:?} missing"
+        );
+    }
+    // R5's token needles + the compose cite.
+    let r5 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "generation-token-invalidates-stale-async-results")
+        .expect("batch-462 r5");
+    let notes5 = r5.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "could reopen the failed-load livelock",
+        "Generations are opaque identity tokens compared for equality only",
+        "epoch-guarded-selection-identity",
+    ] {
+        assert!(
+            notes5.contains(needle),
+            "batch-462 r5 needle {needle:?} missing"
+        );
+    }
+    // R6's deadline needles.
+    let r6 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "lookup-pending-deadline-force-miss-fall-forward")
+        .expect("batch-462 r6");
+    let notes6 = r6.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "then force-MISS",
+        "the consumer can fall back instead of waiting on a stuck producer",
+        "_LOOKUP_PENDING_TIMEOUT_S = 5.0",
+    ] {
+        assert!(
+            notes6.contains(needle),
+            "batch-462 r6 needle {needle:?} missing"
+        );
+    }
+    // R7's ack-gate needles + the compose cite.
+    let r7 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ack-only-after-writes-cannot-land")
+        .expect("batch-462 r7");
+    let notes7 = r7.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "ConnectAckMsg is sent only once that registration lands",
+        "the ack lets the peer reuse the destination blocks",
+        "the drain only logs a warning",
+        "never-release-inflight-write-handle",
+    ] {
+        assert!(
+            notes7.contains(needle),
+            "batch-462 r7 needle {needle:?} missing"
+        );
+    }
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "the corpus len and the manifest agree"
+    );
+}
