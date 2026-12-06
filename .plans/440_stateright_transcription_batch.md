@@ -34,3 +34,5 @@ Stateright (Rust model checker, v0.31.0, ~12.6K lines): u64-fingerprint state de
 - [ ] T3.1 Count web one-landing: AGENTS.md rust_perf head + Batch head, README row, `.docs/11_domains/rust_perf.md`, health_views total + perf, tree total, the annotated-tests re-pins per `repin_test_gate.sh` discipline.
 - [ ] T3.2 Research 473 Status → LANDED (batch number, commits); queue snapshot LANDING row (supersedes the verdict row); plan checkboxes `[x]` / `- [-]` with reasons.
 - [ ] T3.3 Commit `feat: batch <NNN>` (re-derived) + lease fold + push; verify `.raw/stateright` removed; `CARGO_TARGET_DIR=/tmp/i440-b<NNN>` rm'd.
+
+**Claimed:** zed-d5db5162@amo, 1796559616, expires 2026-12-08T12:20:16Z
