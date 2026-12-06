@@ -9,7 +9,22 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 494 entries across 15 categories as of `Batch 459` (+1: the 12-02
+//! 496 entries across 15 categories as of `Batch 460` (+2: the 12-02
+//! delta-sweep staged pool's slice B `rust_perf` half — `store-fence-keys-on-
+//! write-candidate-superset` (concurrency, suggestion-only NotBenchable-by-
+//! domain: a safety fence keyed on resource overlap must enumerate every
+//! path that may write the resource in the window — own load destinations,
+//! sibling-unknown allocations, zeroing ids, `CoW` destinations, the scheduled
+//! forward's block table incl. reservations — never the tracked subset; the
+//! false-positive-cheap/false-negative-fatal asymmetry pins the superset
+//! direction; the completed store needs no fence; the null slot is not a
+//! block — vllm @ bf60474 #68860, Plan 444) + `streaming-first-chunk-emits-
+//! before-the-batch-threshold` (io, suggestion-only NotBenchable-by-domain:
+//! the FIRST emission keys on position — one unit out immediately, steady
+//! chunks keep the throughput batch, the flush bypasses the threshold; a
+//! uniform threshold adds its full window to head latency (the 7 x 0.33 s
+//! of silence) — llama.cpp @ eaa71ea #33512, Plan 444); fixtures `b460_perf`
+//! 8/8 standalone debug AND -O); prior: 494 entries across 15 categories as of `Batch 459` (+1: the 12-02
 //! delta-sweep staged pool's `rust_perf` slice — `global-config-read-through-
 //! thread-local-shadow` (caching, suggestion-only NotBenchable-by-domain: the
 //! three-tier read path — an N-slot enum-indexed per-thread hot tier + the
@@ -1006,6 +1021,7 @@ mod entries_124;
 mod entries_125;
 mod entries_126;
 mod entries_127;
+mod entries_128;
 mod entries_13;
 mod entries_14;
 mod entries_15;
@@ -1525,6 +1541,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_125::b457_rules());
     entries.extend(entries_126::b458_rules());
     entries.extend(entries_127::b459_rules());
+    entries.extend(entries_128::b460_rules());
     Corpus::new(entries)
 }
 

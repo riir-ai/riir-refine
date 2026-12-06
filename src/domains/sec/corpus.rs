@@ -2780,8 +2780,19 @@ the mid regime: at d = 2^-6 the naive form already survives). Suggest-only: the 
 penalty's own GRADIENT survives the collapse (the source says so), so whether \
 the zero matters is a per-lane call. Honest recall limits: kl/penalty vocabulary \
 is fn-scope; a deliberate direct form in a gradient-only lane fires and review \
-decides. Detector: `proposers::kl_penalty_expm1`. Fixture: \
-`fixtures/b366_fixtures.rs` F2. Batch 366 / Plan 380 / Research 412 (George & \
+detector: `proposers::kl_penalty_expm1`. Fixture: \
+`fixtures/b366_fixtures.rs` F2. FACE (count-neutral, Batch 460 / Plan 444, \
+the 12-02 delta-sweep staged pool slice B): the SOFTPLUS instance of the same \
+identity-precision law — ggml-org/llama.cpp commit 7d58ebd ('vulkan: update \
+topk_moe to handle bias rather than clamp' #32957, MIT, T0 re-clone \
+2026-12-07, byte-verified at the delta-sweep pool pin) rewrote \
+`log(1.0f + exp(val))` -> `log1p(exp(val))` in the sigmoid-norm MoE gating \
+shader: at small u = exp(val) the naive form loses u entirely (1.0f + u rounds \
+to 1.0f at u < 2^-24, log = 0.0) where the true softplus keeps ~u — the log1p \
+twin of this rule's expm1 arm (expm1/log1p are the same identity-precision \
+pair on opposite sides; the overflow guard `val > 20.0f ? val : ...` stays). \
+Recorded on this rule as the family's second identity, never a separate rule. \
+Batch 366 / Plan 380 / Research 412 (George & \
 Rush, \"When Rounding Breaks Machine Learning\", \
 robertj1.com/ai4science/rounding-bugs-in-ml-formulas/, live-fetch 2026-11-16 — \
 the blog URL is the pin, NO sha: no clone; the fixture is an original \
@@ -5423,6 +5434,191 @@ fn dispatch<'a>(keyed: bool, req: Request<'a>) -> Reply<'a> {
                        family: SecFamily::InputValidation,
                    },
 
+        // ══ marker-compensation-gated-on-verified-strip-pipeline (InputValidation; suggest-only; Batch 460) ══
+        SecRule {
+            rule_id: "marker-compensation-gated-on-verified-strip-pipeline".to_string(),
+            sec_concept: "a COMPENSATION for a lossy decode step that is derived from a config-DECLARED marker is admitted only when the config's decode half VERIFIABLY performs the loss — the transform's encoding half (a Prepend normalizer, a declared field) describes encoding only and proves nothing about decode; the admission gate is an ENUMERATED PIPELINE WHITELIST (exactly: Replace(marker -> \" \"), then only steps that keep the made space, then a leading-Strip with start >= 1), and every other layout keeps the literal — no compensation. Any other middle step could add, remove or rewrite the space; a layout where Strip runs BEFORE Replace makes the space, a decoderless config (the marker stays literal — nothing was dropped), and a rewriting middle step all decline. The second guard rides the same gate: an id OUTSIDE the vocabulary has no raw piece — its decoded string passes through untouched, never a restore invented for a piece that does not exist. The corruption class is SILENT text drift (a logprob string gains a leading space where decode kept or rewrote it — display/eval corruption, not a crash), which is why the gate must be structural, never presence-based. ⛔ ADJUDICATIONS (both directions, in-rule): `lower-bound-precheck-understates-never-fabricates` (B375) owns the refuse-only-on-proof direction for fast-path REFUSALS — THIS owns the compensation-ADMISSION direction for config-derived repair paths (admit only on the verified loss; the same asymmetry discipline, the compensation errs toward NOT firing because a bogus repair corrupts while a missing one only degrades) — compose on any gated compensation; `retired-mode-named-refusal-not-deletion` (B412) owns declared-MODE semantics (a retired mode keeps its named refusal) — distinct axis (mode lifecycle vs transform-half verification); `per-item-bound-not-batch-max` (B375) + `entity-keyed-envelope-widen-tripwire` (B412) are the InputValidation family's bounds/envelope axes — THIS is the config-transform-half axis, family cited; `constant-materializes-in-activation-dtype` (gpu_161, kernel_opt) is the numerics cousin (a constant's dtype describes storage, not the compute it meets) — the same declared-vs-performed gap in a different half, cite. SOURCE (vllm-project/vllm @ `429733c78e3027dc482267727c0ae509ec9030b6`, '[Bugfix] Keep the leading space in logprob tokens for normalizer-marked SentencePiece tokenizers' #70583, Apache-2.0; T0 re-clone 2026-12-07, the commit resolves at origin/main tip b338d208, the diff + the 113-line test byte-verified at the pin): `_decoder_strips_marker`'s docstring verbatim — 'A Prepend normalizer only describes encoding, so the decoder must undo it. Only one layout is accepted, the one Llama-style tokenizer.json files use: Replace(marker -> \" \"), then only steps that keep spaces, then Strip(\" \" ) at the start. Any other step could add or remove the space.' + `_SPACE_KEEPING_DECODER_STEPS = (\"ByteFallback\", \"Fuse\")`; the marker read gained the normalizer arm verbatim: 'older Llama-style ones in a Prepend normalizer, whose decoder turns it back into a space and strips the first one'; the missing-id guard verbatim: 'An id outside the tokenizer\'s vocabulary has no raw piece.'; the test matrix pins the discriminating layouts by name — replace_then_strip ADMITS the marker; no_decoder (marker = None, 'the marker stays literal, so no space was dropped'), strip_then_replace (marker = None — 'Strip runs before Replace makes the space, so decode() keeps it'), replace_rewrite_strip (marker = None — 'a step between Replace and Strip rewrites the space, so decode() keeps the text: not a layout that strips a marker\'s space'). REGIME: configs whose halves split encode/decode (tokenizer.json, codec configs, serialization round-trip specs); any compensation derived from a declared transform. ANTI-REGIMES: the pipeline can be EXECUTED and compared (a runtime check supersedes the static gate); the transform has no decode half (single-stage — nothing to verify); the compensation direction is lossless (idempotent restore that measures the existing spaces — still gate the ADMISSION, the restore\'s idempotence does not make a wrong admission harmless on rewriting layouts). Suggest-only: the layout whitelist is the application\'s contract. Detector: none at landing (the encode/decode half split is config-schema knowledge; vocabulary-gated, deferred). Fixture: `fixtures/b460_sec_fixtures.rs` r1a-r1e (the verified pipeline admits + restores; no-decoder declines and keeps the literal; the rewriting middle declines; the missing id passes through; the tamper — ungated admission on a rewriting layout invents a leading space, \" _a\" never \"_a\"). Batch 460 / Plan 444 (the 12-02 delta-sweep staged pool, slice B).".to_string(),
+            buggy_code: r#"/// NAIVE: the marker is read from the ENCODING half (a Prepend
+/// normalizer) and the compensation fires on presence alone. On a
+/// rewriting layout the decode kept or rewrote the space — the restore
+/// invents one the string never lost.
+#[derive(Clone)]
+enum Step {
+    Replace { from: String, to: String },
+    Strip { content: String, start: usize },
+}
+
+struct TokenizerConfig {
+    normalizer_prepend: Option<String>,
+    decoder: Vec<Step>,
+}
+
+fn decode(config: &TokenizerConfig, raw: &str) -> String {
+    let mut s = raw.to_string();
+    for step in &config.decoder {
+        match step {
+            Step::Replace { from, to } => s = s.replace(from.as_str(), to),
+            Step::Strip { content, start } => {
+                let mut left = *start;
+                while left > 0 {
+                    if let Some(rest) = s.strip_prefix(content.as_str()) {
+                        s = rest.to_string();
+                        left -= 1;
+                    } else {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    s
+}
+
+/// THE DEFECT: marker presence in the encoding half IS the admission.
+fn get_leading_space_marker(config: &TokenizerConfig) -> Option<String> {
+    config.normalizer_prepend.clone()
+}
+
+fn ids_to_tokens(config: &TokenizerConfig, raws: &[Option<&str>]) -> Vec<String> {
+    let marker = get_leading_space_marker(config).expect("marker");
+    raws.iter()
+        .map(|raw| {
+            let token_str = decode(config, raw.unwrap_or(""));
+            // also no missing-id guard: a None raw still gets restored
+            let num = raw.unwrap_or("").chars().take_while(|c| *c == marker.chars().next().unwrap()).count();
+            if num == 0 {
+                return token_str;
+            }
+            format!("{}{}", " ".repeat(num), token_str)
+        })
+        .collect()
+}
+
+#[test]
+fn ungated_compensation_invents_a_space_on_a_rewriting_layout() {
+    let config = TokenizerConfig {
+        normalizer_prepend: Some("\u{2581}".to_string()),
+        decoder: vec![
+            Step::Replace { from: "\u{2581}".into(), to: " ".into() },
+            Step::Replace { from: " ".into(), to: "_".into() }, // rewrites it
+            Step::Strip { content: " ".into(), start: 1 },
+        ],
+    };
+    let out = ids_to_tokens(&config, &[Some("\u{2581}a")]);
+    assert_eq!(out, vec![" _a"], "the true answer is \"_a\" — decode rewrote the space");
+}
+"#.to_string(),
+            fixed_code: r#"/// The gate: the Prepend marker is admitted ONLY when the decoder
+/// verifiably performs the strip — Replace(marker -> " "), then only
+/// space-keeping steps, then Strip(" ") with start >= 1. Every other
+/// layout keeps the literal. And an id with no raw piece passes
+/// through untouched.
+#[derive(Clone)]
+enum Step {
+    Replace { from: String, to: String },
+    Strip { content: String, start: usize },
+    /// ByteFallback / Fuse — steps that keep spaces as they are.
+    SpaceKeeping,
+}
+
+#[derive(Clone)]
+struct TokenizerConfig {
+    normalizer_prepend: Option<String>,
+    decoder: Vec<Step>,
+}
+
+fn decoder_strips_marker(config: &TokenizerConfig, marker: &str) -> bool {
+    let steps = &config.decoder;
+    if steps.len() < 2 {
+        return false;
+    }
+    let (first, middle, last) = (
+        &steps[0],
+        &steps[1..steps.len() - 1],
+        &steps[steps.len() - 1],
+    );
+    let Step::Replace { from, to } = first else {
+        return false;
+    };
+    if from != marker || to != " " {
+        return false;
+    }
+    if !middle.iter().all(|s| matches!(s, Step::SpaceKeeping)) {
+        return false;
+    }
+    matches!(last, Step::Strip { content, start } if content == " " && *start >= 1)
+}
+
+fn get_leading_space_marker(config: &TokenizerConfig) -> Option<String> {
+    let marker = config.normalizer_prepend.clone()?;
+    decoder_strips_marker(config, &marker).then_some(marker)
+}
+
+fn ids_to_tokens(config: &TokenizerConfig, raws: &[Option<&str>]) -> Vec<String> {
+    match get_leading_space_marker(config) {
+        None => raws.iter().map(|r| decode(config, r.unwrap_or(""))).collect(),
+        Some(marker) => raws
+            .iter()
+            .map(|raw| {
+                let token_str = decode(config, raw.unwrap_or(""));
+                match raw {
+                    // An id outside the vocabulary has no raw piece.
+                    Some(raw) => {
+                        let num = raw.chars().take_while(|c| *c == marker.chars().next().unwrap()).count();
+                        if num == 0 {
+                            token_str
+                        } else {
+                            format!("{}{}", " ".repeat(num), token_str)
+                        }
+                    }
+                    None => token_str,
+                }
+            })
+            .collect(),
+    }
+}
+
+fn decode(config: &TokenizerConfig, raw: &str) -> String {
+    let mut s = raw.to_string();
+    for step in &config.decoder {
+        match step {
+            Step::Replace { from, to } => s = s.replace(from.as_str(), to),
+            Step::Strip { content, start } => {
+                let mut left = *start;
+                while left > 0 {
+                    if let Some(rest) = s.strip_prefix(content.as_str()) {
+                        s = rest.to_string();
+                        left -= 1;
+                    } else {
+                        break;
+                    }
+                }
+            }
+            Step::SpaceKeeping => {}
+        }
+    }
+    s
+}
+
+#[test]
+fn gated_admission_declines_the_rewriting_layout_and_guards_missing_ids() {
+    let rewriting = TokenizerConfig {
+        normalizer_prepend: Some("\u{2581}".to_string()),
+        decoder: vec![
+            Step::Replace { from: "\u{2581}".into(), to: " ".into() },
+            Step::SpaceKeeping,
+            Step::Replace { from: " ".into(), to: "_".into() },
+            Step::Strip { content: " ".into(), start: 1 },
+        ],
+    };
+    assert_eq!(get_leading_space_marker(&rewriting), None);
+    let out = ids_to_tokens(&rewriting, &[Some("\u{2581}a"), None]);
+    assert_eq!(out, vec!["_a", "_a"], "the literal kept; the missing id untouched");
+}
+"#.to_string(),
+            family: SecFamily::InputValidation,
+        },
+
     ]
 }
 
@@ -5836,7 +6032,7 @@ mod tests {
         ];
         assert_eq!(
             all.len(),
-            123, // ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
+            124, // ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
             "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459 = 123"
         );
         for (id, family) in ids {
