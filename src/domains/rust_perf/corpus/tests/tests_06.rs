@@ -3561,12 +3561,12 @@ fn batch452_rivet_perf_rules_landed() {
 /// B440 precedent). SLOW (spawns a cargo build + run per size in a temp
 /// crate): run explicitly with `cargo test -p riir-refine --lib --features
 /// rust_perf,sec,rust_perf_bench batch452_pareto -- --ignored --nocapture`.
-/// Pre-registered bars (the rule's context_notes): the adaptive arm's fetch
+/// Pre-registered bars (the rule's `context_notes)`: the adaptive arm's fetch
 /// count ≤ the fixed arm's at EVERY swept size on the walk+stray stream
 /// (strictly fewer on this stream), with the ratio widening as n grows; a
 /// fixed-arm win on the STRAY-DOMINATED control is the honest Mixed — but
 /// the fixture's r1d already proves strays cost the fixed arm everything
-/// and the adaptive arm zero, so a ParetoDominant here is the expected read.
+/// and the adaptive arm zero, so a `ParetoDominant` here is the expected read.
 #[cfg(feature = "rust_perf_bench")]
 #[test]
 #[ignore = "slow: spawns cargo build+run per size (temp bench crates)"]
@@ -3790,12 +3790,13 @@ fn batch456_stateright_perf_rules_landed() {
 
 /// Batch 457 — the dial9 allocator-contention + thresher transcription
 /// (Plan 441 / Research 474): the three rules' presence + parse +
-/// category + lineage/pin needles + the NotBenchable posture + the
+/// category + lineage/pin needles + the `NotBenchable` posture + the
 /// adjudication needles. Fixtures b457 (6 arms) live standalone under
 /// fixtures/ and are compiled AND executed pre-entry (the b363+
 /// discipline): `rustc --edition 2021 --test b457_perf_fixtures.rs &&
 /// ./b457_perf_fixtures` — green at debug AND -O, zero warnings.
 #[test]
+#[allow(clippy::too_many_lines)] // the per-rule pin table IS the payload (data, not logic)
 fn batch457_dial9_thresher_perf_rules_landed() {
     let corpus = build_perf_seed_corpus();
     for (rid, category) in [
@@ -3913,7 +3914,7 @@ fn batch457_dial9_thresher_perf_rules_landed() {
 
 /// Batch 458 — the meshoptimizer mesh-processing transcription (Plan 442 /
 /// Research 475): the five rules' presence + parse + category + lineage
-/// needles + the NotBenchable posture + the adjudication needles. The
+/// needles + the `NotBenchable` posture + the adjudication needles. The
 /// mesh-processing family seed (0 prior owners). Fixtures b458 (7 arms)
 /// live standalone under fixtures/ and are compiled AND executed
 /// pre-entry (the b363+ discipline): `rustc --edition 2021 --test
@@ -3924,6 +3925,7 @@ fn batch457_dial9_thresher_perf_rules_landed() {
 /// single-ACMR axis is order-blind and the two-metric pair
 /// load-bearing).
 #[test]
+#[allow(clippy::too_many_lines)] // the per-rule pin table IS the payload (data, not logic)
 fn batch458_meshoptimizer_perf_rules_landed() {
     let corpus = build_perf_seed_corpus();
     for (rid, category) in [
@@ -4057,6 +4059,242 @@ fn batch458_meshoptimizer_perf_rules_landed() {
         assert!(
             notes5.contains(needle),
             "batch-458 r5 needle {needle:?} missing"
+        );
+    }
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "the corpus len and the manifest agree"
+    );
+}
+
+/// Batch 461 GOAT — the measured Pareto verdict for the benchable rule
+/// (R4, the plan's fixture-replay hit-rate axis). SLOW (spawns a cargo
+/// build + run in a temp crate): run explicitly with `cargo test -p
+/// riir-refine --lib --features rust_perf_bench batch461_pareto -- --ignored
+/// --nocapture`.
+#[cfg(feature = "rust_perf_bench")]
+#[test]
+#[ignore = "slow: spawns cargo build+run (temp bench crate)"]
+fn batch461_pareto_benches() {
+    let corpus = build_perf_seed_corpus();
+    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
+    let rid = "evict-running-request-tail-first-protect-prefix";
+    let e = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == rid)
+        .unwrap_or_else(|| panic!("batch-461 rule '{rid}' missing"));
+    let verdict = validator.validate(rid, e.bench_spec.as_ref());
+    let b = match &verdict {
+        crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+        crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(n) => {
+            panic!("batch-461 '{rid}' unexpectedly NotBenchable: {n:?}")
+        }
+    };
+    assert!(b.ran, "batch-461 '{rid}' bench must run: {:?}", b.error);
+    println!(
+        "batch-461 {rid}: {:?} faster={} slower={} tie={}",
+        b.overall, b.faster_count, b.slower_count, b.tie_count
+    );
+    for r in &b.results {
+        println!(
+            "  n={:>6} buggy={:>9}ns fixed={:>9}ns speedup={:.2}x allocs {}→{} bytes {}→{} outcome={:?}",
+            r.size,
+            r.buggy_ns,
+            r.fixed_ns,
+            r.speedup,
+            r.buggy_allocs,
+            r.fixed_allocs,
+            r.buggy_alloc_bytes,
+            r.fixed_alloc_bytes,
+            r.outcome
+        );
+    }
+    // The pre-registered falsifier: a TIE at any size demotes the rule to
+    // decision-content. The hit-rate axis must produce a strict win.
+    assert!(
+        b.faster_count >= 1 && b.tie_count == 0 && b.slower_count == 0,
+        "batch-461 '{rid}': the hit-rate axis must win every size (tie demotes): {:?}",
+        b.overall
+    );
+}
+
+/// Batch 461 — the vLLM KV-offload distill pool Batch 1 (Plan 445 /
+/// Research 478): the six rules' corpus presence + parse + lineage +
+/// pin needles + bench posture.
+#[test]
+#[allow(clippy::too_many_lines)] // the per-rule pin table IS the payload (data, not logic)
+fn batch461_vllm_kv_offload_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for (rid, category) in [
+        ("never-release-inflight-write-handle", "concurrency"),
+        (
+            "failed-transfer-release-deferred-behind-quiescence-event",
+            "concurrency",
+        ),
+        (
+            "reset-holds-promotions-until-workers-flushed-miss-not-retry",
+            "concurrency",
+        ),
+        ("evict-running-request-tail-first-protect-prefix", "caching"),
+        ("atomic-batch-eviction-virtual-simulation", "caching"),
+        ("eviction-excludes-keys-of-the-same-offer", "caching"),
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-461 rule '{rid}' missing"));
+        assert_eq!(e.category, category, "batch-461 '{rid}' category");
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        // The landing lineage must cite the batch plan + the research note.
+        assert!(
+            hay.contains("Batch 461") && hay.contains("Plan 445") && hay.contains("Research 478"),
+            "batch-461 {rid} lineage missing"
+        );
+        // The pin: the T0 re-clone LIVE tip (identical to the verdict pin).
+        assert!(hay.contains("a43016526"), "batch-461 {rid} pin missing");
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-461 {rid} buggy/fixed must both parse"
+        );
+    }
+    // The bench posture pin: R4 benchable, the other five NotBenchable.
+    #[cfg(feature = "rust_perf_bench")]
+    {
+        let r4 = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == "evict-running-request-tail-first-protect-prefix")
+            .expect("batch-461 r4");
+        assert!(r4.bench_spec.is_some(), "batch-461 r4 must be BENCHABLE");
+        for rid in [
+            "never-release-inflight-write-handle",
+            "failed-transfer-release-deferred-behind-quiescence-event",
+            "reset-holds-promotions-until-workers-flushed-miss-not-retry",
+            "atomic-batch-eviction-virtual-simulation",
+            "eviction-excludes-keys-of-the-same-offer",
+        ] {
+            let e = corpus
+                .entries
+                .iter()
+                .find(|e| e.rule_id == rid)
+                .unwrap_or_else(|| panic!("batch-461 rule '{rid}' missing"));
+            assert!(
+                e.bench_spec.is_none(),
+                "batch-461 {rid} must be NotBenchable (bench_spec None)"
+            );
+        }
+    }
+    // R1's custody-law needles (the verbatim upstream clauses).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "never-release-inflight-write-handle")
+        .expect("batch-461 r1");
+    let notes1 = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "the bytes keep landing",
+        "#59790",
+        "PROC/PEND transfers, and those whose state check or release_xfer_handle raises",
+        "only a remote disconnect also counts as terminal",
+        "idempotency-pin-released-on-route-failure",
+        "device-live-resource-no-freeing-drop-quiescence-close",
+    ] {
+        assert!(
+            notes1.contains(needle),
+            "batch-461 r1 needle {needle:?} missing"
+        );
+    }
+    // R2's hold-law needles.
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "failed-transfer-release-deferred-behind-quiescence-event")
+        .expect("batch-461 r2");
+    let notes2 = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "defers releasing their chunks to the free pool until the tier sets the event",
+        "a chunk the tier may still write to would go unheld",
+        "DEFERRED_RELEASE_HOLD",
+    ] {
+        assert!(
+            notes2.contains(needle),
+            "batch-461 r2 needle {needle:?} missing"
+        );
+    }
+    // R3's hold + MISS-not-RETRY needles.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "reset-holds-promotions-until-workers-flushed-miss-not-retry")
+        .expect("batch-461 r3");
+    let notes3 = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "a worker may still write a freed primary chunk for a job in flight at the reset",
+        "RETRY would instead stall both until the hold is released",
+        "epoch-guarded-selection-identity",
+    ] {
+        assert!(
+            notes3.contains(needle),
+            "batch-461 r3 needle {needle:?} missing"
+        );
+    }
+    // R4's tail-first needles + the falsifier disclosure.
+    let r4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "evict-running-request-tail-first-protect-prefix")
+        .expect("batch-461 r4");
+    let notes4 = r4.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "evicting its head would strand the rest of its prefix",
+        "so tails precede heads",
+        "PRE-REGISTERED FALSIFIER",
+        "test_lru_running_request_chunks_are_evicted_by_provisional_rank",
+    ] {
+        assert!(
+            notes4.contains(needle),
+            "batch-461 r4 needle {needle:?} missing"
+        );
+    }
+    // R5's atomicity needles.
+    let r5 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "atomic-batch-eviction-virtual-simulation")
+        .expect("batch-461 r5");
+    let notes5 = r5.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "if None is returned, no state changes are made",
+        "prepare-fallible-metadata-then-commit",
+        "test_lru_failed_eviction_keeps_the_index_unchanged",
+    ] {
+        assert!(
+            notes5.contains(needle),
+            "batch-461 r5 needle {needle:?} missing"
+        );
+    }
+    // R6's offer-exclusion needles.
+    let r6 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "eviction-excludes-keys-of-the-same-offer")
+        .expect("batch-461 r6");
+    let notes6 = r6.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "a chunk that was already stored must remain in the cache after this call",
+        "protected = set(keys)",
+        "test_already_stored_chunk_not_evicted_during_prepare_store",
+    ] {
+        assert!(
+            notes6.contains(needle),
+            "batch-461 r6 needle {needle:?} missing"
         );
     }
     assert_eq!(

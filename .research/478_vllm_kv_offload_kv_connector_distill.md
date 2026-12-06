@@ -1,6 +1,6 @@
 # Research 478 — the vLLM KV-offload surface distill verdict (offloading_connector + v1/kv_offload)
 
-**Status:** DISTILLED — pending owner decision (verdict gate PASSED: delegated-owner Claude verdict AGREE round 1, session `88118368-86da-4d22-b0cd-a6a0b33ca909`, 2026-12-07 — conditions folded into Plan 445's gates).
+**Status:** LANDED — Batch 1 executed 2026-12-07 (Plan 445 T0–T8: six rules, entries_129, rust_perf 503 → 509; the verdict gate's compose-not-merge condition held per rule; the batch's one benchable lead `evict-running-request-tail-first-protect-prefix` measured ParetoDominant 3/0/0 two-run stable, the pre-registered falsifier did NOT fire; Batch 2/3 remain staged in Plan 445). Verdict gate: delegated-owner Claude verdict AGREE round 1, session `88118368-86da-4d22-b0cd-a6a0b33ca909`, 2026-12-07 — conditions folded into Plan 445's gates and discharged at the Batch 1 landing.
 
 ## Source + provenance
 

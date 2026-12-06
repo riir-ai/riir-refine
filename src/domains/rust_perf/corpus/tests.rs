@@ -416,7 +416,7 @@ pub(super) struct PastedRun {
 /// inside `note` — a block of at least `min_block` bytes repeated
 /// back-to-back. Returns the FIRST (smallest-block) witness. Natural prose
 /// never repeats a >= 100-char block verbatim back-to-back; a hit is a
-/// paste defect (the entries_84 class).
+/// paste defect (the `entries_84` class).
 fn find_consecutive_duplicate_run(note: &str, min_block: usize) -> Option<PastedRun> {
     let b = note.as_bytes();
     let n = b.len();
@@ -451,7 +451,7 @@ const MIN_PASTE_BLOCK_CHARS: usize = 100;
 
 /// Scan every `HealDomain` corpus's `context_notes` strings and report any
 /// pasted block. The expected result on a clean corpus is EMPTY (the
-/// entries_84 repair + the 2026-11-24 family scan). A finding names the
+/// `entries_84` repair + the 2026-11-24 family scan). A finding names the
 /// domain, rule, offset and a preview of the duplicated text so the
 /// dedupe edit is a copy-paste of the report.
 #[cfg(test)]
@@ -498,7 +498,7 @@ fn scan_all_corpus_notes_for_pasted_blocks() -> Vec<String> {
 
 /// The standing gate: ZERO pasted blocks in ANY domain corpus. A red here
 /// is a real paste defect — dedupe the named note in the same commit (the
-/// entries_84 precedent), never relax the detector.
+/// `entries_84` precedent), never relax the detector.
 #[test]
 fn no_corpus_note_carries_a_pasted_block() {
     let findings = scan_all_corpus_notes_for_pasted_blocks();
@@ -509,7 +509,7 @@ fn no_corpus_note_carries_a_pasted_block() {
     );
 }
 
-/// The entries_84 incident shape: a FACE text (~150 chars) pasted twice
+/// The `entries_84` incident shape: a FACE text (~150 chars) pasted twice
 /// verbatim back-to-back inside a longer note MUST fire.
 #[test]
 fn pasted_face_twice_fires() {
@@ -572,7 +572,7 @@ fn near_duplicate_stays_silent() {
     let block: String = "a adjudication sentence long enough to clear the block floor; ".repeat(2);
     let mut twin = block.clone();
     let mid = twin.len() / 2;
-    twin.replace_range(mid..mid + 1, "b");
+    twin.replace_range(mid..=mid, "b");
     let note = format!("{block}{twin}");
     assert!(find_consecutive_duplicate_run(&note, MIN_PASTE_BLOCK_CHARS).is_none());
 }
