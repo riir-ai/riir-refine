@@ -63,7 +63,7 @@ use super::helpers::drops_interior_comment;
 use super::{SourceEdit, edit, src};
 use syn::spanned::Spanned;
 use syn::visit::Visit;
-use syn::{Expr, ExprForLoop, ExprLit, ExprMethodCall, ExprParen, File, Lit, Pat};
+use syn::{Expr, ExprCall, ExprForLoop, ExprLit, ExprMethodCall, ExprParen, File, Lit, Pat};
 
 /// Names that make a single-segment path size argument provably NOT a
 /// const argument: every runtime binding of the file (let / fn / closure
