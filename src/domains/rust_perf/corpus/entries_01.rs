@@ -202,8 +202,25 @@ pub(super) fn entries() -> Vec<PerfRule> {
                  compiler lowers (0..8).filter().count() to a single POPCNT \
                  instruction; the lookup table is slower (L1 cache latency \
                  > POPCNT latency). NOT a default suggestion — only valid for \
-                 targets without POPCNT or in debug mode."
-                    .to_string(),
+                 targets without POPCNT or in debug mode. FACE (Batch 471, \
+                 Plan 449 / Research 483, count-neutral — the const-fn-built \
+                 Q15 table pole): slint-ui/slint @ 5be8ace9d \
+                 internal/renderers/software/box_shadow.rs:210-218 \
+                 (triple-licensed — transcription-only) `static \
+                 GAUSSIAN_TAIL: [u16; 193] = gaussian_tail_table()` where \
+                 the const fn builds the Abramowitz-Stegun 7.1.26 erfc \
+                 table (GAUSSIAN_CUTOFF 3 x 64 steps, Q15) at COMPILE time, \
+                 the Taylor-series `exp_neg` restored by four squarings \
+                 inside the same const context — runtime pays one index. \
+                 This owner owns the eager whole-domain const table (and \
+                 its POPCNT-domination caveat); the face records the \
+                 COSTLY-FUNCTION pole — a table worth building at compile \
+                 time because the per-call math it replaces (erfc + exp) \
+                 is expensive, unlike the parity/popcount case where the \
+                 table LOST to one instruction. The axis: table-vs-ALU is \
+                 a per-site MEASUREMENT, the const-fn build is the shared \
+                 mechanism. Plan 449 / Research 483. Batch 471."
+                 .to_string(),
             ),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(precompute_table_bench_spec()),

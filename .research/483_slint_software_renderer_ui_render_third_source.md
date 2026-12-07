@@ -1,6 +1,6 @@
 # Research 483 — Slint SoftwareRenderer: the UI-render/simd-raster family's third source
 
-**Status:** DISTILLED — pending owner decision
+**Status:** RECORD — landed as Batch 471 (Plan 449 executed 2026-12-08; the wasm32 primary WON 0.333x, the demote clause did not fire; the UPSTREAM CARRY-CORNER FINDING added at execution: the source form's cross-lane carry corner, their exhaustive test structurally blind — 22,804/2M native tuples; the one-mask fix carries in-rule; Bench 177 the cell record)
 
 **Source:** github.com/slint-ui/slint — the software renderer crate `internal/renderers/software/` (~11.7k lines: lib.rs 4124, draw_functions.rs 2323, box_shadow.rs 1592, scene.rs 1019, simd.rs 346, fixed.rs 176, fonts.rs 442, path.rs 321, target_pixel.rs 507, api.rs 409). **Pin:** `5be8ace9d017fca5527bf98d444715538b254fc6` (shallow clone `riir-refine/.raw/slint` 2026-12-08, tip == pin at clone, REMOVED at recording; re-clone AT the pin at T0). **License:** triple — GPL-3.0-only / LicenseRef-Slint-Royalty-free-2.0 / LicenseRef-Slint-Software-3.0 — **transcription-only posture** (fixtures are original Rust reproductions; outbound-PR FAIL-CLOSED).
 
