@@ -6,7 +6,7 @@
 > **Classification:** Public (Apache-2.0 source facts + routing calls; no rethink-class content)
 > **Related Research:** 220 (opponent-watch lead grading — the TensorFold intake precedent), 221 (open-jev serving distill), 274 (mlx-serve serving distill), **478 (vLLM KV-offload — track B's family owner)**, katgpt-rs 697 (looped-LM serving laws — fixed-R, no extrapolation; the model family), riir-infer 047 (Goodfire Inkling interpretability), riir-ai 392 (family-watch note class)
 > **Related Plans:** none filed (opt-in levers file as an issue per the Ungoat discipline — proof path named, cell not run)
-> **Fleet-facing:** `../riir-rethink/.issues/070_inkling_rtx_serving_levers.md` (the ESC-consumer half of track A)
+> **Fleet-facing:** rethink issue 070 (the ESC-consumer half of track A) — **CLOSED NEGATIVE 2026-12-07, riir-rethink `f68b95f`** (HISTORY row): mammoth, the only hosted ESC leg, is a deterministic `slot_lm` readout (riir-reflex Bench 162 `determinism_ok` 12/12), so T1's quorum fails its pre-registered sample-diversity precondition; no ESC leg emits text or tokens, so the regen and shape-trigger levers are shape-N/A. Re-open trigger: a generative (sampling) ESC leg lands — re-file from §2 here.
 
 ---
 
