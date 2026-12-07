@@ -5260,9 +5260,10 @@ fn batch466_vllm_kv_offload_rules_landed() {
 }
 
 /// Batch 467 — the vLLM KV-offload distill pool Batch 7 (the Lane B B−
-/// remainder eight), Plan 445 / Research 478, entries_135. ALL
-/// suggestion-only NotBenchable — no GOAT cell owed by grade.
+/// remainder eight), Plan 445 / Research 478, `entries_135`. ALL
+/// suggestion-only `NotBenchable` — no GOAT cell owed by grade.
 #[test]
+#[allow(clippy::too_many_lines)] // the corpus convention (data-table asserts, not logic)
 fn batch467_vllm_kv_offload_rules_landed() {
     let corpus = build_perf_seed_corpus();
     for (rid, category) in [
@@ -5378,10 +5379,11 @@ fn batch467_vllm_kv_offload_rules_landed() {
     }
 }
 
-/// Batch 468 — the MFlashKV mini-batch, Plan 447 / Research 481,
-/// entries_136. THREE rules: R1 the LEAD (benchable — the T3 demotion
-/// test executed and NOT fired), R2/R3 suggestion-only NotBenchable.
+/// Batch 468 — the `MFlashKV` mini-batch, Plan 447 / Research 481,
+/// `entries_136`. THREE rules: R1 the LEAD (benchable — the T3 demotion
+/// test executed and NOT fired), R2/R3 suggestion-only `NotBenchable`.
 #[test]
+#[allow(clippy::too_many_lines)] // the corpus convention (data-table asserts, not logic)
 fn batch468_mflashkv_rules_landed() {
     let corpus = build_perf_seed_corpus();
     for (rid, category) in [
@@ -5574,7 +5576,7 @@ fn batch468_ordering_read_ring_goat_cell() {
 }
 
 /// Batch 469 — the blit batch: the landed rules + lineage + the lead's
-/// GOAT cell (Plan 446 / Research 479, entries_137). The pre-registered
+/// GOAT cell (Plan 446 / Research 479, `entries_137`). The pre-registered
 /// falsifier: the fixed arm must win or tie EVERY gradient size; any
 /// loss = the rule dies.
 #[test]
@@ -5685,7 +5687,7 @@ fn batch469_fixed_point_gradient_goat_cell() {
 }
 
 /// Batch 470 — the vello batch: the landed rules + lineage + faces on
-/// their owners (Plan 448 / Research 482, entries_138). Runs at every
+/// their owners (Plan 448 / Research 482, `entries_138`). Runs at every
 /// posture (no bench feature needed) — lineage, parse, and the
 /// face-owner residency.
 #[test]
@@ -5846,7 +5848,7 @@ fn batch470_simd_div255_goat_cells() {
         harness: r#"
 pub struct Input {
     src: Vec<u16>,
-    out: Vec<u16>,
+    out: std::cell::RefCell<Vec<u16>>, // write in place (Input is shared &Input; the B469 lesson)
     d: u64, // the runtime divisor (255), black-boxed so it is NOT constant-folded
 }
 
@@ -5857,7 +5859,7 @@ pub fn make_input(n: usize) -> Input {
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         src.push(((state >> 33) % 65280) as u16);
     }
-    Input { src, out: vec![0u16; n], d: 255 }
+    Input { src, out: std::cell::RefCell::new(vec![0u16; n]), d: 255 }
 }
 
 // Baseline (b): the entries_03 runtime magic construction, u32 math,
@@ -5890,21 +5892,21 @@ impl FastDivU32 {
 pub fn run_buggy(input: &Input) {
     let fd = FastDivU32::new(input.d as u32); // hoisted once
     let src = &input.src;
-    let out = &mut input.out;
+    let out = &mut *input.out.borrow_mut();
     for i in 0..src.len() {
         out[i] = fd.div(u32::from(src[i])) as u16;
     }
-    std::hint::black_box(&out[0]);
+    std::hint::black_box(out[0]); // the out guard is still alive here — read the slice, no second borrow
 }
 
 pub fn run_fixed(input: &Input) {
     let src = &input.src;
-    let out = &mut input.out;
+    let out = &mut *input.out.borrow_mut();
     for i in 0..src.len() {
         let x = src[i];
         out[i] = (x + (x >> 8) + 1) >> 8; // the exact shift-add, u16 lanes
     }
-    std::hint::black_box(&out[0]);
+    std::hint::black_box(out[0]); // the out guard is still alive here — read the slice, no second borrow
 }
 "#
         .to_string(),
@@ -5938,7 +5940,7 @@ pub fn run_fixed(input: &Input) {
         harness: r#"
 pub struct Input {
     src: Vec<u16>,
-    out: Vec<u16>,
+    out: std::cell::RefCell<Vec<u16>>, // write in place (Input is shared &Input; the B469 lesson)
 }
 
 pub fn make_input(n: usize) -> Input {
@@ -5948,26 +5950,26 @@ pub fn make_input(n: usize) -> Input {
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         src.push(((state >> 33) % 65280) as u16);
     }
-    Input { src, out: vec![0u16; n] }
+    Input { src, out: std::cell::RefCell::new(vec![0u16; n]) }
 }
 
 pub fn run_buggy(input: &Input) {
     let src = &input.src;
-    let out = &mut input.out;
+    let out = &mut *input.out.borrow_mut();
     for i in 0..src.len() {
         out[i] = src[i] / 255; // scalar-lane const divisor: 1 mul + 1 shift
     }
-    std::hint::black_box(&out[0]);
+    std::hint::black_box(out[0]); // the out guard is still alive here — read the slice, no second borrow
 }
 
 pub fn run_fixed(input: &Input) {
     let src = &input.src;
-    let out = &mut input.out;
+    let out = &mut *input.out.borrow_mut();
     for i in 0..src.len() {
         let x = src[i];
         out[i] = (x + (x >> 8) + 1) >> 8; // 3 scalar ops — expected tie-or-loss
     }
-    std::hint::black_box(&out[0]);
+    std::hint::black_box(out[0]); // the out guard is still alive here — read the slice, no second borrow
 }
 "#
         .to_string(),

@@ -9,8 +9,8 @@
 //! workspace (`vello_cpu` fine/coarse/dispatch + `vello_common`
 //! strip/pixmap/util); the GPU siblings are out of scope — CPU only.
 //! The SECOND source of the UI-render/simd-raster family seeded by
-//! B469 (`fixed-point-increment-gradient-fill`, entries_137,
-//! nicoburniske/blit); pool continues (Slint SoftwareRenderer, egui
+//! B469 (`fixed-point-increment-gradient-fill`, `entries_137`,
+//! nicoburniske/blit); pool continues (`Slint` `SoftwareRenderer`, `egui`
 //! epaint, rxi cached-software-rendering, tiny-skia).
 //!
 //! R1 `simd-u16-div255-shift-add` (arithmetic — the B BENCHABLE
@@ -23,9 +23,9 @@
 //! reading (values held in u32 lanes); the source's own functions
 //! are U16-LANE with `debug_assert!(val < 65280)` because the u16
 //! sum WRAPS at 65280 (65280 + 255 + 1 = 65536 → 0, vs the true
-//! 256). Both pins verified exhaustively in the fixture (f470_r1b
-//! u16-lane 0..=65279; f470_r1c wide-lane 0..=65534 with exactly
-//! one miss at 65535; f470_r1d the wrap hazard). The regime is the
+//! 256). Both pins verified exhaustively in the fixture (`f470_r1b`
+//! u16-lane 0..=65279; `f470_r1c` wide-lane 0..=65534 with exactly
+//! one miss at 65535; `f470_r1d` the wrap hazard). The regime is the
 //! SIMD u16 lane — the source's own reason, verbatim
 //! (`vello_cpu/src/util.rs:29-31`): "Divisions are slower than
 //! shifting + adding, and the compiler does not seem to replace
@@ -39,7 +39,7 @@
 //! 32897-ish constant + `ushr #7` + `uzp2` narrow; x86 SIMD
 //! `pmulhuw ×32897 + psrlw $7` — the multiply-high form, TWO x86
 //! vector ops vs the shift-add's THREE scalar ops per lane group,
-//! both assembly-confirmed on aarch64 + x86_64 at the batch probe
+//! both assembly-confirmed on aarch64 + `x86_64` at the batch probe
 //! `/tmp/vello470-probe/`), so the rule is SCOPED to where the
 //! multiply-high form needs the widening ladder (NEON: 3 ops/lane
 //! group umull+ushr+uzp2 vs shift-add 3 lane-parallel ops on
@@ -56,16 +56,16 @@
 //! alpha for each possible alpha value such that the computation
 //! simply becomes rgb * reciprocal") — a const 256-entry u16
 //! reciprocal table (8 fractional bits, build-time round-to-nearest
-//! via round_factor = alpha/2, `reciprocals()` :476-490) → one mul +
-//! `(x + 128) >> 8` per pixel. The MEASURED band (fixture f470_r2a,
+//! via `round_factor = alpha/2`, `reciprocals()` :476-490) → one mul +
+//! `(x + 128) >> 8` per pixel. The MEASURED band (fixture `f470_r2a`,
 //! exhaustive over the premultiplied-valid domain rgb ≤ α, α ≥ 1 =
 //! 32,895 cells vs the round-to-nearest integer reference):
-//! largest_error = 1, off_by_one_count = 2520 — the band binds,
+//! `largest_error` = 1, `off_by_one_count` = 2520 — the band binds,
 //! exactness refuted by measurement; 68 of 255 alpha columns are
-//! exact (f470_r2d). The source's own tolerance contract
+//! exact (`f470_r2d`). The source's own tolerance contract
 //! (`assert_accurate` :523-540): exact at component 0 / α = 255 /
 //! component == α → 255, ≤ 1 vs f32 elsewhere — mirrored over the
-//! integer reference (f470_r2b).
+//! integer reference (`f470_r2b`).
 //!
 //! R3 `conservative-opacity-flag-skips-lossy-pass` (caching — B−
 //! CONDITIONAL, lands as a rule ONLY if the all-in cell nets a win;
@@ -73,7 +73,7 @@
 //! the sticky `may_have_transparency` flag
 //! (`vello_common/src/pixmap.rs`) — created TRUE (conservative:
 //! `Pixmap::new` :108 `may_have_transparency: true`; the
-//! PixelMetadata doc :488-491: "If unsure, always set this to
+//! `PixelMetadata` doc :488-491: "If unsure, always set this to
 //! true. Setting this to false mistakenly can lead to wrong
 //! rendering."), false only on proven-opaque intake
 //! (`from_parts` :137-150: the premultiply pass "lets us downgrade
@@ -87,41 +87,41 @@
 //! conservative-default + re-proof-duty-after-raw-access CONTRACT
 //! (the widened dedup set `dirty|is_opaque|conservative flag|
 //! sticky|may_have` re-ran clean at landing HEAD — the closest
-//! owner `first-hit-flag-guards-aux-structure` entries_116 is a
+//! owner `first-hit-flag-guards-aux-structure` (`entries_116`) is a
 //! transition gate building aux structure, not a sticky
 //! conservative state flag gating a whole pass; the certifying-
-//! token revalidation skip entries_49/B283 skips a CHECK, this
+//! token revalidation skip `entries_49`/B283 skips a CHECK, this
 //! skips a LOSSY TRANSFORM pass with a provenance flag).
 //!
 //! THE FACES (count-neutral, recorded on their OWNERS):
 //! F1 `retain-vec-clear-pool` on `bounded-batch-buffer-pool`
-//! (entries_06) — the per-object scratch-pool pole
+//! (`entries_06`) — the per-object scratch-pool pole
 //! (`vello_common/src/util.rs:276-333`: `Pool<T>` with
 //! `clear_on_submit` + `VecPool<T>` + `RetainVec<T>` resizing
 //! retains inner elements — clear-with-reuse where the ELEMENT
 //! count is stable across resizes, compose-not-merge).
 //! F2 `gradient-lut-lazy-per-object` on
-//! `range-table-page-memoization` (entries_29) — the per-INSTANCE
+//! `range-table-page-memoization` (`entries_29`) — the per-INSTANCE
 //! lazy-LUT pole (`vello_common/src/encode.rs:823-840`: the
 //! 256-entry gradient LUT behind `OnceCell::get_or_init` per
-//! EncodedGradient + the 16-lane t_vals batching; small fixed
+//! `EncodedGradient` + the 16-lane `t_vals` batching; small fixed
 //! domain per object vs the huge-domain per-page memoization).
 //! F3 `work-cost-threshold-task-batching` on
-//! `dynamic-work-parallelism-ladder` (entries_06) — the
+//! `dynamic-work-parallelism-ladder` (`entries_06`) — the
 //! batching-GRANULARITY axis (`vello_cpu/src/dispatch/
-//! multi_threaded/cost.rs`: COST_THRESHOLD 250.0 accumulate-until-
+//! multi_threaded/cost.rs`: `COST_THRESHOLD` 250.0 accumulate-until-
 //! estimated-cost batching, the provenance-flagged constants —
 //! "There is not much science behind this constant. It was instead
-//! determined by doing profiling" — LAYER_COST 10.0,
-//! FAST_PATH_SPEEDUP 5.0; the ladder owns the STRUCTURE decision,
+//! determined by doing profiling" — `LAYER_COST` 10.0,
+//! `FAST_PATH_SPEEDUP` 5.0; the ladder owns the STRUCTURE decision,
 //! this the per-dispatch cost estimate).
 //!
 //! DROPS (the verdict's, recorded): the lowp/highp dual-kernel
-//! split (ambient architecture); `splat_4th` zip_high chains
+//! split (ambient architecture); `splat_4th` `zip_high` chains
 //! (intrinsic-specific); `f32_to_u8` unzip deinterleave
 //! (intrinsic-specific, endian-gated); the solid-fill copy-vs-
 //! composite fast path + the `!has_cmds && SrcOver` region skip
-//! (thin special-casing); t_vals chunked lane batching (too
+//! (thin special-casing); `t_vals` chunked lane batching (too
 //! local); the lowp compose `(p1 + p2).div_255()` sites (same
 //! atom as R1's lead, never a second rule).
 //!
@@ -152,7 +152,7 @@ fn simd_div255_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
 // (the buffers live in Input, both arms write in place).
 pub struct Input {
     src: Vec<u16>,
-    out: Vec<u16>,
+    out: std::cell::RefCell<Vec<u16>>, // the B469 lesson: write in place through RefCell (Input is shared &Input), allocs stay 0→0
 }
 
 pub fn make_input(n: usize) -> Input {
@@ -165,12 +165,12 @@ pub fn make_input(n: usize) -> Input {
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         src.push(((state >> 33) % 65280) as u16);
     }
-    Input { src, out: vec![0u16; n] }
+    Input { src, out: std::cell::RefCell::new(vec![0u16; n]) }
 }
 
 pub fn run_buggy(input: &Input) {
     let src = &input.src;
-    let out = &mut input.out;
+    let out = &mut input.out.borrow_mut();
     for i in 0..src.len() {
         out[i] = src[i] / 255; // const divisor: LLVM multiply-high, VECTORIZED (probe-confirmed)
     }
@@ -179,19 +179,12 @@ pub fn run_buggy(input: &Input) {
 
 pub fn run_fixed(input: &Input) {
     let src = &input.src;
-    let out = &mut input.out;
+    let out = &mut input.out.borrow_mut();
     for i in 0..src.len() {
         let x = src[i];
         out[i] = (x + (x >> 8) + 1) >> 8; // the exact shift-add, u16 lanes
     }
     std::hint::black_box(&out[0]);
-}
-
-pub fn outputs_match(input: &Input) -> bool {
-    let mut probe = Input { src: input.src.clone(), out: vec![0u16; input.src.len()] };
-    run_buggy(&probe);
-    run_fixed(input);
-    probe.out == input.out
 }
 "#
         .to_string(),
@@ -218,7 +211,7 @@ fn reciprocal_lut_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
 // 256] built once in make_input).
 pub struct Input {
     src: Vec<u8>,      // RGBA8 premultiplied
-    out: Vec<u8>,
+    out: std::cell::RefCell<Vec<u8>>, // write in place (Input is shared &Input; the B469 lesson)
     recip: [u16; 256], // built once — the rule's own table shape
 }
 
@@ -241,13 +234,14 @@ pub fn make_input(n: usize) -> Input {
         let round_factor = a / 2;
         recip[a as usize] = ((255 * 256 + round_factor) / a) as u16;
     }
-    Input { src, out: vec![0u8; n * 4], recip }
+    Input { src, out: std::cell::RefCell::new(vec![0u8; n * 4]), recip }
 }
 
 pub fn run_buggy(input: &Input) {
     // The naive variable-divisor unpremultiply: a real hardware
     // divide per channel per pixel.
-    for (px, o) in input.src.chunks_exact(4).zip(input.out.chunks_exact_mut(4)) {
+    let out = &mut *input.out.borrow_mut();
+    for (px, o) in input.src.chunks_exact(4).zip(out.chunks_exact_mut(4)) {
         let a = u32::from(px[3]);
         if a == 0 {
             o[0] = 0; o[1] = 0; o[2] = 0; o[3] = 0;
@@ -258,13 +252,14 @@ pub fn run_buggy(input: &Input) {
             o[3] = px[3];
         }
     }
-    std::hint::black_box(&input.out[0]);
+    std::hint::black_box(out[0]); // the out guard is still alive here — read the slice, no second borrow
 }
 
 pub fn run_fixed(input: &Input) {
     // The reciprocal-LUT form: one mul + one shift per channel.
     let recip = &input.recip;
-    for (px, o) in input.src.chunks_exact(4).zip(input.out.chunks_exact_mut(4)) {
+    let out = &mut *input.out.borrow_mut();
+    for (px, o) in input.src.chunks_exact(4).zip(out.chunks_exact_mut(4)) {
         let a = px[3] as usize;
         if a == 0 {
             o[0] = 0; o[1] = 0; o[2] = 0; o[3] = 0;
@@ -276,7 +271,7 @@ pub fn run_fixed(input: &Input) {
             o[3] = px[3];
         }
     }
-    std::hint::black_box(&input.out[0]);
+    std::hint::black_box(out[0]); // the out guard is still alive here — read the slice, no second borrow
 }
 "#
         .to_string(),
@@ -301,7 +296,7 @@ fn opacity_flag_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
 // a loss (or a tie) = demote to a face, never a rule.
 pub struct Input {
     src: Vec<u8>, // RGBA8, all alpha == 255 (the proven-opaque workload)
-    out: Vec<u8>,
+    out: std::cell::RefCell<Vec<u8>>, // write in place (Input is shared &Input; the B469 lesson)
 }
 
 pub fn make_input(n: usize) -> Input {
@@ -316,7 +311,7 @@ pub fn make_input(n: usize) -> Input {
         // All-opaque premultiplied pixels (rgb <= alpha == 255 holds).
         src.extend_from_slice(&[r, g, b, 255]);
     }
-    Input { src, out: vec![0u8; n * 4] }
+    Input { src, out: std::cell::RefCell::new(vec![0u8; n * 4]) }
 }
 
 fn unpremultiply_pass(src: &[u8], out: &mut [u8]) {
@@ -340,21 +335,16 @@ fn unpremultiply_pass(src: &[u8], out: &mut [u8]) {
 
 pub fn run_buggy(input: &Input) {
     // No flag: EVERY take pays the full pass (8 takes per input call,
-    // the skip window's denominator).
-    let out = unsafe {
-        // The validator's Input is shared &Input; the pass is
-        // idempotent (alpha == 255 pixels are exact identities — the
-        // fixture's f470_r3a pins the bit-identity), so writing
-        // through a raw alias of out keeps the arms structurally
-        // identical with NO per-call clone diluting the axis (the
-        // B469 lesson: the clone dominated both arms and compressed
-        // the axis to noise).
-        &mut *(std::ptr::addr_of!(input.out) as *mut Vec<u8>)
-    };
+    // the skip window's denominator). The pass is IDEMPOTENT (alpha
+    // == 255 pixels are exact identities — the fixture's f470_r3a
+    // pins the bit-identity), so running it 8 times in place is the
+    // honest all-in shape (no per-call clone diluting the axis — the
+    // B469 lesson).
+    let out = &mut *input.out.borrow_mut();
     for _ in 0..8 {
         unpremultiply_pass(&input.src, out);
     }
-    std::hint::black_box(&input.out[0]);
+    std::hint::black_box(out[0]); // the out guard is still alive here — read the slice, no second borrow
 }
 
 pub fn run_fixed(input: &Input) {
@@ -362,9 +352,7 @@ pub fn run_fixed(input: &Input) {
     // a raw mutation flips the flag true and the recompute duty
     // re-proves opacity (the O(image) scan) — maintenance INCLUDED.
     let mut flag_proven_opaque = true;
-    let out_alias = unsafe {
-        &mut *(std::ptr::addr_of!(input.out) as *mut Vec<u8>)
-    };
+    let out = &mut *input.out.borrow_mut();
     for frame in 0..8 {
         if frame % 8 == 4 {
             // The raw mutation (data_mut hazard): flip conservative.
@@ -376,12 +364,12 @@ pub fn run_fixed(input: &Input) {
             // The SKIP: straight copy (a proven-opaque unpremultiply
             // is the identity — the fixture's f470_r3a pins the
             // bit-identity, so the copy is the honest skip).
-            out_alias.copy_from_slice(&input.src);
+            out.copy_from_slice(&input.src);
         } else {
-            unpremultiply_pass(&input.src, out_alias);
+            unpremultiply_pass(&input.src, out);
         }
     }
-    std::hint::black_box(&input.out[0]);
+    std::hint::black_box(out[0]); // the out guard is still alive here — read the slice, no second borrow
 }
 "#
         .to_string(),
