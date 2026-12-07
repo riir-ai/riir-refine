@@ -4509,3 +4509,255 @@ fn batch462_vllm_kv_offload_rules_landed() {
         "the corpus len and the manifest agree"
     );
 }
+
+/// Batch 463 GOAT — the measured Pareto verdicts for the batch's four
+/// benchable rules (the GOAT-lead set: writer-rotation R1, staleness-scan
+/// R2, copy-plan coalescing R3, background-store deferral R5). SLOW (each
+/// spawns a cargo build + run in a temp crate): run explicitly with
+/// `cargo test -p riir-refine --lib --features rust_perf_bench batch463_pareto -- --ignored --nocapture`.
+#[cfg(feature = "rust_perf_bench")]
+#[test]
+#[ignore = "slow: spawns cargo build+run (temp bench crate)"]
+fn batch463_pareto_benches() {
+    let corpus = build_perf_seed_corpus();
+    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
+    for rid in [
+        "replicated-identical-page-writer-rotation",
+        "staleness-scan-bounded-by-store-horizon",
+        "copy-plan-coalesces-contiguous-regions",
+        "background-store-deferred-to-step-boundary",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-463 rule '{rid}' missing"));
+        let verdict = validator.validate(rid, e.bench_spec.as_ref());
+        let b = match &verdict {
+            crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+            crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(n) => {
+                panic!("batch-463 '{rid}' unexpectedly NotBenchable: {n:?}")
+            }
+        };
+        assert!(b.ran, "batch-463 '{rid}' bench must run: {:?}", b.error);
+        println!(
+            "batch-463 {rid}: {:?} faster={} slower={} tie={}",
+            b.overall, b.faster_count, b.slower_count, b.tie_count
+        );
+        for r in &b.results {
+            println!(
+                "  n={:>6} buggy={:>9}ns fixed={:>9}ns speedup={:.2}x allocs {}→{} bytes {}→{} outcome={:?}",
+                r.size,
+                r.buggy_ns,
+                r.fixed_ns,
+                r.speedup,
+                r.buggy_allocs,
+                r.fixed_allocs,
+                r.buggy_alloc_bytes,
+                r.fixed_alloc_bytes,
+                r.outcome
+            );
+        }
+        // the pre-registered falsifiers (each named in its rule's notes):
+        // an op-count/read-count/latency tie or any-size regression demotes
+        // the rule to decision-content — the axes must win every size.
+        assert!(
+            b.faster_count >= 1 && b.tie_count == 0 && b.slower_count == 0,
+            "batch-463 '{rid}': the axis must win every size (tie or regression demotes): {:?}",
+            b.overall
+        );
+    }
+}
+
+/// Batch 463 — the vLLM KV-offload distill pool Batch 3 (Plan 445 /
+/// Research 478): the six rules' corpus presence + parse + lineage + pin
+/// needles + bench posture (FOUR benchable: R1/R2/R3/R5 — the GOAT-lead
+/// set; R4/R6 suggestion-only `NotBenchable`).
+#[test]
+#[allow(clippy::too_many_lines)] // the per-rule pin table IS the payload (data, not logic)
+fn batch463_vllm_kv_offload_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for (rid, category) in [
+        ("replicated-identical-page-writer-rotation", "caching"),
+        ("staleness-scan-bounded-by-store-horizon", "complexity"),
+        ("copy-plan-coalesces-contiguous-regions", "io"),
+        (
+            "prefault-fallback-noop-write-preserves-peer-bytes",
+            "caching",
+        ),
+        ("background-store-deferred-to-step-boundary", "concurrency"),
+        (
+            "segmented-backing-files-parallel-prefault-min-segment-floor",
+            "io",
+        ),
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-463 rule '{rid}' missing"));
+        assert_eq!(e.category, category, "batch-463 '{rid}' category");
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        // The landing lineage must cite the batch plan + the research note.
+        assert!(
+            hay.contains("Batch 463") && hay.contains("Plan 445") && hay.contains("Research 478"),
+            "batch-463 {rid} lineage missing"
+        );
+        // The pin: the T0 re-clone LIVE tip (identical to the verdict pin).
+        assert!(hay.contains("a43016526"), "batch-463 {rid} pin missing");
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-463 {rid} buggy/fixed must both parse"
+        );
+    }
+    // The bench posture pin: R1/R2/R3/R5 benchable, R4/R6 NotBenchable.
+    #[cfg(feature = "rust_perf_bench")]
+    {
+        for rid in [
+            "replicated-identical-page-writer-rotation",
+            "staleness-scan-bounded-by-store-horizon",
+            "copy-plan-coalesces-contiguous-regions",
+            "background-store-deferred-to-step-boundary",
+        ] {
+            let e = corpus
+                .entries
+                .iter()
+                .find(|e| e.rule_id == rid)
+                .unwrap_or_else(|| panic!("batch-463 rule '{rid}' missing"));
+            assert!(e.bench_spec.is_some(), "batch-463 {rid} must be BENCHABLE");
+        }
+        for rid in [
+            "prefault-fallback-noop-write-preserves-peer-bytes",
+            "segmented-backing-files-parallel-prefault-min-segment-floor",
+        ] {
+            let e = corpus
+                .entries
+                .iter()
+                .find(|e| e.rule_id == rid)
+                .unwrap_or_else(|| panic!("batch-463 rule '{rid}' missing"));
+            assert!(
+                e.bench_spec.is_none(),
+                "batch-463 {rid} must be NotBenchable (bench_spec None)"
+            );
+        }
+    }
+    // R1's election needles (the verbatim upstream clauses).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "replicated-identical-page-writer-rotation")
+        .expect("batch-463 r1");
+    let notes1 = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "ranks holding identical bytes take turns writing them",
+        "Rotating by block spreads writes across ranks holding identical bytes",
+        "Keep only the blocks this rank writes",
+        "PRE-REGISTERED FALSIFIER",
+        "test_writer_rotation_matches_is_writer",
+    ] {
+        assert!(
+            notes1.contains(needle),
+            "batch-463 r1 needle {needle:?} missing"
+        );
+    }
+    // R2's horizon needles.
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "staleness-scan-bounded-by-store-horizon")
+        .expect("batch-463 r2");
+    let notes2 = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "Positions past the request's offload token limit are never stored",
+        "costs reads quadratic in its decode length",
+        "_IndexCountingList",
+        "test_stale_block_scan_stops_at_offload_token_limit",
+    ] {
+        assert!(
+            notes2.contains(needle),
+            "batch-463 r2 needle {needle:?} missing"
+        );
+    }
+    // R3's coalescing needles + the entries_128 adjacency cite.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "copy-plan-coalesces-contiguous-regions")
+        .expect("batch-463 r3");
+    let notes3 = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "Collapse contiguous fragments within and across runs",
+        "a single-rank mapping becomes one whole-page run",
+        "test_single_rank_coalesces_to_one_run",
+        "store-fence-keys-on-write-candidate-superset",
+    ] {
+        assert!(
+            notes3.contains(needle),
+            "batch-463 r3 needle {needle:?} missing"
+        );
+    }
+    // R4's noop-write needles.
+    let r4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "prefault-fallback-noop-write-preserves-peer-bytes")
+        .expect("batch-463 r4");
+    let notes4 = r4.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "a peer worker may have already written KV data into this shared mmap",
+        "Touch one byte per page via a read-modify-write",
+        "test_fallback_populate_write_preserves_bytes_and_faults_pages",
+        "Linux 5.14",
+    ] {
+        assert!(
+            notes4.contains(needle),
+            "batch-463 r4 needle {needle:?} missing"
+        );
+    }
+    // R5's deferral needles + the gpu_70 compose cite.
+    let r5 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "background-store-deferred-to-step-boundary")
+        .expect("batch-463 r5");
+    let notes5 = r5.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "defer the store to the beginning of the next engine step",
+        "thereby avoiding delays to token generation",
+        "Gate before queueing: no _unsubmitted_store_jobs entry",
+        "before wait()",
+        "deferred-block-release",
+    ] {
+        assert!(
+            notes5.contains(needle),
+            "batch-463 r5 needle {needle:?} missing"
+        );
+    }
+    // R6's segmentation needles.
+    let r6 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "segmented-backing-files-parallel-prefault-min-segment-floor")
+        .expect("batch-463 r6");
+    let notes6 = r6.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "Page-cache inserts are serialized per shm file",
+        "smaller segments are not worth a file",
+        "test_segmented_region_maps_files_back_to_back",
+        "MADV_POPULATE_WRITE was added in Linux 5.14",
+    ] {
+        assert!(
+            notes6.contains(needle),
+            "batch-463 r6 needle {needle:?} missing"
+        );
+    }
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "the corpus len and the manifest agree"
+    );
+}
