@@ -5377,3 +5377,198 @@ fn batch467_vllm_kv_offload_rules_landed() {
         );
     }
 }
+
+/// Batch 468 — the MFlashKV mini-batch, Plan 447 / Research 481,
+/// entries_136. THREE rules: R1 the LEAD (benchable — the T3 demotion
+/// test executed and NOT fired), R2/R3 suggestion-only NotBenchable.
+#[test]
+fn batch468_mflashkv_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for (rid, category) in [
+        ("ordering-read-then-fenced-ring", "io"),
+        ("exact-lru-headroom-no-pins", "caching"),
+        ("warm-cache-from-selection-union", "caching"),
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-468 rule '{rid}' missing"));
+        assert_eq!(e.category, category, "batch-468 '{rid}' category");
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        // The landing lineage must cite the batch plan + the research note.
+        assert!(
+            hay.contains("Batch 468") && hay.contains("Plan 447") && hay.contains("Research 481"),
+            "batch-468 {rid} lineage missing"
+        );
+        // The pin: the verdict pin (T0 HEAD == pin EXACT, no drift —
+        // disclosed in the entries header).
+        assert!(hay.contains("d9abc9d4"), "batch-468 {rid} pin missing");
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-468 {rid} buggy/fixed must both parse"
+        );
+    }
+    // The bench posture pin: R1 carries the bench_spec (the T3
+    // demotion test executed and NOT fired); R2/R3 are suggestion-only
+    // NotBenchable (bench_spec None).
+    #[cfg(feature = "rust_perf_bench")]
+    {
+        let r1 = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == "ordering-read-then-fenced-ring")
+            .expect("batch-468 r1");
+        assert!(
+            r1.bench_spec.is_some(),
+            "batch-468 r1 must be BENCHABLE (bench_spec Some)"
+        );
+        for rid in [
+            "exact-lru-headroom-no-pins",
+            "warm-cache-from-selection-union",
+        ] {
+            let e = corpus
+                .entries
+                .iter()
+                .find(|e| e.rule_id == rid)
+                .unwrap_or_else(|| panic!("batch-468 rule '{rid}' missing"));
+            assert!(
+                e.bench_spec.is_none(),
+                "batch-468 {rid} must be NotBenchable (bench_spec None)"
+            );
+        }
+    }
+    // R1's law needle (the verbatim upstream clause).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ordering-read-then-fenced-ring")
+        .expect("batch-468 r1");
+    let notes1 = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "the PCIe ordering round trip",
+        "retires this entire chain",
+        "signal=false posts an unsignaled WQE",
+    ] {
+        assert!(
+            notes1.contains(needle),
+            "batch-468 r1 needle {needle:?} missing"
+        );
+    }
+    // R2's law needle (the verbatim paper clause).
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "exact-lru-headroom-no-pins")
+        .expect("batch-468 r2");
+    let notes2 = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "reserves room for two layers' worst-case working sets",
+        "needs no per-slot check",
+        "history's generation",
+    ] {
+        assert!(
+            notes2.contains(needle),
+            "batch-468 r2 needle {needle:?} missing"
+        );
+    }
+    // R3's law needle (the verbatim paper clause) + the regime clause.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "warm-cache-from-selection-union")
+        .expect("batch-468 r3");
+    let notes3 = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "warms the cache with the blocks selected by the last",
+        "capped at the per-layer quota",
+        "cold-boundary lane",
+    ] {
+        assert!(
+            notes3.contains(needle),
+            "batch-468 r3 needle {needle:?} missing"
+        );
+    }
+    // The five count-neutral faces must cite their owners by name.
+    for (rid, owner) in [
+        (
+            "ordering-read-then-fenced-ring",
+            "in-order-pipe-credit-release-completion-collapse",
+        ),
+        (
+            "ordering-read-then-fenced-ring",
+            "copy-plan-coalesces-contiguous-regions",
+        ),
+        (
+            "ordering-read-then-fenced-ring",
+            "cuda-graph-scalar-via-device-pointer",
+        ),
+        (
+            "exact-lru-headroom-no-pins",
+            "generation-token-invalidates-stale-async-results",
+        ),
+        (
+            "exact-lru-headroom-no-pins",
+            "generation-counter-stale-timer-invalidation",
+        ),
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .expect("batch-468 face host");
+        let notes = e.context_notes.as_deref().unwrap_or_default();
+        assert!(
+            notes.contains(owner),
+            "batch-468 {rid} face owner {owner} missing"
+        );
+    }
+}
+
+/// Batch 468 — R1's GOAT cell: the completions-per-publish axis on the
+/// model harness (Plan 447 T3's pre-registered demotion test executed at
+/// the fixture level, f468_r1e; THIS cell is the validator's own read).
+#[test]
+#[cfg(feature = "rust_perf_bench")]
+fn batch468_ordering_read_ring_goat_cell() {
+    let corpus = build_perf_seed_corpus();
+    let rid = "ordering-read-then-fenced-ring";
+    let e = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == rid)
+        .unwrap_or_else(|| panic!("batch-468 rule '{rid}' missing"));
+    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
+    assert!(
+        validator.is_cargo_available(),
+        "batch-468 '{rid}' the validator needs cargo on PATH"
+    );
+    let verdict = validator.validate(rid, e.bench_spec.as_ref());
+    assert!(!verdict.is_not_benchable(), "batch-468 '{rid}' has a spec");
+    let b = match &verdict {
+        crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+        crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(n) => {
+            panic!("batch-468 '{rid}' unexpectedly NotBenchable: {n:?}")
+        }
+    };
+    assert!(b.ran, "batch-468 '{rid}' bench must run: {:?}", b.error);
+    println!(
+        "batch-468 {rid}: {:?} faster={} slower={} tie={}",
+        b.overall, b.faster_count, b.slower_count, b.tie_count
+    );
+    for r in &b.results {
+        println!(
+            "  n={}: {:?} speedup={:.2} allocs {} -> {}",
+            r.size, r.outcome, r.speedup, r.buggy_allocs, r.fixed_allocs
+        );
+    }
+    assert_eq!(
+        b.overall,
+        crate::domains::rust_perf::bench::BenchOverall::ParetoDominant,
+        "batch-468 '{rid}' must land ParetoDominant (a Dominated/Tied verdict drops the rule per the Batch-243 precedent)"
+    );
+}
