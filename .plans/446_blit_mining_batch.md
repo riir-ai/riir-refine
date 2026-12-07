@@ -1,9 +1,8 @@
 # Plan 446 — Batch 467 (nominal): the blit rust_perf batch — fixed-point gradient fill rule + prefix-sum-2d rider face
 
 **Repos:** [riir-refine]
-**Status:** STAGED — plan-first per the batch law (created BEFORE any corpus edit, 2026-12-07); verdict YES B− (Research 479, verdict gate session `1a0ce2bb-761c-46bb-b7b6-077cc691c338` AGREE round 2); **execution waits for the Plan-445 lanes to release** — this batch is a NEW independent source, never a claim on the Plan-445 pool. Yield target: 1 rule + 1 rider face.
-
-Unclaimed — the executing lane adds its own lease line under the Status line and pushes before any corpus edit.
+**Status:** IN FLIGHT — plan-first per the batch law (created BEFORE any corpus edit, 2026-12-07); verdict YES B− (Research 479, verdict gate session `1a0ce2bb-761c-46bb-b7b6-077cc691c338` AGREE round 2); executing as **Batch 469** (entries_137) — the Plan-445 lanes + Plan 447 (Batch 468) have LANDED, the gate is open. Yield target: 1 rule + 1 rider face.
+**Claimed:** zed-f3558ff7@m3, 1796668527, expires 2026-12-09T18:35:27Z
 
 ## Why
 
