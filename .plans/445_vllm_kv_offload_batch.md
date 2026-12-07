@@ -1,6 +1,7 @@
 # Plan 445 — the vLLM KV-offload distill pool, Batch 1 (quiescence/release + eviction family)
 
 **Status:** BATCH 1 LANDED 2026-12-07; BATCH 2 LANDED 2026-12-07 (seven rules, rust_perf 509 → 516; see the snapshot Batch-462 LANDING row); BATCH 3 LANDED 2026-12-07 (six rules — the GOAT-lead benchable set: FOUR benchable GOAT cells two-run ParetoDominant + R4/R6 suggestion-only + the count-neutral rider face on entries_128; rust_perf 516 → 522; see the snapshot Batch-463 LANDING row). Batch 4 STAGED — the B+ tier remainders (creator-election, barrier-join, shutdown-stops-driver-thread, tier-poll-thread-bounded-lock, background-registration-paced, reaped-id-retention, withdrawn-supply, cancel-before-materialize — quotes verified at the pin in the Batch-3 window); a new lane takes a fresh `**Claimed:**` lease before Batch 4.
+**Claimed:** zed-m3-riir-refine-idle@m3, 1796602673, expires 2026-12-09T00:17Z
 **Lease closed:** zed-m3-riir-refine-idle@m3, epoch 1796598066, expiry 2026-12-09T23:01Z — Batch 3 authoring executed and landed by the holder.
 **Lease closed:** zed-m3-riir-refine-idle, epoch 1796595673, expiry 2026-12-08T22:21Z — Batch 2 authoring executed and landed by the holder.
 **Lease closed:** zed-m3-riir-refine-idle, epoch 1765064340, expiry 2026-12-09T21:45Z — Batch 1 authoring executed and landed by the holder.
