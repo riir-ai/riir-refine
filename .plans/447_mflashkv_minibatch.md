@@ -1,9 +1,8 @@
 # Plan 447 — the MFlashKV rust_perf mini-batch — ordering-read-then-fenced-ring lead + 2 suggestion-only rules + 5 faces
 
 **Repos:** [riir-refine]
-**Status:** STAGED — plan-first per the batch law (created BEFORE any corpus edit, 2026-12-07); verdict YES B− (Research 481, verdict gate session `7f7e80ee-27c5-4d41-acec-9d65a0e9f5fd` AGREE round 1, closing round 2 with four edits folded); execution is the next session. Yield target: 3 rules + 5 count-neutral faces.
-
-Unclaimed — the executing lane adds its own lease line under the Status line and pushes before any corpus edit.
+**Status:** IN FLIGHT — plan-first per the batch law (created BEFORE any corpus edit, 2026-12-07); verdict YES B− (Research 481, verdict gate session `7f7e80ee-27c5-4d41-acec-9d65a0e9f5fd` AGREE round 1, closing round 2 with four edits folded); execution claimed 2026-12-08. Yield target: 3 rules + 5 count-neutral faces.
+**Claimed:** zed-f3558ff7@m3, 1796664576, expires 2026-12-09T17:29:36Z
 
 ## Why
 
