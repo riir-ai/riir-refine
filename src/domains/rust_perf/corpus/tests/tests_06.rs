@@ -5258,3 +5258,122 @@ fn batch466_vllm_kv_offload_rules_landed() {
         );
     }
 }
+
+/// Batch 467 — the vLLM KV-offload distill pool Batch 7 (the Lane B B−
+/// remainder eight), Plan 445 / Research 478, entries_135. ALL
+/// suggestion-only NotBenchable — no GOAT cell owed by grade.
+#[test]
+fn batch467_vllm_kv_offload_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for (rid, category) in [
+        ("commit-refusal-fail-fast-recompute", "concurrency"),
+        ("shared-prefix-junction-pin", "caching"),
+        ("partial-tail-hit-verified-load-set", "caching"),
+        ("largest-stage-shared-chunk-geometry", "layout"),
+        ("store-cursor-partial-acceptance-resume", "io"),
+        (
+            "positional-transfer-null-placeholder-preserves-offsets",
+            "concurrency",
+        ),
+        ("derived-mapping-certified-by-tiling-assert", "layout"),
+        ("defer-only-on-viable-pending", "concurrency"),
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-467 rule '{rid}' missing"));
+        assert_eq!(e.category, category, "batch-467 '{rid}' category");
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        // The landing lineage must cite the batch plan + the research note.
+        assert!(
+            hay.contains("Batch 467") && hay.contains("Plan 445") && hay.contains("Research 478"),
+            "batch-467 {rid} lineage missing"
+        );
+        // The pin: the verdict pin (the T0 drift is 9 surface commits,
+        // none touching the eight rules' quote sites — disclosed in the
+        // entries header).
+        assert!(hay.contains("a43016526"), "batch-467 {rid} pin missing");
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-467 {rid} buggy/fixed must both parse"
+        );
+    }
+    // The bench posture pin: ALL EIGHT suggestion-only NotBenchable —
+    // no GOAT cell owed by grade (the plan's Batch-7 assertion).
+    #[cfg(feature = "rust_perf_bench")]
+    {
+        for rid in [
+            "commit-refusal-fail-fast-recompute",
+            "shared-prefix-junction-pin",
+            "partial-tail-hit-verified-load-set",
+            "largest-stage-shared-chunk-geometry",
+            "store-cursor-partial-acceptance-resume",
+            "positional-transfer-null-placeholder-preserves-offsets",
+            "derived-mapping-certified-by-tiling-assert",
+            "defer-only-on-viable-pending",
+        ] {
+            let e = corpus
+                .entries
+                .iter()
+                .find(|e| e.rule_id == rid)
+                .unwrap_or_else(|| panic!("batch-467 rule '{rid}' missing"));
+            assert!(
+                e.bench_spec.is_none(),
+                "batch-467 {rid} must be NotBenchable (bench_spec None)"
+            );
+        }
+    }
+    // R1's release needle (the verbatim upstream clause).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "commit-refusal-fail-fast-recompute")
+        .expect("batch-467 r1");
+    let notes1 = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "recomputing instead of waiting",
+        "test_commit_hits_refuses_a_missing_key_and_reports_host",
+    ] {
+        assert!(
+            notes1.contains(needle),
+            "batch-467 r1 needle {needle:?} missing"
+        );
+    }
+    // R2's pin law needle (the verbatim upstream clause).
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "shared-prefix-junction-pin")
+        .expect("batch-467 r2");
+    let notes2 = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "Never lower a junction the local prefix cache already set",
+        "Zero cannot pin a junction",
+    ] {
+        assert!(
+            notes2.contains(needle),
+            "batch-467 r2 needle {needle:?} missing"
+        );
+    }
+    // R5's cut law needle (the verbatim upstream clause).
+    let r5 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "store-cursor-partial-acceptance-resume")
+        .expect("batch-467 r5");
+    let notes5 = r5.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "first chunk to retry, which is",
+        "the index must not move back past chunks already stored",
+    ] {
+        assert!(
+            notes5.contains(needle),
+            "batch-467 r5 needle {needle:?} missing"
+        );
+    }
+}
