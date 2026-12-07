@@ -3934,6 +3934,141 @@ fn batch464_vllm_kv_offload_rules_landed() {
     );
 }
 
+/// Batch 465 presence gate (Plan 445 / Research 478, the vLLM KV-offload
+/// distill pool Batch 5 — the B-tier remainders, ALL suggestion-only
+/// NotBenchable). Run the whole file at the batch posture:
+/// `cargo test -p riir-refine --lib --features rust_perf_bench batch465 -- --nocapture`.
+#[test]
+fn batch465_vllm_kv_offload_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for (rid, category) in [
+        (
+            "stalled-transfer-faults-peer-releases-nothing",
+            "concurrency",
+        ),
+        ("send-failure-marks-dead-not-swallowed", "concurrency"),
+        (
+            "close-fails-unresolved-probes-and-unsettled-loads",
+            "concurrency",
+        ),
+        ("poll-completions-before-lookup-or-eviction", "concurrency"),
+        (
+            "gauge-multiprocess-mostrecent-not-sum",
+            "measurement-honesty",
+        ),
+        ("size-normalized-latency-watermarks", "measurement-honesty"),
+        (
+            "admission-tracker-cap-evicts-unprotected-first-else-skips",
+            "caching",
+        ),
+        ("two-class-eviction-unleased-before-leased", "caching"),
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-465 rule '{rid}' missing"));
+        assert_eq!(e.category, category, "batch-465 '{rid}' category");
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        // The landing lineage must cite the batch plan + the research note.
+        assert!(
+            hay.contains("Batch 465") && hay.contains("Plan 445") && hay.contains("Research 478"),
+            "batch-465 {rid} lineage missing"
+        );
+        // The pin: the T0 re-clone LIVE tip (identical to the verdict pin).
+        assert!(hay.contains("a43016526"), "batch-465 {rid} pin missing");
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-465 {rid} buggy/fixed must both parse"
+        );
+    }
+    // The bench posture pin: ALL EIGHT suggestion-only NotBenchable —
+    // no GOAT cell owed by grade (the plan's Batch-5 assertion).
+    #[cfg(feature = "rust_perf_bench")]
+    {
+        for rid in [
+            "stalled-transfer-faults-peer-releases-nothing",
+            "send-failure-marks-dead-not-swallowed",
+            "close-fails-unresolved-probes-and-unsettled-loads",
+            "poll-completions-before-lookup-or-eviction",
+            "gauge-multiprocess-mostrecent-not-sum",
+            "size-normalized-latency-watermarks",
+            "admission-tracker-cap-evicts-unprotected-first-else-skips",
+            "two-class-eviction-unleased-before-leased",
+        ] {
+            let e = corpus
+                .entries
+                .iter()
+                .find(|e| e.rule_id == rid)
+                .unwrap_or_else(|| panic!("batch-465 rule '{rid}' missing"));
+            assert!(
+                e.bench_spec.is_none(),
+                "batch-465 {rid} must be NotBenchable (bench_spec None)"
+            );
+        }
+    }
+    // R1's stall needles (the verbatim upstream clauses).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "stalled-transfer-faults-peer-releases-nothing")
+        .expect("batch-465 r1");
+    let notes1 = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "releases nothing: the transfer and its pins are retained across",
+        "#59790 measured a WRITE that kept landing after",
+        "test_stalled_transfer_faults_peer_without_releasing",
+    ] {
+        assert!(
+            notes1.contains(needle),
+            "batch-465 r1 needle {needle:?} missing"
+        );
+    }
+    // R3's DIFFERS disclosure (the corrected gloss is the rule's first
+    // disclosure) + the close-report needles.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "close-fails-unresolved-probes-and-unsettled-loads")
+        .expect("batch-465 r3");
+    let notes3 = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "T0 VERDICT DISCLOSURE",
+        "deferring forever on an",
+        "test_close_surfaces_inflight_lookups",
+    ] {
+        assert!(
+            notes3.contains(needle),
+            "batch-465 r3 needle {needle:?} missing"
+        );
+    }
+    // R4's unconditional-poll needles (the in-source regression warning).
+    let r4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "poll-completions-before-lookup-or-eviction")
+        .expect("batch-465 r4");
+    let notes4 = r4.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "the freshest completions",
+        "once-per-step gate would otherwise still be set by",
+    ] {
+        assert!(
+            notes4.contains(needle),
+            "batch-465 r4 needle {needle:?} missing"
+        );
+    }
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "the corpus len and the manifest agree"
+    );
+}
+
 #[test]
 fn batch456_stateright_perf_rules_landed() {
     let corpus = build_perf_seed_corpus();
