@@ -3703,6 +3703,237 @@ fn batch454_leviathan_perf_rules_landed() {
     );
 }
 
+/// Batch 464 presence gate (Plan 445 / Research 478, the vLLM KV-offload
+/// distill pool Batch 4 — the B+ tier remainders, ALL suggestion-only
+/// NotBenchable). Run the whole file at the batch posture:
+/// `cargo test -p riir-refine --lib --features rust_perf_bench batch464 -- --nocapture`.
+#[test]
+fn batch464_vllm_kv_offload_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for (rid, category) in [
+        ("creator-election-failure-cleanup-joiner-fail-fast", "io"),
+        (
+            "barrier-join-on-failure-peers-released-error-preserved",
+            "concurrency",
+        ),
+        (
+            "shutdown-stops-driver-thread-before-tearing-driven-resources",
+            "concurrency",
+        ),
+        (
+            "tier-poll-thread-bounded-lock-yield-never-exit",
+            "concurrency",
+        ),
+        (
+            "background-registration-paced-by-own-duration",
+            "concurrency",
+        ),
+        ("reaped-id-retention-exceeds-peer-timeout", "concurrency"),
+        ("withdrawn-supply-revoked-from-offer", "concurrency"),
+        ("cancel-before-materialize-window", "concurrency"),
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-464 rule '{rid}' missing"));
+        assert_eq!(e.category, category, "batch-464 '{rid}' category");
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        // The landing lineage must cite the batch plan + the research note.
+        assert!(
+            hay.contains("Batch 464") && hay.contains("Plan 445") && hay.contains("Research 478"),
+            "batch-464 {rid} lineage missing"
+        );
+        // The pin: the T0 re-clone LIVE tip (identical to the verdict pin).
+        assert!(hay.contains("a43016526"), "batch-464 {rid} pin missing");
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-464 {rid} buggy/fixed must both parse"
+        );
+    }
+    // The bench posture pin: ALL EIGHT suggestion-only NotBenchable —
+    // no GOAT cell owed by grade (the plan's Batch-4 assertion).
+    #[cfg(feature = "rust_perf_bench")]
+    {
+        for rid in [
+            "creator-election-failure-cleanup-joiner-fail-fast",
+            "barrier-join-on-failure-peers-released-error-preserved",
+            "shutdown-stops-driver-thread-before-tearing-driven-resources",
+            "tier-poll-thread-bounded-lock-yield-never-exit",
+            "background-registration-paced-by-own-duration",
+            "reaped-id-retention-exceeds-peer-timeout",
+            "withdrawn-supply-revoked-from-offer",
+            "cancel-before-materialize-window",
+        ] {
+            let e = corpus
+                .entries
+                .iter()
+                .find(|e| e.rule_id == rid)
+                .unwrap_or_else(|| panic!("batch-464 rule '{rid}' missing"));
+            assert!(
+                e.bench_spec.is_none(),
+                "batch-464 {rid} must be NotBenchable (bench_spec None)"
+            );
+        }
+    }
+    // R1's election needles (the verbatim upstream clauses).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "creator-election-failure-cleanup-joiner-fail-fast")
+        .expect("batch-464 r1");
+    let notes1 = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "We won O_EXCL, so we own the file",
+        "land on a 0-byte stub and spin in _wait_for_file_size",
+        "Shared offload region creator failed during initialization.",
+        "test_ftruncate_failure_cleans_up_creator",
+    ] {
+        assert!(
+            notes1.contains(needle),
+            "batch-464 r1 needle {needle:?} missing"
+        );
+    }
+    // R2's barrier-join needles.
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "barrier-join-on-failure-peers-released-error-preserved")
+        .expect("batch-464 r2");
+    let notes2 = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "Join remaining barriers so peers do not wait until the collective",
+        "A barrier failure must not replace the setup error",
+        "Failed to release peers waiting at the mmap barrier",
+        "test_barrier_release_failure_keeps_original_error",
+    ] {
+        assert!(
+            notes2.contains(needle),
+            "batch-464 r2 needle {needle:?} missing"
+        );
+    }
+    // R3's shutdown-order needles + the gpu_111 compose cite.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "shutdown-stops-driver-thread-before-tearing-driven-resources")
+        .expect("batch-464 r3");
+    let notes3 = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "tearing one down underneath it (closing a socket, destroying a ZMQ",
+        "leak the primary's shared memory region",
+        "test_shutdown_raises_when_the_caller_holds_the_lock",
+        "drain-device-work-before-free",
+    ] {
+        assert!(
+            notes3.contains(needle),
+            "batch-464 r3 needle {needle:?} missing"
+        );
+    }
+    // R4's bounded-lock/yield/never-exit needles + the yield-family cites.
+    let r4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "tier-poll-thread-bounded-lock-yield-never-exit")
+        .expect("batch-464 r4");
+    let notes4 = r4.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "Yield unconditionally, and only after release()",
+        "could starve the",
+        "Never exit: an idle engine would leave peers unserved",
+        "it keeps retrying so peers are still served while the engine",
+        "test_failure_burst_does_not_stop_the_thread",
+        "async-yield-point",
+    ] {
+        assert!(
+            notes4.contains(needle),
+            "batch-464 r4 needle {needle:?} missing"
+        );
+    }
+    // R5's pacing needles + the adjacent-axis cites.
+    let r5 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "background-registration-paced-by-own-duration")
+        .expect("batch-464 r5");
+    let notes5 = r5.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "sleeps that multiple of each registration's duration after it",
+        "hold a CUDA driver lock that starves other",
+        "test_pin_mmap_region_paces_and_caps_chunks",
+        "NotBenchable-by-domain (fairness/latency-tail TRADE class",
+    ] {
+        assert!(
+            notes5.contains(needle),
+            "batch-464 r5 needle {needle:?} missing"
+        );
+    }
+    // R6's retention needles + the polarity cites.
+    let r6 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "reaped-id-retention-exceeds-peer-timeout")
+        .expect("batch-464 r6");
+    let notes6 = r6.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "Must exceed the consumer's",
+        "there is nobody left to reject",
+        "pin primary-tier slots for another full timeout",
+        "test_late_fetch_after_reap_fails_immediately",
+        "idempotency-pin-released-on-route-failure",
+    ] {
+        assert!(
+            notes6.contains(needle),
+            "batch-464 r6 needle {needle:?} missing"
+        );
+    }
+    // R7's withdrawal needles + the entries_129 compose cite.
+    let r7 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "withdrawn-supply-revoked-from-offer")
+        .expect("batch-464 r7");
+    let notes7 = r7.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "Withdraw supply, keeping empty lookup rounds for their late fetch",
+        "fail now, not at the load",
+        "test_drain_stores_keeps_inflight_pins_until_transport_finishes",
+        "never-release-inflight-write-handle",
+    ] {
+        assert!(
+            notes7.contains(needle),
+            "batch-464 r7 needle {needle:?} missing"
+        );
+    }
+    // R8's cancel-window needles.
+    let r8 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "cancel-before-materialize-window")
+        .expect("batch-464 r8");
+    let notes8 = r8.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "Cancel if not already materialized",
+        "Cancellation denies job",
+        "Safe to update",
+        "test_finished_request_cancels_submitted_fs_promotion",
+    ] {
+        assert!(
+            notes8.contains(needle),
+            "batch-464 r8 needle {needle:?} missing"
+        );
+    }
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "the corpus len and the manifest agree"
+    );
+}
+
 #[test]
 fn batch456_stateright_perf_rules_landed() {
     let corpus = build_perf_seed_corpus();
