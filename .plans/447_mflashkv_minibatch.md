@@ -3,7 +3,7 @@
 **Repos:** [riir-refine]
 **Status:** STAGED — plan-first per the batch law (created BEFORE any corpus edit, 2026-12-07); verdict YES B− (Research 481, verdict gate session `7f7e80ee-27c5-4d41-acec-9d65a0e9f5fd` AGREE round 1, closing round 2 with four edits folded); execution is the next session. Yield target: 3 rules + 5 count-neutral faces.
 
-**Claimed:** (unclaimed — the executing lane appends the lease line here, push before any corpus edit)
+Unclaimed — the executing lane adds its own lease line under the Status line and pushes before any corpus edit.
 
 ## Why
 
