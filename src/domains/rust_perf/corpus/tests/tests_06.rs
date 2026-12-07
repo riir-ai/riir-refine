@@ -3705,9 +3705,10 @@ fn batch454_leviathan_perf_rules_landed() {
 
 /// Batch 464 presence gate (Plan 445 / Research 478, the vLLM KV-offload
 /// distill pool Batch 4 — the B+ tier remainders, ALL suggestion-only
-/// NotBenchable). Run the whole file at the batch posture:
+/// `NotBenchable`). Run the whole file at the batch posture:
 /// `cargo test -p riir-refine --lib --features rust_perf_bench batch464 -- --nocapture`.
 #[test]
+#[allow(clippy::too_many_lines)] // the count-pin census, not logic
 fn batch464_vllm_kv_offload_rules_landed() {
     let corpus = build_perf_seed_corpus();
     for (rid, category) in [
@@ -3936,9 +3937,10 @@ fn batch464_vllm_kv_offload_rules_landed() {
 
 /// Batch 465 presence gate (Plan 445 / Research 478, the vLLM KV-offload
 /// distill pool Batch 5 — the B-tier remainders, ALL suggestion-only
-/// NotBenchable). Run the whole file at the batch posture:
+/// `NotBenchable`). Run the whole file at the batch posture:
 /// `cargo test -p riir-refine --lib --features rust_perf_bench batch465 -- --nocapture`.
 #[test]
+#[allow(clippy::too_many_lines)] // the count-pin census, not logic
 fn batch465_vllm_kv_offload_rules_landed() {
     let corpus = build_perf_seed_corpus();
     for (rid, category) in [
@@ -5126,4 +5128,133 @@ fn batch463_vllm_kv_offload_rules_landed() {
         crate::pins_manifest::count("rust_perf", "rules"),
         "the corpus len and the manifest agree"
     );
+}
+
+/// Batch 466 presence gate (Plan 445 / Research 478, the vLLM KV-offload
+/// distill pool Batch 6 — the Lane A B-tier remainder five + the Lane B
+/// B− first tranche, ALL suggestion-only `NotBenchable`). Run the whole
+/// file at the batch posture:
+/// `cargo test -p riir-refine --lib --features rust_perf_bench batch466 -- --nocapture`.
+#[test]
+#[allow(clippy::too_many_lines)] // the count-pin census, not logic
+fn batch466_vllm_kv_offload_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for (rid, category) in [
+        ("store-threshold-counts-once-per-request", "caching"),
+        ("expedited-load-own-channel-not-queue-jump", "concurrency"),
+        (
+            "partial-batch-keeps-loaded-prefix-reports-succeeded-count",
+            "io",
+        ),
+        (
+            "slot-registration-chunked-at-driver-limit-worth-it-gate",
+            "io",
+        ),
+        (
+            "orphan-inflight-lookup-retained-until-drained-store-drops",
+            "concurrency",
+        ),
+        ("step-scoped-exclusion-region", "concurrency"),
+        ("transient-source-store-single-shot", "caching"),
+        ("state-checkpoint-announces-single-position", "concurrency"),
+        ("store-excludes-undecided-final-sample-block", "caching"),
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-466 rule '{rid}' missing"));
+        assert_eq!(e.category, category, "batch-466 '{rid}' category");
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        // The landing lineage must cite the batch plan + the research note.
+        assert!(
+            hay.contains("Batch 466") && hay.contains("Plan 445") && hay.contains("Research 478"),
+            "batch-466 {rid} lineage missing"
+        );
+        // The pin: the verdict pin (the T0 drift is 3 commits, none
+        // touching the distill surface — disclosed in the header).
+        assert!(hay.contains("a43016526"), "batch-466 {rid} pin missing");
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-466 {rid} buggy/fixed must both parse"
+        );
+    }
+    // The bench posture pin: ALL NINE suggestion-only NotBenchable —
+    // no GOAT cell owed by grade (the plan's Batch-6 assertion).
+    #[cfg(feature = "rust_perf_bench")]
+    {
+        for rid in [
+            "store-threshold-counts-once-per-request",
+            "expedited-load-own-channel-not-queue-jump",
+            "partial-batch-keeps-loaded-prefix-reports-succeeded-count",
+            "slot-registration-chunked-at-driver-limit-worth-it-gate",
+            "orphan-inflight-lookup-retained-until-drained-store-drops",
+            "step-scoped-exclusion-region",
+            "transient-source-store-single-shot",
+            "state-checkpoint-announces-single-position",
+            "store-excludes-undecided-final-sample-block",
+        ] {
+            let e = corpus
+                .entries
+                .iter()
+                .find(|e| e.rule_id == rid)
+                .unwrap_or_else(|| panic!("batch-466 rule '{rid}' missing"));
+            assert!(
+                e.bench_spec.is_none(),
+                "batch-466 {rid} must be NotBenchable (bench_spec None)"
+            );
+        }
+    }
+    // R1's once-per-request needles (the verbatim upstream clauses).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "store-threshold-counts-once-per-request")
+        .expect("batch-466 r1");
+    let notes1 = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "a retry of a failed offer, or a re-offer after preemption, is not another use of the content",
+        "test_store_threshold_counts_a_key_once_per_request",
+    ] {
+        assert!(
+            notes1.contains(needle),
+            "batch-466 r1 needle {needle:?} missing"
+        );
+    }
+    // R6's span law needle (the verbatim upstream clause).
+    let r6 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "step-scoped-exclusion-region")
+        .expect("batch-466 r6");
+    let notes6 = r6.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "Releasing between them would let",
+        "another thread evict a block the step already treated as present",
+    ] {
+        assert!(
+            notes6.contains(needle),
+            "batch-466 r6 needle {needle:?} missing"
+        );
+    }
+    // R9's boundary needle (the verbatim upstream clause).
+    let r9 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "store-excludes-undecided-final-sample-block")
+        .expect("batch-466 r9");
+    let notes9 = r9.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "The final sampled token's slot is never committed",
+        "the GPU prefix cache itself declines to commit",
+    ] {
+        assert!(
+            notes9.contains(needle),
+            "batch-466 r9 needle {needle:?} missing"
+        );
+    }
 }
