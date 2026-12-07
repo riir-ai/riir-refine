@@ -5572,3 +5572,114 @@ fn batch468_ordering_read_ring_goat_cell() {
         "batch-468 '{rid}' must land ParetoDominant (a Dominated/Tied verdict drops the rule per the Batch-243 precedent)"
     );
 }
+
+/// Batch 469 — the blit batch: the landed rules + lineage + the lead's
+/// GOAT cell (Plan 446 / Research 479, entries_137). The pre-registered
+/// falsifier: the fixed arm must win or tie EVERY gradient size; any
+/// loss = the rule dies.
+#[test]
+fn batch469_blit_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    let e = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "fixed-point-increment-gradient-fill")
+        .unwrap_or_else(|| panic!("batch-469 rule missing"));
+    assert_eq!(e.category, "layout", "batch-469 category");
+    let hay = format!(
+        "{} {}",
+        e.name,
+        e.context_notes.as_deref().unwrap_or_default()
+    );
+    assert!(
+        hay.contains("Batch 469") && hay.contains("Plan 446") && hay.contains("Research 479"),
+        "batch-469 lineage missing"
+    );
+    assert!(hay.contains("ac403cfd"), "batch-469 pin missing");
+    assert!(
+        syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+        "batch-469 buggy/fixed must both parse"
+    );
+    // The rider face must sit on its OWNER (entries_01 prefix-sum-2d),
+    // never a standalone rule.
+    assert!(
+        !corpus
+            .entries
+            .iter()
+            .any(|e| e.rule_id.contains("rolling-sum-windowed-mean")),
+        "batch-469 the streaming form must stay a face, never a rule"
+    );
+    let owner = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "prefix-sum-2d")
+        .expect("prefix-sum-2d");
+    let owner_notes = owner.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "FACE (Batch 469",
+        "SLIDING RING STACK",
+        "compose-not-merge",
+        "FIRST UI-render/simd-raster family seed",
+    ] {
+        assert!(
+            owner_notes.contains(needle),
+            "batch-469 face needle {needle:?} missing on the owner"
+        );
+    }
+    // The lead's contract needles (the verbatim upstream clause + the
+    // fixture contract's citation).
+    let notes = e.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "12.20 fixed point opaque rgb ramp with a four pixel rounding pattern",
+        "fixed-point-parity-needs-reference-rounding",
+        "ParetoDominant",
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-469 needle {needle:?} missing"
+        );
+    }
+}
+
+/// Batch 469 — R1's GOAT cell: the per-pixel gradient-fill axis on the
+/// model harness (the falsifier: win or tie EVERY size, any loss dies).
+#[test]
+#[cfg(feature = "rust_perf_bench")]
+fn batch469_fixed_point_gradient_goat_cell() {
+    let corpus = build_perf_seed_corpus();
+    let rid = "fixed-point-increment-gradient-fill";
+    let e = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == rid)
+        .unwrap_or_else(|| panic!("batch-469 rule '{rid}' missing"));
+    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
+    assert!(
+        validator.is_cargo_available(),
+        "batch-469 '{rid}' the validator needs cargo on PATH"
+    );
+    let verdict = validator.validate(rid, e.bench_spec.as_ref());
+    assert!(!verdict.is_not_benchable(), "batch-469 '{rid}' has a spec");
+    let b = match &verdict {
+        crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+        crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(n) => {
+            panic!("batch-469 '{rid}' unexpectedly NotBenchable: {n:?}")
+        }
+    };
+    assert!(b.ran, "batch-469 '{rid}' bench must run: {:?}", b.error);
+    println!(
+        "batch-469 {rid}: {:?} faster={} slower={} tie={}",
+        b.overall, b.faster_count, b.slower_count, b.tie_count
+    );
+    for r in &b.results {
+        println!(
+            "  n={}: {:?} speedup={:.2} allocs {} -> {}",
+            r.size, r.outcome, r.speedup, r.buggy_allocs, r.fixed_allocs
+        );
+    }
+    assert_eq!(
+        b.overall,
+        crate::domains::rust_perf::bench::BenchOverall::ParetoDominant,
+        "batch-469 '{rid}' the falsifier: any Dominated/Tied-majority verdict kills the rule"
+    );
+}
