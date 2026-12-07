@@ -115,7 +115,7 @@ The corpus grade answers ONE question: "how many rules does this source feed rii
 **For EVERY verdict on a perf-relevant source, BEFORE recording, map the source's techniques against the workspace's open lanes:**
 
 1. Read the league durable record (`../riir-ai/.docs/09_performance/perf_rematch_league.md`) scoreboard — which rows FAIL and by how much (prefill 0.53–0.57× vs llama.cpp at the 2026-09 regate; decode WON).
-2. Grep the target lane's open issues (`../riir-ai/.issues/*.md` for M3/GPU lanes) for the source's mechanism keywords (e.g. ANE, offload, prefill, quant).
+2. Grep the target lane's open issues (`../riir-ai/.issues/*.md` for M3/GPU lanes; `../riir-react/.issues/` when the source touches GUI-automation / motor / input surfaces — the desktop-body lane) for the source's mechanism keywords (e.g. ANE, offload, prefill, quant).
 3. Check the source-shelf docs (`../riir-ai/.docs/09_performance/*sources*.md`) — a named-unmined-lead row pointing at this source family is a STRONG prior that the distill should run even if the repo looks small.
 
 **If a mapping to an open lane exists, the verdict MUST produce — regardless of corpus grade:**
