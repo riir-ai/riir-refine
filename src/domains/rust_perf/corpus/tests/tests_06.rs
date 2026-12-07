@@ -5683,3 +5683,399 @@ fn batch469_fixed_point_gradient_goat_cell() {
         "batch-469 '{rid}' the falsifier: any Dominated/Tied-majority verdict kills the rule"
     );
 }
+
+/// Batch 470 — the vello batch: the landed rules + lineage + faces on
+/// their owners (Plan 448 / Research 482, entries_138). Runs at every
+/// posture (no bench feature needed) — lineage, parse, and the
+/// face-owner residency.
+#[test]
+fn batch470_vello_rules_landed() {
+    let corpus = build_perf_seed_corpus();
+    for rid in [
+        "simd-u16-div255-shift-add",
+        "premultiplied-reciprocal-lut",
+        "conservative-opacity-flag-skips-lossy-pass",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-470 rule '{rid}' missing"));
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        assert!(
+            hay.contains("Batch 470") && hay.contains("Plan 448") && hay.contains("Research 482"),
+            "batch-470 '{rid}' lineage missing"
+        );
+        assert!(hay.contains("0243e85f"), "batch-470 '{rid}' pin missing");
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-470 '{rid}' buggy/fixed must both parse"
+        );
+    }
+    // R1's domain pins must be IN the rule (the T0 correction carried).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "simd-u16-div255-shift-add")
+        .expect("r1");
+    let r1_notes = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "65280",              // the u16-lane wrap boundary (the source's own guard)
+        "65535",              // the wide-lane miss
+        "div_255_properties", // the source's own pinning test, mirrored
+        "pmulhuw",            // the x86 baseline vectorization evidence
+        "umull",              // the NEON baseline vectorization evidence
+    ] {
+        assert!(
+            r1_notes.contains(needle),
+            "batch-470 r1 domain/probe needle {needle:?} missing"
+        );
+    }
+    // R2's measured band (the pre-registered TWO numbers) must be IN
+    // the rule text.
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "premultiplied-reciprocal-lut")
+        .expect("r2");
+    let r2_notes = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in ["largest_error = 1", "2520", "32,895", "round_factor"] {
+        assert!(
+            r2_notes.contains(needle),
+            "batch-470 r2 band needle {needle:?} missing"
+        );
+    }
+    // R3's conditional contract needles.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "conservative-opacity-flag-skips-lossy-pass")
+        .expect("r3");
+    let r3_notes = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "If unsure, always set this to true",
+        "around 5-10%",
+        "unpremultiply_rgba8",
+    ] {
+        assert!(
+            r3_notes.contains(needle),
+            "batch-470 r3 contract needle {needle:?} missing"
+        );
+    }
+    // The three faces must sit on their OWNERS (count-neutral).
+    let owner_faces = [
+        ("bounded-batch-buffer-pool", "FACE (Batch 470"),
+        ("range-table-page-memoization", "FACE (Batch 470"),
+        ("dynamic-work-parallelism-ladder", "FACE (Batch 470"),
+    ];
+    for (owner_rid, needle) in owner_faces {
+        let owner = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == owner_rid)
+            .unwrap_or_else(|| panic!("face owner '{owner_rid}' missing"));
+        assert!(
+            owner
+                .context_notes
+                .as_deref()
+                .unwrap_or_default()
+                .contains(needle),
+            "batch-470 face needle {needle:?} missing on owner '{owner_rid}'"
+        );
+    }
+}
+
+/// Batch 470 — R1's GOAT cells: the ÷255 shift-add vs BOTH baselines
+/// on the SIMD u16-lane axis (the falsifier: win-or-tie EVERY size on
+/// each cell; any loss = the rule dies), plus the pre-documented
+/// scalar expectation cell (tie-or-loss is EXPECTED there and is NOT
+/// a falsifier). Baseline (b) rides an inline spec (the entries_03
+/// runtime magic construction) — the rule's own spec carries
+/// baseline (a).
+#[test]
+#[cfg(feature = "rust_perf_bench")]
+fn batch470_simd_div255_goat_cells() {
+    let corpus = build_perf_seed_corpus();
+    let rid = "simd-u16-div255-shift-add";
+    let e = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == rid)
+        .unwrap_or_else(|| panic!("batch-470 rule '{rid}' missing"));
+    let spec = e
+        .bench_spec
+        .as_ref()
+        .expect("batch-470 r1 carries a bench spec");
+    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
+    assert!(
+        validator.is_cargo_available(),
+        "batch-470 '{rid}' the validator needs cargo on PATH"
+    );
+
+    // Cell A — baseline (a): the compiler's const-divisor /255 (the
+    // probe-confirmed vectorized multiply-high form).
+    let va = validator.validate(rid, Some(spec));
+    let ba = match &va {
+        crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+        other => panic!("batch-470 r1 cell A unexpectedly {other:?}"),
+    };
+    assert!(ba.ran, "batch-470 r1 cell A must run: {:?}", ba.error);
+    println!(
+        "batch-470 r1 cell A (const-div baseline): {:?} faster={} slower={} tie={}",
+        ba.overall, ba.faster_count, ba.slower_count, ba.tie_count
+    );
+    for r in &ba.results {
+        println!(
+            "  n={}: {:?} speedup={:.2} allocs {} -> {}",
+            r.size, r.outcome, r.speedup, r.buggy_allocs, r.fixed_allocs
+        );
+    }
+    assert_eq!(
+        ba.slower_count, 0,
+        "batch-470 r1 THE FALSIFIER (cell A): any loss vs the vectorized const-div baseline kills the rule"
+    );
+
+    // Cell B — baseline (b): the entries_03 runtime magic
+    // construction (a runtime divisor hoisted out of the loop).
+    let spec_b = crate::domains::rust_perf::bench::BenchSpec {
+        sizes: spec.sizes.clone(),
+        harness: r#"
+pub struct Input {
+    src: Vec<u16>,
+    out: Vec<u16>,
+    d: u64, // the runtime divisor (255), black-boxed so it is NOT constant-folded
+}
+
+pub fn make_input(n: usize) -> Input {
+    let mut state: u64 = 0x9E3779B97F4A7C15;
+    let mut src = Vec::with_capacity(n);
+    for _ in 0..n {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        src.push(((state >> 33) % 65280) as u16);
+    }
+    Input { src, out: vec![0u16; n], d: 255 }
+}
+
+// Baseline (b): the entries_03 runtime magic construction, u32 math,
+// hoisted once (its own rule's fixed form).
+struct FastDivU32 { magic: u32, shift: u32, add: bool }
+impl FastDivU32 {
+    fn new(d: u32) -> Self {
+        let l = 31 - d.leading_zeros();
+        if d.is_power_of_two() { return Self { magic: 0, shift: l, add: false }; }
+        let k = 1u64 << l;
+        let base = (k << 32) / u64::from(d);
+        let rem = (k << 32) % u64::from(d);
+        if u64::from(d) - rem < k {
+            Self { magic: base as u32 + 1, shift: l, add: false }
+        } else {
+            let mut m = base * 2;
+            let rem2 = rem * 2;
+            if rem2 >= u64::from(d) { m += 1; }
+            Self { magic: (m + 1) as u32, shift: l, add: true }
+        }
+    }
+    #[inline(always)]
+    fn div(&self, x: u32) -> u32 {
+        if self.magic == 0 { return x >> self.shift; }
+        let hi = ((u64::from(self.magic) * u64::from(x)) >> 32) as u32;
+        if self.add { ((u64::from(hi) + u64::from(x)) >> 1 >> self.shift) as u32 } else { hi >> self.shift }
+    }
+}
+
+pub fn run_buggy(input: &Input) {
+    let fd = FastDivU32::new(input.d as u32); // hoisted once
+    let src = &input.src;
+    let out = &mut input.out;
+    for i in 0..src.len() {
+        out[i] = fd.div(u32::from(src[i])) as u16;
+    }
+    std::hint::black_box(&out[0]);
+}
+
+pub fn run_fixed(input: &Input) {
+    let src = &input.src;
+    let out = &mut input.out;
+    for i in 0..src.len() {
+        let x = src[i];
+        out[i] = (x + (x >> 8) + 1) >> 8; // the exact shift-add, u16 lanes
+    }
+    std::hint::black_box(&out[0]);
+}
+"#
+        .to_string(),
+    };
+    let vb = validator.validate("simd-u16-div255-shift-add-vs-runtime-magic", Some(&spec_b));
+    let bb = match &vb {
+        crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+        other => panic!("batch-470 r1 cell B unexpectedly {other:?}"),
+    };
+    assert!(bb.ran, "batch-470 r1 cell B must run: {:?}", bb.error);
+    println!(
+        "batch-470 r1 cell B (runtime-magic baseline): {:?} faster={} slower={} tie={}",
+        bb.overall, bb.faster_count, bb.slower_count, bb.tie_count
+    );
+    for r in &bb.results {
+        println!(
+            "  n={}: {:?} speedup={:.2} allocs {} -> {}",
+            r.size, r.outcome, r.speedup, r.buggy_allocs, r.fixed_allocs
+        );
+    }
+    assert_eq!(
+        bb.slower_count, 0,
+        "batch-470 r1 THE FALSIFIER (cell B): any loss vs the entries_03 runtime-magic baseline kills the rule"
+    );
+
+    // Cell C — the SCALAR expectation cell (pre-documented tie-or-loss;
+    // NOT a falsifier — the reading is recorded, never asserted as a
+    // win).
+    let spec_c = crate::domains::rust_perf::bench::BenchSpec {
+        sizes: spec.sizes.clone(),
+        harness: r#"
+pub struct Input {
+    src: Vec<u16>,
+    out: Vec<u16>,
+}
+
+pub fn make_input(n: usize) -> Input {
+    let mut state: u64 = 0x9E3779B97F4A7C15;
+    let mut src = Vec::with_capacity(n);
+    for _ in 0..n {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        src.push(((state >> 33) % 65280) as u16);
+    }
+    Input { src, out: vec![0u16; n] }
+}
+
+pub fn run_buggy(input: &Input) {
+    let src = &input.src;
+    let out = &mut input.out;
+    for i in 0..src.len() {
+        out[i] = src[i] / 255; // scalar-lane const divisor: 1 mul + 1 shift
+    }
+    std::hint::black_box(&out[0]);
+}
+
+pub fn run_fixed(input: &Input) {
+    let src = &input.src;
+    let out = &mut input.out;
+    for i in 0..src.len() {
+        let x = src[i];
+        out[i] = (x + (x >> 8) + 1) >> 8; // 3 scalar ops — expected tie-or-loss
+    }
+    std::hint::black_box(&out[0]);
+}
+"#
+        .to_string(),
+    };
+    let vc = validator.validate(
+        "simd-u16-div255-shift-add-scalar-expectation",
+        Some(&spec_c),
+    );
+    let bc = match &vc {
+        crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+        other => panic!("batch-470 r1 cell C unexpectedly {other:?}"),
+    };
+    assert!(bc.ran, "batch-470 r1 cell C must run: {:?}", bc.error);
+    println!(
+        "batch-470 r1 cell C (SCALAR expectation, tie-or-loss documented): {:?} faster={} slower={} tie={}",
+        bc.overall, bc.faster_count, bc.slower_count, bc.tie_count
+    );
+    for r in &bc.results {
+        println!(
+            "  n={}: {:?} speedup={:.2} allocs {} -> {}",
+            r.size, r.outcome, r.speedup, r.buggy_allocs, r.fixed_allocs
+        );
+    }
+}
+
+/// Batch 470 — R2's GOAT cell: the reciprocal LUT vs the per-pixel
+/// runtime divide (the falsifier: win-or-tie EVERY size — the
+/// variable divisor is where the hardware divide cannot hide).
+#[test]
+#[cfg(feature = "rust_perf_bench")]
+fn batch470_reciprocal_lut_goat_cell() {
+    let corpus = build_perf_seed_corpus();
+    let rid = "premultiplied-reciprocal-lut";
+    let e = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == rid)
+        .unwrap_or_else(|| panic!("batch-470 rule '{rid}' missing"));
+    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
+    assert!(validator.is_cargo_available());
+    let verdict = validator.validate(rid, e.bench_spec.as_ref());
+    let b = match &verdict {
+        crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+        crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(n) => {
+            panic!("batch-470 '{rid}' unexpectedly NotBenchable: {n:?}")
+        }
+    };
+    assert!(b.ran, "batch-470 '{rid}' bench must run: {:?}", b.error);
+    println!(
+        "batch-470 {rid}: {:?} faster={} slower={} tie={}",
+        b.overall, b.faster_count, b.slower_count, b.tie_count
+    );
+    for r in &b.results {
+        println!(
+            "  n={}: {:?} speedup={:.2} allocs {} -> {}",
+            r.size, r.outcome, r.speedup, r.buggy_allocs, r.fixed_allocs
+        );
+    }
+    assert_eq!(
+        b.slower_count, 0,
+        "batch-470 '{rid}' THE FALSIFIER: any loss vs the runtime-divide baseline kills the rule"
+    );
+}
+
+/// Batch 470 — R3's all-in cell (the CONDITIONAL rule's own verdict):
+/// skip win MINUS flag maintenance, priced on the same axis. A loss
+/// or tie = the rule demotes to a face in the same landing.
+#[test]
+#[cfg(feature = "rust_perf_bench")]
+fn batch470_opacity_flag_all_in_cell() {
+    let corpus = build_perf_seed_corpus();
+    let rid = "conservative-opacity-flag-skips-lossy-pass";
+    let e = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == rid)
+        .unwrap_or_else(|| panic!("batch-470 rule '{rid}' missing"));
+    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
+    assert!(validator.is_cargo_available());
+    let verdict = validator.validate(rid, e.bench_spec.as_ref());
+    let b = match &verdict {
+        crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+        crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(n) => {
+            panic!("batch-470 '{rid}' unexpectedly NotBenchable: {n:?}")
+        }
+    };
+    assert!(b.ran, "batch-470 '{rid}' bench must run: {:?}", b.error);
+    println!(
+        "batch-470 {rid} ALL-IN: {:?} faster={} slower={} tie={}",
+        b.overall, b.faster_count, b.slower_count, b.tie_count
+    );
+    for r in &b.results {
+        println!(
+            "  n={}: {:?} speedup={:.2} allocs {} -> {}",
+            r.size, r.outcome, r.speedup, r.buggy_allocs, r.fixed_allocs
+        );
+    }
+    // THE CONDITIONAL VERDICT, printed for the landing row: a
+    // ParetoDominant (faster majority) lands the rule; a loss or tie
+    // majority demotes it to a face (the demotion is a landing-row
+    // edit + a follow-up commit, the ungoat law).
+    println!(
+        "batch-470 r3 verdict: {:?} — {}",
+        b.overall,
+        if b.overall == crate::domains::rust_perf::bench::BenchOverall::ParetoDominant {
+            "LANDS as a rule"
+        } else {
+            "DEMOTES to a face"
+        }
+    );
+}
