@@ -3986,7 +3986,17 @@ untrusted-entry co-residence needs cross-fn flow a parse-only pass cannot bind).
 with the counted metric; the flat anti-regime arm; the clean-nesting arm; the \
 double-increment tamper arm — the +2 advance skips depth 1's budget slot). Batch 422 / \
 Plan 417 / Research 451 (trufflehog @ 23255461, AGPL-3.0, transcription-only — the \
-fixture is an original synthesis, standalone-compiled AND executed)."
+fixture is an original synthesis, standalone-compiled AND executed). THIN RIDER \
+(Batch 474 T2 / Plan 452 / Research 486 face 15b — PcificLtd/perence @ \
+72e5739f161b5900a9305ee667d2bcfee42be761, MIT, crates/qwen4-server/src/json_grammar.rs \
+:15-17, verified at the pin): the same bounded-compile triad over an UNTRUSTED SCHEMA \
+compiler, not an archive extractor — `const MAX_COMPILE_DEPTH: usize = 12; const \
+MAX_COMPILE_NODES: usize = 2_048; const MAX_ACTIVE_BRANCHES: usize = 64;` — a grammar \
+schema arriving from a client compiles under a depth/node/branch ceiling so a hostile \
+JSON Schema cannot blow the automaton build; the class this rule names (a structural \
+budget with a typed refusal, counted where it fires) on a second sink. Count-neutral, \
+notes-only — never a separate rule. Plan 452 T2.3 / Research 486 face 15b. Batch 474 \
+T2 rider."
                 .to_string(),
             buggy_code: "/// NAIVE: the extractor recurses into nested containers with NO depth \n/// counter — a nesting bomb recurses to exhaustion.\nenum Payload { File, Container(Vec<Payload>) }\n\nfn extract(payload: &Payload, out: &mut Vec<String>) {\n    match payload {\n        Payload::File => out.push(String::from(\"file\")),\n        Payload::Container(items) => {\n            for item in items {\n                extract(item, out); // depth unbounded\n            }\n        }\n    }\n}\n".to_string(),
             fixed_code: "/// FIXED: the depth counter rides every level; past the cap a TYPED \n/// refusal fires and the metric counts it (never silent).\nenum Payload { File, Container(Vec<Payload>) }\nenum ExtractError { MaxDepthReached }\n\nconst MAX_DEPTH: usize = 10;\n\nfn extract(\n    payload: &Payload,\n    depth: usize,\n    out: &mut Vec<String>,\n    max_depth_refusals: &mut u64,\n) -> Result<(), ExtractError> {\n    if depth >= MAX_DEPTH {\n        *max_depth_refusals += 1;\n        return Err(ExtractError::MaxDepthReached);\n    }\n    match payload {\n        Payload::File => {\n            out.push(String::from(\"file\"));\n            Ok(())\n        }\n        Payload::Container(items) => {\n            for item in items {\n                extract(item, depth + 1, out, max_depth_refusals)?;\n            }\n            Ok(())\n        }\n    }\n}\n".to_string(),
@@ -6249,7 +6259,7 @@ mod tests {
         ];
         assert_eq!(
             all.len(),
-            125, // ← Batch 474 +1 (R2 deletion-fence-cache-commit-gate, InputValidation suggest-only — the delete-ack three-site fence: ticket-at-admit / stamp-at-delete / check-at-commit under each store's own lock + the tombstone read-fence + the monotonic floor, perence @ 72e5739f, Plan 452 / Research 486) ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
+            125, // count-NEUTRAL at Batch 474 T2 (the f15b thin rider face on nested-archive-unbounded-depth — a face never moves a count) ← Batch 474 +1 (R2 deletion-fence-cache-commit-gate, InputValidation suggest-only — the delete-ack three-site fence: ticket-at-admit / stamp-at-delete / check-at-commit under each store's own lock + the tombstone read-fence + the monotonic floor, perence @ 72e5739f, Plan 452 / Research 486) ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
             "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459, +1 B460, +1 B474 = 125"
         );
         for (id, family) in ids {

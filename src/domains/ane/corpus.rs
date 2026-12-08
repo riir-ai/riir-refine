@@ -3091,7 +3091,20 @@ fn narrow_constants(values: &[f32]) -> Result<Vec<F16>, NarrowError> {
                  activation-time narrowing, where refusal is impossible and the remedy IS a \
                  prescale transform (the owned rules' pole). REGIME: plan/load-time constant \
                  narrowing lanes (weight blobs, declared constants). {ANNOTATION}. Sources: \
-                 {ANE_CG} (src/ir/weight_blob.rs:41-47; src/ir/value.rs:24,38-39)."
+                 {ANE_CG} (src/ir/weight_blob.rs:41-47; src/ir/value.rs:24,38-39). FACE (Batch 474 T2 / \
+                 Plan 452 / Research 486 — PcificLtd/perence @ 72e5739f161b5900a9305ee667d2bcfee42be761, MIT, \
+                 T0 re-clone 2026-12-08 HEAD == pin, quotes byte-verified at the pin — the RUNTIME per-op \
+                 instance of this gate's axis, count-neutral): where the backend offers two narrow types \
+                 the activation dtype is chosen BY THE OP'S OUTPUT ENVELOPE, verbatim \
+                 (qwen4_sm120_v28_decode.cuh:5-6): 'SwiGLU outputs above 65,504 overflow FP16; BF16 keeps \
+                 the FP32 8-bit exponent, so +-1e5 spikes lose only 2^-9 relative precision and never \
+                 clip.' — the same finite-preservation question this gate asks at plan time (refuse \
+                 finite-becomes-non-finite), asked at RUN time per op where refusal is impossible and the \
+                 remedy is the dtype swap: BF16's 8-bit exponent keeps the SwiGLU spike range \
+                 representable where FP16's 5-bit exponent clips to inf. The ANTI-REGIME clause names \
+                 activation-time narrowing with prescale as the remedy; this instance adds the SECOND \
+                 remedy beside prescale — narrow-type selection by output envelope (a swap, not a scale). \
+                 Compose, never a second owner."
             )),
         },
         // ── B3 (B+, condition c) — the FFI tri-state (ONE rule + ONE face) ─

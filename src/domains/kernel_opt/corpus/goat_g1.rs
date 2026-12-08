@@ -101,7 +101,9 @@ pub fn expected_corpus_files() -> Vec<String> {
     // Batch 444 continues: entries_gpu_178 joins at landing.
     // Batch 455 continues: entries_gpu_179 joins at landing.
     // Batch 460 continues: entries_gpu_181 joins at landing.
-    for n in 1..=181 {
+    // Batch 474 T2 continues: entries_gpu_182 joins at landing (the
+    // perence serving-engine tranche 2, Plan 452 / Research 486).
+    for n in 1..=182 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -415,6 +417,7 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         entries_gpu_179,
         entries_gpu_181,
         entries_gpu_180,
+        entries_gpu_182,
         entries_gpu_37,
         entries_gpu_36,
         entries_gpu_01,
@@ -1340,7 +1343,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 182); // popcorn + gpu_01..181 (Batch 460 — entries_gpu_181 joined at landing, the Issue-260 census discipline; prior Batch 459 — entries_gpu_180 joined at landing; prior Batch 455 — entries_gpu_179 joined at landing; prior Batch 444 — entries_gpu_178 joined at landing; prior Batch 443 — entries_gpu_177 joined at landing; prior Batch 442 — entries_gpu_176 joined at landing; prior Batch 437 — entries_gpu_175 joined at landing, the B411/B419/B421/B425/B427/B430 continuation discipline; prior: popcorn + gpu_01..174 (Batch 430 — entries_gpu_174 joined at landing, the B411/B419/B421/B425/B427 continuation discipline; prior: popcorn + gpu_01..173 (Batch 427 — entries_gpu_173 joined at landing, the B411/B419/B421/B425 continuation discipline; prior: popcorn + gpu_01..172 (Batch 425 — entries_gpu_172 joined at landing, the B411/B419/B421 continuation discipline; prior: popcorn + gpu_01..171 (Batch 421 — entries_gpu_171 joined at landing); prior: popcorn + gpu_01..170 (B419 REPAIRED the B417 miss — entries_gpu_169 landed without arming the census, the B379/B402/B404 class, and 169 + 170 joined here; prior: popcorn + gpu_01..168 — the stale pin sat through B417's landing; the chain: 168 joined at landing (B412); prior: popcorn + gpu_01..167 (the B335 repair caught 148; B336 keeps the census current at landing; B338 continued; B339 continued; B337 continued; B341 continued; B345 continues; B370 continues; B380 REPAIRED the B379 miss — entries_gpu_159 landed without arming the census (both lists blind together, the comparison stayed green) and 160 joined here, the B354/B357 class, B362 precedent; B398 continues — 161 joined at landing; B400 continues — 162 joined at landing; Batch 404 REPAIRED the B402 miss — entries_gpu_163 landed without arming the census (the B379/B380 class again, both lists blind together) and 163 + 164 joined here; B409 continues — 165 joined at landing; B410 continues — 166 joined at landing; B411 continues — 167 joined at landing)
+        assert_eq!(names.len(), 183); // popcorn + gpu_01..182 (Batch 474 T2 — entries_gpu_182 joined at landing, the Issue-260 census discipline; prior Batch 459 — entries_gpu_180 joined at landing; prior Batch 455 — entries_gpu_179 joined at landing; prior Batch 444 — entries_gpu_178 joined at landing; prior Batch 443 — entries_gpu_177 joined at landing; prior Batch 442 — entries_gpu_176 joined at landing; prior Batch 437 — entries_gpu_175 joined at landing, the B411/B419/B421/B425/B427/B430 continuation discipline; prior: popcorn + gpu_01..174 (Batch 430 — entries_gpu_174 joined at landing, the B411/B419/B421/B425/B427 continuation discipline; prior: popcorn + gpu_01..173 (Batch 427 — entries_gpu_173 joined at landing, the B411/B419/B421/B425 continuation discipline; prior: popcorn + gpu_01..172 (Batch 425 — entries_gpu_172 joined at landing, the B411/B419/B421 continuation discipline; prior: popcorn + gpu_01..171 (Batch 421 — entries_gpu_171 joined at landing); prior: popcorn + gpu_01..170 (B419 REPAIRED the B417 miss — entries_gpu_169 landed without arming the census, the B379/B402/B404 class, and 169 + 170 joined here; prior: popcorn + gpu_01..168 — the stale pin sat through B417's landing; the chain: 168 joined at landing (B412); prior: popcorn + gpu_01..167 (the B335 repair caught 148; B336 keeps the census current at landing; B338 continued; B339 continued; B337 continued; B341 continued; B345 continues; B370 continues; B380 REPAIRED the B379 miss — entries_gpu_159 landed without arming the census (both lists blind together, the comparison stayed green) and 160 joined here, the B354/B357 class, B362 precedent; B398 continues — 161 joined at landing; B400 continues — 162 joined at landing; Batch 404 REPAIRED the B402 miss — entries_gpu_163 landed without arming the census (the B379/B380 class again, both lists blind together) and 163 + 164 joined here; B409 continues — 165 joined at landing; B410 continues — 166 joined at landing; B411 continues — 167 joined at landing)
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));

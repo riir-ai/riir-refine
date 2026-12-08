@@ -9,7 +9,7 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 496 entries across 15 categories as of `Batch 460` (+2: the 12-02
+//! 500 entries across 15 categories as of `Batch 474 T2` (+4: the perence serving-engine tranche 2 `rust_perf` half — `chunked-prefill-stall-isolation-cadence` (concurrency, the serving-scheduler family seed, corpus-ZERO: the aging cadence 128-tok/20-ticks ≤ +20% ITL → (256,4) @5s → (512,1) @10s "so no long prompt can ever starve" + background admission gated on a decayed stall-share EWMA — 0.35 of recent decode time, 1500 ms starvation escape; their h2h worst-stall 143.8 ms vs opponent 1,360.1 ms — PcificLtd/perence @ 72e5739f MIT, `gpu_engine`.rs) + `budgeted-queue-drain-min-one-floor` (io: the per-tick budget `for _ in 0..budget.max(1)` + the min-1 progress floor + time-derived budgets for expensive items, NEVER bare while-vs-if — the exp-009 witness "`if` instead of `while` queue drain caused `4.15 s` `queue_wait_us`"; the pre-registered demote-to-face clause adjudicated NOT-fired at authoring) + `auto-prefix-pin-tenant-scoped-claims` (caching: the auto-detected leading system block ≥256 tok pinned under a free-page gate + per-run TTL claims + a length-prefixed tenant-tagged key domain + deletion-generation stamping; `shared-prefix-junction-pin` `entries_135` owns junction-pinning — auto-detection + claims + tenant domain unowned) + `admission-completion-headroom-checked-not-reserved` (caching: admit only when the pool can also hold min(256, `ceil(max_tokens/16)`) answer pages — "The pages are checked, not reserved"; the f12 face-or-rule call DECIDED RULE at authoring, the deliberate opposite polarity of `entries_58`'s commit-time reservation); ALL suggestion-only `NotBenchable` `bench_spec` None; fixtures `b474_t2_perf` 14/14 standalone debug AND -O; 7 count-neutral faces on `entries_15/05/37/119/129/133` ×2 + the sec B422 thin rider); prior: 496 entries across 15 categories as of `Batch 460` (+2: the 12-02
 //! delta-sweep staged pool's slice B `rust_perf` half — `store-fence-keys-on-
 //! write-candidate-superset` (concurrency, suggestion-only NotBenchable-by-
 //! domain: a safety fence keyed on resource overlap must enumerate every
@@ -1036,6 +1036,7 @@ mod entries_138;
 mod entries_139;
 mod entries_14;
 mod entries_140;
+mod entries_141;
 mod entries_15;
 mod entries_16;
 mod entries_17;
@@ -1566,6 +1567,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_138::b470_rules());
     entries.extend(entries_139::b471_rules());
     entries.extend(entries_140::b474_rules());
+    entries.extend(entries_141::b474_t2_rules());
     Corpus::new(entries)
 }
 
