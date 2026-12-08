@@ -1,5 +1,6 @@
 # Plan 450 — egui/epaint mining batch (staged)
 
+**Claimed:** zed-aeb3c928@amo (riir-refine lane), 1796733117, expires 2026-12-10T12:31:57Z — lease + T0 pin verification only; authoring (T1+) GATED on the r3 verdict closing
 **Status:** STAGED 2026-12-08 (verdict gate r1 `75c6d68f` REVISE → r2 `fb37bed5` REVISE-mechanical → r3 pending on this content; Research 484 the record; NO batch execution this window — claim with a lease push before authoring)
 
 - [ ] T0: re-clone `.raw/egui` AT the pin `9ef547976b77601154a42f8f6da21349c274b461` (pin-anchored, NOT a moving tip — the repo moves daily); re-verify every Research 484 quote at the pin; re-check the UPSTREAM states (the shallow-clone blind spot: P113 `-S` sweeps need history — unshallow or accept present-at-pin readings, disclosed)
