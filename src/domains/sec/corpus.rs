@@ -5619,6 +5619,223 @@ fn gated_admission_declines_the_rewriting_layout_and_guards_missing_ids() {
             family: SecFamily::InputValidation,
         },
 
+        // ══ deletion-fence-cache-commit-gate (InputValidation; suggest-only; Batch 474) ══
+        SecRule {
+            rule_id: "deletion-fence-cache-commit-gate".to_string(),
+            sec_concept: "a DELETE-ACKNOWLEDGED run's caches must never be RE-CREATED or RE-READ: a request is admitted, then generates, and only THEN does a background saver, a blind seal, or an index publish what it cached — so every async writer's COMMIT path needs a fence re-check at the write, never a check at admission alone. THE CLASS: a correctness-at-a-state-boundary law (the B423/B420 discipline class — an admission credential that went stale flows unchecked into a state-mutating sink); family InputValidation because the sink is the COMMIT and the credential is the pre-delete ticket, NOT crypto or secret-handling. SOURCE (PcificLtd/perence @ `72e5739f161b5900a9305ee667d2bcfee42be761`, MIT — Pcific Marketplaces Ltd; the repo self-describes as under active architectural overhaul until V12 is tagged, so the pin is load-bearing; T0 shallow clone `.raw/perence` 2026-12-08, HEAD == pin VERIFIED, quotes byte-verified at the pin): crates/qwen4-cache/src/run_fence.rs:1-2 verbatim — 'Run deletion fence: keeps work admitted before `DELETE /v1/cache/run/{id}` from writing the run's caches again after the deletion was acknowledged.' + :4-9 the window verbatim — 'A request is admitted, then generates, and only then does a background saver, a blind seal, or the vision index publish what it cached. A deletion that lands in between evicts what is stored at that instant, so a commit that follows it would recreate the run with a fresh lifetime. Every admission therefore takes a [`RunGeneration`] ticket, every deletion stamps its `(tenant, run)` with a newer generation (whether or not anything was stored yet), and every store checks the ticket against the stamp under its own lock just before it commits.' + :11-13 the read fence verbatim — 'The same record is the run's tombstone: for `tombstone_lifetime` after a deletion, newly admitted requests of the run are refused cache access, so nothing the run cached before the deletion is read again either.' + :45-47 the floor doc verbatim — 'Newest stamp pruned so far. A ticket older than it may predate a deletion whose record is gone, so it is refused (a lost save, never a resurrected run).' + :108-111 the ONE-CRITICAL-SECTION law verbatim — 'Call under the committing store's lock, after the store's own state is checked, so a deletion either precedes this check or evicts the committed entry afterwards.' THE ATOM — the THREE-SITE discipline: (1) TICKET-AT-ADMIT — `RunGeneration` is 'Ticket an admission takes: the fence's deletion count when the request was admitted' (`RunAdmission::Live(ticket)`; the other arm is the tombstone speaking: 'The run was deleted within the tombstone lifetime: serve the request without caches.'); (2) STAMP-AT-DELETE — the deletion advances the fence's epoch ('Number of deletions so far; the generation a new admission receives') and records `Deletion { stamp, tombstone_until }` where the stamp is 'Generation the deletion advanced the fence to' — stamped WHETHER OR NOT ANYTHING WAS STORED YET; (3) CHECK-AT-COMMIT — every committing store re-checks ticket vs stamp under ITS OWN LOCK immediately before the write (`ticket >= floor && no deletion of the run stamped after the ticket`); the check and the write are ONE critical section, and checking EARLIER is the defect — the source's gate answers only 'no deletion of the run happened after it was admitted'. TWO GUARDS ride the same record: the tombstone READ-fence (a newly admitted request of a deleted run is refused cache access for the window — `tombstone_lifetime` 'must cover the longest lifetime anything a run caches can have, so a tombstone outlives every copy the deletion could not reach') and the MONOTONIC FLOOR (pruning an expired tombstone folds its stamp into `floor` — the newest stamp pruned so far — so a ticket older than the floor predates a deletion whose record is gone and is REFUSED: a lost save, never a resurrected run; the floor is why tombstones can be PRUNED safely instead of kept forever). RUST SHAPE: `RunGeneration(u64)` ticket (PartialOrd — the floor comparison), `RunAdmission::{Live(ticket), Deleted}`, `Deletion { stamp, tombstone_until }`, `FenceState { epoch, floor, runs: HashMap<(tenant, run), Deletion> }` behind one mutex with poison-recovery ('Every mutation leaves the state consistent, so a panicked holder cannot corrupt it'), and the fence SHARED by the HTTP layer and every store ('Shared by the HTTP layer (admission and deletion) and every store that commits run-keyed state'). REGIME: multi-store caches keyed by a DELETABLE identity where async writers commit AFTER the delete can land (run caches, session stores, artifact indexes with revoke, checkpoint stores). ANTI-REGIMES: single-owner stores where the delete IS the write (no concurrent commit window to fence); fences checked at ADMISSION time only (the gap the source closes is COMMIT time — an admission-time check leaves the late-commit window open); generation tokens WITHOUT the tombstone (stale state is replaced, but deleted state can be RE-CREATED by a late commit with a fresh lifetime); tombstones kept forever (the floor exists so they can be pruned safely). ⛔ ADJUDICATION (both directions, in-rule): `generation-token-invalidates-stale-async-results` (rust_perf entries_130, B462) — Direction 1 COMPOSE: the token rule invalidates STALE RESULTS in flight (a late result for a deleted-and-recreated state is dropped as expected), but without a tombstone + commit-time re-check a post-delete commit can RE-CREATE the deleted identity with a fresh lifetime; the fence adds what the token lacks — deletion is a first-class STAMPED event with a read-fence window, and the gate sits at the WRITE under the store's lock, not at result application. Direction 2 COMPOSE: the fence's monotonic floor is the token rule's monotone-epoch law at the DELETION plane (bumping a key's token on recreation ≈ the fence's epoch advancing per deletion), but the fence's THIRD site — the tombstone READ-fence refusing even cache READS of the deleted run for `tombstone_lifetime` — is absent from the token rule (its stale results drop silently as expected, never refused-at-read for a window). Distinct rules, cite never merge. Also cited (live greps 2026-12-08, 3+ vocabularies `tombstone|generation token|deletion fence|monotonic floor|revoke` across sec + rust_perf + kernel_opt): `account-revival-tombstone-close-discipline` (sec, B424) owns the ledger-ACCOUNT tombstone lifecycle (a permanent nonzero magic distinct from every live magic) — THIS owns the cache-COMMIT fence over deletable identities; rust_perf B464 `reaped-id-retention-exceeds-peer-timeout` (entries_132) is the same BOUNDED-RETENTION-WINDOW discipline (remember only as long as a late arrival could still arrive, then prune — the fence's `tombstone_lifetime` + `prune_expired` at the cache plane) and B464 `withdrawn-supply-revoked-from-offer` (entries_132) the same late-arrival refusal class at the offer plane — adjacent planes, cite never merge. UPSTREAM: present at the pin — decision content (a from-scratch engine's own run-cache discipline, their design not a bug fix); the P113 fix-space check is N/A (never a PR lead). Suggest-only: the tombstone window and the destructive-delete set are the application's contract (the window is derived: 'Tombstones live as long as the longest blind run, [`MAX_RUN_TTL_SECS`]'). Detector: none at landing (the three-site placement is call-graph + concurrency knowledge; vocabulary-gated, deferred). Fixture: `fixtures/b474_sec_fixtures.rs` f474_r2a-r2e (the commit-after-delete window — the unfenced late commit recreates the run while the fenced one refuses with the ticket-vs-stamp mismatch; the tombstone read-fence; the monotonic floor after pruning; the tamper — a commit path that skips the re-check resurrects the deleted run, pinning WHY the check is load-bearing; tenants never share a run). Batch 474 / Plan 452 / Research 486 (perence @ 72e5739f, MIT — the fixture is an original synthesis, standalone-compiled AND executed).".to_string(),
+            buggy_code: r#"// NAIVE: a run-keyed cache store whose DELETE evicts what is stored at
+// that instant — and nothing else. A saver admitted before the delete
+// commits AFTER it and recreates the run with a fresh lifetime; the
+// read path has no tombstone, so the deleted run's caches are readable
+// again the moment the late commit lands.
+#![allow(dead_code)]
+
+#[derive(Clone)]
+struct CachedRun {
+    answer: String,
+}
+
+struct RunCache {
+    runs: std::collections::HashMap<(String, String), CachedRun>,
+}
+
+impl RunCache {
+    // The admission decides nothing the commit can check later — no
+    // ticket is taken, so there is nothing to re-check at commit time.
+    fn admit(&self, _tenant: &str, _run: &str) {}
+
+    fn read(&self, tenant: &str, run: &str) -> Option<String> {
+        // THE DEFECT: no tombstone — a deleted run's caches are readable.
+        self.runs
+            .get(&(tenant.to_owned(), run.to_owned()))
+            .map(|c| c.answer.clone())
+    }
+
+    // The background saver's commit: admitted at request time, called
+    // after generation finished — possibly after a delete.
+    fn commit(&mut self, tenant: &str, run: &str, answer: String) {
+        // THE DEFECT: no fence re-check — the commit lands whatever the
+        // admission decided, recreating a deleted run.
+        self.runs.insert(
+            (tenant.to_owned(), run.to_owned()),
+            CachedRun { answer },
+        );
+    }
+
+    // The DELETE: evicts what is stored at this instant, and that is
+    // all it does — the late commit follows it.
+    fn delete(&mut self, tenant: &str, run: &str) {
+        self.runs.remove(&(tenant.to_owned(), run.to_owned()));
+    }
+}
+
+#[test]
+fn a_late_commit_recreates_a_deleted_run() {
+    let mut cache = RunCache { runs: std::collections::HashMap::new() };
+    cache.admit("acme", "r");
+    cache.commit("acme", "r", "first".into()); // the saver's first save
+    cache.delete("acme", "r"); // DELETE acknowledged: the run is gone
+    cache.commit("acme", "r", "stale".into()); // the saver finishes late
+    // The deleted run exists AGAIN with a fresh lifetime — and reads:
+    assert_eq!(
+        cache.read("acme", "r"),
+        Some("stale".into()),
+        "a commit admitted before the delete recreated the deleted run"
+    );
+}
+"#.to_string(),
+            fixed_code: r#"// FIXED: the three-site fence. Admit takes a TICKET (the fence's
+// deletion count at admit) or the tombstone refusal; delete STAMPS the
+// (tenant, run) with a newer generation — whether or not anything was
+// stored yet — and tombstones it for the window; commit RE-CHECKS the
+// ticket against the stamp UNDER THE STORE'S OWN LOCK immediately
+// before the write (the check and the write are one critical section).
+// The monotonic floor survives tombstone pruning, and the tombstone is
+// the READ fence too.
+#![allow(dead_code)]
+
+use std::collections::HashMap;
+
+/// Ticket an admission takes: the fence's deletion count at admit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Ticket(u64);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Admission {
+    /// The run is live; commits must present this ticket.
+    Live(Ticket),
+    /// Deleted within the tombstone window: serve without caches.
+    Deleted,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Deletion {
+    stamp: u64,
+    tombstone_until_tick: u64,
+}
+
+#[derive(Debug)]
+struct Fence {
+    epoch: u64, // deletions so far; the generation a new admission receives
+    floor: u64, // newest stamp pruned so far
+    runs: HashMap<(String, String), Deletion>,
+    tombstone_ticks: u64,
+}
+
+impl Fence {
+    fn admit(&self, tenant: &str, run: &str, now: u64) -> Admission {
+        match self.runs.get(&(tenant.to_owned(), run.to_owned())) {
+            Some(d) if d.tombstone_until_tick > now => Admission::Deleted,
+            _ => Admission::Live(Ticket(self.epoch)),
+        }
+    }
+
+    fn delete(&mut self, tenant: &str, run: &str, now: u64) {
+        self.epoch += 1;
+        let stamp = self.epoch;
+        self.runs.insert(
+            (tenant.to_owned(), run.to_owned()),
+            Deletion { stamp, tombstone_until_tick: now + self.tombstone_ticks },
+        );
+    }
+
+    // SITE 3: call under the committing store's lock, after the store's
+    // own state is checked — a deletion either precedes this check or
+    // evicts the committed entry afterwards.
+    fn admits(&self, tenant: &str, run: &str, ticket: Ticket) -> bool {
+        ticket.0 >= self.floor
+            && self
+                .runs
+                .get(&(tenant.to_owned(), run.to_owned()))
+                .map_or(true, |d| d.stamp <= ticket.0)
+    }
+
+    fn prune_expired(&mut self, now: u64) -> usize {
+        let before = self.runs.len();
+        let mut floor = self.floor;
+        self.runs.retain(|_, d| {
+            let keep = d.tombstone_until_tick > now;
+            if !keep {
+                floor = floor.max(d.stamp);
+            }
+            keep
+        });
+        self.floor = floor;
+        before - self.runs.len()
+    }
+}
+
+struct RunCache {
+    fence: Fence, // shared with the HTTP layer in production
+    runs: HashMap<(String, String), String>,
+}
+
+impl RunCache {
+    // SITE 1 — admit: the ticket (or the tombstone refusal).
+    fn admit(&self, tenant: &str, run: &str, now: u64) -> Admission {
+        self.fence.admit(tenant, run, now)
+    }
+
+    // SITE 2 — delete: stamp + tombstone, then evict this instant.
+    fn delete(&mut self, tenant: &str, run: &str, now: u64) {
+        self.fence.delete(tenant, run, now);
+        self.runs.remove(&(tenant.to_owned(), run.to_owned()));
+    }
+
+    // The tombstone READ fence: a newly admitted request of a deleted
+    // run is refused cache access for the window.
+    fn read_admitted(&self, admission: Admission, tenant: &str, run: &str) -> Option<String> {
+        match admission {
+            Admission::Deleted => None,
+            Admission::Live(_) => {
+                self.runs.get(&(tenant.to_owned(), run.to_owned())).cloned()
+            }
+        }
+    }
+
+    // SITE 3 — commit: re-check ticket vs stamp UNDER THE STORE'S OWN
+    // LOCK immediately before the write; a refusal is a LOST SAVE.
+    fn commit(&mut self, tenant: &str, run: &str, ticket: Ticket, answer: String) -> bool {
+        if !self.fence.admits(tenant, run, ticket) {
+            return false;
+        }
+        self.runs.insert((tenant.to_owned(), run.to_owned()), answer);
+        true
+    }
+}
+
+#[test]
+fn the_fenced_store_refuses_the_late_commit_and_the_deleted_read() {
+    let mut cache = RunCache {
+        fence: Fence { epoch: 0, floor: 0, runs: HashMap::new(), tombstone_ticks: 10 },
+        runs: HashMap::new(),
+    };
+    let ticket = match cache.admit("acme", "r", 0) {
+        Admission::Live(t) => t,
+        Admission::Deleted => panic!("live before any deletion"),
+    };
+    assert!(cache.commit("acme", "r", ticket, "first".into()));
+    cache.delete("acme", "r", 1); // DELETE acknowledged
+    // The late commit (admitted before, landing after) is REFUSED:
+    assert!(!cache.commit("acme", "r", ticket, "stale".into()));
+    // The tombstone read-fence refuses the deleted run's caches:
+    assert_eq!(cache.admit("acme", "r", 2), Admission::Deleted);
+    assert_eq!(cache.read_admitted(Admission::Deleted, "acme", "r"), None);
+    // Pruning absorbs the stamp into the floor; the old ticket stays
+    // refused even after the record is gone (a lost save, never a
+    // resurrected run), while a NEW admission commits again:
+    assert_eq!(cache.fence.prune_expired(11), 1);
+    assert!(!cache.commit("acme", "r", ticket, "resurrected".into()));
+    let fresh = match cache.admit("acme", "r", 11) {
+        Admission::Live(t) => t,
+        Admission::Deleted => panic!("the tombstone expired"),
+    };
+    assert!(cache.commit("acme", "r", fresh, "fresh".into()));
+}
+"#.to_string(),
+            family: SecFamily::InputValidation,
+        },
+
     ]
 }
 
@@ -6032,8 +6249,8 @@ mod tests {
         ];
         assert_eq!(
             all.len(),
-            124, // ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
-            "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459 = 123"
+            125, // ← Batch 474 +1 (R2 deletion-fence-cache-commit-gate, InputValidation suggest-only — the delete-ack three-site fence: ticket-at-admit / stamp-at-delete / check-at-commit under each store's own lock + the tombstone read-fence + the monotonic floor, perence @ 72e5739f, Plan 452 / Research 486) ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
+            "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459, +1 B460, +1 B474 = 125"
         );
         for (id, family) in ids {
             let r = all
@@ -8064,4 +8281,73 @@ fn batch454_rules_present_families_and_provenance() {
         "batch-454 fts-query-dsl-term-requote must stay suggest-only \
              (never FIXABLE_SEC)"
     );
+}
+
+/// Batch 474 tranche 1 R2 (the perence distill, Plan 452 / Research
+/// 486, PcificLtd/perence @ 72e5739f161b5900a9305ee667d2bcfee42be761,
+/// MIT) — presence, family, provenance discipline. Suggest-only,
+/// never `FIXABLE_SEC`.
+#[test]
+fn batch474_rules_present_families_and_provenance() {
+    let all = entries();
+    let ids = [(
+        "deletion-fence-cache-commit-gate",
+        SecFamily::InputValidation,
+    )];
+    for (id, family) in ids {
+        let r = all
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-474 rule '{id}' missing from corpus"));
+        assert_eq!(r.family, family, "batch-474 {id} family");
+        assert!(
+            r.sec_concept
+                .contains("Batch 474 / Plan 452 / Research 486"),
+            "batch-474 {id} must cite its landing lineage"
+        );
+        assert!(
+            r.sec_concept
+                .contains("72e5739f161b5900a9305ee667d2bcfee42be761"),
+            "batch-474 {id} must cite the perence pin"
+        );
+        assert!(
+            r.sec_concept.contains("HEAD == pin VERIFIED"),
+            "batch-474 {id} must carry the T0 verification note"
+        );
+        assert!(
+            r.sec_concept.contains("Suggest-only"),
+            "batch-474 {id} must be suggest-only"
+        );
+        assert!(
+            !crate::domains::sec::proposers::FIXABLE_SEC.contains(&r.rule_id.as_str()),
+            "batch-474 {id} must stay suggest-only (never FIXABLE_SEC)"
+        );
+        // both halves parse
+        assert!(
+            syn::parse_file(&r.buggy_code).is_ok() && syn::parse_file(&r.fixed_code).is_ok(),
+            "batch-474 {id} buggy/fixed must both parse"
+        );
+    }
+    // the fence law's needles: the three sites + the one-critical-
+    // section law + the floor verbatim + the read fence verbatim +
+    // the B462 both-directions adjudication
+    let r1 = all
+        .iter()
+        .find(|r| r.rule_id == "deletion-fence-cache-commit-gate")
+        .unwrap();
+    for needle in [
+        "TICKET-AT-ADMIT",
+        "STAMP-AT-DELETE",
+        "CHECK-AT-COMMIT",
+        "under its own lock just before it commits",
+        "a lost save, never a resurrected run",
+        "newly admitted requests of the run are refused cache access",
+        "ONE critical section",
+        "generation-token-invalidates-stale-async-results",
+    ] {
+        assert!(
+            r1.sec_concept.contains(needle),
+            "batch-474 needle {needle:?} missing"
+        );
+    }
 }

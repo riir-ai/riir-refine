@@ -6081,3 +6081,171 @@ fn batch470_opacity_flag_all_in_cell() {
         }
     );
 }
+
+/// Batch 474 — the seven perence rules landed (Plan 452 T1; Research
+/// 486): presence + lineage + the falsifier/domain needles on the
+/// benchable lead.
+#[test]
+fn batch474_rules_present() {
+    let corpus = build_perf_seed_corpus();
+    for rid in [
+        "prefix-eviction-value-cost-per-page",
+        "censored-quantile-failures-as-infinity-insufficient-n-typed",
+        "report-refuses-without-preregistration-holm-family",
+        "harness-lag-canary-invalidates-the-run",
+        "throttle-probe-tri-state-never-silent-zero",
+        "hw-equiv-tost-crossover-abab-design-recommendation",
+        "hash-chained-run-ledger-refuses-unverified-artifacts",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-474 rule '{rid}' missing"));
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        assert!(
+            hay.contains("Batch 474") && hay.contains("Plan 452") && hay.contains("Research 486"),
+            "batch-474 '{rid}' lineage missing"
+        );
+        assert!(hay.contains("72e5739f"), "batch-474 '{rid}' pin missing");
+        assert!(
+            hay.contains("measurement-honesty") || rid == "prefix-eviction-value-cost-per-page",
+            "batch-474 '{rid}' domain class missing"
+        );
+    }
+    // R1's own pins must be IN the rule (the gate-round-1 conditions).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "prefix-eviction-value-cost-per-page")
+        .expect("r1");
+    let r1_notes = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "prefix_eviction_value",   // the source fn, quoted
+        "evict_lru_shared_prefix", // the sole caller, quoted
+        "hit_count.max(1)",        // the formula's floor term
+        "auto.is_none()",          // F2: the hand-pin stand-in
+        "decayed-frequency-eviction-recency-tiebreak-route-protection", // the LFU owner adjudicated
+        "evict-running-request-tail-first-protect-prefix", // the B461 arm's owner
+        "tie clause",              // the pre-registered fold
+    ] {
+        assert!(
+            r1_notes.contains(needle),
+            "batch-474 r1 falsifier/dedup needle {needle:?} missing"
+        );
+    }
+    // R6's mandatory cross-domain adjudication must be IN the rule.
+    let r6 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "throttle-probe-tri-state-never-silent-zero")
+        .expect("r6");
+    assert!(
+        r6.context_notes
+            .as_deref()
+            .unwrap_or_default()
+            .contains("probe-unknown-tri-state"),
+        "batch-474 r6 must carry the sec B422 adjudication"
+    );
+    // R8's face must be recorded in its own notes (never a separate rule).
+    let r8 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "hash-chained-run-ledger-refuses-unverified-artifacts")
+        .expect("r8");
+    assert!(
+        r8.context_notes
+            .as_deref()
+            .unwrap_or_default()
+            .contains("side-file-cross-agreement-fail-closed"),
+        "batch-474 r8 must carry the side-file face in-notes"
+    );
+}
+
+/// Batch 474 — every buggy/fixed block parses standalone (syn).
+#[test]
+fn batch474_pseudocode_parses() {
+    let corpus = build_perf_seed_corpus();
+    for rid in [
+        "prefix-eviction-value-cost-per-page",
+        "censored-quantile-failures-as-infinity-insufficient-n-typed",
+        "report-refuses-without-preregistration-holm-family",
+        "harness-lag-canary-invalidates-the-run",
+        "throttle-probe-tri-state-never-silent-zero",
+        "hw-equiv-tost-crossover-abab-design-recommendation",
+        "hash-chained-run-ledger-refuses-unverified-artifacts",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-474 rule '{rid}' missing"));
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-474 '{rid}' buggy/fixed must both parse"
+        );
+    }
+}
+
+/// Batch 474 — R1's all-in cell (the benchable lead's own verdict):
+/// the timed pair is LFU-decayed (the honest opponent) vs the per-page
+/// value score; the long-T LFU-tie cell is DISCLOSED by the harness
+/// itself. The TIE CLAUSE is the pre-registered conditional: a
+/// ParetoDominant lands the rule; a tie-or-loss vs decayed-frequency
+/// folds R1 onto decayed-frequency-eviction-recency-tiebreak-route-
+/// protection as a face, grade B+ -> B, yield restated same commit.
+/// SLOW (spawns a cargo build + run in a temp crate): run explicitly
+/// with `cargo test -p riir-refine --lib --features rust_perf_bench
+/// batch474_prefix_eviction_bench_cell`.
+#[test]
+#[cfg(feature = "rust_perf_bench")]
+fn batch474_prefix_eviction_bench_cell() {
+    let corpus = build_perf_seed_corpus();
+    let rid = "prefix-eviction-value-cost-per-page";
+    let e = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == rid)
+        .unwrap_or_else(|| panic!("batch-474 rule '{rid}' missing"));
+    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
+    assert!(validator.is_cargo_available());
+    let verdict = validator.validate(rid, e.bench_spec.as_ref());
+    let b = match &verdict {
+        crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+        crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(n) => {
+            panic!("batch-474 '{rid}' unexpectedly NotBenchable: {n:?}")
+        }
+    };
+    assert!(b.ran, "batch-474 '{rid}' bench must run: {:?}", b.error);
+    println!(
+        "batch-474 {rid}: {:?} faster={} slower={} tie={}",
+        b.overall, b.faster_count, b.slower_count, b.tie_count
+    );
+    for r in &b.results {
+        println!(
+            "  n={}: {:?} speedup={:.2} allocs {} -> {}",
+            r.size, r.outcome, r.speedup, r.buggy_allocs, r.fixed_allocs
+        );
+    }
+    // THE TIE CLAUSE, printed for the landing row: a ParetoDominant
+    // (faster majority over the honest decayed-frequency opponent)
+    // lands the rule; a tie-or-loss majority fires the pre-registered
+    // fold — R1 becomes a face on decayed-frequency-eviction-recency-
+    // tiebreak-route-protection, the grade drops B+ -> B, and the
+    // yield is restated in Plan 452 the same commit.
+    println!(
+        "batch-474 r1 verdict: {:?} — {}",
+        b.overall,
+        if b.overall == crate::domains::rust_perf::bench::BenchOverall::ParetoDominant {
+            "LANDS as a rule"
+        } else {
+            "TIE-or-LOSS vs decayed-frequency — the fold-to-face clause fires \
+             (grade B+ -> B, R1 folds onto decayed-frequency-eviction-recency-tiebreak-route-protection \
+              as a face, yield restated same commit)"
+        }
+    );
+}

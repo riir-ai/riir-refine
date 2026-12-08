@@ -1,6 +1,6 @@
 # Research 486 — PcificLtd/perence distill verdict (nominal Batch 474, Plan 452 staged)
 
-**Status:** DISTILLED — pending owner decision
+**Status:** RECORD — tranche 1 LANDED 2026-12-08 (Batch 474, zed-a3206cbf@amo; tranche 2 open — Plan 452 T2)
 
 **Source:** https://github.com/PcificLtd/perence @ `72e5739f161b5900a9305ee667d2bcfee42be761` (shallow clone `.raw/perence` 2026-12-08, tip == pin at clone, MIT — Pcific Marketplaces Ltd; outbound-PR lane OPEN in principle, though this is a from-scratch engine: the mined content is their own decisions, not fix-shaped leads against a third party — the P113 check is mostly N/A). 20 stars / 0 forks / 100 commits; self-described "under active architectural overhaul … until V12 is tagged" — **WIP pin load-bearing; mining re-clones AT the pin.**
 
