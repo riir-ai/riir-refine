@@ -1,6 +1,7 @@
 # Plan 452 — the perence batch (PcificLtd/perence distill → Batch 474, two tranches)
 
 **Status:** STAGED — mining not started; claim by appending a `**Claimed:**` lease line under this one (48 h expiry; the push is the arbiter)
+**Claimed:** zed-a3206cbf@amo, 1796729128, expires 2026-12-10T11:25:28Z
 
 Source: PcificLtd/perence @ `72e5739f161b5900a9305ee667d2bcfee42be761` (MIT) — verdict Research 486 (YES B+ corpus / lane-intel HIGH / product-coverage YES / procedure YES; gate session `21fced1e-1674-4119-835b-52a7a3f008e1` round 1 REVISE, 4 conditions executed). Nominal Batch 474, executed as TWO tranches (T1 rust_perf + sec, T2 kernel_opt + serving). Route: rust_perf + kernel_opt + sec (NEVER a new domain).
 
