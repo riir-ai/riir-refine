@@ -1,6 +1,6 @@
 # Research 488: Compose Screen Guide — Evidence-Backed Rule Composition
 
-> **Companion to:** `487_FormalGen_Typed_Composition_Screen.md` (the distillation + verdict). Method source: arXiv:2611.41809 FormalGen (Marom & Buehler); code Apache-2.0 `lamm-mit/FormalGen` @ `84c9d2a` (method-mined, never copied).
+> **Companion to:** katgpt-rs/.research/705_FormalGen_Typed_Composition_Screen.md (the method distillation + verdict of record — moved there per the 673/198 routing precedent). Method source: arXiv:2611.41809 FormalGen (Marom & Buehler); code Apache-2.0 `lamm-mit/FormalGen` @ `84c9d2a` (method-mined, never copied).
 > **Date:** 2026-12-08
 > **Status:** Active — GOAT guide; Super-GOAT promotion gated on Plan 453 T1.1 ≥ 10 pairs ∧ G2 green (verdict round 2 record)
 > **Classification:** Private — selling-point doc (riir-refine consumer-first moat)
@@ -45,7 +45,7 @@ Not applicable by construction: this primitive is **symbolic metadata math** (ty
 - **G2 ranking value:** mean rank to recover the known composed faces ≤ 1/3 of the connectivity-baseline ordering on the same pair space (the paper's 455-vs-15,166 shape, scaled honestly to our corpus size; the bar is pre-registered BEFORE the first run).
 - **G3 cost:** registry-level screen added wall per scan within the standing G5-class bars (p50 ≤ 1.0 ms / p95 ≤ 5.0 ms, once per run — not per file); demote switch `RIIR_REFINE_COMPOSE_SCREEN=0` exact-literal, feature-off byte-identical.
 - **G4 evidence honesty:** assembled fixture evidence matches the compile-gate oracle on every sampled pair (zero disagreements = the bar; ANY disagreement = FAIL loud — the evidence pipeline is wrong, never advisory-silenced); the assembled-vs-from-scratch COST delta is measured and reported; the paper's 794-vs-268 coverage analog is REPORTED as an observation if it appears, never a gate bar (a coverage claim would assert soundness we do not have).
-- **Ungоat discipline:** any failed gate strikes the Super-GOAT grade and demotes the lane in the same commit (the grade line in 487 + here updated; HISTORY row records the verdict).
+- **Ungоat discipline:** any failed gate demotes the lane in the same LANDING — the refine commit carrying the gate verdict + a katgpt-rs 705 grade-line commit citing the refine hash (the Issue-798 sibling-commit law; the grade of record lives in katgpt-rs 705, not here); the refine HISTORY row records the verdict.
 
 ## P0–P3
 

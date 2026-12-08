@@ -1,18 +1,18 @@
 # Plan 453: Compose Screen + Assembled Fixture Evidence over the Rule Corpus
 
 **Date:** 2026-12-08
-**Research:** [riir-refine/.research/487_FormalGen_Typed_Composition_Screen.md](../.research/487_FormalGen_Typed_Composition_Screen.md) · guide [488](../.research/488_Compose_Screen_Guide.md)
+**Research:** [katgpt-rs/.research/705_FormalGen_Typed_Composition_Screen.md](../../katgpt-rs/.research/705_FormalGen_Typed_Composition_Screen.md) (method note of record) · guide [488](../.research/488_Compose_Screen_Guide.md) (this repo, private)
 **Source paper:** [arXiv:2611.41809](https://arxiv.org/abs/2611.41809) — FormalGen (Marom & Buehler); code Apache-2.0 `lamm-mit/FormalGen` @ `84c9d2a`, method-mined
 **Target:** `riir-refine/src/compose_screen/` (new module) + Cargo feature `compose_screen` (opt-in, report-only first)
 **Status:** Active — Phase 0 (filed, unclaimed)
 
-- [ ] P0 filing committed (this plan + 487 + 488 + katgpt-rs 643 + highwater bumps)
+- [ ] P0 filing committed (this plan + 488 + katgpt-rs 643 + highwater bumps; the method note landed as katgpt-rs 705 — moved from the originally-allocated riir-refine 487, that number burned per the monotonic discipline)
 
 ---
 
 ## Goal
 
-Mechanize the `compose-not-merge` front: rank rule pairs by typed-interface signature + joint feasibility, price composable pairs by ASSEMBLED FIXTURE EVIDENCE (per-rule gates + one composition arm) without a from-scratch compile run, and account compose-mass on the score-bench. Evidence honesty (round-2 law for this lane): fixture batteries cover only their listed inputs — assembled evidence is an adjudication AID with a MEASURED compile-gate-oracle agreement rate, never a soundness proof; only the typed-interface + joint-feasibility legs carry a provable claim. Report-only until its gates pass; the compile-gate (`fix_verify`) remains ground truth at apply time — this lane never bypasses it. GOAT gates below are pre-registered; a failed gate demotes the lane and strikes Research 487's grade in the same commit (ungoat discipline).
+Mechanize the `compose-not-merge` front: rank rule pairs by typed-interface signature + joint feasibility, price composable pairs by ASSEMBLED FIXTURE EVIDENCE (per-rule gates + one composition arm) without a from-scratch compile run, and account compose-mass on the score-bench. Evidence honesty (round-2 law for this lane): fixture batteries cover only their listed inputs — assembled evidence is an adjudication AID with a MEASURED compile-gate-oracle agreement rate, never a soundness proof; only the typed-interface + joint-feasibility legs carry a provable claim. Report-only until its gates pass; the compile-gate (`fix_verify`) remains ground truth at apply time — this lane never bypasses it. GOAT gates below are pre-registered; a failed gate demotes the lane in the same LANDING — the refine commit carrying the gate verdict, plus a katgpt-rs 705 grade-line commit citing the refine hash (the Issue-798 sibling-commit law; the grade of record is katgpt-rs 705, not a file in this repo) (ungoat discipline).
 
 ## Phase 1 — Ground truth fixture (before any screen code)
 
