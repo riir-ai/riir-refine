@@ -124,10 +124,14 @@ ZED_AGENTS=""
 for cand in "$HOME/.config/zed/AGENTS.md" "${APPDATA:-$HOME/AppData/Roaming}/Zed/AGENTS.md"; do
   [ -f "$cand" ] && ZED_AGENTS="$cand" && break
 done
-if [ -n "$ZED_AGENTS" ] && grep -q 'cargo refine --fix --write --verify' "$ZED_AGENTS" 2>/dev/null; then
+# The sanctioned spellings evolved with the verb-first law (issue 210): the
+# current form is `cargo refine fix <paths>` (bare `cargo refine` = the dry
+# run); the pre-verb-first flag form `cargo refine --fix --write --verify`
+# still counts so an old-style rule reads OK.
+if [ -n "$ZED_AGENTS" ] && grep -qE 'cargo refine (fix |--)' "$ZED_AGENTS" 2>/dev/null; then
   echo "  global rule: OK  ($ZED_AGENTS)"
 else
-  echo "  global rule: MISSING (checked ~/.config/zed/AGENTS.md + %APPDATA%/Zed/AGENTS.md)"
+  echo "  global rule: MISSING (checked ~/.config/zed/AGENTS.md + %APPDATA%/Zed/AGENTS.md; wants a 'cargo refine fix <paths>' or 'cargo refine --fix' lint rule)"
 fi
 
 echo ""
