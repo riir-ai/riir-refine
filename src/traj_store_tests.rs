@@ -1701,6 +1701,10 @@ fn score_run_row_is_schema_identical_to_history_record() {
         // the store row since issue 202 (the pooling axis — pinned below).
         rustc_version: Some("rustc 1.99.0 (test-pin)".to_string()),
         clippy_driver_version: Some("clippy-driver 0.99.0 (test-pin)".to_string()),
+        // plan 453 T3.3 — the additive compose-mass counters; the store
+        // mirror DROPS them (the instrumentation law, pinned by this
+        // test's field-set assertions).
+        compose_mass: None,
     };
     let row = ScoreRunRow::from(&rec);
     assert_eq!(row.ts, rec.ts);

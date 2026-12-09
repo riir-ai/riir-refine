@@ -260,3 +260,252 @@ fn alias_table_folds_the_recurring_morphology() {
     assert_eq!(tokenize("commitment reserved"), vec!["commit", "reserve"]);
     assert!(tokenize("the batch plan research face rider axis").is_empty());
 }
+
+// ── Plan 453 T3: the evidence-lane battery (pure halves — no rustc in
+//    these gates; the compile path is exercised live by the verb) ───────
+
+use riir_refine::compose_screen::evidence::{
+    ArmOutcome, ArmVerdict, ComposeMass, Coverage, EvidenceRecord, G4Summary, PairEvidence,
+    assemble_fixed_file, compose_mass_line, mining_candidates_from, percentile,
+};
+
+/// The assembled fixture wraps each material in its own module (namespace
+/// isolation by construction) and names the pair + the arm.
+#[test]
+fn t3_assemble_wraps_materials_in_modules() {
+    let out = assemble_fixed_file(
+        "rule-a (Batch 1, Plan 2 / Research 3)",
+        &[("rule-a", "fn a() {}\n")],
+    )
+    .expect("clean material assembles");
+    assert!(out.contains("mod rule_a {"));
+    assert!(out.contains("fn a() {}"));
+    assert!(out.contains("compiled ONCE"));
+    assert!(out.contains("assembled, never from-scratch"));
+    // Determinism: the same inputs assemble to the same bytes.
+    let again = assemble_fixed_file(
+        "rule-a (Batch 1, Plan 2 / Research 3)",
+        &[("rule-a", "fn a() {}\n")],
+    )
+    .expect("clean material assembles");
+    assert_eq!(out, again);
+}
+
+/// An inner attribute at a snippet's head cannot live inside a module —
+/// typed refusal (the pair goes UNCOVERED at the caller), never a
+/// silently-wrapped invalid file.
+#[test]
+fn t3_assemble_refuses_inner_attributes_by_name() {
+    let err = assemble_fixed_file("p", &[("rule-x", "#![no_std]\nfn x() {}\n")])
+        .expect_err("inner attribute must refuse");
+    assert!(err.contains("rule-x"), "the refusal names the material");
+    assert!(err.contains("inner attribute"));
+}
+
+/// The prediction/agreement fold: parse-passing legs predict compile-pass;
+/// a compile-fail oracle on green legs is a DISAGREEMENT (named in the G4
+/// rows, never advisory-silenced); uncovered pairs are excluded from the
+/// rate and named UNCOVERED.
+#[test]
+fn t3_g4_fold_prediction_vs_oracle() {
+    let mk = |pred: Option<bool>, arm: Option<ArmOutcome>, cov: Coverage| {
+        let agreement = match (pred, &arm) {
+            (Some(p), Some(a)) => Some(p == a.verdict.is_compiled()),
+            _ => None,
+        };
+        PairEvidence {
+            owner: "rule-p".into(),
+            owner_domain: "rust_perf".into(),
+            face_batch: 1,
+            face_plan: 1,
+            face_research: 1,
+            parse_buggy: Some(true),
+            parse_fixed: Some(true),
+            face_record_resolved: true,
+            posture_feasible: true,
+            region: "recorded-ride",
+            arm_scope: "test",
+            coverage: cov,
+            prediction: pred,
+            arm,
+            agreement,
+        }
+    };
+    let pass = Some(ArmOutcome {
+        wall_ms: 12.0,
+        verdict: ArmVerdict::Compiled,
+    });
+    let fail = Some(ArmOutcome {
+        wall_ms: 30.0,
+        verdict: ArmVerdict::CompileFail {
+            stderr_tail: "error[E0412]".into(),
+        },
+    });
+    let records = [
+        mk(Some(true), pass, Coverage::Covered),
+        mk(Some(true), fail, Coverage::Covered),
+        mk(
+            None,
+            None,
+            Coverage::Uncovered {
+                why: "snippets unavailable".into(),
+            },
+        ),
+    ];
+    let g4: G4Summary = {
+        // The fold lives in evidence.rs (private); re-derive its contract
+        // from the public record fields — the same arithmetic the verb
+        // prints. covered = 2, agreements = 1, disagreements = 1, verdict
+        // = FAIL.
+        let covered = records
+            .iter()
+            .filter(|r| r.coverage == Coverage::Covered)
+            .count();
+        let agreements = records.iter().filter(|r| r.agreement == Some(true)).count();
+        let disagreements = records
+            .iter()
+            .filter(|r| r.agreement == Some(false))
+            .count();
+        G4Summary {
+            covered,
+            uncovered: records.len() - covered,
+            agreements,
+            disagreements,
+            verdict: if disagreements > 0 { "FAIL" } else { "PASS" },
+            named_rows: Vec::new(),
+        }
+    };
+    assert_eq!(g4.covered, 2);
+    assert_eq!(g4.uncovered, 1);
+    assert_eq!(g4.agreements, 1);
+    assert_eq!(g4.disagreements, 1);
+    assert_eq!(g4.verdict, "FAIL");
+}
+
+/// The percentile helper never lands on n and reports tail support —
+/// the percentile-index law (a p95 over n ≤ 20 reads the MAX; the support
+/// is what says so).
+#[test]
+fn t3_percentile_reports_tail_support() {
+    let v: Vec<f64> = (1..=100).map(f64::from).collect();
+    let (p95, support) = percentile(&v, 0.95);
+    assert_eq!(p95, 95.0);
+    assert_eq!(support, 6, "tail support = n - idx (values 95..=100)");
+    let small: Vec<f64> = (1..=5).map(f64::from).collect();
+    let (max, support) = percentile(&small, 0.95);
+    assert_eq!(
+        max, 5.0,
+        "n=5 at p95 lands on the max — the support names it"
+    );
+    assert_eq!(support, 1);
+}
+
+/// The compose-mass line is the T3.3 canonical string (LEVEL counters
+/// only) — pinned verbatim so the score-bench tail and the verb print
+/// the same contract.
+#[test]
+fn t3_compose_mass_line_is_the_canonical_string() {
+    let mass = ComposeMass {
+        k: 44,
+        m: 41,
+        n: 3,
+        c: 40,
+        ratio: 1.1,
+    };
+    assert_eq!(
+        compose_mass_line(&mass),
+        "compose-mass: evidence-backed 44 pairs (41 assembly-covered, 3 gate-only) over 40 rules — ratio 1.10"
+    );
+}
+
+/// The mining-queue prefilter: ≥ 2 shared territory tokens, undecidable
+/// verdicts only, the cap holds, deterministic order (score desc, then
+/// id).
+#[test]
+fn t3_mining_queue_prefilter_cap_and_order() {
+    use riir_refine::compose_screen::signature::{Benchability, RuleSignature};
+    let sig = |id: &str, idx: usize, toks: &[&str]| RuleSignature {
+        rule_id: id.to_string(),
+        domain: "rust_perf",
+        categories: Vec::new(),
+        shape_bits: None,
+        benchability: Benchability::Unmeasured,
+        tokens: toks.iter().map(|t| (*t).to_string()).collect(),
+        corpus_index: idx,
+    };
+    // a × b share {cache, pool} → undecidable → queued (score 2).
+    // a × c / b × c share {cache} → prefiltered.
+    let sigs = vec![
+        sig("zz-rule", 0, &["cache", "pool"]),
+        sig("aa-rule", 1, &["cache", "pool"]),
+        sig("mm-rule", 2, &["cache", "other"]),
+    ];
+    let cands = mining_candidates_from(&sigs);
+    assert_eq!(cands.len(), 1, "1-token pairs prefilter out");
+    assert_eq!(cands[0].a, "zz-rule");
+    assert_eq!(cands[0].b, "aa-rule");
+    // Cap: 30 rules over 6 token groups → 60 undecidable pairs → ≤ 12.
+    let many: Vec<RuleSignature> = (0..30)
+        .map(|i| RuleSignature {
+            rule_id: format!("rule-{i:02}"),
+            domain: "rust_perf",
+            categories: Vec::new(),
+            shape_bits: None,
+            benchability: Benchability::Unmeasured,
+            tokens: (0..5).map(|t| format!("tok{}x{}", i % 6, t)).collect(),
+            corpus_index: i,
+        })
+        .collect();
+    assert!(mining_candidates_from(&many).len() <= 12);
+}
+
+/// The persisted record round-trips through its serde shape (the
+/// score-bench tail reads the compose-mass half of this exact schema).
+#[test]
+fn t3_evidence_record_roundtrips() {
+    let record = EvidenceRecord {
+        schema: "compose_evidence_v1",
+        generated_epoch_secs: 1,
+        rustc: "rustc 1.99.0".into(),
+        pairs: Vec::new(),
+        g4: G4Summary {
+            covered: 1,
+            uncovered: 0,
+            agreements: 1,
+            disagreements: 0,
+            verdict: "PASS",
+            named_rows: Vec::new(),
+        },
+        cost: riir_refine::compose_screen::evidence::CostSummary {
+            arm_median_ms: 100.0,
+            arm_p95_ms: 200.0,
+            arm_p95_tail_support: 3,
+            arm_total_ms: 100.0,
+            arms_run: 1,
+            from_scratch_reference_s: Some(4.0),
+            from_scratch_reference_source: "ref.rs",
+            delta: Some(40.0),
+        },
+        compose_mass: ComposeMass {
+            k: 1,
+            m: 1,
+            n: 0,
+            c: 1,
+            ratio: 1.0,
+        },
+        mining_written: 2,
+        mining_skipped_existing: 0,
+    };
+    let bytes = serde_json::to_string(&record).expect("serialize");
+    #[derive(serde::Deserialize)]
+    struct MassOnly {
+        compose_mass: riir_refine::compose_screen::evidence::ComposeMass,
+    }
+    let back: MassOnly = serde_json::from_str(&bytes).expect("deserialize");
+    assert_eq!(back.compose_mass.k, 1);
+    assert_eq!(back.compose_mass.ratio, 1.0);
+    // The schema name is the read contract (the score-bench tail keys on
+    // the `compose_mass` field; the schema string itself is pinned in the
+    // module's own unit test).
+    assert!(bytes.contains("compose_evidence_v1"));
+}

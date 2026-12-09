@@ -23,6 +23,10 @@
 //! - [`report`] — the `--compose-report` surface: the fixture gates
 //!   (G1/G2), the cost projection (G3), the ranked pair table, the omitted
 //!   list. Report-only; demote `RIIR_REFINE_COMPOSE_SCREEN=0`.
+//! - [`evidence`] — the `compose-evidence` surface (Plan 453 T3): the
+//!   assembled-fixture-evidence arms (one compile per covered pair), the
+//!   G4 agreement record, the compose-mass accounting, the mining-queue
+//!   feed. Report-only; same demote switch.
 //!
 //! ## Boundary pins
 //!
@@ -33,6 +37,7 @@
 //!   typed-interface + joint-feasibility legs carry a provable claim.
 
 pub mod constraints;
+pub mod evidence;
 pub mod feasibility;
 pub mod report;
 pub mod screen;

@@ -49,14 +49,16 @@ pub const G2_BAR: f64 = 7.34;
 /// The G3 projection's repetition count (the median/max over these).
 const COST_REPS: usize = 25;
 
-#[derive(Deserialize)]
-struct FixturePair {
-    owner: String,
-    owner_domain: String,
-    face: String,
-    face_batch: u32,
-    face_plan: u32,
-    face_research: u32,
+/// One T1.1 fixture row (the embedded JSONL; `pub(crate)` so the
+/// evidence lane walks the same fixture space — one fixture, one truth).
+#[derive(Deserialize, Clone)]
+pub(crate) struct FixturePair {
+    pub(crate) owner: String,
+    pub(crate) owner_domain: String,
+    pub(crate) face: String,
+    pub(crate) face_batch: u32,
+    pub(crate) face_plan: u32,
+    pub(crate) face_research: u32,
     // The fixture's `host_file`/`compose_true` columns are intentionally
     // NOT deserialized (serde ignores unknown keys by default) — the
     // screen re-derives both from the compiled registry, never from the
@@ -338,9 +340,10 @@ fn parse_leading_digits(rest: &str) -> Option<u32> {
 }
 
 /// The domain-id `&'static` for a fixture domain string (the fixture only
-/// names registry domains; the mapping is closed).
+/// names registry domains; the mapping is closed). `pub(crate)`: the
+/// evidence lane resolves the same fixture domains.
 #[must_use]
-fn domain_static(name: &str) -> &'static str {
+pub(crate) fn domain_static(name: &str) -> &'static str {
     match name {
         "clippy" => "clippy",
         "rust_perf" => "rust_perf",
@@ -350,6 +353,13 @@ fn domain_static(name: &str) -> &'static str {
         "dist" => "dist",
         _ => "other",
     }
+}
+
+/// The T1.1 positive fixture rows (the evidence lane walks the same
+/// fixture space — one fixture, one truth).
+#[must_use]
+pub(crate) fn fixture_pairs() -> Vec<FixturePair> {
+    parse_fixtures().0
 }
 
 /// Parse the embedded fixtures (both files; malformed rows are counted
@@ -405,7 +415,8 @@ fn build_pools(
 /// located inside the OWNER's surface (the record lives in the owner's
 /// notes by construction). Returns the tokens plus, on a miss, the owner
 /// id (the report names unresolvable windows — never a silent zero).
-fn face_tokens_for(reg: &Registry, p: &FixturePair) -> (Vec<String>, Option<String>) {
+/// `pub(crate)`: the evidence lane reads the same window-resolution leg.
+pub(crate) fn face_tokens_for(reg: &Registry, p: &FixturePair) -> (Vec<String>, Option<String>) {
     let marker_full = format!(
         "FACE (Batch {}, Plan {} / Research {}",
         p.face_batch, p.face_plan, p.face_research

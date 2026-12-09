@@ -7929,6 +7929,7 @@ USAGE:
     cargo refine frontier-report                         (learnability band report, 089 T1+2)
     cargo refine coverage-report                         (corpus coverage debt, 119)
     cargo refine compose-report                          (compose screen + fixture gates, plan 453 T2.3 — typed signatures + joint feasibility, report-only)
+    cargo refine compose-evidence                        (assembled fixture evidence + compose-mass + mining feed, plan 453 T3 — one compile per covered pair, report-only)
     cargo refine horizon-report [PATHS]                  (fixseq lead-k AUC report, 107 T1)
     cargo refine blueprint-report                        (proposal 024 Phase A: campaign posture↔verdict audit + demotion suggestions + volume close, 178)
     cargo refine --fixseq-stats [PATHS]                  (cascade law + derailment index, 128)
@@ -9016,6 +9017,13 @@ struct Args {
     /// 0; demote `RIIR_REFINE_COMPOSE_SCREEN=0` (exact literal). Refuses
     /// exit 2 on a build without the feature (the corpus-gap shape).
     compose_report: bool,
+    /// Plan 453 T3 (`compose_screen` feature): `--compose-evidence` runs
+    /// the assembled-fixture-evidence lane — per fixture pair the cheap
+    /// legs + ONE composition-arm compile (the only compile the evidence
+    /// adds), the G4 agreement record, the compose-mass accounting and the
+    /// mining-queue feed (`.refine/misses/compose-screen/`). Report-only,
+    /// exit 0; same demote switch; the corpus-gap exit-2 shape.
+    compose_evidence: bool,
     /// The run cap in USD (`--rule-rebuild-cap`); REQUIRED in the hosted
     /// posture (refuse to start without the cap recorded), ignored in the
     /// replay self-test posture.
@@ -9195,6 +9203,7 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
         multiplicity_report: false,
         rule_rebuild_audit: false,
         compose_report: false,
+        compose_evidence: false,
         rule_rebuild_cap: None,
         rule_rebuild_writer: None,
         source_case_report: false,
@@ -9401,6 +9410,7 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
             "--corpus-delta" => args.corpus_delta = true,
             "--corpus-gap" => args.corpus_gap = true,
             "--compose-report" => args.compose_report = true,
+            "--compose-evidence" => args.compose_evidence = true,
             "--half-split-report" => args.half_split_report = true,
             "--multiplicity-report" => args.multiplicity_report = true,
             "--rule-rebuild-audit" => args.rule_rebuild_audit = true,
@@ -10131,6 +10141,11 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
                 if args.paths.is_empty() && !args.compose_report && args.command.is_none() =>
             {
                 args.compose_report = true;
+            }
+            "compose-evidence"
+                if args.paths.is_empty() && !args.compose_evidence && args.command.is_none() =>
+            {
+                args.compose_evidence = true;
             }
             "score-bench"
                 if args.paths.is_empty() && !args.score_bench && args.command.is_none() =>
@@ -11391,6 +11406,15 @@ fn run_misses_queue(limit: Option<usize>, paths: &[PathBuf]) {
     if let Some(section) = riir_refine::corpus_gap::misses_section(&root, limit) {
         print_report_capped(&section, limit);
     }
+    // Plan 453 T3.4 — the compose-screen mining intake rows (the same
+    // queue shape; report-only, never counted into rendered_any: rows can
+    // only exist at a build with compose_screen + at least one fixture
+    // domain, and a domain section already rendered then). Skips silently
+    // when nothing is queued.
+    #[cfg(feature = "compose_screen")]
+    if let Some(section) = riir_refine::compose_screen::evidence::misses_section(&root, limit) {
+        print_report_capped(&section, limit);
+    }
     if !rendered_any {
         eprintln!(
             "misses: no healing domain compiled into this build — rebuild with at least one domain feature"
@@ -12306,6 +12330,49 @@ fn finish_score_bench(
     // nothing (byte-identical tail).
     #[cfg(feature = "batch_diversity")]
     riir_refine::domains::batch_diversity::print_console();
+    // Plan 453 T3.3 — the compose-mass accounting line: LEVEL counters
+    // from the persisted evidence record (absent = named-absent, never a
+    // silent zero), carried on the history row (tracked per landing). A
+    // build without `compose_screen` prints nothing (byte-identical tail).
+    #[cfg(feature = "compose_screen")]
+    {
+        let root = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+        match riir_refine::compose_screen::evidence::compose_mass_counters(&root) {
+            Some(mass) => {
+                println!(
+                    "{}",
+                    riir_refine::compose_screen::evidence::compose_mass_line(&mass)
+                );
+                // The record's G4 verdict rides beside the counters
+                // (best-effort read; an unreadable record reads empty).
+                let g4 = std::fs::read_to_string(
+                    root.join(riir_refine::compose_screen::evidence::EVIDENCE_RELPATH),
+                )
+                .ok()
+                .and_then(|bytes| {
+                    serde_json::from_str::<serde_json::Value>(&bytes)
+                        .ok()
+                        .and_then(|v| {
+                            v.get("g4")
+                                .and_then(|g| g.get("verdict"))
+                                .and_then(|s| s.as_str().map(str::to_string))
+                        })
+                })
+                .unwrap_or_default();
+                rec = rec.with_compose_mass(sb::report::ComposeMassRow {
+                    k: mass.k,
+                    m: mass.m,
+                    n: mass.n,
+                    c: mass.c,
+                    ratio: mass.ratio,
+                    g4,
+                });
+            }
+            None => println!(
+                "compose-mass: no evidence record — run `cargo refine compose-evidence` (plan 453 T3)"
+            ),
+        }
+    }
     if let Err(e) = sb::report::append_history(jsonl, &rec) {
         eprintln!("score history append failed: {e}");
     }
@@ -14135,6 +14202,17 @@ fn main() {
         std::process::exit(2);
     }
 
+    // Plan 453 T3: `--compose-evidence` — the same feature gate (the
+    // corpus-gap shape).
+    #[cfg(not(feature = "compose_screen"))]
+    if args.compose_evidence {
+        eprintln!(
+            "compose-evidence: this build lacks the compose_screen feature — rebuild with: \
+             cargo build --features compose_screen"
+        );
+        std::process::exit(2);
+    }
+
     // Issue 232 T4: `--source-case-report` is feature-gated — same shape
     // as T3's refusal (the corpus-gap law: a build without the feature
     // refuses LOUD instead of silently doing nothing). The store half
@@ -15846,14 +15924,35 @@ fn main() {
     }
 
     // ── Plan 453 T2.3: --compose-report — the compose screen + fixture
-    // gates ──────────────────────────────────────────────────────────
+    // gates ──────────────────────────────────────────────────
     // Typed-interface signatures + joint feasibility over the rule
     // corpus, the G1/G2 fixture gates, the G3 cost projection and the
     // ranked pair table. Report-first — gates nothing (the compile-gate
     // lane stays ground truth at apply time); exits 0 on every read; the
     // demote switch is RIIR_REFINE_COMPOSE_SCREEN=0 (the exact literal).
+    // cfg-gated: the bin builds whenever its required-features are on,
+    // with or without compose_screen — the without-feature path already
+    // exited 2 at the refusal block above (the E0433 class: an ungated
+    // reference from an always-built target to a gated module — the
+    // release-posture break this gate closes).
+    #[cfg(feature = "compose_screen")]
     if args.compose_report {
         riir_refine::compose_screen::report::run_compose_report();
+        return;
+    }
+
+    // ── Plan 453 T3: --compose-evidence — the assembled-fixture-evidence
+    // lane ──────────────────────────────────────────────────
+    // Per fixture pair: the cheap legs measured, ONE composition-arm
+    // compile (the only compile the evidence adds), the G4 agreement
+    // record, the compose-mass line and the mining-queue feed. Report-
+    // first — gates nothing (the compile-gate lane stays ground truth at
+    // apply time); exits 0 on every read; the demote switch is
+    // RIIR_REFINE_COMPOSE_SCREEN=0 (the exact literal). Same cfg gate:
+    // the refusal block above owns the without-feature path.
+    #[cfg(feature = "compose_screen")]
+    if args.compose_evidence {
+        riir_refine::compose_screen::evidence::run_compose_evidence();
         return;
     }
 
