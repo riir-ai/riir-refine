@@ -266,6 +266,12 @@ pub mod gate_calibration;
 // Plan 392 Phase 1: the REPORT-ONLY epiplexity mining-gain census (fixture read-only; the queue file is never touched).
 #[cfg(feature = "epiplexity_census")]
 pub mod epiplexity_census;
+// Plan 453 Phase 2: the REPORT-ONLY compose screen over the rule corpus —
+// typed-interface signatures + joint feasibility (exact-rational FM leg)
+// + the fixture gates. Report-only; demote
+// `RIIR_REFINE_COMPOSE_SCREEN=0` (exact literal).
+#[cfg(feature = "compose_screen")]
+pub mod compose_screen;
 // Issue 136 (reef P1+P3+P5, Research 213): the structural self-mutation
 // admission vocabulary — per-kind shape gates, kind-keyed review classes,
 // and the two-head commit-chain state machine. UNGATED pure: nothing here

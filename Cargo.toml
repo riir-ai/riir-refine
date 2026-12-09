@@ -670,6 +670,13 @@ noise_weighted_evidence = ["katgpt-core/estimators"]
 # noise_weighted_evidence forwards). Report-only: the example reads the
 # fixture and prints; the mining queue file is never touched.
 epiplexity_census = ["katgpt-core/estimators"]
+# Plan 453: the compose screen + assembled-fixture-evidence lane — the
+# FormalGen distill's typed-interface + joint-feasibility screen over the
+# rule corpus. Opt-in, REPORT-ONLY (the epiplexity_census birth posture);
+# demote `RIIR_REFINE_COMPOSE_SCREEN=0` (exact literal). No new deps (the
+# joint leg is exact integer Fourier-Motzkin, refine-local; the katgpt-core
+# hoist is Plan 643, deferred).
+compose_screen = []
 
 # Issue 134 T2 — the pool-depth allocation gate: scale the suggest lane's
 # per-domain retrieval pool + truncation K by the measured demonstrability
@@ -1436,6 +1443,20 @@ required-features = ["kernel_opt"]
 [[test]]
 name = "epiplexity_census_gates"
 required-features = ["epiplexity_census"]
+
+# Plan 453: the compose screen's gate battery — the fixture gates (G1
+# positives/negatives, the T1.3 G2 recovery-rank pin) + the exact-rational
+# feasibility leg's property battery + the determinism pin. Needs the
+# fixture's domains compiled (rust_perf + kernel_opt) AND the span-shape
+# annotation table (span_shape_dispatch) — the shape refusal class is
+# machine-derived from it; without it the gate battery is a green zero by
+# construction (the whole-file `#![cfg]` + this row = the repo-birth gate
+# law). Run:
+#   cargo test --test compose_screen_gates \
+#     --features compose_screen,rust_perf,kernel_opt,span_shape_dispatch
+[[test]]
+name = "compose_screen_gates"
+required-features = ["compose_screen", "rust_perf", "kernel_opt", "span_shape_dispatch"]
 
 # Issue 242: the rule-rebuild audit's hermetic gate battery — the digest /
 # sample / blind-fixture pins, the identity + mutated + renamed-equivalent

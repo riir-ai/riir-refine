@@ -7928,6 +7928,7 @@ USAGE:
     cargo refine --corpus-stats [--json] [--import-series]  (corpus/score series, 050 T2)
     cargo refine frontier-report                         (learnability band report, 089 T1+2)
     cargo refine coverage-report                         (corpus coverage debt, 119)
+    cargo refine compose-report                          (compose screen + fixture gates, plan 453 T2.3 — typed signatures + joint feasibility, report-only)
     cargo refine horizon-report [PATHS]                  (fixseq lead-k AUC report, 107 T1)
     cargo refine blueprint-report                        (proposal 024 Phase A: campaign posture↔verdict audit + demotion suggestions + volume close, 178)
     cargo refine --fixseq-stats [PATHS]                  (cascade law + derailment index, 128)
@@ -9008,6 +9009,13 @@ struct Args {
     /// additionally refuses without the cap + the armed seat + the egress
     /// consent (the run itself stays owner-gated on the credential).
     rule_rebuild_audit: bool,
+    /// Plan 453 T2.3 (`compose_screen` feature): `--compose-report` runs
+    /// the compose screen over the rule corpus — typed-interface
+    /// signatures + joint feasibility + the fixture gates (G1/G2), the
+    /// cost projection (G3) and the ranked pair table. Report-only, exit
+    /// 0; demote `RIIR_REFINE_COMPOSE_SCREEN=0` (exact literal). Refuses
+    /// exit 2 on a build without the feature (the corpus-gap shape).
+    compose_report: bool,
     /// The run cap in USD (`--rule-rebuild-cap`); REQUIRED in the hosted
     /// posture (refuse to start without the cap recorded), ignored in the
     /// replay self-test posture.
@@ -9186,6 +9194,7 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
         half_split_report: false,
         multiplicity_report: false,
         rule_rebuild_audit: false,
+        compose_report: false,
         rule_rebuild_cap: None,
         rule_rebuild_writer: None,
         source_case_report: false,
@@ -9391,6 +9400,7 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
             "--coverage-report" => args.coverage_report = true,
             "--corpus-delta" => args.corpus_delta = true,
             "--corpus-gap" => args.corpus_gap = true,
+            "--compose-report" => args.compose_report = true,
             "--half-split-report" => args.half_split_report = true,
             "--multiplicity-report" => args.multiplicity_report = true,
             "--rule-rebuild-audit" => args.rule_rebuild_audit = true,
@@ -10116,6 +10126,11 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
                 if args.paths.is_empty() && !args.coverage_report && args.command.is_none() =>
             {
                 args.coverage_report = true;
+            }
+            "compose-report"
+                if args.paths.is_empty() && !args.compose_report && args.command.is_none() =>
+            {
+                args.compose_report = true;
             }
             "score-bench"
                 if args.paths.is_empty() && !args.score_bench && args.command.is_none() =>
@@ -14108,6 +14123,18 @@ fn main() {
         std::process::exit(2);
     }
 
+    // Plan 453 T2.3: `--compose-report` is feature-gated — a build without
+    // `compose_screen` refuses LOUD (exit 2, naming the rebuild) before
+    // any dispatch (the corpus-gap shape).
+    #[cfg(not(feature = "compose_screen"))]
+    if args.compose_report {
+        eprintln!(
+            "compose-report: this build lacks the compose_screen feature — rebuild with: \
+             cargo build --features compose_screen"
+        );
+        std::process::exit(2);
+    }
+
     // Issue 232 T4: `--source-case-report` is feature-gated — same shape
     // as T3's refusal (the corpus-gap law: a build without the feature
     // refuses LOUD instead of silently doing nothing). The store half
@@ -15815,6 +15842,18 @@ fn main() {
         if report.blind.is_some() {
             std::process::exit(1);
         }
+        return;
+    }
+
+    // ── Plan 453 T2.3: --compose-report — the compose screen + fixture
+    // gates ──────────────────────────────────────────────────────────
+    // Typed-interface signatures + joint feasibility over the rule
+    // corpus, the G1/G2 fixture gates, the G3 cost projection and the
+    // ranked pair table. Report-first — gates nothing (the compile-gate
+    // lane stays ground truth at apply time); exits 0 on every read; the
+    // demote switch is RIIR_REFINE_COMPOSE_SCREEN=0 (the exact literal).
+    if args.compose_report {
+        riir_refine::compose_screen::report::run_compose_report();
         return;
     }
 
