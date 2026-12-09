@@ -2,6 +2,8 @@
 
 **Status:** PENDING — verdict AGREE (gate session `dc44b243-2328-4760-ba2b-a4eba43f6281`, round-1, 4 conditions folded); execution awaits the mining window (owner decision on queue order).
 
+**Claimed:** zed-8373cdd4@m3, 1796980587, expires 2026-12-11T21:00:00+00:00
+
 Source: `magnitudedev/magnitude` @ `328b2962a82bd199ff9a14c27915c971b7458e64` (Apache-2.0). **Mining scope: `inference/` subtree ONLY** (gate condition 2 — the repo is an agent product; the TS monorepo never enters a Rust corpus). All candidates suggestion-only, NotBenchable-by-domain.
 
 - [ ] **T0 — re-clone at the pin + full-body reads (gate condition 3, pre-registered).** Shallow clone `.raw/magnitude`, verify HEAD == `328b2962a82bd199ff9a14c27915c971b7458e64`. READ END TO END: `inference/engine/executor/src/experts/interest.rs` (4,903 lines — candidates 4/5/8 graded from docstrings only; this read is the authoring gate) and `inference/engine/executor/src/residency.rs` (3,376 lines — THE one meant; do not confuse with `planning/bank/residency.rs` 255 or `experts/watcher/residency.rs` 2,114) + `experts/horizon.rs` (1,378) bodies. Every quote into entries is `grep -F`-verified at the pin before landing. A stale `.raw` on resume is UNTRUSTED — delete and re-clone.
