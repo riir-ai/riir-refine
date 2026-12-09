@@ -1292,8 +1292,7 @@ fn run_kat_keys(words: &[String]) {
         .unwrap_or_else(|e| fail(format!("cannot read the account key: {e}")));
     let my_pk = riir_refine::kat_payreq_client::hex_encode(&key.verifying_key().to_bytes());
     let acct = account
-        .service_account_hex()
-        .map(str::to_string)
+        .service_account_hex_for(dialed_ledger_hex(&url).as_deref())
         .unwrap_or_else(|| fail("the local account record is malformed".into()));
     let lid = || {
         riir_refine::kat_migrate_client::fetch_ledger_id(&url)
@@ -1759,6 +1758,15 @@ fn learn_root(account: &mut riir_refine::kat_account::KatAccount, url: &str) {
     }
 }
 
+/// The dialed ledger's 64-hex id (riir-kat issue 010): [`kat_ledger_id`]'s
+/// service-info read, hex-encoded. `None` when the service answers no
+/// ledger id or the read fails — the composers keep their v1/legacy forms
+/// either way.
+#[cfg(feature = "kat_transport")]
+fn dialed_ledger_hex(url: &str) -> Option<String> {
+    kat_ledger_id(url).map(|id| id.iter().map(|b| format!("{b:02x}")).collect())
+}
+
 /// The authenticator code width the KAT service verifies (8 digits,
 /// SHA-256 — the enrollment's `otpauth://` URI pins both).
 #[cfg(feature = "kat_transport")]
@@ -2092,7 +2100,9 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
     // `cargo refine account` runs (it sends nothing when the account is
     // already live), then learn the root so the composers sign as it.
     // Found live 2026-12-09 (riir-dapps Plan 063 T8e, a fresh-key login).
-    if let Some(acct) = kat.service_account_hex().map(str::to_owned) {
+    if let Some(acct) =
+        kat.service_account_hex_for(dialed_ledger_hex(&url).as_deref())
+    {
         let payreq = riir_refine::kat_payreq_client::HttpPayreqTransport::new(&url, 15);
         if let Err(e) =
             riir_refine::kat_payreq_client::ensure_grant_flow(&payreq, &signing, &acct, ledger_id)
@@ -2417,9 +2427,10 @@ fn run_kat_account(paths: &[PathBuf], show_history: bool) {
     #[cfg(feature = "kat_transport")]
     let (served, history_acct) = {
         use riir_refine::kat_account_client as svc;
-        match account.service_account_hex() {
-            // The 64-hex local id truncates to the ledger's 32-hex
-            // AccountId; a malformed record cannot query the service.
+        match account.service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
+        {
+            // The scoped root for the dialed ledger, else the v1
+            // derivation; a malformed record cannot query the service.
             None => {
                 eprintln!(
                     "kat account: the local account id is not the 64-hex derivation — skipping the service reads"
@@ -2431,7 +2442,7 @@ fn run_kat_account(paths: &[PathBuf], show_history: bool) {
                 // 5 s, deliberately short: `account` is offline-capable and
                 // the probe fail-fasts, so an offline run costs one budget.
                 let transport = svc::HttpAccountTransport::new(&url, 5);
-                let view = svc::account_service_view(&transport, acct);
+                let view = svc::account_service_view(&transport, &acct);
                 // dapps Issue 029 Rider 1 (client half): label the
                 // deployment being asked — display-only, so an unlabeled
                 // or unreadable service prints nothing. Printed from the
@@ -2457,7 +2468,7 @@ fn run_kat_account(paths: &[PathBuf], show_history: bool) {
                         match riir_refine::kat_payreq_client::ensure_grant_flow(
                             &payreq,
                             &key,
-                            acct,
+                            &acct,
                             kat_ledger_id(&url),
                         ) {
                             Ok(Some(claim)) => {
@@ -3767,12 +3778,12 @@ fn push_mining_batch(
             // `cargo refine account` reports the grant, and a failure is
             // invisible at this layer by design (the push already landed).
             if let Ok(key) = account.signing_key() {
-                if let Some(acct) = account.service_account_hex() {
+                if let Some(acct) = account.service_account_hex_for(dialed_ledger_hex(url).as_deref()) {
                     let payreq = riir_refine::kat_payreq_client::HttpPayreqTransport::new(url, 10);
                     match riir_refine::kat_payreq_client::ensure_grant_flow(
                         &payreq,
                         &key,
-                        acct,
+                        &acct,
                         kat_ledger_id(url),
                     ) {
                         Ok(Some(claim)) if !claim.already => {
@@ -4196,13 +4207,13 @@ fn adopt_oracle_facts(url: &str) -> (riir_refine::kat_adopt::HostFacts, Option<S
                 .into(),
         );
     };
-    let Some(hex) = account.service_account_hex() else {
+    let Some(hex) = account.service_account_hex_for(dialed_ledger_hex(url).as_deref()) else {
         return unreach("the local account id is not the 64-hex derivation".into());
     };
     // 5 s, the `account` probe's budget: adopt-state is an explicit,
     // operator-run command — one bounded read per ledger, never a spin.
     let transport = HttpAccountTransport::new(url, 5);
-    match transport.get_history(hex, 1) {
+    match transport.get_history(&hex, 1) {
         HttpResponse::Ok(body) => match riir_refine::kat_account_client::parse_history(&body) {
             Ok(h) => (
                 HostFacts {
@@ -4433,17 +4444,20 @@ fn run_kat_stake(usd: Option<&str>, info: bool, restake: Option<&str>, redeem: b
     use riir_refine::kat_stake_client as stake;
 
     let dir = riir_refine::kat_account::KatAccount::default_dir();
-    let account = match riir_refine::kat_account::KatAccount::load(&dir) {
+    let mut account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("stake: no account ({e}) — run `cargo refine login` first");
             std::process::exit(1);
         }
     };
-    // Plan 056 C3: the auth-v2 root when recorded, else the v1 truncation.
+    // Plan 056 C3 + riir-kat issue 010: learn the root for the DIALED
+    // ledger first (one bounded read; writes nothing under v1), then the
+    // scoped compose — a named ledger never falls back to the legacy field.
+    learn_root(&mut account, &command_service_url());
     let account_id = account
-        .service_account_hex()
-        .map_or_else(|| account.state().account_id.clone(), str::to_string);
+        .service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
+        .unwrap_or_else(|| account.state().account_id.clone());
     let root = resolve_heal_root(&[]);
     let now_unix = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -4615,17 +4629,20 @@ fn run_stake_info(account_id: &str, root: &std::path::Path, now_unix: u64) {
 #[cfg(feature = "kat_service")]
 fn run_kat_unstake() {
     let dir = riir_refine::kat_account::KatAccount::default_dir();
-    let account = match riir_refine::kat_account::KatAccount::load(&dir) {
+    let mut account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("unstake: no account ({e}) — run `cargo refine login` first");
             std::process::exit(1);
         }
     };
-    // Plan 056 C3: the auth-v2 root when recorded, else the v1 truncation.
+    // Plan 056 C3 + riir-kat issue 010: learn the root for the DIALED
+    // ledger first (one bounded read; writes nothing under v1), then the
+    // scoped compose — a named ledger never falls back to the legacy field.
+    learn_root(&mut account, &command_service_url());
     let account_id = account
-        .service_account_hex()
-        .map_or_else(|| account.state().account_id.clone(), str::to_string);
+        .service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
+        .unwrap_or_else(|| account.state().account_id.clone());
     let root = resolve_heal_root(&[]);
     let now_unix = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -4676,18 +4693,20 @@ fn run_kat_vote(proposal: Option<u64>, yes: bool, no: bool) {
     use riir_refine::kat_vote_client as vote;
 
     let dir = riir_refine::kat_account::KatAccount::default_dir();
-    let account = match riir_refine::kat_account::KatAccount::load(&dir) {
+    let mut account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("vote: no account ({e}) — run `cargo refine login` first");
             std::process::exit(1);
         }
     };
-    // Plan 056 C3: the account the vote names is the auth-v2 root when
-    // recorded (the 32-hex service id), else the local id as before.
+    // Plan 056 C3 + riir-kat issue 010: learn the root for the DIALED
+    // ledger first, then the scoped compose (the vote names the root the
+    // ledger issued; the local id stays the fallback).
+    learn_root(&mut account, &command_service_url());
     let account_id = account
-        .service_account_hex()
-        .map_or_else(|| account.state().account_id.clone(), str::to_string);
+        .service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
+        .unwrap_or_else(|| account.state().account_id.clone());
     let signing_key = match account.signing_key() {
         Ok(k) => k,
         Err(e) => {
@@ -5370,8 +5389,7 @@ fn run_kat_claim_v1(words: &[String]) {
         .unwrap_or_else(|e| fail(format!("no account — run `cargo refine login` first ({e})")));
     learn_root(&mut account, &url);
     let acct = account
-        .service_account_hex()
-        .map(str::to_string)
+        .service_account_hex_for(dialed_ledger_hex(&url).as_deref())
         .unwrap_or_else(|| fail("the local account record is malformed".into()));
     let signer = account
         .signing_key()
@@ -5559,15 +5577,16 @@ fn topup_open_intents(url: &str) -> Option<Vec<riir_refine::kat_protocol_pay::Pa
         use riir_refine::kat_lease_client::HttpResponse;
         let dir = riir_refine::kat_account::KatAccount::default_dir();
         let account = riir_refine::kat_account::KatAccount::load(&dir).ok()?;
-        let signing_key = account.signing_key().ok()?;
-        let pubkey = signing_key.verifying_key().to_bytes();
-        // The /history route indexes by the SERVICE account id —
-        // `blake3(pubkey)[..16]` (the house derivation), 32 hex chars —
-        // never the raw pubkey hex (a well-formed query for a
-        // nonexistent account is the silent-zero failure the protocol
-        // module's `service_account_hex` guard exists to prevent).
+        let _signing_key = account.signing_key().ok()?;
+        // The /history route indexes by the SERVICE account id — the
+        // scoped auth-v2 root for THIS ledger when learned (issue 010),
+        // else the house `blake3(pubkey)[..16]` derivation (a well-formed
+        // query for a nonexistent account is the silent-zero failure the
+        // protocol module's `service_account_hex` guard exists to
+        // prevent). Read-only probe — no learn (no record write).
+        let ledger_hex = dialed_ledger_hex(url);
         let acct_hex = riir_refine::kat_payreq_client::hex_encode(
-            &riir_refine::kat_identity::service_account_for(&pubkey),
+            &account.service_account_bytes_for(ledger_hex.as_deref()),
         );
         let transport = riir_refine::kat_account_client::HttpAccountTransport::new(url, 10);
         let body = match transport.get_history(&acct_hex, 20) {
@@ -5689,18 +5708,22 @@ fn fetch_service_history() -> riir_refine::kat_protocol_account::ServiceHistory 
             std::process::exit(1);
         }
     };
-    let signing_key = match account.signing_key() {
+    // The signing-key load stays (it proves the key is readable — the
+    // load refuses before the history walk); the pubkey half dropped with
+    // the scoped account read (issue 010).
+    let _signing_key = match account.signing_key() {
         Ok(k) => k,
         Err(e) => {
             eprintln!("kat: could not load the account signing key: {e}");
             std::process::exit(1);
         }
     };
-    let pubkey = signing_key.verifying_key().to_bytes();
-    // The /history route indexes by the SERVICE account id (the house
-    // derivation), never the raw pubkey hex — the topup_open_intents law.
+    // The /history route indexes by the SERVICE account id — the scoped
+    // auth-v2 root for the dialed ledger when learned (issue 010), else
+    // the house derivation (the topup_open_intents law).
+    let ledger_hex = dialed_ledger_hex(&command_service_url());
     let acct_hex = riir_refine::kat_payreq_client::hex_encode(
-        &riir_refine::kat_identity::service_account_for(&pubkey),
+        &account.service_account_bytes_for(ledger_hex.as_deref()),
     );
     let transport = HttpAccountTransport::new(&command_service_url(), 10);
     match transport.get_history(&acct_hex, 1) {
@@ -6599,7 +6622,7 @@ fn run_kat_refill_transport(wait_secs: u64) {
             std::process::exit(1);
         }
     }
-    let account = match riir_refine::kat_account::KatAccount::load(&dir) {
+    let mut account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("refill: no account ({e}) — run `cargo refine login` first");
@@ -6613,8 +6636,13 @@ fn run_kat_refill_transport(wait_secs: u64) {
             std::process::exit(1);
         }
     };
-    let acct_hex = if let Some(h) = account.service_account_hex() {
-        h.to_string()
+    // riir-kat issue 010: learn the root for the DIALED ledger first, then
+    // the scoped compose (writes nothing under v1).
+    learn_root(&mut account, &command_service_url());
+    let acct_hex = if let Some(h) =
+        account.service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
+    {
+        h
     } else {
         eprintln!(
             "refill: the local account id does not carry a valid service account prefix — \
@@ -6840,7 +6868,7 @@ fn run_kat_wetrun(dry_run: bool) {
     }
 
     let dir = riir_refine::kat_account::KatAccount::default_dir();
-    let account = match riir_refine::kat_account::KatAccount::load(&dir) {
+    let mut account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("wetrun: no account ({e}) — run `cargo refine login` first");
@@ -6854,14 +6882,17 @@ fn run_kat_wetrun(dry_run: bool) {
             std::process::exit(1);
         }
     };
-    let Some(acct_hex) = account.service_account_hex() else {
+    // riir-kat issue 010: learn the root for the DIALED ledger first, then
+    // the scoped compose (writes nothing under v1).
+    learn_root(&mut account, &command_service_url());
+    let Some(acct_hex) = account.service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
+    else {
         eprintln!(
             "wetrun: the local account id is not the ledger's 32-hex shape — refusing to \
              query an account no route can settle from"
         );
         std::process::exit(1);
     };
-    let acct_hex = acct_hex.to_string();
 
     #[cfg(feature = "kat_transport")]
     {
