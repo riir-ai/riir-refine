@@ -1,6 +1,6 @@
 # 490 — lite (rxi) — the UI-render family's sixth source: the command-cache/dirty-rect orchestration tier
 
-**Status:** DISTILLED — verdict gated (session `330a281a-7e6f-4ca8-a1e3-129c7c7a14f3`, round 1 REVISE with 4 R1-framing corrections + 5 agree-items, ALL folded per the reviewer's own "no second verdict round is needed"; Plan 456 staged, batch execution next window). Consumed by no batch yet — Plan 456 is the execution record when it lands.
+**Status:** RECORD — verdict gated (session `330a281a-7e6f-4ca8-a1e3-129c7c7a14f3`, round 1 REVISE with 4 R1-framing corrections + 5 agree-items, ALL folded per the reviewer's own "no second verdict round is needed") AND the batch LANDED same session (Batch 477 / Plan 456, the ADDENDUM below).
 
 ## Source
 
@@ -69,3 +69,7 @@ Strongest benchable = **R3** — criterion 1: synthetic replay harness hostable 
 - Plan: `.plans/456_lite_rencache_batch_plan.md` (`.plans/.highwater` 455 → 456, same commit).
 
 NOTHING INVENTED — every quote read at the clone at the pin; the two reachability thresholds independently re-derived by arithmetic this session and matched to the reviewer's.
+
+## ADDENDUM — LANDED (Batch 477, 2026-12-09, the same session)
+
+Plan 456 executed the batch in the same window as the verdict: **entries_143 ×4 landed** (R1 B THE LEAD with the gate's capacity-not-fencepost framing in-rule; R2/R3/R4 B− as graded), **3 count-neutral faces** (F1 → entries_138, F2 → hasher-choice entries_101, F3 → entries_61), **fixtures b477 11/11 standalone debug AND -O** (the gate caught FIVE authoring defects pre-entry — the r1a worst-index arithmetic [4251 = cell_idx(11,53), W=1080 gives x2 = 11 not 79], the r2 arena cap [1024 never overflows at model costs — recapped to 30], the r3 identity filter [only DRAW kinds write pixels], the r3 refusal geometry [the draw must reach the dirty rect while the clip does not], the r4 fold poison [the frame counter rides ONLY the poison arm]). **T4 the pre-registered fold clause FIRED on box-state grounds** — the ns axis declined (m3 load 25–85 all window, the sibling seal-remake gate lane's builds; the bench-state law), the VISIT-COUNT axis exact + fixture-proven (5→3 visits, 130→40 walk units) — R3 landed decision content NotBenchable-by-domain with bench_spec None; the quiet-window re-cell (amo/bmo exclusive) is the named re-open trigger. Gates: lib 4103/0 · rust_perf_bench 4140/0 (the batch470 div255 cell load-sensitive as disclosed by B475/B476 — PASSES alone, re-verified this window) · no-default 1089/0 · latent_retrieval 4267/0 (floors HELD) · clippy −D my files clean (the rulewright applied 27 mechanical fixes) · fmt · pins_manifest --write [583→587 / 416→420 / 167 UNCHANGED]. Count web one-landing (AGENTS + README + docs + health_views 587/2095 + the witness chain). Score-bench/freeze NOT owed (zero clippy_lints delta); release-set binary rebuild NOT owed (suggestion-only, no proposer surface). Status moves DISTILLED → RECORD (the batch landed).

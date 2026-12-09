@@ -6388,3 +6388,132 @@ fn batch475_tile_loop_cull_folded_to_c_plus() {
         "the folded r1 must carry NO bench_spec (the modeled harness was retracted)"
     );
 }
+
+/// Batch 477 — every buggy/fixed block parses standalone (syn).
+#[test]
+fn batch477_pseudocode_parses() {
+    let corpus = build_perf_seed_corpus();
+    for rid in [
+        "fixed-cell-grid-unclamped-against-dynamic-surface",
+        "frame-command-arena-overflow-typed-grow-not-silent-drop",
+        "replay-command-cull-vs-dirty-rect",
+        "frame-content-hash-grid-diff",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-477 rule '{rid}' missing"));
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-477 '{rid}' buggy/fixed must both parse"
+        );
+    }
+}
+
+/// Batch 477 — the rxi/lite rules present with lineage + the gate's
+/// folded conditions IN-rule (the plan's pre-registered falsifiers).
+#[test]
+fn batch477_lite_rules_present() {
+    let corpus = build_perf_seed_corpus();
+    for rid in [
+        "fixed-cell-grid-unclamped-against-dynamic-surface",
+        "frame-command-arena-overflow-typed-grow-not-silent-drop",
+        "replay-command-cull-vs-dirty-rect",
+        "frame-content-hash-grid-diff",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-477 rule '{rid}' missing"));
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        assert!(
+            hay.contains("Batch 477") && hay.contains("Plan 456") && hay.contains("Research 490"),
+            "batch-477 '{rid}' lineage missing"
+        );
+        assert!(hay.contains("38bd9b3"), "batch-477 '{rid}' pin missing");
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-477 '{rid}' buggy/fixed must both parse"
+        );
+    }
+    // R1's gate conditions IN-rule: the three harm tiers + the two-repo
+    // P113 + the notes-in-rule discipline.
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "fixed-cell-grid-unclamped-against-dynamic-surface")
+        .expect("r1");
+    let r1_notes = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "CAPACITY, NOT FENCEPOST",              // the gate's framing correction
+        "4800 px tall",                         // the vertical reach (portrait panels)
+        "d7038464",                             // the lite-xl P113 fork pin
+        "expand_command_buffer",                // the sibling-buffer parallel
+        "rect_buf",                             // the downstream note in-rule
+        "(edge-1)/CELL",                        // the inclusive form
+    ] {
+        assert!(
+            r1_notes.contains(needle),
+            "batch-477 r1 gate condition '{needle}' missing from the rule"
+        );
+    }
+    // R3's boundary conditions IN-rule.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "replay-command-cull-vs-dirty-rect")
+        .expect("r3");
+    let r3_notes = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "SET_CLIP and FREE_FONT must ALWAYS", // the wrong-cull boundary
+        "fold clause",                        // the pre-registered B475 fold
+        "d7038464",                           // absent at both pins
+    ] {
+        assert!(
+            r3_notes.contains(needle),
+            "batch-477 r3 gate condition '{needle}' missing from the rule"
+        );
+    }
+    // R4's demote-risk discipline IN-rule.
+    let r4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "frame-content-hash-grid-diff")
+        .expect("r4");
+    let r4_notes = r4.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "STAGED AT DEMOTE RISK",                 // the gate's flag
+        "event-damage-map-selective-partition-skip-with-consumer-hints", // the compose-cite
+        "falls back to a FACE",                  // the pre-agreed fallback
+    ] {
+        assert!(
+            r4_notes.contains(needle),
+            "batch-477 r4 gate condition '{needle}' missing from the rule"
+        );
+    }
+    // All four are suggestion-only (bench_spec None) at the default
+    // posture — R3's bench_spec stays None until the GOAT cell (T4)
+    // arms it behind the feature.
+    for rid in [
+        "fixed-cell-grid-unclamped-against-dynamic-surface",
+        "frame-command-arena-overflow-typed-grow-not-silent-drop",
+        "replay-command-cull-vs-dirty-rect",
+        "frame-content-hash-grid-diff",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-477 rule '{rid}' missing"));
+        assert!(
+            e.context_notes.is_some(),
+            "batch-477 '{rid}' must carry context_notes (all-annotated batch)"
+        );
+    }
+}

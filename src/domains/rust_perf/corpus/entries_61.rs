@@ -228,7 +228,7 @@ the theoretical 1/dirty-fraction ceiling (8.3x at the 12% band) almost exactly. 
 Wave: Batch 329 / Plan 337 / Research 367. Cite: tembo/voxl @ \
 eba3b7ced9f60e885bb7b3a96a12e3ccb347fdcd - src/video.rs (encode_loop selected gate + \
 stripe_layout doc), src/encoder.rs (b_mb_info setup + encode() mb_info doc), \
-src/capture.rs (mb_dirty map + take_mb_map), Batch 329 / Plan 337.".to_string(),
+src/capture.rs (mb_dirty map + take_mb_map), Batch 329 / Plan 337. FACE (Batch 477, Plan 456 / Research 490 — the record-time clip cull, count-neutral): lite-xl @ d7038464 rencache.c:186-188 `rencache_draw_rect` refuses a command AT RECORD TIME when its rect misses `last_clip_rect` (`if (rect.width == 0 || rect.height == 0 || !rects_overlap(last_clip_rect, rect)) return;`) — skip-at-intake, this rule's genus at the frame-command tier: the event map skips PARTITIONS whose band misses the damage, the fork skips COMMANDS whose rect misses the current clip, both stop work before it enters the pipeline. Absent in rxi/lite (its draw_rect culls vs screen_rect only) — the fork landed the intake skip upstream of rxi's design; composes with the B477 replay cull (`replay-command-cull-vs-dirty-rect`, entries_143): intake skips vs the CLIP (what was visible when issued), replay skips vs the DIRTY RECT (what needs repainting now) — different rect, different stage, both observational-identity skips. Plan 456 / Research 490. Batch 477.".to_string(),
             ),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(event_damage_map_partition_hints_bench_spec()),
