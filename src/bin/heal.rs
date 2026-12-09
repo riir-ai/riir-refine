@@ -1764,24 +1764,58 @@ fn learn_root(account: &mut riir_refine::kat_account::KatAccount, url: &str) {
 /// stdin is not a terminal or the answer is empty. One prompt for every
 /// T2 command that asks late (genesis submit, the provider bind).
 #[cfg(feature = "kat_transport")]
+/// The authenticator code width the KAT service verifies (8 digits,
+/// SHA-256 — the enrollment's `otpauth://` URI pins both).
+const FACTOR_DIGITS: usize = 8;
+#[cfg(feature = "kat_service")]
+const _: () = assert!(riir_kat::kat_protocol_totp::DIGITS as usize == FACTOR_DIGITS);
+
+/// Normalize a typed authenticator code: apps display it grouped
+/// (`1234 5678`), so spaces and dashes are dropped. `None` unless the rest
+/// is exactly [`FACTOR_DIGITS`] ASCII digits — the service folds any other
+/// shape into the same refusal as a missing code, so it is caught here
+/// with a message that says what is wrong.
+fn normalize_factor_code(raw: &str) -> Option<String> {
+    let code: String = raw
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '-')
+        .collect();
+    (code.len() == FACTOR_DIGITS && code.bytes().all(|b| b.is_ascii_digit())).then_some(code)
+}
+
 fn prompt_factor(prompt: &str) -> Option<String> {
     use std::io::IsTerminal as _;
     if !std::io::stdin().is_terminal() {
         return None;
     }
-    #[cfg(target_os = "macos")]
-    let code = riir_refine::kat_account::se::read_pin(prompt)
-        .ok()?
-        .trim()
-        .to_string();
-    #[cfg(not(target_os = "macos"))]
-    let code = {
-        eprint!("{prompt}");
-        let mut line = String::new();
-        std::io::stdin().read_line(&mut line).ok()?;
-        line.trim().to_string()
-    };
-    (!code.is_empty()).then_some(code)
+    for _ in 0..3 {
+        #[cfg(target_os = "macos")]
+        let raw = riir_refine::kat_account::se::read_pin(prompt)
+            .ok()?
+            .trim()
+            .to_string();
+        #[cfg(not(target_os = "macos"))]
+        let raw = {
+            eprint!("{prompt}");
+            let mut line = String::new();
+            std::io::stdin().read_line(&mut line).ok()?;
+            line.trim().to_string()
+        };
+        if raw.is_empty() {
+            return None;
+        }
+        match normalize_factor_code(&raw) {
+            Some(code) => return Some(code),
+            None => eprintln!(
+                "kat: the authenticator code is {FACTOR_DIGITS} digits (the riir-auth entry \
+                 shows {FACTOR_DIGITS}); got {} characters. If your app shows 6 digits, it \
+                 ignored the 8-digit/SHA-256 setup, so its codes will never verify; use \
+                 Apple Passwords, 1Password or Authy instead.",
+                raw.chars().filter(|c| !c.is_whitespace()).count()
+            ),
+        }
+    }
+    None
 }
 
 /// The Google desktop OAuth client the gen-2 worker exchanges for (PUBLIC
@@ -1837,7 +1871,7 @@ fn arm_factor_inline(
     };
     eprintln!(
         "kat login: this account needs an authenticator before it can bind.\n\
-         Scan with Google Authenticator / 1Password / Apple Passwords (shown ONCE):\n"
+         Scan with Apple Passwords / 1Password / Authy (8-digit SHA-256 codes; shown ONCE):\n"
     );
     eprintln!(
         "{}",
@@ -1845,7 +1879,7 @@ fn arm_factor_inline(
     );
     eprintln!("  {uri}\n");
     for _ in 0..3 {
-        let Some(code) = prompt_factor("kat login: the 6-digit code it shows now (hidden): ")
+        let Some(code) = prompt_factor("kat login: the 8-digit code it shows now (hidden): ")
         else {
             return false;
         };
@@ -21841,6 +21875,27 @@ mod sync_export_tests {
         ] {
             assert!(!allowed(p), "{p:?} must not sync");
         }
+    }
+}
+
+#[cfg(test)]
+mod factor_code_tests {
+    use super::normalize_factor_code;
+
+    /// The service verifies exactly 8 ASCII digits and folds every other
+    /// shape into the "supply the current code" refusal (riir-dapps
+    /// totp_routes) — found live 2026-12-09 when a 6-digit entry read as a
+    /// missing code. Grouped displays normalize; wrong widths refuse here.
+    #[test]
+    fn eight_digits_pass_and_grouping_normalizes() {
+        assert_eq!(normalize_factor_code("12345678").as_deref(), Some("12345678"));
+        assert_eq!(normalize_factor_code("1234 5678").as_deref(), Some("12345678"));
+        assert_eq!(normalize_factor_code(" 1234-5678 ").as_deref(), Some("12345678"));
+        assert_eq!(normalize_factor_code("123456"), None);
+        assert_eq!(normalize_factor_code("123 456"), None);
+        assert_eq!(normalize_factor_code("123456789"), None);
+        assert_eq!(normalize_factor_code("1234567a"), None);
+        assert_eq!(normalize_factor_code(""), None);
     }
 }
 

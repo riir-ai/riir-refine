@@ -1,6 +1,6 @@
 # 493 — Merlin: Native Rust+Metal Apple-Silicon Inference Engine
 
-**Status:** DISTILLED — pending owner decision (batch staged: Plan 459, nominal Batch 480; reference cell queued on bmo)
+**Status:** LANDED — Batch 480 (2026-12-09, entries_gpu_184, 5 rules + 5 count-neutral faces on entries_05 x2 + gpu_47 + gpu_52 + gpu_111; T0 HEAD == pin EXACT, two-pin diff EMPTY; T0b unread-residue census ZERO new atoms above C+; fixtures b480 16/16 standalone debug AND -O, the gate caught 6 fixture defects; the reference cell ran on m3 — bmo SKIPPED-LOUD no-metal-toolchain; T5 watch row landed perf_rematch.sh + league doc + riir-infer issue 1306 the log-gauge arm)
 
 ## Source
 
