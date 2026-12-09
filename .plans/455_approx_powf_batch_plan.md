@@ -1,7 +1,7 @@
 # Plan 455 — Batch 476: the tiny-skia `approx_powf` follow-up batch
 
-**Status:** IN FLIGHT — claimed 2026-12-09T03:07Z, lease exp 2026-12-11T12:00Z
-**Claimed:** zed-continuation@m3, 1796785679, expires 2026-12-11T12:00Z
+**Status:** LANDED + CLOSED 2026-12-09 — all tasks done; rust_perf 582 → 583 (notbenchable 415 → 416, benchable 167 UNCHANGED); verdict gate r1 AGREE-with-conditions session `85f18d91-1f83-43a0-82ac-2270210c292b`, all conditions folded into the rule + fixture; the landing commit carries the records + counts one-landing.
+**Lease closed:** zed-continuation@m3, 1796785679, expired 2026-12-11T12:00Z — discharged by this landing (the batch landed within the lease).
 
 The B475 T0b staged finding's conversion (the Batch-421 precedent: a staged
 finding becomes its own follow-up batch — new claim row + verdict gate first,
@@ -46,63 +46,73 @@ not shared, and their corners differ measurably:
 
 ## Tasks
 
-- [ ] T0 re-clone + verify — fresh `.raw/tiny-skia` at the pin `5d475477`;
-      `git ls-remote` tip == pin re-verified (2026-12-09, EMPTY two-pin diff,
-      upstream unmoved since B475's morning check); birth sweep `cc61168`
-      single-commit; math.rs:30-56 + color.rs:460-540 + wide/f32x8_t.rs
-      quotes byte-read at the clone.
-- [ ] T0b the pairing depth-read (above) + the lowp null_fn / highp-forced
-      trace + the round_int rounding-mode finding — recorded in the rule.
-- [ ] T1 dedup re-verification at landing HEAD, 3+ vocabularies
+- [x] T0 re-clone + verify — fresh `.raw/tiny-skia` at the pin `5d475477`; `git ls-remote` tip == pin re-verified (2026-12-09, EMPTY two-pin diff, upstream unmoved since B475's morning check); birth sweep `cc61168`
+      single-commit; math.rs:30-56 + color.rs:460-540 + wide/f32x8_t.rs quotes byte-read at the clone.
+- [x] T0b the pairing depth-read (above) + the lowp null_fn / highp-forced
+      trace + the round_int rounding-mode finding — recorded in the rule. The
+      NEON paths checked too: `vcvtnq_s32_f32`/`vrndnq_f32` are nearest-even
+      by hardware semantics — ALL of tiny-skia's vector round paths are
+      nearest-even while the scalar `f32::round` is half-away.
+- [x] T1 dedup re-verification at landing HEAD, 3+ vocabularies
       (`powf|log2|exp2|mantissa|bit-hack|machinedlearnings|gamma|srgb`):
-      ZERO owners of the bit-hack mechanism; adjacent-distinct compose-cites:
-      entries_03 `powi-vs-powf` (the EXACT constant-integer-exponent lowering
-      — a different instrument; this rule owns the LOSSY non-integer arm),
-      entries_142 R4 `sweep-gradient-atan-fpminimax-polynomial` (the
-      transcendental-band sibling — reduce to a bounded domain + measured
-      band), kernel_opt B189/B436 (the LUT class, cited not merged).
-- [ ] T2 authoring — `entries_142` R6 `powf-log2-exp2-mantissa-bit-hack-band-gated`
-      (arithmetic; suggestion-only NotBenchable-by-model, the sibling R4's
-      fidelity-pinned posture: the DECISION is adopting the approximation at
-      a measured band; the latency axis is obvious-but-unpre-registered;
-      bench_spec None). The rule carries: the machinedlearnings constants
-      verbatim, the small-x piecewise arm stays exact, the special-case arms
-      per consumer, the width-pairing + corner-divergence notes, the regime +
-      anti-regimes (exact-parity consumers; unbounded/x<0 domains; f64 lanes;
-      iterative error-compounding chains), the dedup adjudication, UPSTREAM
-      PRESENT-at-pin (decision content, never a PR — upstream ships it twice).
-      Count-neutral faces: entries_03 `powi-vs-powf` (the powf-cost family's
-      lossy arm), entries_142 R4 (in-file band-family note). The entries_142
-      module-doc staged note → landed.
-- [ ] T3 fixtures `b476_perf_fixtures.rs` — standalone
-      `rustc --edition 2021 --test` debug AND -O, zero warnings, ORIGINAL
-      MODELS ONLY: (r1a) the band arms on the four consumer sub-domains
-      vs the f64 oracle AND vs f32::powf — measured max-ulp + max-rel pinned
-      with margin in the header; (r1b) the special-case arms (0, 1,
-      underflow→0.0, overflow→inf, per exponent); (r1c) the width-pair parity
-      arm — the lane-wise re-derivation (round_ties_even) vs the scalar port
-      over the dense sweep: disagreement count MEASURED and pinned (the
-      rounding-mode corner made quantitative, never assumed); (r1d) the
-      u8-grid tolerance leg — for every k in 0..=255 the hack and the f64
-      oracle stay within one u8 quantization step on the expanded domain
-      (the consumer-tolerance proof); (r1e) the TAMPER — a flipped magic
-      constant must blow the pinned band (the gate catches).
-- [ ] T4 standing gates — lib default + rust_perf_bench (no timing cells
-      added) + no-default + latent_retrieval (retrieval floors HELD, no
-      re-pin expected) + clippy −D ×3 + fmt (my files) + pins_manifest
-      --write + numbering gate + dual_allocation gate + claim lint.
-- [ ] T5 count one-landing — rust_perf 582 → 583 (benchable 167 / notbenchable
-      415 → 416): AGENTS §Role + README + .docs/11_domains/rust_perf.md +
-      health_views (perf 583, total 2090 → 2091) + tests_02 annotated
-      537 → 538 + tests_04 corpus count 582 → 583 + the batch comment chain +
-      corpus mod.rs header + the kernel_opt tests.rs witness.
-- [ ] T6 THE VERDICT GATE — request_verdict round 1 on this plan + the
-      finding (grade, faces, fixture plan) BEFORE the landing commit; fold
-      any conditions; AGREE ⇒ land.
-- [ ] T7 records one-landing — Research 489 addendum row (the staged finding
-      → landed, the pairing depth); this plan closed + lease folded
-      (`**Lease closed:**` reshape); snapshot LANDING row + the pool row.
-- [ ] T8 landing commit + push + teardown (`.raw/tiny-skia` + /tmp scratch).
+      ZERO owners of the bit-hack mechanism; adjacent-distinct compose-cites
+      adjudicated line-by-line: entries_03 `powi-vs-powf` (the EXACT
+      constant-integer-exponent lowering — a different instrument),
+      entries_142 R4 (the transcendental-band sibling), kernel_opt B189/B436
+      (the LUT class, cited not merged); entries_33/103 log2/exp2 hits are
+      incidental senses (perfect-hash names, n·log2 k comparisons).
+- [x] T2 authoring — `entries_142` R6 `powf-log2-exp2-mantissa-bit-hack-band-gated`
+      (arithmetic; suggestion-only NotBenchable-by-model, bench_spec None;
+      no speed claim in-rule — the regime stated as band-on-sub-domain per
+      the verdict; the width-pairing + corner-divergence notes inside R6 per
+      the verdict's "belongs inside R6" condition; "upstream ships it twice",
+      never a PR lead). Faces landed count-neutral: entries_03 `powi-vs-powf`
+      (the lossy arm) + entries_142 R4 (in-file band-family note). The
+      entries_142 module-doc staged note → CONVERTED (R6 doc block + the
+      staged paragraph marked landed; F5's cheap_distance row STILL STAGED,
+      sibling-owned).
+- [x] T3 fixtures `b476_perf_fixtures.rs` — standalone debug AND -O, 5/5
+      green both postures, zero warnings, values bit-identical across opt
+      levels. The verdict's four required fixes folded: (r1d) `k in 0..=255`,
+      x=k/255, compared in the CONSUMER'S output — both results quantized
+      with `round(v·255)`, codes differ ≤1 (measured worst exactly 1 at
+      x≈0.612 y=2.2); (r1c) the parity arm NAMES the modeled path (nearest-
+      even = x86 CVTPS2DQ + NEON vcvtnq by hardware semantics, executed as
+      `round_ties_even`; tiny-skia's own AVX/NEON binaries NOT executed;
+      scalar `f32::round` half-away) — disagreement count pinned EXACT 0
+      over 500k points (the corner lands only at exact .5 reconstructions;
+      by construction possible, measured absent, never claimed impossible);
+      one-way CEILING pins slightly above measured (ulp 4400/4700/1500/1450
+      vs measured 4102/4411/1360/1310; rel 3.2e-4/3.3e-4/1.2e-4/1.15e-4 vs
+      measured 2.824e-4/3.025e-4/1.060e-4/1.019e-4); the tamper (r1e) uses
+      a runtime black_boxed constant and lands 8,392,676 ulp — an order of
+      magnitude past the clean band and far past the 1M bar, at both opt
+      levels (constant-folding impossible).
+- [x] T4 standing gates — lib default 4101/0 · rust_perf corpus 245/0 ·
+      rust_perf_bench 4137 passed with ONLY the pre-existing batch470
+      div255 GOAT cell red (stash-verified at HEAD without my diff — the
+      B475-landing-disclosed load-sensitive class, their lane's) · no-default
+      1089/0 · latent_retrieval 4265/0 (floors HELD, no re-pin) · clippy −D
+      ×3 clean (my files; the doc-markdown backtick lints caught and fixed
+      en route) · fmt (my files) · pins_manifest --write landed WITH the
+      corpus change.
+- [x] T5 count one-landing — 583: AGENTS §Role + the batch paragraph +
+      README + .docs/11_domains/rust_perf.md + health_views (perf 583, total
+      2091 + both count tests) + tests_02 annotated 537→538 (both sites) +
+      tests_04 corpus pin + tests_05 ×4 + kernel_opt tests.rs witness +
+      corpus mod.rs header + entries_142 module doc. The benchable/notbench
+      split: benchable 167 UNCHANGED / notbenchable 416.
+- [x] T6 THE VERDICT GATE — request_verdict round 1 executed BEFORE the
+      landing: AGREE with conditions (session above), all folded: r1d range
+      + consumer-output shape; r1c modeled-path naming; one-way ceiling
+      pins; no-speed-claim wording; the sync/replay anti-regime added to
+      the rule (hashed/bit-compared-across-machines outputs — the ports
+      can never be the reduction path for anything synced).
+- [x] T7 records one-landing — Research 489 ADDENDUM row (the conversion +
+      the pairing depth); this plan closed + the lease folded (`**Lease
+      closed:**` reshape); snapshot LANDING row + the pool row.
+- [x] T8 landing commit + push + teardown (`.raw/tiny-skia` + /tmp fixture
+      binaries + the i456 target dir).
 
 ## Honest caveats
 

@@ -1,7 +1,8 @@
 //! Batch 475 — the `RazrFalcon`/linebender tiny-skia `rust_perf` transcription
 //! (Plan 454 / Research 489; the UI-render/simd-raster family's FIFTH source
 //! and its FIRST SCAN-CONVERTER tier). FIVE rules, `entries_142`, all from ONE
-//! source:
+//! source — plus R6, the Batch-476 follow-up (Plan 455) landing the T0b
+//! staged finding `approx_powf` in this same file:
 //!
 //! github.com/tiny-skia/tiny-skia (`RazrFalcon` org → **linebender** org) @ pin
 //! `5d4754777746eef0828be166896eaf482c49f8f2` (v0.12.0, BSD-3-Clause — Google
@@ -57,15 +58,34 @@
 //! content): `compute_cubic_segments`' tol=1/8 ×4-per-level ladder capped at
 //! 2^9 + `quick_cubic_niceness_check`'s zero-chop fast accept.
 //!
-//! THE T0b STAGED FINDING (recorded, never forced — the Batch-421 precedent):
-//! `math.rs` carries `approx_powf` (math.rs:30-56) — the Skia-cited
-//! machinedlearnings fast log2/exp2 bit-hack powf, consumed by the sRGB
-//! gamma conversions (color.rs:484-515). ZERO corpus owners of the
-//! fast-log/exp bit-hack family (greps at landing HEAD). STAGED for a
-//! follow-up batch (the family pool row), not authored here — the verdict
-//! gate approved R1–R5 + the face stack; a sixth rule expands the approved
-//! scope. Also staged: F5's second in-source instance (`cheap_distance`,
-//! edge.rs:521 — the approximate-length decision site beside `fast_len`).
+//! R6 `powf-log2-exp2-mantissa-bit-hack-band-gated` (arithmetic — suggestion-
+//! only NotBenchable-by-model, LANDED by Batch 476 / Plan 455 as the T0b
+//! staged finding's conversion): the machinedlearnings log2/exp2 mantissa
+//! bit-hack powf (math.rs:30-56, the Skia cite in-source at :31), consumed
+//! by the sRGB gamma conversions (color.rs:484-515) and shipped a SECOND
+//! time vectorized (wide/f32x8_t.rs:251-282 `f32x8::powf`, the per-pixel
+//! gamma stages highp.rs:1163-1222 — and lowp's gamma slots are `null_fn`
+//! with `is_lowp_compatible` forcing highp, pipeline/mod.rs:409-414, so
+//! gamma fills ALWAYS run the f32x8 tier). The corners the two ports
+//! re-derived differently (scalar `f32::round` half-away vs every vector
+//! round path nearest-even — admitted in-code wide/f32x8_t.rs:195-198;
+//! u32-vs-i32 exponent bitcast off-domain) are measured by the fixture,
+//! never assumed; the band vs the f64 oracle is pinned per consumer
+//! sub-domain as one-way ceilings; the u8-grid leg proves the band fits
+//! inside one quantization code on the consumer's real input (0..=255).
+//!
+//! THE T0b STAGED FINDING (recorded 2026-12-09 by the Batch-475 lane, never
+//! forced — the Batch-421 precedent): `math.rs` carries `approx_powf`
+//! (math.rs:30-56) — the Skia-cited machinedlearnings fast log2/exp2
+//! bit-hack powf, consumed by the sRGB gamma conversions (color.rs:484-515).
+//! ZERO corpus owners of the fast-log/exp bit-hack family (greps at landing
+//! HEAD). STAGED for a follow-up batch (the family pool row), not authored
+//! in B475 — the verdict gate approved R1–R5 + the face stack; a sixth rule
+//! expanded the approved scope. CONVERTED: Batch 476 / Plan 455 landed it as
+//! R6 above (claim `12b28b89c`, verdict gate r1 AGREE session `85f18d91`).
+//! Also staged: F5's second in-source instance (`cheap_distance`,
+//! edge.rs:521 — the approximate-length decision site beside `fast_len`)
+//! — STILL STAGED, sibling-owned (rides plan 450's epaint lane).
 //!
 //! DROPS (recorded, never landed): D1 binary-search gradient stops (the fix
 //! would LOSE — ≤16 stops, Skia chose linear deliberately; rides R4's
@@ -477,7 +497,7 @@ fn angle_unit_poly(x: f32, y: f32) -> f32 {
     let phi = if x < 0.0 { 0.5 - phi } else { phi };
     phi
 }"#.to_string(),
-            context_notes: Some("SUGGESTION-ONLY NotBenchable-by-domain — the DECISION is adopting the polynomial at a fidelity band (the source's own measured choice inherited from Skia); the latency axis is obvious-but-unpre-registered (the fixture pins FIDELITY, the plan's T3 names the ulp band the deliverable, never a ns cell). SOURCE: RazrFalcon/tiny-skia @ 5d475477 (BSD-3-Clause; T0 verified tip == pin). THE LAW, verbatim at the pin (pipeline/highp.rs xy_to_unit_angle, :999-1024): 'fn xy_to_unit_angle(p: &mut Pipeline) { let x = p.r; let y = p.g; let x_abs = x.abs(); let y_abs = y.abs(); let slope = x_abs.min(y_abs) / x_abs.max(y_abs); let s = slope * slope; // Use a 7th degree polynomial to approximate atan. / // This was generated using sollya.gforge.inria.fr. / // A float optimized polynomial was generated using the following command. / // P1 = fpminimax((1/(2*Pi))*atan(x),[|1,3,5,7|],[|24...|],[2^(-40),1],relative);' — then the four splat constants (0.15912117063999176025390625 / -5.185396969318389892578125e-2 / 2.476101927459239959716796875e-2 / -7.0547382347285747528076171875e-3) and the octant completion: 'let phi = x_abs.cmp_lt(y_abs).blend(f32x8::splat(0.25) - phi, phi); let phi = x.cmp_lt(f32x8::splat(0.0)).blend(f32x8::splat(0.5) - phi, phi);'. THE MAGNITUDE: slope*s + 3 mad = ~4 ops vs libm atan's branchy range reduction — the win is Skia-inherited (the transcribed constants ARE the optimized polynomial), so the corpus content is the DECISION SHAPE (reduce to a bounded domain + fpminimax odd polynomial + exact octant completion + a measured max-ulp pin), never a hand-rolled approximation. THE FIDELITY PIN (plan T3, the fixture's job): max-ulp vs f64-referenced atan over the domain grid, measured then pinned with margin — never bit-identical, never invented. D1 (the recorded drop, rides here as the ANTI-REGIME): the binary-search gradient-stops idea would LOSE — tiny-skia's gradient stop search is linear over <=16 stops BY DESIGN (Skia chose linear deliberately; a binary search pays branch mispredicts on a cache-resident 16-row scan); never 'fix' a deliberate linear scan at that size. REGIME: per-sample transcendentals on bounded consumer fidelity (gradient angle maps, phase encodings, normalized directions). ANTI-REGIMES: consumers needing exact atan parity (the fidelity band is the contract — measure it, never assume); unbounded input domains (the reduction guard IS the domain proof); integer/fixed-point lanes (a different polynomial class). DEDUP (live greps at landing HEAD 2026-12-09): 'atan|fpminimax|sollya|polynomial' — ZERO rust_perf owners (the kernel_opt activation-LUT family B189/B436 owns float-domain exact LUTs and no-float integer LUTs — different instruments, cited); 'xy_to_unit_angle|unit_angle' ZERO owners. UPSTREAM: PRESENT at the pin — the source's own constants, decision content, never a PR lead. Fixture: b475_perf_fixtures.rs f475_r4a (the full xy_to_unit_angle incl. octants vs the f64 atan2 reference over the domain grid — the measured max-ulp band pinned in the header) + the D1 anti-regime recorded in-notes. Plan 454 / Research 489. Batch 475.".to_string()),
+            context_notes: Some("SUGGESTION-ONLY NotBenchable-by-domain — the DECISION is adopting the polynomial at a fidelity band (the source's own measured choice inherited from Skia); the latency axis is obvious-but-unpre-registered (the fixture pins FIDELITY, the plan's T3 names the ulp band the deliverable, never a ns cell). SOURCE: RazrFalcon/tiny-skia @ 5d475477 (BSD-3-Clause; T0 verified tip == pin). THE LAW, verbatim at the pin (pipeline/highp.rs xy_to_unit_angle, :999-1024): 'fn xy_to_unit_angle(p: &mut Pipeline) { let x = p.r; let y = p.g; let x_abs = x.abs(); let y_abs = y.abs(); let slope = x_abs.min(y_abs) / x_abs.max(y_abs); let s = slope * slope; // Use a 7th degree polynomial to approximate atan. / // This was generated using sollya.gforge.inria.fr. / // A float optimized polynomial was generated using the following command. / // P1 = fpminimax((1/(2*Pi))*atan(x),[|1,3,5,7|],[|24...|],[2^(-40),1],relative);' — then the four splat constants (0.15912117063999176025390625 / -5.185396969318389892578125e-2 / 2.476101927459239959716796875e-2 / -7.0547382347285747528076171875e-3) and the octant completion: 'let phi = x_abs.cmp_lt(y_abs).blend(f32x8::splat(0.25) - phi, phi); let phi = x.cmp_lt(f32x8::splat(0.0)).blend(f32x8::splat(0.5) - phi, phi);'. THE MAGNITUDE: slope*s + 3 mad = ~4 ops vs libm atan's branchy range reduction — the win is Skia-inherited (the transcribed constants ARE the optimized polynomial), so the corpus content is the DECISION SHAPE (reduce to a bounded domain + fpminimax odd polynomial + exact octant completion + a measured max-ulp pin), never a hand-rolled approximation. THE FIDELITY PIN (plan T3, the fixture's job): max-ulp vs f64-referenced atan over the domain grid, measured then pinned with margin — never bit-identical, never invented. D1 (the recorded drop, rides here as the ANTI-REGIME): the binary-search gradient-stops idea would LOSE — tiny-skia's gradient stop search is linear over <=16 stops BY DESIGN (Skia chose linear deliberately; a binary search pays branch mispredicts on a cache-resident 16-row scan); never 'fix' a deliberate linear scan at that size. REGIME: per-sample transcendentals on bounded consumer fidelity (gradient angle maps, phase encodings, normalized directions). ANTI-REGIMES: consumers needing exact atan parity (the fidelity band is the contract — measure it, never assume); unbounded input domains (the reduction guard IS the domain proof); integer/fixed-point lanes (a different polynomial class). DEDUP (live greps at landing HEAD 2026-12-09): 'atan|fpminimax|sollya|polynomial' — ZERO rust_perf owners (the kernel_opt activation-LUT family B189/B436 owns float-domain exact LUTs and no-float integer LUTs — different instruments, cited); 'xy_to_unit_angle|unit_angle' ZERO owners. UPSTREAM: PRESENT at the pin — the source's own constants, decision content, never a PR lead. Fixture: b475_perf_fixtures.rs f475_r4a (the full xy_to_unit_angle incl. octants vs the f64 atan2 reference over the domain grid — the measured max-ulp band pinned in the header) + the D1 anti-regime recorded in-notes. Plan 454 / Research 489. Batch 475. FACE (Batch 476, in-file): the transcendental-band family's powf instance — R6 `powf-log2-exp2-mantissa-bit-hack-band-gated` below carries the SAME decision shape at a different mechanism (float-bits log2/exp2 mantissa reinterpretation, not a fpminimax polynomial; the exact small-x piecewise arms kept exact like THIS rule's octant completion is exact; the measured band pinned one-way; the quantized-consumer gate). Compose-cite, never merge — the atan reduction guards its domain by min/max, the powf hack by the consumer's piecewise arm.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
         },
@@ -568,6 +588,65 @@ fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }"#.to_string(),
             context_notes: Some("SUGGESTION-ONLY NotBenchable-by-domain (flattening-ladder decision content — the win is skipped subdivision on flat-ish curves inside a scan converter, priced by the consumer's edge count not a standalone time axis). SOURCE: RazrFalcon/tiny-skia @ 5d475477 (BSD-3-Clause; T0 verified tip == pin). THE LAW, verbatim at the pin (scan/hairline.rs): 'const MAX_CUBIC_SUBDIVIDE_LEVEL: u8 = 9' (:27) + 'const MAX_POINTS: usize = (1 << MAX_CUBIC_SUBDIVIDE_LEVEL) + 1' (:601) + compute_cubic_segments (:621-645): 'let diff = (p1 - p13).abs().max((p2 - p23).abs()).max_component(); let mut tol = 1.0 / 8.0; for i in 0..MAX_CUBIC_SUBDIVIDE_LEVEL { if diff < tol { return 1 << i; } tol *= 4.0; } 1 << MAX_CUBIC_SUBDIVIDE_LEVEL' — the one-third/two-thirds lerp points p13/p23 ('let p13 = one_third * p3 + two_thirds * p0; let p23 = one_third * p0 + two_thirds * p3;') and the deviation as the max component of BOTH interior control points' offsets. The niceness check (:577-589): '// The off-curve points are inside the limits of the on-curve points.' + 'fn quick_cubic_niceness_check(points: &[Point; 4]) -> bool { lt_90(points[1], points[0], points[3]) && lt_90(points[2], points[0], points[3]) && lt_90(points[1], points[3], points[0]) && lt_90(points[2], points[3], points[0]) }' with 'fn lt_90(p0: Point, pivot: Point, p2: Point) -> bool { (p0 - pivot).dot(p2 - pivot) >= 0.0 }' — four dot products, zero chops. THE LADDER SHAPE: tol 1/8 → 1/2 → 2 → 8 → 32 → 128 → 512 → 2048 → 8192 across levels 0..8, segment counts 1/2/4/.../512/cap — a curve with deviation < 1/8 px flattens to ONE segment, a genuinely curvy one climbs to the cap; the entry point is the hairline scanner's flat-curve fast path (the deviation bound rides the control points, no per-segment work). NOTE (the fixed_code honesty): the transcribed lt_90 carries the source's dot-product semantics; the landed fixture re-authors it cleanly (the buggy/fixed strings must both parse — see the fixture gate). REGIME: curve flattening for scan conversion, stroke outlines, tessellation LOD. ANTI-REGIMES: consumers needing uniform segment counts (the ladder's variable count is the point); high-precision geometry pipelines (the 1/8-px tolerance is a raster-grade band — tighter consumers pick their own tol, the LADDER SHAPE still applies); quadratics (chopQuadAtExtrema's extrema split is a different mechanism — the source's chop_quad_at_x/y_extrema family). ADJACENT (the verdict's kin): the epaint circle-LOD face (plan 450, staged) — the tier-by-input-magnitude idea on the circle side; compose-cite when it lands. DEDUP (live greps at landing HEAD 2026-12-09): 'subdivid|flatten.*cubic|flattening' hits are entries_69/72/33/63 — all incidental senses (WAL + slot arrays + adjacency masks + interleave), NONE owns a flattening tolerance ladder; 'tolerance.*ladder|1.0 / 8.0' ZERO owners; 'niceness|lt_90' ZERO owners. UPSTREAM: PRESENT at the pin — the source's own ladder, decision content, never a PR lead. Fixture: b475_perf_fixtures.rs f475_r5a (the ladder: planted deviations hitting each rung's segment count + the cap arm) + the niceness check's no-chop arm + the tamper (an UNBOUNDED ladder without the cap blows the segment count on a degenerate control-point set). Plan 454 / Research 489. Batch 475.".to_string()),
+            #[cfg(feature = "rust_perf_bench")]
+            bench_spec: None,
+        },
+        // ── R6 — the powf mantissa bit-hack (the B475 T0b staged finding's
+        // conversion — Batch 476; verdict gate r1 AGREE session 85f18d91). ──
+        PerfRule {
+            rule_id: "powf-log2-exp2-mantissa-bit-hack-band-gated".to_string(),
+            name: "a non-integer f32 powf on a hot lane whose consumer quantizes → the float-bits-as-log2/exp2 mantissa bit-hack (the machinedlearnings constants Skia and tiny-skia both ship), gated by a MEASURED max-ulp band on the consumer's actual sub-domain (fixture-pinned one-way ceilings, never bit-identity), with the exact small-x piecewise arm kept exact and the special-case arms (0, 1, underflow→0, overflow→inf) carried per consumer — upstream ships the SAME hack twice (scalar + 8-lane vector) with re-derived corners, so a port re-measures, never copies trust, and no speed claim rides this rule (the latency axis is upstream's stated reason, never a number this corpus measured)".to_string(),
+            category: "arithmetic".to_string(),
+            buggy_code: r#"// NAIVE: libm powf per sample on the gamma-expand stage — the
+// full-precision libm call per lane, when the consumer is an 8-bit
+// color pipeline whose quantization step (1/255 ≈ 3.9e-3) is orders
+// of magnitude coarser than the band the bit-hack gives up (measured
+// here: max_rel ≈ 3e-4 on the consumer's actual sub-domains).
+// (tiny-skia's OWN highp gamma stages never run libm — they run the
+// hack's vectorized port, wide/f32x8_t.rs powf, highp.rs:1163-1222.)
+fn gamma_expand_22_naive(x: f32) -> f32 {
+    x.powf(2.2) // the libm pow call per sample
+}"#.to_string(),
+            fixed_code: r#"// THE BIT-HACK (tiny-skia math.rs:30-56 approx_powf, transcribed;
+// the constants are the machinedlearnings derivation the source cites):
+//   http://www.machinedlearnings.com/2011/06/fast-approximate-logarithm-exponential.html
+fn approx_powf(x: f32, y: f32) -> f32 {
+    if x == 0.0 || x == 1.0 {
+        return x;
+    }
+    let e = x.to_bits() as f32 * (1.0f32 / ((1 << 23) as f32));
+    let m = f32::from_bits((x.to_bits() & 0x007fffff) | 0x3f000000);
+    let log2_x =
+        e - 124.225514990f32 - 1.498030302f32 * m - 1.725879990f32 / (0.3520887068f32 + m);
+    let x = log2_x * y;
+    let f = x - x.floor();
+    let mut a = x + 121.274057500f32;
+    a -= f * 1.490129070f32;
+    a += 27.728023300f32 / (4.84252568f32 - f);
+    a *= (1 << 23) as f32;
+    if a < f32::INFINITY.to_bits() as f32 {
+        if a > 0.0 {
+            f32::from_bits(a.round() as u32)
+        } else {
+            0.0
+        }
+    } else {
+        f32::INFINITY
+    }
+}
+
+// THE CONSUMER SHAPE (color.rs): the piecewise small-x arm stays EXACT —
+// only the exp arm crosses the band. The band is the contract: measured
+// on the consumer's actual sub-domain, pinned with margin (see the
+// fixture header), never assumed portable to another consumer.
+fn expand_channel_full_srgb(x: f32) -> f32 {
+    if x <= 0.04045 {
+        x / 12.92 // exact, never approximated
+    } else {
+        approx_powf((x + 0.055) / 1.055, 2.4)
+    }
+}"#.to_string(),
+            context_notes: Some("SUGGESTION-ONLY NotBenchable-by-model — the DECISION is adopting the approximation at a measured fidelity band (the regime is 'error stays inside band B on sub-domain D', never 'a speed win': the latency axis is upstream's stated reason, NOT a number this corpus measured; bench_spec None, sibling R4's exact posture). SOURCE: linebender/tiny-skia (ex RazrFalcon) @ 5d475477 (BSD-3-Clause — Google 2011 + Reizner 2020; T0 verified tip == pin AGAIN this lane 2026-12-09, EMPTY two-pin diff, upstream unmoved since the B475 morning check; birth `cc61168` 'Add gamma correction passes', single-commit `-S` sweep never touched). THE LAW, verbatim at the pin (math.rs:30-56, the cite in-source at :31 — 'Skia cites http://www.machinedlearnings.com/2011/06/fast-approximate-logarithm-exponential.html'): the log2 side 'let e = x.to_bits() as f32 * (1.0f32 / ((1 << 23) as f32)); let m = f32::from_bits((x.to_bits() & 0x007fffff) | 0x3f000000); let log2_x = e - 124.225514990f32 - 1.498030302f32 * m - 1.725879990f32 / (0.3520887068f32 + m);' then exp2×y through the mirrored constants (121.274057500 / 1.490129070 / 27.728023300 / 4.84252568), the a>0 else 0.0 underflow arm and the INFINITY.to_bits() bits-compare overflow arm. THE CONSUMERS (color.rs:484/490/509/515): SimpleSRGB expand approx_powf(x, 2.2) + compress approx_powf(x, 0.45454545); FullSRGBGamma the piecewise arms — expand 'if x <= 0.04045 { x / 12.92 } else { approx_powf((x + 0.055) / 1.055, 2.4) }' and compress 'if x <= 0.0031308 { x * 12.92 } else { approx_powf(x, 0.416666666) * 1.055 - 0.055 }' — the SMALL-X ARMS STAY EXACT, the approximation only ever sees the bounded sub-domain. THE WIDTH PAIRING (the Batch-476 T0b finding): the SAME hack is implemented a SECOND time, vectorized — wide/f32x8_t.rs:251-282 f32x8::powf carries the identical constants and serves the PER-PIXEL gamma stages (pipeline/highp.rs:1163-1222 gamma_expand_22/compress_22 + srgb_expand/srgb_compress over f32x8); upstream ships it TWICE, re-derived per tier — decision content, never a PR lead. THE CORNERS THE PORTS RE-DERIVED DIFFERENTLY: (1) ROUNDING — scalar f32::round is half-away-from-zero; the vector's round_int() is nearest-even by HARDWARE SEMANTICS on every target (x86 _mm256_cvtps_epi32/CVTPS2DQ; AArch64 vcvtnq_s32_f32 + vrndnq_f32; the plain-scalar fallback the classic nearest-even bit trick) and the source ADMITS it in-code (wide/f32x8_t.rs:195-198: 'These technically don't have the same semantics for NaN and out of range values, but it doesn't seem to matter as Skia does it the same way.'); the fixture MEASURED the on-domain disagreement count between a half-away scalar port and a nearest-even lane port: ZERO over 500k swept points (the corner only lands at exact .5 reconstructions — by construction possible, measured absent on-domain, never claimed impossible); the parity arm models the nearest-even rounding as round_ties_even — tiny-skia's own AVX/NEON binaries were NOT executed by the fixture. (2) EXPONENT ESTIMATE — scalar u32→f32 (always positive) vs vector i32→f32 (negative for x<0): divergent OFF-domain; sRGB never feeds x<0 (NormalizedF32 is clamped [0,1]). (3) SPECIAL CASES — scalar early-exits x==0/1 BEFORE the math (that early-exit is why pow(1.0,y) is EXACTLY 1.0 — the raw math gives ~1.0-but-not-bit-exact) and carries explicit underflow/overflow arms; the vector computes every lane then clamps a to [0, INFINITY_bits] and blends the 0/1 skip — equivalent on these domains (fixture-verified), divergent in the NaN corner by the admission above. THE MEASURED BAND (b476_perf_fixtures.rs f476_r1a, 500k points/domain, debug AND -O bit-identical, m3 aarch64 rustc 1.99.0): vs the f64 oracle max-ulp 4102 / 4411 / 1360 / 1310 and max-rel 2.824e-4 / 3.025e-4 / 1.060e-4 / 1.019e-4 per consumer sub-domain (y=2.2 [0,1]; y=2.4 mapped (0.09165,1]; y=0.45454545 [0,1]; y=0.416666666 (0.0031308,1]), pinned as ONE-WAY CEILINGS slightly above (4400/4700/1500/1450; 3.2e-4/3.3e-4/1.2e-4/1.15e-4); vs f32::powf identical counts. THE CONSUMER-TOLERANCE PROOF (f476_r1d, the verdict's required shape): for EVERY 8-bit input code k in 0..=255 (x=k/255 — the consumer's actual input) both results quantized with round(v·255) differ by AT MOST 1 CODE (measured worst exactly 1, at x≈0.612 y=2.2) — the band fits inside one u8 quantization step on the real grid. THE TIER FACT: lowp's gamma slots are null_fn (pipeline/lowp.rs:145-152) and RasterPipelineBuilder forces the highp pipeline when ANY stage is null (pipeline/mod.rs:409-414 is_lowp_compatible) — a gamma-corrected fill ALWAYS runs the f32x8 tier; the approximation's home is the hot path. REGIME: a non-integer f32 powf on a hot lane where the consumer quantizes or bounds fidelity (8-bit color pipelines, LUT construction for quantized consumers) AND the domain is bounded positive (the small-x arm exact, x>0 always). ANTI-REGIMES: consumers needing exact libm parity (the band is the contract — measure it, never assume); unbounded or negative x domains (the exponent-estimate bitcast and the log2 of x<=0 are off-contract); f64 lanes (a different band, re-measure); ITERATIVE error-compounding chains (the band is per-call — K dependent calls can accumulate toward K× the band, measure the composed pipeline); consumers whose output is HASHED or bit-compared across machines (sync/replay determinism — the scalar and vector ports already disagree with each other at the edges, so the hack is never the reduction path for anything synced). DEDUP (live greps at landing HEAD 2026-12-09, 3+ vocabularies 'powf|log2|exp2|mantissa|bit-hack|machinedlearnings|gamma|srgb'): ZERO owners of the bit-hack mechanism; entries_03 powi-vs-powf is the EXACT constant-integer-exponent lowering — a different instrument (exact, this rule the lossy non-integer arm; the face rides there); entries_142 R4 sweep-gradient-atan-fpminimax-polynomial is the transcendental-band sibling (same decision shape, different mechanism — fpminimax polynomial, not bits reinterpretation; the face rides here in-file); kernel_opt B189 exact-bf16-domain-activation-lut + B436 sigmoid-lut-integer-domain-no-float-env are the LUT class (float-domain exact tables / no-float integer tables — cited, never merged); entries_33/103 log2/exp2 hits are incidental senses (perfect-hash names, n·log2 k comparisons). UPSTREAM: PRESENT at the pin — the source's own hack, shipped TWICE, decision content, never a PR lead. Fixture: b476_perf_fixtures.rs f476_r1a (the band ceilings per sub-domain) + f476_r1b (0/1/underflow/overflow + the lanes-port skip corners) + f476_r1c (the parity exact-count pin, the modeling caveat in its header) + f476_r1d (the u8-grid ≤1-code leg) + f476_r1e (the tamper: the reconstruction constant runtime+black_boxed shifted −1.0 blows the band to 8,392,676 ulp vs the clean 4102 — an order of magnitude, not a nudge). Plan 455 / Research 489 (the staged row) / Batch 476; verdict gate r1 AGREE-with-conditions session 85f18d91-1f83-43a0-82ac-2270210c292b (all folded: the r1d range + consumer-output shape, the r1c modeled-path naming, the one-way ceiling pins, the no-speed-claim wording, the sync/replay anti-regime).".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
         },

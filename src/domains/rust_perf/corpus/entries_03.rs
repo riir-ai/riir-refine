@@ -208,7 +208,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
                  debug-profile hot loops (powf stays a libm call without \
                  instcombine) and exponents >= 3 (pow(x,3.0) is NOT lowered — \
                  it stays a libm call while powi(3) is two multiplies); do \
-                 not suggest expecting a release-throughput win at exponent 2."
+                 not suggest expecting a release-throughput win at exponent 2. FACE (Batch 476, tiny-skia approx_powf — the powf-cost family's LOSSY arm): when the exponent is NON-INTEGER the powi arm dies (binary exponentiation needs integers) and the site moves to the mantissa-bit-hack band rule — entries_142 `powf-log2-exp2-mantissa-bit-hack-band-gated` owns it (the measured band + the quantized-consumer gate + the exact small-x piecewise arm; suggestion-only). The two instruments are complementary, never merged: THIS rule owns the exact lowering (constant/runtime-integer exponents), THAT rule the lossy band (non-integer exponents, bounded domains, quantized consumers)."
                     .to_string(),
             ),
             #[cfg(feature = "rust_perf_bench")]
