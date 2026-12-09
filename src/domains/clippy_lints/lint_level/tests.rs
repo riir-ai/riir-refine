@@ -14,6 +14,25 @@ fn levels(ds: &[(&str, Level)]) -> LintLevels {
     }
 }
 
+#[test]
+fn all_allow_does_not_silence_the_rustc_lane_but_the_rustc_group_does() {
+    // The Tier-1 cross-check nit: `#![allow(clippy::all)]` governs CLIPPY
+    // lints only — a rustc builtin (the P21 lane's `unused_mut`) is NOT
+    // silenced by it (reality: clippy::all is a clippy-tool group), so
+    // its oracle edits must not skip. The lint's OWN rustc group
+    // (`#![allow(unused)]`) still silences it — that directive is real.
+    assert!(
+        levels(&[("all", Level::Allow)]).enables("unused_mut"),
+        "allow(clippy::all) must not turn off the rustc builtin"
+    );
+    assert!(
+        !levels(&[("unused", Level::Allow)]).enables("unused_mut"),
+        "allow(unused) — the lint's own rustc group — does turn it off"
+    );
+    // The clippy side keeps the pre-existing semantics.
+    assert!(!levels(&[("all", Level::Allow)]).enables("needless_return"));
+}
+
 /// A per-process scratch crate (the shared-temp-path rule: a fixed name is
 /// truncated by any concurrent process running the same test).
 fn scratch(name: &str) -> PathBuf {

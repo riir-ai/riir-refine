@@ -109,6 +109,31 @@ pub struct FeedSuggestion {
 /// routes to the playbook fallback lane, NOT here (issue 270).
 pub const RUSTC_LINT_LANE_ALLOWLIST: &[&str] = &["unused_mut"];
 
+/// Is this lint a rustc builtin admitted through the lane allowlist (as
+/// opposed to a `clippy::` lint)? The seam the downstream consumers key
+/// on: the `clippy_verify` oracle must NOT emit `-W clippy::<rustc lint>`
+/// (E0602 — rustc lints live outside the `clippy::` namespace; they are
+/// warn-by-default already) and must match its findings by the BARE code
+/// (`unused_mut`, not `clippy::unused_mut` — the Tier-1 cross-check
+/// verdict's finding).
+#[must_use]
+pub fn is_rustc_lane_lint(lint: &str) -> bool {
+    RUSTC_LINT_LANE_ALLOWLIST.contains(&lint)
+}
+
+/// The diagnostic `code` string the `clippy_verify` oracle matches a named
+/// lint's findings against: `clippy::X` for clippy lints, the BARE `X`
+/// for the allowlisted rustc builtins (cargo JSON spells rustc lint
+/// codes without the prefix).
+#[must_use]
+pub fn oracle_finding_target(lint: &str) -> String {
+    if is_rustc_lane_lint(lint) {
+        lint.to_string()
+    } else {
+        format!("clippy::{lint}")
+    }
+}
+
 /// Parse a `cargo clippy --message-format=json` stream into diagnostics.
 ///
 /// One JSON object per line; non-JSON lines and non-`compiler-message`
@@ -706,11 +731,12 @@ fn unused_mut_casualty_refusal(src: &str, edit_start: usize) -> bool {
         return true;
     }
     let body = &src[body_start..body_end];
-    // The conservative core: any cfg in the fn body + any mutating use.
+    // The conservative core: any cfg in the fn body + any occurrence of
+    // the binding that is not provably a read.
     if !(body.contains("#[cfg") || body.contains("cfg!(")) {
         return false;
     }
-    binding_mutated_in(body, ident, edit_start + 3 + ws - body_start)
+    binding_has_unsafe_occurrence(body, ident, edit_start + 3 + ws - body_start)
 }
 
 /// The nearest `fn` keyword above `pos` whose brace body contains it:
@@ -782,11 +808,28 @@ fn attrs_above_names_unused_mut(src: &str, kw_pos: usize) -> bool {
     false
 }
 
-/// `true` when the binding has a textual mutating occurrence in the fn
-/// body: `&mut x`, `x =` / `x op=` (never `x ==` / `x =>`), or a method
-/// call `x.` (conservative — a `&mut self` callee cannot be told apart
-/// parse-light). The declaration's own binding occurrence is skipped.
-fn binding_mutated_in(body: &str, ident: &str, decl_ident_rel: usize) -> bool {
+/// `true` when the binding has a textual occurrence that is NOT provably
+/// a read — the REFUSE signal. The check is INVERTED (the Tier-1
+/// cross-check verdict round 2): an occurrence is SAFE only in a known
+/// read-only context — followed by an expression terminator (`)`, `,`,
+/// `;`, `]`, `}`, `?`), a binary operator, `as`, a range (`..`), or a
+/// block opener (`match x {`) — and never as the FIRST argument of a
+/// macro invocation (`write!(x, …)` mutates through its expansion;
+/// `format!("{}", x)` reads — only the first-arg seat refuses). The
+/// known-MUTATING list is open-ended — `x[i] = v`, `*x = v`, the `FnMut`
+/// call `x()`, macro first-args all missed the original allow-list, each
+/// a silent pass on the exact casualty class this gate exists to close —
+/// so the safe-list pole is the load-bearing direction; the
+/// false-positive residue (`x.len()`-class method reads, read-side
+/// `x[i]` indexing, bare match-arm patterns) declines to the manual
+/// path, where the codebase's own `#[cfg_attr(…, allow(unused_mut))]`
+/// spellings live anyway. `&mut x` / `&mut *x` in the before-context
+/// refuse directly.
+fn binding_has_unsafe_occurrence(body: &str, ident: &str, decl_ident_rel: usize) -> bool {
+    const SAFE_AFTER: &[&str] = &[
+        ")", ",", ";", "]", "}", "?", "==", "!=", "<=", ">=", "<<", ">>", "&&", "||", "..", "+",
+        "-", "*", "/", "%", "&", "|", "^", "<", ">", "as ", "{",
+    ];
     let mut from = 0usize;
     while let Some(rel) = body[from..].find(ident) {
         let pos = from + rel;
@@ -806,22 +849,66 @@ fn binding_mutated_in(body: &str, ident: &str, decl_ident_rel: usize) -> bool {
         if pos == decl_ident_rel {
             continue; // the declaration's own binding
         }
-        if before_b.ends_with("&mut") {
+        // A shadow declaration (`let x: T = …`) is not a use.
+        if before_b.ends_with("let") {
+            continue;
+        }
+        // `&mut x` and `&mut *x` — mutable borrows/reborrows of the
+        // binding.
+        if before_b.ends_with("&mut")
+            || (before_b.ends_with('*')
+                && before_b[..before_b.len() - 1].trim_end().ends_with("&mut"))
+        {
             return true;
+        }
+        // A macro invocation's FIRST argument is unknown territory —
+        // `write!(x, …)` mutates through its expansion; `format!("{}", x)`
+        // reads. Only the first-arg seat refuses (a `,` between the `!(`
+        // and the occurrence proves a later argument).
+        if let Some(macro_open) = nearest_macro_open_before(body, pos) {
+            if !body[macro_open + 2..pos].contains(',') {
+                return true;
+            }
         }
         let after_trim = after_b.trim_start();
-        let plain_assign = after_trim.starts_with('=')
-            && !after_trim[1..].starts_with('=')
-            && !after_trim[1..].starts_with('>');
-        let compound_assign = ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>="]
-            .iter()
-            .any(|op| after_trim.starts_with(op));
-        let method_call = after_trim.starts_with('.');
-        if plain_assign || compound_assign || method_call {
-            return true;
+        // The fn's tail expression (`x` as the last thing in the body
+        // slice — the closing brace is excluded) has an EMPTY after
+        // context: that is a read.
+        if after_trim.is_empty() || SAFE_AFTER.iter().any(|tok| after_trim.starts_with(tok)) {
+            continue; // provably read
         }
+        return true; // unknown or known-mutating context → refuse
     }
     false
+}
+
+/// The byte offset of the nearest `!(` before `pos` with no `)` between
+/// it and `pos` — the unclosed macro invocation the occurrence sits
+/// inside (paren-depth scan, bounded 512-byte window). `None` when the
+/// innermost unmatched paren is an ordinary call/grouping, not a macro.
+fn nearest_macro_open_before(body: &str, pos: usize) -> Option<usize> {
+    let start = pos.saturating_sub(512);
+    let window = &body[start..pos];
+    let bytes = window.as_bytes();
+    let mut depth = 0i32;
+    let mut i = bytes.len();
+    while i > 0 {
+        i -= 1;
+        match bytes[i] {
+            b')' => depth += 1,
+            b'(' => {
+                depth -= 1;
+                if depth < 0 {
+                    if i >= 1 && bytes[i - 1] == b'!' {
+                        return Some(start + i - 1); // the `!` of `!(`
+                    }
+                    return None;
+                }
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 // ── the too_many_arguments draft advisory (Tier-1 batch, verdict T2) ──
@@ -1758,7 +1845,8 @@ mod tests {
         // The realistic cfg-heavy shape: the lint FIRED, so the binding is
         // never mutated anywhere (the cfg'd line is a plain use). The gate
         // must not over-refuse it.
-        let src = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"g\")]\n    other(x);\n    x\n}\n";
+        let src = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"g\")]
+    other(x);\n    x\n}\n";
         let lane = oracle_edits(
             &unused_mut_feed_at(src, let_mut_off(src)),
             "src/lib.rs",
@@ -1768,6 +1856,112 @@ mod tests {
         );
         assert_eq!(lane.dropped, 0, "a plain use under cfg is not a casualty");
         assert_eq!(lane.edits.len(), 1);
+    }
+
+    #[test]
+    fn unused_mut_macro_and_range_reads_under_cfg_consume() {
+        // The inverted check's over-refusal floor, extended: a macro LATER
+        // argument and a range bound are provable reads even under cfg.
+        let src = "fn f() -> usize {\n    let mut x = 0;\n    #[cfg(feature = \"g\")]\n    {\n        write_log!(\"{}\", x);\n    }\n    #[cfg(feature = \"g\")]\n    for a in x..10 {\n        let _ = a;\n    }\n    x\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(src, let_mut_off(src)),
+            "src/lib.rs",
+            src,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(lane.dropped, 0, "macro later-arg and range reads are reads");
+        assert_eq!(lane.edits.len(), 1);
+    }
+
+    #[test]
+    fn unused_mut_cfg_index_assignment_refuses() {
+        // Cross-check hole 1: `x[i] = v` — the `[` after the name is an
+        // assignment target the old allow-list missed (silent pass).
+        let src = "fn f() -> usize {\n    let mut x = [0i32; 3];\n    #[cfg(feature = \"f\")]\n    {\n        x[0] = 1;\n    }\n    x[1]\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(src, let_mut_off(src)),
+            "src/lib.rs",
+            src,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(
+            lane.edits,
+            [] as [crate::edit_emitter::RuleEdit; 0],
+            "index assignment under cfg must refuse"
+        );
+        assert_eq!(lane.dropped, 1);
+    }
+
+    #[test]
+    fn unused_mut_cfg_deref_assignment_refuses() {
+        // Cross-check hole 2: `*x = v` (and the reborrows `&mut *x`).
+        let deref_assign = "fn f() -> usize {\n    let mut x = Box::new(0i32);\n    #[cfg(feature = \"f\")]\n    {\n        *x = 2;\n    }\n    *x\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(deref_assign, let_mut_off(deref_assign)),
+            "src/lib.rs",
+            deref_assign,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(
+            lane.edits,
+            [] as [crate::edit_emitter::RuleEdit; 0],
+            "deref assignment under cfg must refuse"
+        );
+        let reborrow = "fn f() -> usize {\n    let mut x = Box::new(0i32);\n    #[cfg(feature = \"f\")]\n    {\n        let r = &mut *x;\n        *r = 3;\n    }\n    *x\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(reborrow, let_mut_off(reborrow)),
+            "src/lib.rs",
+            reborrow,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(
+            lane.edits,
+            [] as [crate::edit_emitter::RuleEdit; 0],
+            "&mut *x reobrrrow under cfg must refuse"
+        );
+    }
+
+    #[test]
+    fn unused_mut_cfg_fnmut_call_refuses() {
+        // Cross-check hole 3: `x()` — a stored FnMut call mutates through
+        // `&mut self`.
+        let src = "fn f() -> i32 {\n    let mut x = || 0i32;\n    #[cfg(feature = \"f\")]\n    {\n        x();\n    }\n    x()\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(src, let_mut_off(src)),
+            "src/lib.rs",
+            src,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(
+            lane.edits,
+            [] as [crate::edit_emitter::RuleEdit; 0],
+            "a FnMut call under cfg must refuse"
+        );
+    }
+
+    #[test]
+    fn unused_mut_cfg_macro_first_arg_refuses() {
+        // Cross-check hole 4: `write!(x, …)` — the macro expansion takes
+        // `x` by `&mut` (write_fmt); the first-arg seat refuses while a
+        // later-arg read consumes (the positive companion above).
+        let src = "fn f() -> usize {\n    let mut x = String::new();\n    #[cfg(feature = \"f\")]\n    {\n        write!(x, \"a\");\n    }\n    x.len()\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(src, let_mut_off(src)),
+            "src/lib.rs",
+            src,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(
+            lane.edits,
+            [] as [crate::edit_emitter::RuleEdit; 0],
+            "a macro first-arg under cfg must refuse"
+        );
     }
 
     #[test]
@@ -1905,7 +2099,52 @@ mod tests {
             "the deleted mut MUST break the feature-on build — the refusal is load-bearing: {}",
             String::from_utf8_lossy(&fixed_feature.stderr)
         );
+        // The cross-check round-2 extension: the index-assignment and
+        // FnMut-call casualty shapes — real compiling code at BOTH
+        // postures untouched, broken at the feature-on one by the
+        // deletion (the two shapes the original proof did not cover).
+        let src2 = "fn f() -> usize {\n    let mut a = [0i32; 3];\n    let mut c = || 0i32;\n    #[cfg(feature = \"f\")]\n    {\n        a[0] = 1;\n        c();\n    }\n    #[cfg(not(feature = \"f\"))]\n    {\n        let _ = (&a, &c);\n    }\n    0\n}\n";
+        std::fs::write(&path, src2).expect("fixture 2 written");
+        let proof2_base = compile(&[]).expect("rustc ran");
+        let proof2_feature = compile(&["--cfg", "feature=\"f\""]).expect("rustc ran");
+        assert!(
+            proof2_base.status.success(),
+            "untouched fixture 2 compiles at the default posture: {}",
+            String::from_utf8_lossy(&proof2_base.stderr)
+        );
+        assert!(
+            proof2_feature.status.success(),
+            "untouched fixture 2 compiles with the feature on: {}",
+            String::from_utf8_lossy(&proof2_feature.stderr)
+        );
+        let proof2_fixed = src2
+            .replace("let mut a", "let a")
+            .replace("let mut c", "let c");
+        std::fs::write(&path, proof2_fixed).expect("fixture 2 rewritten");
+        let proof2_fixed_default = compile(&[]).expect("rustc ran");
+        let proof2_fixed_feature = compile(&["--cfg", "feature=\"f\""]).expect("rustc ran");
+        assert!(proof2_fixed_default.status.success());
+        assert!(
+            !proof2_fixed_feature.status.success(),
+            "the deleted muts MUST break the feature-on build (index assign + FnMut call): {}",
+            String::from_utf8_lossy(&proof2_fixed_feature.stderr)
+        );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn oracle_finding_target_and_rustc_lane_predicate() {
+        // The clippy_verify oracle's two halves (the cross-check verdict's
+        // finding): allowlisted rustc builtins match by the BARE code and
+        // never get a `-W clippy::` flag; clippy lints keep both
+        // spellings.
+        assert!(is_rustc_lane_lint("unused_mut"));
+        assert!(!is_rustc_lane_lint("needless_return"));
+        assert_eq!(oracle_finding_target("unused_mut"), "unused_mut");
+        assert_eq!(
+            oracle_finding_target("needless_return"),
+            "clippy::needless_return"
+        );
     }
 
     // ── the too_many_arguments draft advisory (Tier-1 batch, verdict T2) ─

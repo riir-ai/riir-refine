@@ -298,9 +298,17 @@ impl LintLevels {
         let mut on = !allow_default;
         let mut forbidden = false;
         for d in &self.directives {
+            // The `all` escape governs CLIPPY lints only — a rustc builtin
+            // (the P21 rustc-lane allowlist members) is not silenced by
+            // `#![allow(clippy::all)]`, and reading it as off would skip
+            // its oracle edits on crates that carry that spelling. The
+            // lint's OWN rustc group (`#![allow(unused)]` → directive
+            // `unused`) still matches via the group arm below.
             let hits = d.name == lint
                 || group.is_some_and(|g| d.name == g)
-                || (d.name == "all" && !allow_default);
+                || (d.name == "all"
+                    && !allow_default
+                    && !crate::draft::clippy_feed::is_rustc_lane_lint(lint));
             if !hits || forbidden {
                 continue;
             }

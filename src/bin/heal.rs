@@ -19248,7 +19248,13 @@ fn main() {
                                     .unwrap_or_else(|_| batch_path.clone())
                             })
                             .clone();
-                        let target = format!("clippy::{lint}");
+                        // The finding-code target: `clippy::X` for clippy
+                        // lints, the BARE `X` for the P21 rustc-lane
+                        // allowlist members (cargo JSON spells rustc lint
+                        // codes without the prefix — the Tier-1 cross-check
+                        // verdict's finding; a `clippy::unused_mut` match
+                        // never resolves).
+                        let target = riir_refine::draft::clippy_feed::oracle_finding_target(lint);
                         let persists = findings.iter().any(|f| {
                             f.code == target
                                 && riir_refine::fix_verify::resolve_reported_path(

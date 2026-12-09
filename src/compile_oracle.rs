@@ -268,8 +268,8 @@ impl CheckRunner {
             cmd.arg(a);
         }
         cmd.arg("--");
-        for lint in lint_names {
-            cmd.arg("-W").arg(format!("clippy::{lint}"));
+        for flag in clippy_warn_flags(lint_names) {
+            cmd.arg(flag);
         }
         if self.isolate_env {
             cmd.env("CARGO_TARGET_DIR", pkg.join("target"))
@@ -333,6 +333,27 @@ impl CheckRunner {
         }
         graph
     }
+}
+
+/// The `-W clippy::<lint>` argument list for an oracle run. The P21
+/// rustc-lane allowlist members are SKIPPED: they are rustc builtins,
+/// outside the `clippy::` namespace — `-W clippy::unused_mut` warns
+/// E0602 (unknown lint) and, under `-D warnings` extra args, fails the
+/// whole package's oracle run (the Tier-1 cross-check verdict's
+/// finding). They are warn-by-default already, so no flag is needed for
+/// their findings to appear; the finding-code match side is
+/// [`crate::draft::clippy_feed::oracle_finding_target`].
+#[must_use]
+pub fn clippy_warn_flags(lint_names: &[String]) -> Vec<String> {
+    let mut out = Vec::with_capacity(lint_names.len() * 2);
+    for lint in lint_names {
+        if crate::draft::clippy_feed::is_rustc_lane_lint(lint) {
+            continue;
+        }
+        out.push("-W".to_string());
+        out.push(format!("clippy::{lint}"));
+    }
+    out
 }
 
 /// A resolved package dependency graph, keyed by cargo package id, with
@@ -571,6 +592,73 @@ pub fn resolve_reported_path(p: &Path, ws: &Path, pkg: &Path) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clippy_warn_flags_skip_the_rustc_lane_allowlist() {
+        // The Tier-1 cross-check verdict's finding: `-W clippy::unused_mut`
+        // is E0602 (rustc lints live outside the clippy:: namespace) and
+        // under `-D warnings` extra args it fails the package's whole
+        // oracle run. The flags builder skips allowlist members; clippy
+        // lints keep their flags.
+        let flags = clippy_warn_flags(&[
+            "needless_return".to_string(),
+            "unused_mut".to_string(),
+            "collapsible_if".to_string(),
+        ]);
+        assert_eq!(
+            flags,
+            vec![
+                "-W".to_string(),
+                "clippy::needless_return".to_string(),
+                "-W".to_string(),
+                "clippy::collapsible_if".to_string()
+            ]
+        );
+        // An all-rustc-lane run emits NO flags (the lints are
+        // warn-by-default already — findings appear regardless).
+        assert!(
+            clippy_warn_flags(&["unused_mut".to_string()]).is_empty(),
+            "no -W clippy:: flag for a rustc-lane member"
+        );
+    }
+
+    /// The integration half of the same finding: a REAL `run_clippy` over
+    /// a scratch crate whose only oracle lint is `unused_mut` — no
+    /// `E0602`, and the finding carries the BARE code the match side
+    /// ([`crate::draft::clippy_feed::oracle_finding_target`]) expects.
+    #[test]
+    fn run_clippy_with_a_rustc_lane_lint_emits_no_e0602_and_bare_codes() {
+        let dir = std::env::temp_dir().join(format!("oracle_unused_mut_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("src")).expect("scratch crate");
+        std::fs::write(
+            dir.join("Cargo.toml"),
+            "[package]\nname = \"oracle_um\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+        )
+        .expect("manifest");
+        std::fs::write(
+            dir.join("src/lib.rs"),
+            "pub fn f(b: bool) -> i32 {\n    let mut x = 0i32;\n    if b {\n        return x;\n    }\n    0\n}\n",
+        )
+        .expect("lib");
+        let runner = CheckRunner::new();
+        let outcome = runner
+            .run_clippy(&dir, &["unused_mut".to_string()])
+            .expect("cargo ran");
+        assert!(
+            !outcome.json.contains("E0602"),
+            "the rustc-lane lint must not produce an unknown-lint warning"
+        );
+        assert!(
+            outcome.json.contains("\"unused_mut\""),
+            "the finding carries the BARE code the match side expects"
+        );
+        assert!(
+            !outcome.json.contains("clippy::unused_mut"),
+            "no clippy-prefixed spelling for a rustc builtin"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     /// Issue 171 T0b: the graph answers transitive reach over every edge
     /// kind, crosses a registry node, and answers UNKNOWN (`None`) for a
