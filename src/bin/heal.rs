@@ -1242,7 +1242,7 @@ fn run_kat_login(import_key: Option<&Path>, provider: Option<&str>, totp_code: O
         }
     }
     if totp_code.is_some() {
-        eprintln!("kat login: --totp-code only means something with --provider github");
+        eprintln!("kat login: --totp-code only means something with --provider github|google");
         std::process::exit(2);
     }
 
@@ -1784,6 +1784,27 @@ fn prompt_factor(prompt: &str) -> Option<String> {
     (!code.is_empty()).then_some(code)
 }
 
+/// The Google desktop OAuth client the gen-2 worker exchanges for (PUBLIC
+/// by nature — it rides the authorize URL; MUST equal riir-dapps
+/// `wrangler.toml [env.gen2.vars] KAT_GOOGLE_DESKTOP_CLIENT_ID`, else the
+/// worker's token exchange refuses `provider_verify_failed`).
+#[cfg(feature = "kat_transport")]
+const DEFAULT_GOOGLE_DESKTOP_CLIENT_ID: &str =
+    "289255360333-73jeb36duhodrjc8e7flfmlmit00efu1.apps.googleusercontent.com";
+
+/// The Google client id: `RIIR_AUTH_GOOGLE_CLIENT_ID`, then
+/// `DESKTOP_GOOGLE_CLIENT_ID` (the operator's override for a non-gen-2
+/// deployment), else the compiled gen-2 default.
+#[cfg(feature = "kat_transport")]
+fn google_desktop_client_id() -> String {
+    ["RIIR_AUTH_GOOGLE_CLIENT_ID", "DESKTOP_GOOGLE_CLIENT_ID"]
+        .iter()
+        .filter_map(|name| std::env::var(name).ok())
+        .map(|v| v.trim().to_string())
+        .find(|v| !v.is_empty())
+        .unwrap_or_else(|| DEFAULT_GOOGLE_DESKTOP_CLIENT_ID.to_string())
+}
+
 /// refine 179 item 4 (the AFTER half, unblocked by dapps issue 140):
 /// `login --provider github` — the GitHub device flow composed END TO END
 /// through the leaf's [`riir_kat::kat_recovery_client`] (the recovery
@@ -1798,11 +1819,15 @@ fn prompt_factor(prompt: &str) -> Option<String> {
 #[cfg(feature = "kat_transport")]
 fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
     use riir_kat::kat_recovery_client::{
-        BindRequest, HttpRecoveryTransport, ProviderBindResponse, RecoveryFailure, bind_flow,
-        compose_numeric_claim, github_device_login, nonce_flow,
+        BindRequest, HttpRecoveryTransport, IdentityProvider, ProviderBindResponse,
+        ProviderBinding, RecoveryFailure, bind_flow, compose_provider_claim, github_device_login,
+        google_authorize_for_server, google_identify_flow, nonce_flow,
     };
 
-    debug_assert_eq!(provider, "github", "the parse arm gates the vocabulary");
+    debug_assert!(
+        matches!(provider, "github" | "google"),
+        "the parse arm gates the vocabulary"
+    );
     ensure_join_env_recorded();
     let url = command_service_url();
     // The v2-first law: the ledger id from the service info (the totp
@@ -1815,50 +1840,113 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
             std::process::exit(1);
         }
     };
-    // The device flow FIRST (the token exists only inside this frame —
-    // the client-id refusal surfaces from the leaf, naming the env var).
-    let (token, identity) = match github_device_login() {
-        Ok(pair) => pair,
-        Err(e) => {
-            eprintln!("kat login --provider {provider}: {e}");
-            std::process::exit(1);
+    let fail = |what: &str, e: &dyn std::fmt::Display| -> ! {
+        eprintln!("kat login --provider {provider}: {what}{e}");
+        std::process::exit(1);
+    };
+    // The provider's consent step FIRST (a missing client id refuses
+    // before any local or server work). GitHub: the device flow — the
+    // token exists only inside this frame. Google: the loopback + PKCE
+    // consent — the CODE is captured for the worker to exchange (the
+    // client never asserts a Google identity).
+    enum Consent {
+        GitHub {
+            token: String,
+            numeric_id: u64,
+            login: String,
+        },
+        Google(riir_kat::kat_recovery_client::GoogleAuthCode),
+    }
+    let consent = match provider {
+        "google" => {
+            let client_id = google_desktop_client_id();
+            match google_authorize_for_server(&client_id, &|url| {
+                eprintln!("kat login: approve the Google sign-in in your browser:\n  {url}");
+                // Best-effort; the URL above is the contract on a headless box.
+                let _ = riir_refine::kat_migrate_normal::open_browser(url);
+            }) {
+                Ok(auth) => Consent::Google(auth),
+                Err(e) => fail("", &e),
+            }
         }
+        _ => match github_device_login() {
+            Ok((token, identity)) => Consent::GitHub {
+                token,
+                numeric_id: identity.numeric_id,
+                login: identity.login,
+            },
+            Err(e) => fail("", &e),
+        },
     };
     let dir = riir_refine::kat_account::KatAccount::default_dir();
     let (mut kat, key_outcome) = match riir_refine::kat_account::KatAccount::login(&dir) {
         Ok(pair) => pair,
-        Err(e) => {
-            eprintln!("kat login --provider {provider}: the local record: {e}");
-            std::process::exit(1);
+        Err(e) => fail("the local record: ", &e),
+    };
+    let signing = match kat.signing_key() {
+        Ok(k) => k,
+        Err(e) => fail("the signing key: ", &e),
+    };
+    let transport = HttpRecoveryTransport::new(&url, 15);
+    // The identity the bind names: GitHub's numeric id from the device
+    // flow; Google's ledger fold from the WORKER's identify hop (it
+    // exchanges the code, derives the `sub`, and parks it pending for the
+    // bind to consume).
+    let (token, numeric_id, display, binding, claim_provider) = match consent {
+        Consent::GitHub {
+            token,
+            numeric_id,
+            login,
+        } => {
+            let binding = ProviderBinding::new(IdentityProvider::GitHub, numeric_id, login.clone());
+            (token, numeric_id, login, binding, IdentityProvider::GitHub)
+        }
+        Consent::Google(auth) => {
+            let now_unix = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs());
+            let id = match google_identify_flow(
+                &transport,
+                &signing,
+                ledger_id,
+                &auth.code,
+                &auth.code_verifier,
+                &auth.redirect_uri,
+                now_unix,
+            ) {
+                Ok(id) => id,
+                Err(RecoveryFailure::Refused(r)) => fail(
+                    "the Google identify hop refused: ",
+                    &r.body.as_ref().map_or_else(
+                        || format!("HTTP {}", r.status.unwrap_or(0)),
+                        |b| b.text.clone(),
+                    ),
+                ),
+                Err(RecoveryFailure::Fault(e)) => fail("the Google identify hop: ", &e),
+            };
+            let display = id.email.clone().unwrap_or_else(|| id.sub.clone());
+            let binding = ProviderBinding::new_google(id.sub, id.email.unwrap_or_default());
+            (
+                String::new(),
+                id.numeric_id,
+                display,
+                binding,
+                IdentityProvider::Google,
+            )
         }
     };
     // The LOCAL row first (persisted; idempotent refresh on the same id; a
     // conflicting id refuses as a SERVER-signed act before any dial).
-    let binding = riir_kat::kat_recovery_client::ProviderBinding::new(
-        riir_kat::kat_recovery_client::IdentityProvider::GitHub,
-        identity.numeric_id,
-        identity.login.clone(),
-    );
     let newly_bound = match kat.bind_provider(binding) {
         Ok(added) => added,
-        Err(e) => {
-            eprintln!("kat login --provider {provider}: {e}");
-            std::process::exit(1);
-        }
-    };
-    let signing = match kat.signing_key() {
-        Ok(k) => k,
-        Err(e) => {
-            eprintln!("kat login --provider {provider}: the signing key: {e}");
-            std::process::exit(1);
-        }
+        Err(e) => fail("", &e),
     };
     // riir-dapps Plan 059 (found live 2026-10-29): the factor is asked
-    // HERE — after the GitHub device approval and the Touch ID — because a
-    // 30 s code typed before the device step is stale by the time the bind
-    // verifies it (the server accepts the current + previous step only). On
-    // a terminal the late prompt always wins; `--totp-code` is the
-    // non-interactive form (scripts, CI).
+    // HERE — after the provider consent and the Touch ID — because a
+    // 30 s code typed before the consent step is stale by the time the
+    // bind verifies it (the server accepts the current + previous step
+    // only). On a terminal the late prompt always wins; `--totp-code` is
+    // the non-interactive form (scripts, CI).
     let late_code = prompt_factor("kat login: authenticator code for the bind (hidden): ");
     if late_code.is_some() && totp_code.is_some() {
         eprintln!(
@@ -1870,20 +1958,22 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
     let now_unix = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    let transport = HttpRecoveryTransport::new(&url, 15);
     // nonce → claim (the nonce rides INSIDE the claim) → bind. The bind
     // refusal branches on the typed class (the vocabulary re-exported
     // beside the flows).
     let bound = (|| -> Result<ProviderBindResponse, RecoveryFailure> {
         let nonce = nonce_flow(&transport, &signing, ledger_id, now_unix)?;
-        let claim = compose_numeric_claim(&kat, &signing, identity.numeric_id, &nonce.nonce_hex)
-            .map_err(RecoveryFailure::Fault)?;
+        let claim =
+            compose_provider_claim(&kat, &signing, claim_provider, numeric_id, &nonce.nonce_hex)
+                .map_err(RecoveryFailure::Fault)?;
         bind_flow(
             &transport,
             &signing,
             &BindRequest {
-                provider: "github",
-                numeric_id: identity.numeric_id,
+                // Google binds carry the empty token — the worker reads the
+                // identify hop's pending row instead.
+                provider,
+                numeric_id,
                 nonce_hex: &nonce.nonce_hex,
                 claim_json: &claim.claim_json,
                 rebind_sig_pem: &claim.rebind_sig_pem,
@@ -1900,9 +1990,9 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
         Ok(server) => {
             print_login_outcome(&key_outcome, "kat");
             println!(
-                "kat: provider binding LOCAL — numeric id {} ({}){}",
-                identity.numeric_id,
-                identity.login,
+                "kat: provider binding LOCAL — {provider} id {} ({}){}",
+                numeric_id,
+                display,
                 if newly_bound { " added" } else { " refreshed" }
             );
             println!(
@@ -1943,7 +2033,7 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
                 }
                 Some(riir_kat::kat_protocol_recovery::CODE_GITHUB_BOUND) => {
                     eprintln!(
-                        "kat login: that GitHub numeric id is already bound to a different \
+                        "kat login: that {provider} identity is already bound to a different \
                          account — unbind it there first (the numeric id is THE identity; \
                          one provider row per account)"
                     );
@@ -8283,7 +8373,7 @@ struct Args {
     /// `login` instead of generating one.
     import_key: Option<PathBuf>,
     /// refine 179 item 4: `--provider <name>` on `login` — the provider
-    /// bind lane (the closed vocabulary: `github`). Mutually exclusive
+    /// bind lane (the closed vocabulary: `github` | `google`). Mutually exclusive
     /// with `--key` (the import path binds an existing key; the provider
     /// flow logs in through the substrate chain).
     login_provider: Option<String>,
@@ -9184,12 +9274,12 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
             // vocabulary — github only today).
             "--provider" => {
                 let Some(value) = it.next() else {
-                    eprintln!("--provider requires a value (github)");
+                    eprintln!("--provider requires a value (github|google)");
                     usage();
                 };
-                if value != "github" {
+                if !matches!(value.as_str(), "github" | "google") {
                     eprintln!(
-                        "--provider: unknown provider {value:?} — the closed vocabulary is `github`"
+                        "--provider: unknown provider {value:?} — the closed vocabulary is `github` | `google`"
                     );
                     usage();
                 }
