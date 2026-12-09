@@ -22,6 +22,7 @@
 | [`shader_perf.md`](shader_perf.md) | Plan 134 / Proposal 014: `ShaderPerfDomain` + `ShaderRule` + the block-aware WGSL render-stage scanner (no `syn`, no `regex`) + the naga oracle tier + the refusal gate + 8 rules (1 bounded: the loop-guard proposer; the negative control pins ZERO findings on the 190-file vgpu port corpus) |
 | [`ane.md`](ane.md) | Plan 377: the 8th domain `DomainId::Ane` (`DomainMask` u8 bit 7) + the `ane_pregate` needle gate (± 24 spans, `RIIR_ANE_PREGATE=0` demote) + 21 suggestion-only rules (the Research-409 seed 6 + the anemll wave 7 (Batch 376) + the mlx-serve ANE seed wave 8 (Batch 399, Research 432 §Queue slice 2); `NotBenchable-by-domain`, zero new deps, no proposers) |
 | [`cross_domain_routing.md`](cross_domain_routing.md) | Why cross-domain auto-routing is NOT in scope (Proposal 001) |
+| [`compose_screen_second_instance.md`](compose_screen_second_instance.md) | Plan 453 T4.1: the grams second-instance design note — how the `riir-grams` act's future verification seam would consume the compose-screen kernel (typed records + exact-rational FM + the G4 evidence lesson); prose only, no seam trait (the two-instance law) |
 
 ## Source
 
