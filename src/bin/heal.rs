@@ -13725,17 +13725,29 @@ fn run_candidates_gate(path: &std::path::Path, heal_root: &std::path::Path) {
 }
 
 /// Issue 165's suggest-only fix CTA, extracted for the heuristic-only
-/// disclosure test. `oracle_ran && oracle_spans == 0` means the clippy
+/// disclosure test; Issue 271 replaced the zero-anchored suffix with an
+/// honest stop line. `oracle_ran && oracle_spans == 0` means the clippy
 /// oracle EXECUTED and found zero diagnostics: every row above the CTA is
 /// a retrieval lead (corpus vocabulary matched a span), not a finding —
-/// without the suffix the pct reads as "N% of defects are auto-fixable"
-/// on provably clean code.
+/// a pct over non-findings reads as "N% of defects are auto-fixable" on
+/// provably clean code (the 2026-12-03 suffix disclosed the posture but
+/// kept the number; i271 removes it). "Nothing fixable" is deliberately
+/// NOT claimed: the fix lane edits come from AST visitors over the
+/// compiled rule tables (heal.rs's FIXABLE_RULES/FIXABLE_LINTS loops),
+/// and a clippy-clean tree can still land visitor edits (the i271
+/// vec-with-capacity fixture receipt) — the line only renounces the pct.
 fn suggest_fix_cta(
     fixable_clippy: usize,
     total: usize,
     oracle_ran: bool,
     oracle_spans: usize,
 ) -> String {
+    if oracle_ran && oracle_spans == 0 {
+        return format!(
+            "0 clippy findings — {total} retrieval lead(s), not findings \
+             (`cargo refine fix` applies only visitor-confirmed edits)"
+        );
+    }
     let mut cta = if fixable_clippy > 0 {
         let pct = (fixable_clippy * 100) / total.max(1);
         format!(
@@ -19946,8 +19958,9 @@ fn main() {
             // The owner's UX law: one emoji line, the fixable share + the
             // command. The share is the compiled-set floor (fixable_clippy
             // ∩ compiled fix set over the total) — the honest '~' when the
-            // set cannot name one. The heuristic-only disclosure lives in
-            // suggest_fix_cta (the oracle-ran-zero-findings posture).
+            // set cannot name one. In the oracle-ran-zero-findings posture
+            // suggest_fix_cta REPLACES the line with the i271 stop shape
+            // (retrieval leads, not findings; no pct, no "nothing fixable").
             println!(
                 "{}",
                 suggest_fix_cta(
@@ -22634,29 +22647,41 @@ mod run_rollup_tests {
     }
 
     /// The heuristic-only disclosure: when the clippy oracle ran and
-    /// anchored ZERO spans, the CTA must say the rows are retrieval leads,
-    /// never a bare "~N% fixable" a reviewer reads as defects.
+    /// anchored ZERO spans, the CTA must say the rows are retrieval leads
+    /// and renounce the pct entirely (i271 — the 2026-12-03 suffix kept
+    /// the number and the owner read it as defects), never claiming
+    /// "nothing fixable" either — the fix lane's visitor edits are
+    /// independent of retrieval and can land on a clean tree.
     #[test]
     fn suggest_fix_cta_discloses_heuristic_only_runs() {
-        // Oracle ran, zero diagnostics → the suffix rides the pct line.
+        // Oracle ran, zero diagnostics → the i271 replacement line: no
+        // pct (the count had no referent), no 🛠️ (the line is a stop, not
+        // a call to action), and NO "nothing fixable" — visitor edits can
+        // still land on a clean tree (the i271 fixture receipt).
         let s = suggest_fix_cta(30, 111, true, 0);
-        assert!(s.contains("~27% fixable"), "{s}");
-        assert!(
-            s.contains("heuristic matches only, 0 clippy findings"),
-            "{s}"
-        );
-        // Same posture at the zero-fixable pole → suffix rides the bare line.
+        assert!(s.contains("0 clippy findings"), "{s}");
+        assert!(s.contains("111 retrieval lead(s), not findings"), "{s}");
+        assert!(s.contains("visitor-confirmed"), "{s}");
+        assert!(!s.contains("% fixable"), "{s}");
+        assert!(!s.contains("🛠️"), "{s}");
+        assert!(!s.contains("nothing fixable"), "{s}");
+        // Same posture at the zero-fixable pole → the identical line (the
+        // replacement no longer branches on fixable_clippy).
         let s = suggest_fix_cta(0, 5, true, 0);
-        assert!(s.starts_with("🛠️ fixable via"), "{s}");
-        assert!(s.contains("heuristic matches only"), "{s}");
+        assert!(s.contains("0 clippy findings"), "{s}");
+        assert!(s.contains("5 retrieval lead(s), not findings"), "{s}");
+        assert!(!s.contains("🛠️"), "{s}");
         // Real findings anchored → no disclosure (the pct IS about findings
         // now — oracle rows force-include ahead of ranking).
         let s = suggest_fix_cta(30, 111, true, 4);
+        assert!(s.contains("~27% fixable"), "{s}");
         assert!(!s.contains("heuristic matches only"), "{s}");
+        assert!(!s.contains("retrieval lead(s), not findings"), "{s}");
         // No oracle at all (pure retrieval suggest) → citations are the
-        // documented surface, no suffix.
+        // documented surface, no replacement, no suffix.
         let s = suggest_fix_cta(0, 9, false, 0);
-        assert!(!s.contains("heuristic matches only"), "{s}");
+        assert!(s.starts_with("🛠️ fixable via"), "{s}");
+        assert!(!s.contains("retrieval lead(s), not findings"), "{s}");
     }
 
     #[test]
