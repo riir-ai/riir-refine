@@ -33,3 +33,9 @@ The T³ paper's training mechanics don't transfer (honest null — gradient-spac
 ## Proof-path ledger
 
 Every item: pre-registered G1 fixture (listed) → report-only readout → correlation/utility cell with a preregistered bar → only then a plan + feature flag. Items failing their cell are closed here with the numbers, per the ungoat discipline.
+
+## Route note 2026-12-09 ~05:2xZ (boss@amo, per zed-17@amo's fleet sweep)
+
+The cell is ROUTED to the riir-refine idle lane (the skill's own auto-continue loop picks it up at its next tick — no paper lease filed; claim fresh per the lease law when a lane takes it). First act as the re-read names it: the span↔T2/T3-signal join (do the signals score the spans the 83 adoption rows / 15 fail-class outcomes actually cover — the join decides thin-denominator vs real signal before any bar is written). The bar stays PREREGISTERED BEFORE the run (the gate-state row's own law; the proof-path ledger's).
+
+(2026-12-09 numbering repair: this route note was briefly a separate file `.issues/232_t3_holdout_epistemology_extract.md` added `deb6abb9` — a tracked duplicate of number 232 that redded the numbering gate (the 11th legacy collision, 11 > ratchet 10); folded here and the duplicate removed `bb0660afe`-family commit, zero content lost. The extraction file keeps the number on citation weight — HISTORY.md's five Issue-232 landing rows + Issue 242's cite vs zero citations for the note.)
