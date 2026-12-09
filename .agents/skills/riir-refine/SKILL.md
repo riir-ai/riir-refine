@@ -200,6 +200,13 @@ until the claims clear.
    the target tree. Pick
    the next unmined cluster (1–2 files, ~8–12 rules). NEVER mine a
    sibling-blocked file.
+   ⛔ **Checkpoint-early (sprint!412 task 2, landed 2026-12-09):** BEFORE any long
+   read phase (T0 clone, source inspection, quote verification), push the CLAIM
+   ROW naming source + pin + stage — the summary dies at 500k+ context (the GLM
+   break), the disk row does not. A successor resumes from `.raw/<repo>` at the
+   pinned sha + the claim row's stage note, never from the handoff summary. The
+   claim-first order is already the lease law; this extends WHY: it is the
+   overflow-survival mechanism, not just collision protection.
 2. **Dedup grep BEFORE proposing** — grep the existing corpus
    (`src/domains/kernel_opt/`, `src/domains/rust_perf/`) for each
    candidate concept. Batch 30 dropped 13 candidates as
