@@ -1,6 +1,7 @@
 # 272 — Windows `open_browser` truncates every OAuth URL at the first `&`
 
-**Status:** OPEN 2026-12-09 — filed by the riir-dapps Plan 063 lane (found while composing the Google login). Unclaimed; route: a 4090 (Windows) lane — the fix needs a real Windows run.
+**Status:** OPEN 2026-12-09 — filed by the riir-dapps Plan 063 lane (found while composing the Google login). Route: author here, verify on a 4090 (Windows) lane — the fix needs a real Windows run.
+**Claimed:** zed-3087aff6@m3, 1796846603, expires 2026-12-11T20:03:00+00:00
 
 ## Defect
 
