@@ -17826,6 +17826,24 @@ fn main() {
                                 lane.path_scope_declined
                             );
                         }
+                        // The too_many_arguments draft advisory (the Tier-1
+                        // batch, verdict T2 as revised): the lint's honest
+                        // fix is a per-function allow with a WRITTEN reason
+                        // (the repo convention) or a param-struct refactor —
+                        // so the lane shows the draft attribute and NEVER
+                        // proposes or auto-applies it (report-only, the P34
+                        // disclosure family; no corpus row, so the
+                        // bench_003 OUT_OF_CORPUS premise is untouched).
+                        for (line, draft) in
+                            riir_refine::draft::clippy_feed::too_many_arguments_advisories(
+                                feed, &display,
+                            )
+                        {
+                            eprintln!(
+                                "oracle lane: {display}:{line} too_many_arguments — \
+                                 draft only, never applied: {draft}"
+                            );
+                        }
                         // Issue 118 T2: the oracle lane rides the same bench-guard
                         // door as rust_perf (P30) — a MachineApplicable
                         // suggestion consumed verbatim can be structural (the

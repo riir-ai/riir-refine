@@ -187,6 +187,11 @@ pub const LINT_GROUPS: &[(&str, &str)] = &[
     ("unnecessary_sort_by", "complexity"),
     ("unnecessary_unwrap", "complexity"),
     ("unreadable_literal", "pedantic"),
+    // The Tier-1 batch (2026-12-09): the FIRST rustc-builtin row — the
+    // group is rustc's own `unused` group (derived from the driver's
+    // `-W help`, which lists `unused-mut` under it; the P21 rustc
+    // allowlist member, no corpus row).
+    ("unused_mut", "unused"),
     ("unused_unit", "style"),
     ("use_self", "nursery"),
     ("used_underscore_binding", "pedantic"),

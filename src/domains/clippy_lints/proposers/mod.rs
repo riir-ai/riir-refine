@@ -333,6 +333,19 @@ pub use crate::edit_emitter::{
 /// (`redundant_closure` was demoted after the Bench 019 G5 run caught an
 /// E0631 on a deref-coercion closure, katgpt-pruners `roaring_membership.rs`).
 pub const FIXABLE_LINTS: &[&str] = &[
+    // ── the Tier-1 oracle-consumed lane member (2026-12-09, the
+    // residual-closure batch, verdict C1/C2) ──
+    // `unused_mut` has NO dispatch arm and NO corpus row: its fix is
+    // rustc's own MachineApplicable "remove this `mut`" suggestion,
+    // consumed verbatim by the P21 oracle lane (the doc_markdown
+    // consumption shape) and gated by the feature-casualty refusal
+    // (`clippy_feed::unused_mut_casualty_refusal` — the fix_verify P13
+    // casualty class at admission time; the two-feature-set compile
+    // proof is the refusal's load-bearing test). The dispatch match
+    // falls through to `_ => Vec::new()`, so the proposer loop
+    // contributes nothing; `--repo-posture` declines by the no-anchor
+    // rule.
+    "unused_mut",
     // ── seed six (T6.4) ──
     "needless_return",
     "redundant_field_names",

@@ -24,9 +24,13 @@
 //! must do every good for the user (the auto-login/auto-sync
 //! precedent).
 //! Only what anchoring needs is parsed: the primary-span file + line and
-//! the `clippy::*` code. Non-`clippy::` codes are ignored — rustc lints
-//! have no corpus rules, so feeding them would only manufacture
-//! `anchored_missing` noise.
+//! the `clippy::*` code — plus the NAMED rustc-builtin allowlist
+//! ([`RUSTC_LINT_LANE_ALLOWLIST`], the Tier-1 residual-closure batch,
+//! verdict C1). Every other non-`clippy::` code is still ignored — rustc
+//! lints have no corpus rules, so feeding them would only manufacture
+//! `anchored_missing` noise; a rustc builtin joins the allowlist only
+//! when its own suggestion is a single-part `MachineApplicable` rewrite
+//! this lane can gate by shape.
 //!
 //! The `--fix-compile` driver needs no feed of this kind: its candidate
 //! spans ARE diagnostic locations by construction (driver-based, not
@@ -91,6 +95,20 @@ pub struct FeedSuggestion {
     pub parts: Vec<(usize, usize, String)>,
 }
 
+/// The rustc-builtin allowlist of the P21 lane (the Tier-1
+/// residual-closure batch, verdict C1). The parser historically admitted
+/// ONLY `clippy::`-prefixed codes — every rustc lint was dropped. The
+/// widening is NAMED, never blanket: a rustc builtin joins this list
+/// only when its own suggestion is a single-part `MachineApplicable`
+/// rewrite this lane can gate by shape. `unused_mut` is the first
+/// member (rustc's own "remove this `mut`" suggestion, gated by
+/// [`unused_mut_casualty_refusal`]); `unused_variables` and every
+/// unlisted code stays rejected (test-pinned both directions).
+/// `unfulfilled_lint_expectations` was probed (the T0 capture,
+/// 2026-12-09: no `MachineApplicable` child — prose-only help spans) and
+/// routes to the playbook fallback lane, NOT here (issue 270).
+pub const RUSTC_LINT_LANE_ALLOWLIST: &[&str] = &["unused_mut"];
+
 /// Parse a `cargo clippy --message-format=json` stream into diagnostics.
 ///
 /// One JSON object per line; non-JSON lines and non-`compiler-message`
@@ -126,8 +144,17 @@ pub fn parse_clippy_feed(json_output: &str) -> Vec<ClippyDiagnostic> {
         else {
             continue;
         };
-        let Some(lint) = code.strip_prefix("clippy::") else {
-            continue;
+        // The lane admits clippy lints plus the NAMED rustc allowlist —
+        // never every non-clippy code (verdict C1).
+        let lint = match code.strip_prefix("clippy::") {
+            Some(lint) => lint.to_string(),
+            None => {
+                if RUSTC_LINT_LANE_ALLOWLIST.contains(&code) {
+                    code.to_string()
+                } else {
+                    continue;
+                }
+            }
         };
         let Some(loc) = primary_span_location(message) else {
             continue;
@@ -136,7 +163,7 @@ pub fn parse_clippy_feed(json_output: &str) -> Vec<ClippyDiagnostic> {
         let diag = ClippyDiagnostic {
             file: loc.file.replace('\\', "/"),
             line: loc.line,
-            lint: lint.to_string(),
+            lint,
             span: loc.bytes,
             suggestion,
         };
@@ -493,6 +520,16 @@ pub fn oracle_edits(
         };
         match merged_suggestion_edit(sug, src) {
             Some(mut edit) => {
+                // The unused_mut feature-casualty gate (the Tier-1 batch,
+                // verdict C2): rustc's "remove this `mut`" deletion breaks
+                // the build where the binding is mutated only inside a
+                // cfg-gated region this posture never compiled. The
+                // refusal is the load-bearing half (the P20 cfg audit is
+                // only the backstop); `dropped` is the honest bucket.
+                if d.lint == "unused_mut" && unused_mut_casualty_refusal(src, edit.start) {
+                    dropped += 1;
+                    continue;
+                }
                 // The oracle-door drop guards (P23 / P34 / 135-T4 / P104):
                 // each is a DELIBERATE refusal of a well-formed suggestion,
                 // never staleness. Details live on the helper.
@@ -601,6 +638,218 @@ pub fn oracle_edits(
         path_scope_declined: counters.path_scope_declined,
         paren_stripped: counters.paren_stripped,
     }
+}
+
+// ── the unused_mut feature-casualty gate (Tier-1 batch, verdict C2) ──
+
+/// Refuse the `unused_mut` "remove this `mut`" suggestion when the
+/// deletion is a feature casualty: the binding may be mutated ONLY inside
+/// a cfg-gated region the measuring posture does not compile — delete the
+/// keyword and the feature-on build breaks while the default-posture
+/// compile gate stays green (the `fix_verify` P13 casualty class, moved
+/// to ADMISSION time: refuse, never apply-then-audit; the cfg audit stays
+/// the backstop, never the refusal).
+///
+/// Parse-light and conservative: ANY `#[cfg`/`cfg!(` occurrence anywhere
+/// in the enclosing fn body plus ANY textual mutating occurrence of the
+/// binding (assignment, compound assignment, `&mut` borrow, method call)
+/// refuses. When the lint fired, a real mutating occurrence can only live
+/// in a cfg-stripped region (else the lint would be silent), so the pair
+/// IS the casualty signal; the false-positive residue (mutations in
+/// strings/comments, cfgs that DO compile in this posture) errs toward
+/// refusal — the declined cases stay manual, where the codebase's own
+/// `#[cfg_attr(…, allow(unused_mut))]` spellings live anyway. Also
+/// refuses when an attribute directly above the `let` or the enclosing
+/// fn names `unused_mut` (a deliberate feature-posture spelling), and
+/// whenever the shape cannot be established (no enclosing fn, the span
+/// not a `mut` keyword, a non-ident or multi-binding pattern after it).
+///
+/// `edit_start` is the byte offset of the deleted `mut` keyword (the
+/// suggestion's span start). `true` = refuse.
+fn unused_mut_casualty_refusal(src: &str, edit_start: usize) -> bool {
+    // rustc's real span covers `mut ` (4 bytes, the keyword + its
+    // trailing space — captured 2026-12-09, clippy 1.99.0); accept both
+    // widths defensively.
+    if !src[edit_start..].starts_with("mut") {
+        return true;
+    }
+    // The keyword before the span must be `let` — `for mut x in` and the
+    // `let Some(mut x)`-class patterns are outside the lane's name-based
+    // scan and refuse here.
+    let before = src[..edit_start].trim_end();
+    if !before.ends_with("let") {
+        return true;
+    }
+    // The pattern after the span must be a single ident followed by the
+    // decl's own punctuation. A tuple/slice/struct pattern binds more
+    // than the scan can name → refuse.
+    let after_mut = &src[edit_start + 3..];
+    let ws = after_mut.len() - after_mut.trim_start().len();
+    let rest = &after_mut[ws..];
+    let ident_end = rest
+        .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .unwrap_or(rest.len());
+    let ident = &rest[..ident_end];
+    if ident.is_empty()
+        || ident == "_"
+        || !rest[ident_end..].trim_start().starts_with(['=', ':', ';'])
+    {
+        return true;
+    }
+    let decl_let = before.len() - 3;
+    let Some((fn_kw, body_start, body_end)) = enclosing_fn_body(src, decl_let) else {
+        return true;
+    };
+    // An attribute directly above the decl or the enclosing fn naming the
+    // lint: the mut is load-bearing somewhere this posture cannot see.
+    if attrs_above_names_unused_mut(src, decl_let) || attrs_above_names_unused_mut(src, fn_kw) {
+        return true;
+    }
+    let body = &src[body_start..body_end];
+    // The conservative core: any cfg in the fn body + any mutating use.
+    if !(body.contains("#[cfg") || body.contains("cfg!(")) {
+        return false;
+    }
+    binding_mutated_in(body, ident, edit_start + 3 + ws - body_start)
+}
+
+/// The nearest `fn` keyword above `pos` whose brace body contains it:
+/// returns `(fn_keyword_offset, body_start, body_end)` with the body the
+/// brace interior. Unbalanced braces inside string literals can mis-place
+/// the body bounds — the failure modes are a refusal (`None`) or a WIDER
+/// region (over-refusal), never a silent pass.
+fn enclosing_fn_body(src: &str, pos: usize) -> Option<(usize, usize, usize)> {
+    let mut upper = pos;
+    while upper > 0 {
+        let rel = src[..upper].rfind("fn ")?;
+        let boundary_ok = rel == 0
+            || src[..rel]
+                .chars()
+                .next_back()
+                .is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
+        upper = rel;
+        if !boundary_ok {
+            continue;
+        }
+        let Some(open_rel) = src[rel..].find('{') else {
+            continue;
+        };
+        let open = rel + open_rel;
+        if open >= pos {
+            continue; // a fn declared after the decl — not the enclosing one
+        }
+        let bytes = src.as_bytes();
+        let mut depth = 0usize;
+        let mut i = open;
+        while i < bytes.len() {
+            match bytes[i] {
+                b'{' => depth += 1,
+                b'}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        if pos < i {
+                            return Some((rel, open + 1, i));
+                        }
+                        break;
+                    }
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+    }
+    None
+}
+
+/// Walk the contiguous attribute (and doc-comment) lines directly above a
+/// keyword position; `true` when any names `unused_mut`.
+fn attrs_above_names_unused_mut(src: &str, kw_pos: usize) -> bool {
+    let prefix = &src[..kw_pos];
+    // kw_pos mid-line → the prefix's last `lines()` element is the
+    // partial current line, skip it; kw_pos at a line start → the last
+    // element IS the line above (the fn-attr spelling) — keep it.
+    let on_line_start = prefix.is_empty() || prefix.ends_with('\n');
+    for line in prefix.lines().rev().skip(usize::from(!on_line_start)) {
+        let t = line.trim_start();
+        if t.starts_with("#[") {
+            if t.contains("unused_mut") {
+                return true;
+            }
+        } else if !(t.starts_with("///") || t.starts_with("//!") || t.is_empty()) {
+            break;
+        }
+    }
+    false
+}
+
+/// `true` when the binding has a textual mutating occurrence in the fn
+/// body: `&mut x`, `x =` / `x op=` (never `x ==` / `x =>`), or a method
+/// call `x.` (conservative — a `&mut self` callee cannot be told apart
+/// parse-light). The declaration's own binding occurrence is skipped.
+fn binding_mutated_in(body: &str, ident: &str, decl_ident_rel: usize) -> bool {
+    let mut from = 0usize;
+    while let Some(rel) = body[from..].find(ident) {
+        let pos = from + rel;
+        from = pos + ident.len();
+        let before_b = body[..pos].trim_end();
+        if let Some(c) = before_b.chars().next_back() {
+            if c.is_alphanumeric() || c == '_' {
+                continue; // a longer ident sharing the prefix
+            }
+        }
+        let after_b = &body[pos + ident.len()..];
+        if let Some(c) = after_b.chars().next() {
+            if c.is_alphanumeric() || c == '_' {
+                continue;
+            }
+        }
+        if pos == decl_ident_rel {
+            continue; // the declaration's own binding
+        }
+        if before_b.ends_with("&mut") {
+            return true;
+        }
+        let after_trim = after_b.trim_start();
+        let plain_assign = after_trim.starts_with('=')
+            && !after_trim[1..].starts_with('=')
+            && !after_trim[1..].starts_with('>');
+        let compound_assign = ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>="]
+            .iter()
+            .any(|op| after_trim.starts_with(op));
+        let method_call = after_trim.starts_with('.');
+        if plain_assign || compound_assign || method_call {
+            return true;
+        }
+    }
+    false
+}
+
+// ── the too_many_arguments draft advisory (Tier-1 batch, verdict T2) ──
+
+/// The `too_many_arguments` draft advisories for one file: the lint's
+/// honest fix-space is a parameter-struct refactor (unbounded —
+/// deliberately out of corpus) or a per-function `#[allow]` with a
+/// WRITTEN reason (the repo convention). The lane therefore NEVER
+/// proposes or auto-applies one; this renders the draft attribute with
+/// the reason left for the drafter to fill. Report-only — the suggest
+/// tier's disclosure shape (the P34 "declined is not dropped" family),
+/// never an edit.
+#[must_use]
+pub fn too_many_arguments_advisories(
+    feed: &[ClippyDiagnostic],
+    display_path: &str,
+) -> Vec<(usize, String)> {
+    feed.iter()
+        .filter(|d| d.lint == "too_many_arguments" && paths_ref_match(&d.file, display_path))
+        .map(|d| {
+            (
+                d.line,
+                "#[allow(clippy::too_many_arguments, reason = \"<fill in: why these \
+                 parameters are distinct roles for this function>\")"
+                    .to_string(),
+            )
+        })
+        .collect()
 }
 
 /// P122 arm body: is this `identity_op` suggestion's replacement a FULLY
@@ -1215,7 +1464,7 @@ mod tests {
     }
 
     #[test]
-    fn ignores_rustc_codes_notes_and_malformed_lines() {
+    fn ignores_unlisted_rustc_codes_notes_and_malformed_lines() {
         let stream = format!(
             "{}\n{}\n{}\nnot json\n",
             row("warning", Some("unused_variables"), "src/a.rs", 3, true),
@@ -1433,6 +1682,264 @@ mod tests {
         // the lint is not in the lane (the corpus-gap signal).
         let refused = oracle_edits(&feed, "src/lib.rs", src, &["collapsible_if"], false);
         assert_eq!(refused.edits, [] as [crate::edit_emitter::RuleEdit; 0]);
+    }
+
+    // ── the rustc-lint allowlist (Tier-1 batch, verdict C1) ───────────
+
+    #[test]
+    fn admits_the_allowlisted_rustc_lint_at_both_levels() {
+        let stream = format!(
+            "{}\n{}\n{}\n",
+            row("warning", Some("unused_mut"), "src/a.rs", 3, true),
+            row("error", Some("unused_mut"), "src/a.rs", 9, true),
+            row("warning", Some("unused_variables"), "src/a.rs", 12, true),
+        );
+        let got = parse_clippy_feed(&stream);
+        // The allowlisted rustc lint is admitted at -W (warning) AND -D
+        // (error) level; `unused_variables` — not on the allowlist — stays
+        // rejected.
+        assert_eq!(got.len(), 2);
+        assert!(got.iter().all(|d| d.lint == "unused_mut"));
+    }
+
+    #[test]
+    fn parses_an_allowlisted_rustc_lint_with_its_suggestion() {
+        // The real cargo-clippy shape for `unused_mut`: the code carries
+        // NO `clippy::` prefix and the help child carries a single-part
+        // MachineApplicable deletion (the `mut` keyword).
+        let stream = r#"{"reason":"compiler-message","message":{"level":"warning","message":"variable does not need to be mutable","code":{"code":"unused_mut"},"spans":[{"file_name":"src/lib.rs","byte_start":30,"byte_end":34,"line_start":2,"is_primary":true,"suggested_replacement":null,"suggestion_applicability":null}],"children":[{"level":"help","message":"remove this `mut`","spans":[{"file_name":"src/lib.rs","byte_start":30,"byte_end":34,"suggested_replacement":"","suggestion_applicability":"MachineApplicable"}]}]}}"#;
+        let got = parse_clippy_feed(stream);
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].lint, "unused_mut");
+        let sug = got[0].suggestion.as_ref().unwrap();
+        // The REAL span shape: `mut ` — 4 bytes, replacement "" (captured
+        // 2026-12-09, clippy 1.99.0).
+        assert_eq!(sug.parts, vec![(30, 34, String::new())]);
+    }
+
+    // ── the unused_mut feature-casualty gate (Tier-1 batch, verdict C2) ─
+
+    fn unused_mut_feed_at(_src: &str, off: usize) -> Vec<ClippyDiagnostic> {
+        vec![ClippyDiagnostic {
+            span: None,
+            file: "src/lib.rs".to_string(),
+            line: 1,
+            lint: "unused_mut".to_string(),
+            suggestion: Some(FeedSuggestion {
+                // rustc's real span covers `mut ` (4 bytes — the keyword
+                // plus its trailing space; captured 2026-12-09).
+                parts: vec![(off, off + 4, String::new())],
+            }),
+        }]
+    }
+
+    fn let_mut_off(src: &str) -> usize {
+        src.find("let mut").expect("let mut present") + 4
+    }
+
+    #[test]
+    fn unused_mut_plain_case_consumes() {
+        let src = "fn f() -> i32 {\n    let mut x = 0;\n    x += 1;\n    x\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(src, let_mut_off(src)),
+            "src/lib.rs",
+            src,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(lane.dropped, 0);
+        assert_eq!(lane.edits.len(), 1);
+        let patched = splice_sorted(src, std::slice::from_ref(&lane.edits[0].edit));
+        assert!(patched.contains("let x = 0;"), "{patched}");
+    }
+
+    #[test]
+    fn unused_mut_cfg_present_but_no_mutation_consumes() {
+        // The realistic cfg-heavy shape: the lint FIRED, so the binding is
+        // never mutated anywhere (the cfg'd line is a plain use). The gate
+        // must not over-refuse it.
+        let src = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"g\")]\n    other(x);\n    x\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(src, let_mut_off(src)),
+            "src/lib.rs",
+            src,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(lane.dropped, 0, "a plain use under cfg is not a casualty");
+        assert_eq!(lane.edits.len(), 1);
+    }
+
+    #[test]
+    fn unused_mut_cfg_gated_assignment_refuses() {
+        // The verdict's exact casualty shape: the `let` sits OUTSIDE the
+        // gate; the only assignment lives inside it. The default-posture
+        // compile gate would stay green after the deletion — the
+        // feature-on build would not.
+        let src = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"f\")]\n    {\n        x = 1;\n    }\n    x\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(src, let_mut_off(src)),
+            "src/lib.rs",
+            src,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(lane.edits, [] as [crate::edit_emitter::RuleEdit; 0]);
+        assert_eq!(lane.dropped, 1, "the refusal lands in the dropped bucket");
+    }
+
+    #[test]
+    fn unused_mut_cfg_gated_method_call_refuses() {
+        let src = "fn f(v: &mut Vec<i32>) {\n    let mut w = Vec::new();\n    #[cfg(feature = \"f\")]\n    {\n        w.push(1);\n    }\n    *v = w;\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(src, let_mut_off(src)),
+            "src/lib.rs",
+            src,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(lane.edits, [] as [crate::edit_emitter::RuleEdit; 0]);
+    }
+
+    #[test]
+    fn unused_mut_cfg_attr_allow_spelling_refuses() {
+        // The deliberate feature-posture spelling the codebase itself
+        // uses — the attribute names the lint, so the mut is load-bearing
+        // somewhere this posture cannot see. Both spellings (above the
+        // fn, above the let) refuse.
+        let fn_attr = "#[cfg_attr(not(feature = \"f\"), allow(unused_mut))]\nfn f() -> i32 {\n    let mut x = 0;\n    x\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(fn_attr, let_mut_off(fn_attr)),
+            "src/lib.rs",
+            fn_attr,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(lane.edits, [] as [crate::edit_emitter::RuleEdit; 0]);
+        let let_attr = "fn f() -> i32 {\n    #[cfg_attr(not(feature = \"f\"), allow(unused_mut))]\n    let mut x = 0;\n    x\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(let_attr, let_mut_off(let_attr)),
+            "src/lib.rs",
+            let_attr,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(lane.edits, [] as [crate::edit_emitter::RuleEdit; 0]);
+    }
+
+    #[test]
+    fn unused_mut_non_let_and_complex_pattern_shapes_refuse() {
+        // `for mut x in` and a tuple-pattern `let` are outside the lane's
+        // name-based scan → refuse.
+        let for_src = "fn f(it: impl Iterator<Item = i32>) {\n    for mut x in it {\n        let _ = x;\n    }\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(for_src, for_src.find("mut").unwrap()),
+            "src/lib.rs",
+            for_src,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(lane.edits, [] as [crate::edit_emitter::RuleEdit; 0]);
+        let tuple_src = "fn f(p: (i32, i32)) {\n    let mut (a, b) = p;\n    let _ = (a, b);\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(tuple_src, tuple_src.find("mut").unwrap()),
+            "src/lib.rs",
+            tuple_src,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(lane.edits, [] as [crate::edit_emitter::RuleEdit; 0]);
+    }
+
+    #[test]
+    fn unused_mut_two_feature_set_compile_proof() {
+        // The verdict's process row: two feature sets, REAL rustc. The
+        // refused fix would have broken the feature-on build — proving the
+        // casualty refusal is load-bearing, not decoration. Skips loud
+        // without rustc on PATH (a deferral, never a green).
+        let dir = std::env::temp_dir().join(format!("unused_mut_proof_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let path = dir.join("fixture.rs");
+        let src = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"f\")]\n    {\n        x = 1;\n    }\n    x\n}\n";
+        std::fs::write(&path, src).expect("fixture written");
+        let out = dir.join("out.rmeta");
+        let compile = |extra: &[&str]| {
+            std::process::Command::new("rustc")
+                .args([
+                    "--edition",
+                    "2021",
+                    "--crate-type",
+                    "lib",
+                    "--emit=metadata",
+                ])
+                .args(extra)
+                .arg("-o")
+                .arg(&out)
+                .arg(&path)
+                .output()
+        };
+        let Ok(base) = compile(&[]) else {
+            let _ = std::fs::remove_dir_all(&dir);
+            eprintln!("SKIP: rustc not on PATH");
+            return;
+        };
+        assert!(
+            base.status.success(),
+            "untouched fixture compiles at the default posture: {}",
+            String::from_utf8_lossy(&base.stderr)
+        );
+        let feature_on = compile(&["--cfg", "feature=\"f\""]).expect("rustc ran");
+        assert!(
+            feature_on.status.success(),
+            "untouched fixture compiles with the feature on (the mut is load-bearing there): {}",
+            String::from_utf8_lossy(&feature_on.stderr)
+        );
+        // Deleting the `mut` (what the lane WOULD do unguarded) breaks the
+        // feature-on build while the default stays green.
+        std::fs::write(&path, src.replace("let mut x", "let x")).expect("fixture rewritten");
+        let fixed_default = compile(&[]).expect("rustc ran");
+        let fixed_feature = compile(&["--cfg", "feature=\"f\""]).expect("rustc ran");
+        assert!(fixed_default.status.success());
+        assert!(
+            !fixed_feature.status.success(),
+            "the deleted mut MUST break the feature-on build — the refusal is load-bearing: {}",
+            String::from_utf8_lossy(&fixed_feature.stderr)
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // ── the too_many_arguments draft advisory (Tier-1 batch, verdict T2) ─
+
+    #[test]
+    fn too_many_arguments_advisories_match_paths_and_lints() {
+        let feed = vec![
+            ClippyDiagnostic {
+                span: None,
+                file: "src/lib.rs".to_string(),
+                line: 7,
+                lint: "too_many_arguments".to_string(),
+                suggestion: None,
+            },
+            ClippyDiagnostic {
+                span: None,
+                file: "src/lib.rs".to_string(),
+                line: 9,
+                lint: "unused_mut".to_string(),
+                suggestion: None,
+            },
+            ClippyDiagnostic {
+                span: None,
+                file: "src/other.rs".to_string(),
+                line: 3,
+                lint: "too_many_arguments".to_string(),
+                suggestion: None,
+            },
+        ];
+        let got = too_many_arguments_advisories(&feed, "crate/src/lib.rs");
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].0, 7);
+        assert!(got[0].1.contains("reason = "), "{}", got[0].1);
+        assert!(got[0].1.contains("<fill in"), "{}", got[0].1);
     }
 
     /// P122: clippy's own `identity_op` suggestion for an index-bracket
