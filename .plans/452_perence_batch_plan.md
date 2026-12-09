@@ -1,7 +1,7 @@
 # Plan 452 — the perence batch (PcificLtd/perence distill → Batch 474, two tranches)
 
 **Status:** TRANCHE 1 LANDED 2026-12-08 (Batch 474, zed-a3206cbf@amo; T1.0-T1.5 all done; the R1 bench cell's tie-clause decision UNADJUDICATED — three runs: PD @ load 9.1 / Mixed @ load 10.8 / PD @ load 6.2-release, VERDICT-SENSITIVE-TO-LOAD, the quiet-window two-run-stable re-run owns the final call — T1.4b open); **Lease closed:** zed-fc1da1fc@m3, 1796742943, was expires 2026-12-10T15:15Z — tranche 2 LANDED in the window (T2.0-T2.5; the push is the arbiter); **Lease closed:** zed-a3206cbf@amo, 1796729128, was expires 2026-12-10T11:25:28Z — tranche 1 landed in the window
-**Claimed:** zed-8c75d475@amo (T1.4b quiet-window cell on bmo), 1797195000, expires 2026-12-10T09:00Z
+**Claimed:** zed-12c3d570@amo (T1.4b quiet-window cell on bmo), 1796780178, expires 2026-12-10T09:00Z
 
 Source: PcificLtd/perence @ `72e5739f161b5900a9305ee667d2bcfee42be761` (MIT) — verdict Research 486 (YES B+ corpus / lane-intel HIGH / product-coverage YES / procedure YES; gate session `21fced1e-1674-4119-835b-52a7a3f008e1` round 1 REVISE, 4 conditions executed). Nominal Batch 474, executed as TWO tranches (T1 rust_perf + sec, T2 kernel_opt + serving). Route: rust_perf + kernel_opt + sec (NEVER a new domain).
 
