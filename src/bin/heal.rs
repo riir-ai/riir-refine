@@ -1758,16 +1758,11 @@ fn learn_root(account: &mut riir_refine::kat_account::KatAccount, url: &str) {
     }
 }
 
-/// The authenticator code, asked at the moment it is used: no echo on
-/// macOS (riir-auth's `/dev/tty` prompt — a TOTP code on screen is a
-/// shoulder-surf, single-use or not), a plain line elsewhere. `None` when
-/// stdin is not a terminal or the answer is empty. One prompt for every
-/// T2 command that asks late (genesis submit, the provider bind).
-#[cfg(feature = "kat_transport")]
 /// The authenticator code width the KAT service verifies (8 digits,
 /// SHA-256 — the enrollment's `otpauth://` URI pins both).
+#[cfg(feature = "kat_transport")]
 const FACTOR_DIGITS: usize = 8;
-#[cfg(feature = "kat_service")]
+#[cfg(feature = "kat_transport")]
 const _: () = assert!(riir_kat::kat_protocol_totp::DIGITS as usize == FACTOR_DIGITS);
 
 /// Normalize a typed authenticator code: apps display it grouped
@@ -1775,6 +1770,7 @@ const _: () = assert!(riir_kat::kat_protocol_totp::DIGITS as usize == FACTOR_DIG
 /// is exactly [`FACTOR_DIGITS`] ASCII digits — the service folds any other
 /// shape into the same refusal as a missing code, so it is caught here
 /// with a message that says what is wrong.
+#[cfg(feature = "kat_transport")]
 fn normalize_factor_code(raw: &str) -> Option<String> {
     let code: String = raw
         .chars()
@@ -1783,6 +1779,13 @@ fn normalize_factor_code(raw: &str) -> Option<String> {
     (code.len() == FACTOR_DIGITS && code.bytes().all(|b| b.is_ascii_digit())).then_some(code)
 }
 
+/// The authenticator code, asked at the moment it is used: no echo on
+/// macOS (riir-auth's `/dev/tty` prompt — a TOTP code on screen is a
+/// shoulder-surf, single-use or not), a plain line elsewhere. `None` when
+/// stdin is not a terminal or the answer is empty. Re-asks (3x) when the
+/// shape is not [`FACTOR_DIGITS`] digits. One prompt for every T2 command
+/// that asks late (genesis submit, the provider bind).
+#[cfg(feature = "kat_transport")]
 fn prompt_factor(prompt: &str) -> Option<String> {
     use std::io::IsTerminal as _;
     if !std::io::stdin().is_terminal() {
@@ -2082,6 +2085,21 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
         Ok(k) => k,
         Err(e) => fail("the signing key: ", &e),
     };
+    // A FRESH key is unregistered under auth v2: every signed hop below
+    // (identify, the factor session, the bind) would refuse `key_not_live`.
+    // Register it first through the same read-first, idempotent claim
+    // `cargo refine account` runs (it sends nothing when the account is
+    // already live), then learn the root so the composers sign as it.
+    // Found live 2026-12-09 (riir-dapps Plan 063 T8e, a fresh-key login).
+    if let Some(acct) = kat.service_account_hex().map(str::to_owned) {
+        let payreq = riir_refine::kat_payreq_client::HttpPayreqTransport::new(&url, 15);
+        if let Err(e) =
+            riir_refine::kat_payreq_client::ensure_grant_flow(&payreq, &signing, &acct, ledger_id)
+        {
+            fail("registering this key with the service: ", &e);
+        }
+    }
+    learn_root(&mut kat, &url);
     let transport = HttpRecoveryTransport::new(&url, 15);
     // The identity the bind names: GitHub's numeric id from the device
     // flow; Google's ledger fold from the WORKER's identify hop (it
@@ -21878,7 +21896,7 @@ mod sync_export_tests {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "kat_transport"))]
 mod factor_code_tests {
     use super::normalize_factor_code;
 
