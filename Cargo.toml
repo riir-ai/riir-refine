@@ -965,8 +965,10 @@ points_drain = ["points"]
 # dep-weight-neutral — ureq is already here). refine 179 item 4: the
 # provider-bind lane rides it too (`riir-kat/provider_login` — the GitHub
 # device flow + the recovery class's bind routes; the leaf's own
-# feature chain pulls github_login + rebind).
-kat_transport = ["dep:ureq", "dep:base64", "kat_service", "riir-kat/kat_transport", "riir-kat/github_pow_fetch", "riir-kat/provider_login", "riir-kat/se_custody"]
+# feature chain pulls github_login + rebind). riir-dapps Plan 063: the
+# passkey factor-session secret mints from getrandom (already in the graph
+# — the points row's copy; zero new packages).
+kat_transport = ["dep:ureq", "dep:base64", "dep:getrandom", "kat_service", "riir-kat/kat_transport", "riir-kat/github_pow_fetch", "riir-kat/provider_login", "riir-kat/se_custody"]
 
 # riir-dapps Proposal 009 §9 / issue 129 (owner-mandated 2026-10-17):
 # `cargo refine get|send <amt> tuna` — the marketing-airdrop ADMIN hand

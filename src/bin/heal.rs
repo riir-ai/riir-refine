@@ -1861,6 +1861,102 @@ fn arm_factor_inline(
     false
 }
 
+/// riir-dapps Plan 063 ceremony steps 3–7: mint the session secret, open
+/// the signed factor session on the pending identity, redirect the HELD
+/// consent tab to the passkey page, and wait for the page's return to the
+/// same loopback. `Some(secret)` = an approved session the bind redeems;
+/// `None` = the service predates the passkey route (the caller takes the
+/// authenticator path). Every other failure exits — the ceremony refused.
+#[cfg(feature = "kat_transport")]
+#[allow(clippy::too_many_arguments)]
+fn passkey_bind_factor(
+    transport: &riir_kat::kat_recovery_client::HttpRecoveryTransport,
+    signing: &ed25519_dalek::SigningKey,
+    ledger_id: Option<[u8; 32]>,
+    url: &str,
+    provider: &str,
+    numeric_id: u64,
+    totp_code: Option<&str>,
+    tab: riir_kat::kat_recovery_client::HeldBrowser,
+    capture: &riir_kat::kat_recovery_client::LoopbackCapture,
+) -> Option<[u8; 32]> {
+    use riir_kat::kat_recovery_client::{
+        RecoveryFailure, factor_session_flow, factor_session_route_absent, passkey_page_url,
+    };
+    let mut secret = [0u8; 32];
+    if let Err(e) = getrandom::getrandom(&mut secret) {
+        tab.finish("Sign-in stopped — see the terminal.");
+        eprintln!("kat login: the CSPRNG refused ({e})");
+        std::process::exit(1);
+    }
+    let open = |code: Option<&str>| {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        factor_session_flow(
+            transport,
+            signing,
+            ledger_id,
+            provider,
+            numeric_id,
+            &secret,
+            capture.port(),
+            code,
+            now,
+        )
+    };
+    let mut opened = open(totp_code);
+    // A TOTP-armed account without a passkey opens its first session with
+    // the current code — asked HERE, only when the service says so.
+    let needs_code = matches!(
+        &opened,
+        Err(RecoveryFailure::Refused(r))
+            if r.code() == Some(riir_kat::kat_protocol_totp::CODE_TOTP_REQUIRED)
+    );
+    if needs_code {
+        if let Some(code) =
+            prompt_factor("kat login: authenticator code to add a passkey (hidden): ")
+        {
+            opened = open(Some(&code));
+        }
+    }
+    let session = match opened {
+        Ok(s) => s,
+        Err(f) if factor_session_route_absent(&f) => {
+            tab.finish("Google sign-in received — return to the terminal; this tab can close.");
+            return None;
+        }
+        Err(f) => {
+            tab.finish("Sign-in stopped — see the terminal.");
+            let why = match f {
+                RecoveryFailure::Refused(r) => r.body.as_ref().map_or_else(
+                    || format!("HTTP {}", r.status.unwrap_or(0)),
+                    |b| b.text.clone(),
+                ),
+                RecoveryFailure::Fault(e) => e,
+            };
+            eprintln!("kat login: the passkey session did not open: {why}");
+            std::process::exit(1);
+        }
+    };
+    tab.redirect(&passkey_page_url(url, &session.session_hex));
+    eprintln!(
+        "kat login: confirm with your passkey (Touch ID) in the browser tab — {}",
+        if session.mode == "register" {
+            "first time: the browser creates a passkey for this account"
+        } else {
+            "use the passkey you created before"
+        }
+    );
+    let wait =
+        std::time::Duration::from_secs(riir_kat::kat_protocol_recovery::FACTOR_SESSION_TTL_SECS);
+    if let Err(e) = capture.await_session_callback(&session.session_hex, wait) {
+        eprintln!("kat login: {e}");
+        std::process::exit(1);
+    }
+    Some(secret)
+}
+
 /// refine 179 item 4 (the AFTER half, unblocked by dapps issue 140):
 /// `login --provider github` — the GitHub device flow composed END TO END
 /// through the leaf's [`riir_kat::kat_recovery_client`] (the recovery
@@ -1875,9 +1971,10 @@ fn arm_factor_inline(
 #[cfg(feature = "kat_transport")]
 fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
     use riir_kat::kat_recovery_client::{
-        BindRequest, HttpRecoveryTransport, IdentityProvider, ProviderBindResponse,
-        ProviderBinding, RecoveryFailure, bind_flow, compose_provider_claim, github_device_login,
-        google_authorize_for_server, google_identify_flow, nonce_flow,
+        BindRequest, HeldBrowser, HttpRecoveryTransport, IdentityProvider, LoopbackCapture,
+        ProviderBindResponse, ProviderBinding, RecoveryFailure, bind_flow_with_factor_session,
+        compose_provider_claim, github_device_login, google_authorize_for_server_held,
+        google_identify_flow, nonce_flow,
     };
 
     debug_assert!(
@@ -1911,17 +2008,25 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
             numeric_id: u64,
             login: String,
         },
-        Google(riir_kat::kat_recovery_client::GoogleAuthCode),
+        Google(
+            riir_kat::kat_recovery_client::GoogleAuthCode,
+            HeldBrowser,
+            LoopbackCapture,
+        ),
     }
     let consent = match provider {
         "google" => {
             let client_id = google_desktop_client_id();
-            match google_authorize_for_server(&client_id, &|url| {
+            // riir-dapps Plan 063: the consent tab is HELD — after the
+            // identify hop it is redirected to the passkey page (one tab,
+            // Touch ID in the browser), and the page returns to the SAME
+            // loopback listener.
+            match google_authorize_for_server_held(&client_id, &|url| {
                 eprintln!("kat login: approve the Google sign-in in your browser:\n  {url}");
                 // Best-effort; the URL above is the contract on a headless box.
                 let _ = riir_refine::kat_migrate_normal::open_browser(url);
             }) {
-                Ok(auth) => Consent::Google(auth),
+                Ok((auth, tab, capture)) => Consent::Google(auth, tab, capture),
                 Err(e) => fail("", &e),
             }
         }
@@ -1948,6 +2053,7 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
     // flow; Google's ledger fold from the WORKER's identify hop (it
     // exchanges the code, derives the `sub`, and parks it pending for the
     // bind to consume).
+    let mut held: Option<(HeldBrowser, LoopbackCapture)> = None;
     let (token, numeric_id, display, binding, claim_provider) = match consent {
         Consent::GitHub {
             token,
@@ -1957,7 +2063,8 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
             let binding = ProviderBinding::new(IdentityProvider::GitHub, numeric_id, login.clone());
             (token, numeric_id, login, binding, IdentityProvider::GitHub)
         }
-        Consent::Google(auth) => {
+        Consent::Google(auth, tab, capture) => {
+            held = Some((tab, capture));
             let now_unix = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_secs());
@@ -2007,18 +2114,36 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
     // auth-v2 gate) — arm the authenticator INLINE (QR on the terminal,
     // one confirm code) instead of sending a new user to a second command.
     learn_root(&mut kat, &url);
-    let newly_armed = totp_code.is_none() && arm_factor_inline(&url, &signing, ledger_id);
-    let late_code = prompt_factor(if newly_armed {
-        "kat login: authenticator armed — wait for the NEXT code, then type it for the bind (hidden): "
-    } else {
-        "kat login: authenticator code for the bind (hidden): "
+    // riir-dapps Plan 063: the Google path approves the bind with a PASSKEY
+    // (Touch ID in the held browser tab). An old service without the route
+    // falls back to the authenticator path below.
+    let factor_secret = held.and_then(|(tab, capture)| {
+        passkey_bind_factor(
+            &transport, &signing, ledger_id, &url, provider, numeric_id, totp_code, tab, &capture,
+        )
     });
+    let late_code = if factor_secret.is_some() {
+        None
+    } else {
+        let newly_armed = totp_code.is_none() && arm_factor_inline(&url, &signing, ledger_id);
+        prompt_factor(if newly_armed {
+            "kat login: authenticator armed — wait for the NEXT code, then type it for the bind (hidden): "
+        } else {
+            "kat login: authenticator code for the bind (hidden): "
+        })
+    };
     if late_code.is_some() && totp_code.is_some() {
         eprintln!(
             "kat login: using the code typed now; the --totp-code given at the start is likely stale"
         );
     }
-    let totp_code = late_code.as_deref().or(totp_code);
+    // The passkey session approves the bind on its own — no TOTP header
+    // beside it (a passkey-armed account binds ONLY via the session).
+    let totp_code = if factor_secret.is_some() {
+        None
+    } else {
+        late_code.as_deref().or(totp_code)
+    };
     // A fresh created_at: the device step can outlast the server's skew bound.
     let now_unix = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -2031,7 +2156,7 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
         let claim =
             compose_provider_claim(&kat, &signing, claim_provider, numeric_id, &nonce.nonce_hex)
                 .map_err(RecoveryFailure::Fault)?;
-        bind_flow(
+        bind_flow_with_factor_session(
             &transport,
             &signing,
             &BindRequest {
@@ -2047,6 +2172,7 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
                 ledger_id,
                 created_at_unix: now_unix,
             },
+            factor_secret.as_ref(),
         )
     })();
     // The token dies HERE — after its last use, before any return.
