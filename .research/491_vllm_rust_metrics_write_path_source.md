@@ -1,6 +1,10 @@
 # Research 491 — vllm's Rust metrics tree (`rust/src/metrics/**`), the metrics write-path source
 
-**Status:** DISTILLED — pending owner decision
+**Status:** RECORD — Batch 478 LANDED 2026-12-09 (this lane; see the landing addendum below)
+
+## Landing addendum 2026-12-09 (the batch unit, same lane)
+
+Batch 478 LANDED: rust_perf 587 → **590** (benchable 167 → **168** [R1's pre-registered cell spec present], notbenchable 420 → **422**; `pins_manifest --write` landed WITH the corpus change). T0 re-pin EMPTY two-pin diff. T3 fixtures **7/7 standalone debug AND -O** (the gate caught THREE authoring defects: the missing `Payload::` prefixes; the mis-modeled +Inf arm — two lessons deep [raw-cell vs fold, then SINGLE-SCRAPE-PASS semantics: the law is one snapshot, both values from it, the separate-counter control tears within one pass]; the unbounded-loop closed-form mismatch). T4 gates: rust_perf lib 448/0 · default lib 4113/0 · no-default 1099/0 · rust_perf_bench 4150 passed with ONLY the pre-existing batch470 div255 GOAT cell red (stash-verified PASSES at HEAD without the diff — the B475/B476/B477-disclosed load-sensitive class, their lane's; m3 load 40-51 all window) · clippy `-D` default + no-default clean (9 doc-backtick lints fixed en route) · fmt (touched files). T4b: the R1 GOAT cell QUEUED on bmo job `01a25987-bc56-7034-b5ef-330c1e1360c4` (exclusive lane behind the foreign i1272 exclusive; C3 posture; the cell checks out origin/develop at execution time; the pre-registered ladder binds at its result). T5 count web one-landing (AGENTS + README + `.docs/11_domains` + health_views perf 590/total 2098 + tests_02 ×3 542→545 + tests_04/05 ×5 587→590 + the kernel witness + the corpus mod.rs header). EN-ROUTE: the R1 context_notes' missing `Some(` closer (the lexer error that looked like a string defect — the paren, not the quotes) + the house-shape fix (`Some("…".to_string())`); 9 doc-backtick lints; the tests_02 annotation-needle (NotBenchable spelled in R1's fold clause). Teardown: `.raw/vllm` + /tmp fixture binaries removed. Session: zed-continuation@m3, epoch 1796881000.
 
 ## Identification
 

@@ -6451,12 +6451,12 @@ fn batch477_lite_rules_present() {
         .expect("r1");
     let r1_notes = r1.context_notes.as_deref().unwrap_or_default();
     for needle in [
-        "CAPACITY, NOT FENCEPOST",              // the gate's framing correction
-        "4800 px tall",                         // the vertical reach (portrait panels)
-        "d7038464",                             // the lite-xl P113 fork pin
-        "expand_command_buffer",                // the sibling-buffer parallel
-        "rect_buf",                             // the downstream note in-rule
-        "(edge-1)/CELL",                        // the inclusive form
+        "CAPACITY, NOT FENCEPOST", // the gate's framing correction
+        "4800 px tall",            // the vertical reach (portrait panels)
+        "d7038464",                // the lite-xl P113 fork pin
+        "expand_command_buffer",   // the sibling-buffer parallel
+        "rect_buf",                // the downstream note in-rule
+        "(edge-1)/CELL",           // the inclusive form
     ] {
         assert!(
             r1_notes.contains(needle),
@@ -6488,9 +6488,9 @@ fn batch477_lite_rules_present() {
         .expect("r4");
     let r4_notes = r4.context_notes.as_deref().unwrap_or_default();
     for needle in [
-        "STAGED AT DEMOTE RISK",                 // the gate's flag
+        "STAGED AT DEMOTE RISK", // the gate's flag
         "event-damage-map-selective-partition-skip-with-consumer-hints", // the compose-cite
-        "falls back to a FACE",                  // the pre-agreed fallback
+        "falls back to a FACE",  // the pre-agreed fallback
     ] {
         assert!(
             r4_notes.contains(needle),
@@ -6514,6 +6514,74 @@ fn batch477_lite_rules_present() {
         assert!(
             e.context_notes.is_some(),
             "batch-477 '{rid}' must carry context_notes (all-annotated batch)"
+        );
+    }
+}
+
+#[test]
+#[cfg(feature = "rust_perf_bench")]
+fn batch478_rules_and_bench_spec() {
+    // Batch 478 (Plan 457 / Research 491 — the vllm Rust metrics write-path
+    // transcription): R1 carries the batch's only bench_spec (the
+    // pre-registered contention cell, gate conditions C2/C3 binding — the
+    // ≥16-thread arm is IN the sizes; the cell itself queues on bmo via
+    // agent-mail rig run --exclusive, never m3). R2/R3 are
+    // suggestion-only NotBenchable (bench_spec None). ALL THREE annotated.
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "histogram-observe-atomic-cells-cas-sum")
+        .unwrap_or_else(|| panic!("batch-478 R1 'histogram-observe-atomic-cells-cas-sum' missing"));
+    assert!(
+        r1.context_notes.is_some(),
+        "batch-478 R1 must carry context_notes"
+    );
+    let spec = r1
+        .bench_spec
+        .as_ref()
+        .expect("batch-478 R1 must carry its bench_spec");
+    // C2: the sizes ARE the thread counts and MUST include the ≥16 arm.
+    assert!(
+        spec.sizes.contains(&16),
+        "gate condition C2: the bench sizes must include the >=16-thread arm, got {:?}",
+        spec.sizes
+    );
+    assert!(
+        spec.sizes.contains(&4),
+        "the moderate-contention arm (4 threads)"
+    );
+    assert!(
+        spec.sizes.contains(&1),
+        "the single-thread no-regression arm"
+    );
+    // The harness asserts the dyadic closed forms (G1) — the load-bearing
+    // exactness text must be present verbatim.
+    assert!(
+        spec.harness.contains("expected_count") && spec.harness.contains("expected_sum"),
+        "the harness must carry the closed-form G1 arms"
+    );
+    assert!(
+        spec.harness.contains("try_update") || spec.harness.contains("fetch_update"),
+        "the harness must carry the CAS float-sum"
+    );
+    for rid in [
+        "untagged-variant-order-narrow-first-tolerant-sibling-preservation",
+        "family-series-co-created-at-first-sample",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-478 rule '{rid}' missing"));
+        assert!(
+            e.context_notes.is_some(),
+            "batch-478 '{rid}' must carry context_notes"
+        );
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(
+            e.bench_spec.is_none(),
+            "batch-478 '{rid}' is suggestion-only — bench_spec must be None"
         );
     }
 }
