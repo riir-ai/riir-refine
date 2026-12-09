@@ -6347,8 +6347,7 @@ fn batch475_tiny_skia_rules_present() {
             corpus.entries.iter().any(|e| {
                 e.context_notes
                     .as_deref()
-                    .map(|n| n.contains(header))
-                    .unwrap_or(false)
+                    .is_some_and(|n| n.contains(header))
             })
         },
         "the T0b staged finding (approx_powf / D1 anti-regime) must be recorded"
@@ -6359,7 +6358,7 @@ fn batch475_tiny_skia_rules_present() {
 /// decision content (the pre-registered fold fired — the real-library
 /// cell measured TIE at three geometries with pixel-identical outputs,
 /// the raster dominates by design), so the rule must carry NO
-/// bench_spec (the modeled 4.5x harness was retracted with the fold)
+/// `bench_spec` (the modeled 4.5x harness was retracted with the fold)
 /// and the notes must carry the fold record (the falsifier HELD —
 /// never a clean loss — and the drift fix is the value that remains).
 #[test]
