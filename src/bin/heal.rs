@@ -1805,6 +1805,62 @@ fn google_desktop_client_id() -> String {
         .unwrap_or_else(|| DEFAULT_GOOGLE_DESKTOP_CLIENT_ID.to_string())
 }
 
+/// Arm the authenticator factor inline when the account has none (riir-dapps
+/// Plan 063 interim — the auth-v2 bind refuses an unarmed account). A
+/// codeless enroll answers `PendingUri` only on an UNARMED account (an armed
+/// one refuses `totp_required`), so the probe doubles as the armed check.
+/// Returns `true` when this call armed the factor (the caller then waits for
+/// the NEXT step — the confirm consumed the current one). Interactive only;
+/// a non-terminal run returns `false` and the bind's own refusal speaks.
+#[cfg(feature = "kat_transport")]
+fn arm_factor_inline(
+    url: &str,
+    key: &ed25519_dalek::SigningKey,
+    ledger_id: Option<[u8; 32]>,
+) -> bool {
+    use riir_kat::kat_totp_client::{HttpTotpTransport, TotpEnrollOutcome, enroll_flow};
+    use std::io::IsTerminal as _;
+    if !std::io::stdin().is_terminal() {
+        return false;
+    }
+    let transport = HttpTotpTransport::new(url, 15);
+    let now = || {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs())
+    };
+    let uri = match enroll_flow(&transport, key, None, ledger_id, now()) {
+        Ok(TotpEnrollOutcome::PendingUri { otpauth_uri }) => otpauth_uri,
+        // Armed already (refused `totp_required`) or any other answer: the
+        // bind's own gate reports it.
+        _ => return false,
+    };
+    eprintln!(
+        "kat login: this account needs an authenticator before it can bind.\n\
+         Scan with Google Authenticator / 1Password / Apple Passwords (shown ONCE):\n"
+    );
+    eprintln!(
+        "{}",
+        riir_kat::kat_lease_client::render_qr_ascii_small(&uri)
+    );
+    eprintln!("  {uri}\n");
+    for _ in 0..3 {
+        let Some(code) = prompt_factor("kat login: the 6-digit code it shows now (hidden): ")
+        else {
+            return false;
+        };
+        match enroll_flow(&transport, key, Some(&code), ledger_id, now()) {
+            Ok(TotpEnrollOutcome::Armed) => {
+                eprintln!("kat login: authenticator ARMED.");
+                return true;
+            }
+            Ok(TotpEnrollOutcome::PendingUri { .. }) => {}
+            Err(e) => eprintln!("kat login: that code did not confirm ({e:?}) — try the next one"),
+        }
+    }
+    false
+}
+
 /// refine 179 item 4 (the AFTER half, unblocked by dapps issue 140):
 /// `login --provider github` — the GitHub device flow composed END TO END
 /// through the leaf's [`riir_kat::kat_recovery_client`] (the recovery
@@ -1947,7 +2003,16 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
     // bind verifies it (the server accepts the current + previous step
     // only). On a terminal the late prompt always wins; `--totp-code` is
     // the non-interactive form (scripts, CI).
-    let late_code = prompt_factor("kat login: authenticator code for the bind (hidden): ");
+    // Plan 063 interim: a gen-2 account with NO factor cannot bind (the
+    // auth-v2 gate) — arm the authenticator INLINE (QR on the terminal,
+    // one confirm code) instead of sending a new user to a second command.
+    learn_root(&mut kat, &url);
+    let newly_armed = totp_code.is_none() && arm_factor_inline(&url, &signing, ledger_id);
+    let late_code = prompt_factor(if newly_armed {
+        "kat login: authenticator armed — wait for the NEXT code, then type it for the bind (hidden): "
+    } else {
+        "kat login: authenticator code for the bind (hidden): "
+    });
     if late_code.is_some() && totp_code.is_some() {
         eprintln!(
             "kat login: using the code typed now; the --totp-code given at the start is likely stale"
