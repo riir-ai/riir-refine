@@ -1990,11 +1990,14 @@ mod tests {
 
     #[test]
     fn unused_mut_cfg_gated_assignment_refuses() {
-        // The verdict's exact casualty shape: the `let` sits OUTSIDE the
-        // gate; the only assignment lives inside it. The default-posture
-        // compile gate would stay green after the deletion — the
-        // feature-on build would not.
-        let src = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"f\")]\n    {\n        x = 1;\n        x += 1;\n    }\n    x\n}\n";
+        // The verdict's exact casualty shape — and per the round-3
+        // verdict's nit, the cfg block carries ONLY the compound form so
+        // the proof triggers ITS refusal by itself (the plain assignment's
+        // refusal rides the dedicated cfg-gated test). The `let` sits
+        // OUTSIDE the gate; the only mutation lives inside it. The
+        // default-posture compile gate would stay green after the deletion
+        // — the feature-on build would not.
+        let src = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"f\")]\n    {\n        x += 1;\n    }\n    x\n}\n";
         let lane = oracle_edits(
             &unused_mut_feed_at(src, let_mut_off(src)),
             "src/lib.rs",
@@ -2114,7 +2117,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("unused_mut_proof_{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir");
         let path = dir.join("fixture.rs");
-        let src = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"f\")]\n    {\n        x = 1;\n        x += 1;\n    }\n    x\n}\n";
+        let src = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"f\")]\n    {\n        x += 1;\n    }\n    x\n}\n";
         std::fs::write(&path, src).expect("fixture written");
         let out = dir.join("out.rmeta");
         let compile = |extra: &[&str]| {
