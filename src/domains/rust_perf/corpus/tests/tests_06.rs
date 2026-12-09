@@ -6249,3 +6249,142 @@ fn batch474_prefix_eviction_bench_cell() {
         }
     );
 }
+
+/// Batch 475 — the tiny-skia transcription rules are present with their
+/// lineage (Plan 454 / Research 489), pin, categories, syn-parse, and
+/// the per-rule needles (the r1 gate conditions, the r2 both-regimes
+/// law, the r4 measured-band pins).
+#[test]
+fn batch475_tiny_skia_rules_present() {
+    let corpus = build_perf_seed_corpus();
+    for rid in [
+        "tile-loop-path-round-trip-bounds-cull",
+        "scalar-u16-lanes-autovec-over-explicit-simd-by-target",
+        "blend-fast-reject-construction-ladder",
+        "sweep-gradient-atan-fpminimax-polynomial",
+        "cubic-flattening-tolerance-quadruple-ladder",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-475 rule '{rid}' missing"));
+        let hay = format!(
+            "{} {}",
+            e.name,
+            e.context_notes.as_deref().unwrap_or_default()
+        );
+        assert!(
+            hay.contains("Batch 475") && hay.contains("Plan 454") && hay.contains("Research 489"),
+            "batch-475 '{rid}' lineage missing"
+        );
+        assert!(hay.contains("5d475477"), "batch-475 '{rid}' pin missing");
+        assert!(
+            syn::parse_file(&e.buggy_code).is_ok() && syn::parse_file(&e.fixed_code).is_ok(),
+            "batch-475 '{rid}' buggy/fixed must both parse"
+        );
+    }
+    // R1's own gate conditions must be IN the rule (the gate-round-1
+    // conditions folded).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "tile-loop-path-round-trip-bounds-cull")
+        .expect("r1");
+    let r1_notes = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "cull-only",                     // arm (a), byte-identical
+        "forward-from-original",         // arm (b), the drift fix
+        "MAX_DIMENSIONS",                // the regime ceiling
+        "conservative",                  // the cull's rounding law
+        "THE PRE-REGISTERED FOLD FIRED", // the GOAT-cell fold (the honest record)
+        "3024856",                       // the history-sweep record
+        "PIXEL-IDENTICAL",               // the cell's byte-identity witness
+    ] {
+        assert!(
+            r1_notes.contains(needle) || r1.name.contains(needle),
+            "r1 gate condition '{needle}' missing from the rule"
+        );
+    }
+    // R2's both-regimes law (gate Condition 5).
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "scalar-u16-lanes-autovec-over-explicit-simd-by-target")
+        .expect("r2");
+    let r2_hay = format!(
+        "{} {}",
+        r2.name,
+        r2.context_notes.as_deref().unwrap_or_default()
+    );
+    assert!(
+        r2_hay.contains("2-3x faster") && r2_hay.contains("30-40% slower"),
+        "r2 must state BOTH regimes"
+    );
+    assert!(
+        r2_hay.contains("NotBenchable-by-platform"),
+        "r2's grade is NotBenchable-by-platform"
+    );
+    // R4's measured-band pins.
+    let r4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "sweep-gradient-atan-fpminimax-polynomial")
+        .expect("r4");
+    let r4_hay = format!(
+        "{} {}",
+        r4.name,
+        r4.context_notes.as_deref().unwrap_or_default()
+    );
+    assert!(
+        r4_hay.contains("max-ulp") && r4_hay.contains("fpminimax"),
+        "r4's fidelity-band content missing"
+    );
+    // The T0b staged finding is recorded (never forced).
+    assert!(
+        r4_hay.contains("binary-search") || {
+            let header = "approx_powf";
+            corpus.entries.iter().any(|e| {
+                e.context_notes
+                    .as_deref()
+                    .map(|n| n.contains(header))
+                    .unwrap_or(false)
+            })
+        },
+        "the T0b staged finding (approx_powf / D1 anti-regime) must be recorded"
+    );
+}
+
+/// Batch 475 — the R1 GOAT-cell fold assertion: the rule landed C+
+/// decision content (the pre-registered fold fired — the real-library
+/// cell measured TIE at three geometries with pixel-identical outputs,
+/// the raster dominates by design), so the rule must carry NO
+/// bench_spec (the modeled 4.5x harness was retracted with the fold)
+/// and the notes must carry the fold record (the falsifier HELD —
+/// never a clean loss — and the drift fix is the value that remains).
+#[test]
+fn batch475_tile_loop_cull_folded_to_c_plus() {
+    let corpus = build_perf_seed_corpus();
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "tile-loop-path-round-trip-bounds-cull")
+        .expect("r1");
+    let notes = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "C+ DECISION CONTENT",
+        "THE PRE-REGISTERED FOLD FIRED",
+        "PIXEL-IDENTICAL outputs every run",
+        "0.5 ms/tile at 200k points",
+        "the modeled bench_spec was RETRACTED",
+        "the DRIFT FIX is a correctness property",
+        "bench_preflight", // the cell posture is recorded
+    ] {
+        assert!(notes.contains(needle), "r1 fold record '{needle}' missing");
+    }
+    #[cfg(feature = "rust_perf_bench")]
+    assert!(
+        r1.bench_spec.is_none(),
+        "the folded r1 must carry NO bench_spec (the modeled harness was retracted)"
+    );
+}

@@ -219,7 +219,20 @@ pub(super) fn entries() -> Vec<PerfRule> {
                  is expensive, unlike the parity/popcount case where the \
                  table LOST to one instruction. The axis: table-vs-ALU is \
                  a per-site MEASUREMENT, the const-fn build is the shared \
-                 mechanism. Plan 449 / Research 483. Batch 471."
+                 mechanism. Plan 449 / Research 483. Batch 471. FACE \
+                 (Batch 475, Plan 454 / Research 489, count-neutral — the \
+                 per-push lane-precompute instance): RazrFalcon/tiny-skia \
+                 @ 5d475477 (BSD-3-Clause, now linebender; T0 tip == pin \
+                 VERIFIED 2026-12-09) carries the same precompute-once \
+                 law at the pipeline-build tier — \
+                 pipeline/mod.rs:383-399 `push_uniform_color`: the rgba \
+                 u16 lane values `[(r * 255.0 + 0.5) as u16, ...]` are \
+                 computed ONCE per push (packed into UniformColorCtx \
+                 beside the f32 rgba) so the per-pixel stage reads the \
+                 precomputed splat, never re-derives it per pixel — the \
+                 same hoist-the-invariant math out of the loop shape, at \
+                 the build-vs-per-pixel boundary instead of \
+                 build-vs-per-call."
                  .to_string(),
             ),
             #[cfg(feature = "rust_perf_bench")]
