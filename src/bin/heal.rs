@@ -2100,9 +2100,7 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
     // `cargo refine account` runs (it sends nothing when the account is
     // already live), then learn the root so the composers sign as it.
     // Found live 2026-12-09 (riir-dapps Plan 063 T8e, a fresh-key login).
-    if let Some(acct) =
-        kat.service_account_hex_for(dialed_ledger_hex(&url).as_deref())
-    {
+    if let Some(acct) = kat.service_account_hex_for(dialed_ledger_hex(&url).as_deref()) {
         let payreq = riir_refine::kat_payreq_client::HttpPayreqTransport::new(&url, 15);
         if let Err(e) =
             riir_refine::kat_payreq_client::ensure_grant_flow(&payreq, &signing, &acct, ledger_id)
@@ -3778,7 +3776,9 @@ fn push_mining_batch(
             // `cargo refine account` reports the grant, and a failure is
             // invisible at this layer by design (the push already landed).
             if let Ok(key) = account.signing_key() {
-                if let Some(acct) = account.service_account_hex_for(dialed_ledger_hex(url).as_deref()) {
+                if let Some(acct) =
+                    account.service_account_hex_for(dialed_ledger_hex(url).as_deref())
+                {
                     let payreq = riir_refine::kat_payreq_client::HttpPayreqTransport::new(url, 10);
                     match riir_refine::kat_payreq_client::ensure_grant_flow(
                         &payreq,
@@ -6885,7 +6885,8 @@ fn run_kat_wetrun(dry_run: bool) {
     // riir-kat issue 010: learn the root for the DIALED ledger first, then
     // the scoped compose (writes nothing under v1).
     learn_root(&mut account, &command_service_url());
-    let Some(acct_hex) = account.service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
+    let Some(acct_hex) =
+        account.service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
     else {
         eprintln!(
             "wetrun: the local account id is not the ledger's 32-hex shape — refusing to \
