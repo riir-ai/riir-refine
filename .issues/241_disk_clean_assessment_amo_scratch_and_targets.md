@@ -1,4 +1,6 @@
 # Issue 241: disk-clean assessment — amo scratch + target survey (2026-11-17)
+**Status:** OPEN — standing disk-clean assessment record (one dated pass per section, newest first). Last pass 2026-12-07: tripwire NOT armed, `/tmp/FTABHarvest` discharged; the open items are the per-item-approval main-checkout targets (seal-game-editor 18G, riir-refine/target debug half, riir-mmorpg-examples 8.7G, riir-reframe) — owner approval per item, never agent-deleted.
+
 
 ## 2026-12-07 third pass (zed riir-refine idle lane, m3, ~03:4x) — Protocol H; internal 245 Gi / SDXC 738 Gi avail, tripwire NOT armed; the `/tmp/FTABHarvest` open question DISCHARGED
 
