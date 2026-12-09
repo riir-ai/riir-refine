@@ -21888,9 +21888,18 @@ mod factor_code_tests {
     /// missing code. Grouped displays normalize; wrong widths refuse here.
     #[test]
     fn eight_digits_pass_and_grouping_normalizes() {
-        assert_eq!(normalize_factor_code("12345678").as_deref(), Some("12345678"));
-        assert_eq!(normalize_factor_code("1234 5678").as_deref(), Some("12345678"));
-        assert_eq!(normalize_factor_code(" 1234-5678 ").as_deref(), Some("12345678"));
+        assert_eq!(
+            normalize_factor_code("12345678").as_deref(),
+            Some("12345678")
+        );
+        assert_eq!(
+            normalize_factor_code("1234 5678").as_deref(),
+            Some("12345678")
+        );
+        assert_eq!(
+            normalize_factor_code(" 1234-5678 ").as_deref(),
+            Some("12345678")
+        );
         assert_eq!(normalize_factor_code("123456"), None);
         assert_eq!(normalize_factor_code("123 456"), None);
         assert_eq!(normalize_factor_code("123456789"), None);
