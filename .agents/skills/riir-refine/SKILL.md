@@ -192,7 +192,12 @@ until the claims clear.
    canonical retroactive plan: 006 for Batch 60 — every batch after it is
    plan-FIRST).
 1. Read the **mining queue snapshot** at `.distill/001_mining_queue_snapshot.md`
-   (repo root) + `ls` the target tree. Pick
+   (repo root) — **HEAD-FIRST, NOT FULL-FILE** (sprint!412's read-narrow law, landed
+   2026-12-09: the file is ~3.2K lines and the idle lane's session-start full read
+   burns the very context that kills the lane mid-batch — read the head claim rows
+   + the pool section by grep, `grep -n '^> \|^## '`, never the whole file; a
+   successor resumes from the head claim row's disk state, not the summary). + `ls`
+   the target tree. Pick
    the next unmined cluster (1–2 files, ~8–12 rules). NEVER mine a
    sibling-blocked file.
 2. **Dedup grep BEFORE proposing** — grep the existing corpus
