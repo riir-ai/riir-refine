@@ -871,6 +871,13 @@ fn binding_has_unsafe_occurrence(body: &str, ident: &str, decl_ident_rel: usize)
             }
         }
         let after_trim = after_b.trim_start();
+        // Compound assignment FIRST — the SAFE_AFTER single-character
+        // operator tokens (`+`, `-`, `<<`, ...) would otherwise prefix-match
+        // `+=`/`<<=` and read the most common casualty shape as safe (the
+        // cross-check verdict round 2's regression finding).
+        if is_compound_assign(after_trim) {
+            return true;
+        }
         // The fn's tail expression (`x` as the last thing in the body
         // slice — the closing brace is excluded) has an EMPTY after
         // context: that is a read.
@@ -880,6 +887,23 @@ fn binding_has_unsafe_occurrence(body: &str, ident: &str, decl_ident_rel: usize)
         return true; // unknown or known-mutating context → refuse
     }
     false
+}
+
+/// `true` when the text after an occurrence opens a COMPOUND assignment
+/// (`+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=`). The
+/// single-character binary operators in [`SAFE_AFTER`] would
+/// prefix-match these (`+= 1` starts with `+`), so this check MUST run
+/// before the safe-context check.
+fn is_compound_assign(after_trim: &str) -> bool {
+    let mut chars = after_trim.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if matches!(first, '+' | '-' | '*' | '/' | '%' | '&' | '|' | '^') {
+        return chars.next() == Some('=');
+    }
+    (after_trim.starts_with("<<") || after_trim.starts_with(">>"))
+        && after_trim[2..].starts_with('=')
 }
 
 /// The byte offset of the nearest `!(` before `pos` with no `)` between
@@ -1970,7 +1994,7 @@ mod tests {
         // gate; the only assignment lives inside it. The default-posture
         // compile gate would stay green after the deletion — the
         // feature-on build would not.
-        let src = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"f\")]\n    {\n        x = 1;\n    }\n    x\n}\n";
+        let src = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"f\")]\n    {\n        x = 1;\n        x += 1;\n    }\n    x\n}\n";
         let lane = oracle_edits(
             &unused_mut_feed_at(src, let_mut_off(src)),
             "src/lib.rs",
@@ -2046,6 +2070,42 @@ mod tests {
     }
 
     #[test]
+    fn unused_mut_cfg_compound_assignment_refuses() {
+        // The cross-check round-2 regression finding: the safe-context
+        // inversion's single-character binary-operator tokens
+        // prefix-matched `+=`/`<<=` — the most common casualty shape read
+        // as safe. The compound-assign check must run FIRST; both spellings
+        // refuse.
+        let plus_eq = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"f\")]\n    {\n        x += 1;\n    }\n    x\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(plus_eq, let_mut_off(plus_eq)),
+            "src/lib.rs",
+            plus_eq,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(
+            lane.edits,
+            [] as [crate::edit_emitter::RuleEdit; 0],
+            "compound assignment under cfg must refuse"
+        );
+        assert_eq!(lane.dropped, 1);
+        let shift_eq = "fn f() -> i32 {\n    let mut x = 0i32;\n    #[cfg(feature = \"f\")]\n    {\n        x <<= 1;\n    }\n    x\n}\n";
+        let lane = oracle_edits(
+            &unused_mut_feed_at(shift_eq, let_mut_off(shift_eq)),
+            "src/lib.rs",
+            shift_eq,
+            &["unused_mut"],
+            false,
+        );
+        assert_eq!(
+            lane.edits,
+            [] as [crate::edit_emitter::RuleEdit; 0],
+            "a shift-assign under cfg must refuse"
+        );
+    }
+
+    #[test]
     fn unused_mut_two_feature_set_compile_proof() {
         // The verdict's process row: two feature sets, REAL rustc. The
         // refused fix would have broken the feature-on build — proving the
@@ -2054,7 +2114,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("unused_mut_proof_{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir");
         let path = dir.join("fixture.rs");
-        let src = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"f\")]\n    {\n        x = 1;\n    }\n    x\n}\n";
+        let src = "fn f() -> i32 {\n    let mut x = 0;\n    #[cfg(feature = \"f\")]\n    {\n        x = 1;\n        x += 1;\n    }\n    x\n}\n";
         std::fs::write(&path, src).expect("fixture written");
         let out = dir.join("out.rmeta");
         let compile = |extra: &[&str]| {
