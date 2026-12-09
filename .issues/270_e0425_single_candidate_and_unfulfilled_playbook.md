@@ -2,6 +2,8 @@
 
 **Status:** OPEN — filed 2026-12-09 by the Tier-1 residual-closure batch (delegated verdict session `336f3121`: round 1 REVISE → round 2 AGREE with binding conditions C1–C3; T3 stayed deferred per the verdict and files HERE; the C3 T0 outcome is pinned below)
 
+**Claimed:** zed-509d7747@amo, 1796806769, expires 2026-12-11T08:59:29+00:00
+
 ## Context
 
 Bench 169's structural finding: the `--fix-compile` playbook set is `e0597 + borrowck + E0614` only — every other code takes the MISS path (auto-dumped template-authoring requests; the 38 bench-169 miss files are this issue's standing intake). The motivating screenshot showed an agent hand-fixing an E0425, an E0502, and three lint-denied diagnostics across several compile rounds. The Tier-1 batch closed the lint half (the P21 rustc allowlist + the `unused_mut` feature-casualty gate + the `too_many_arguments` draft advisory); this issue owns the two remaining bounded follow-ups.
