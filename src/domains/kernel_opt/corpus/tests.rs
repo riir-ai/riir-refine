@@ -27996,6 +27996,7 @@ fn batch446_gpu_faces_landed() {
     );
 }
 
+#[allow(clippy::too_many_lines)]
 #[test]
 fn batch480_rules_landed_and_parse() {
     // Batch 480 — the merlin distill (Plan 459 / Research 493;
