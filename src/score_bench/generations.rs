@@ -496,64 +496,86 @@ pub fn specs() -> Vec<GenSpec> {
 // stratification PASS. CAVEAT for future doc-lint atoms: a lint that needs
 // a reachable API surface can never freeze-verify under this wrap — it
 // joins the exclusions by construction, exactly as the two above did.
+//
+// i273 re-freeze (2026-12-10, the solo-lane needless_option_as_deref atom
+// landed 2026-12-05 without this half — two months of corpus growth
+// (post-P51a/346 rows) re-frozen in one pass): BOTH tables regenerated
+// under the pinned toolchain's oracle. The bad-atom set moved 2→10 — the
+// batch-155 mechanism at scale: vocabulary growth makes pre-existing
+// fixtures fire TWO vocabulary lints (approx_constant now also fires
+// unreadable_literal; deref_addrof/legacy_numeric_constants ride
+// let_and_return; needless_match/uninlined_format_args the standing
+// double-fires; new_without_default/redundant_pattern_matching/
+// unnecessary_sort_by/excessive_precision the same class) — their k1 forms
+// and every window containing them join the exclusion class (13 v2 rows
+// reclassified label→exclusion). Tables: 126 v2 labels / 46 v2 exclusions,
+// 127 v3 labels / 47 v3 exclusions. e2es: BOTH verified zero-drift against
+// the pasted tables, `ok` — the loudness gates
+// (`freeze_status_holes_are_loud{,_v3}`) green with the new k1 rows
+// (gen2/gen3-k1-needless_option_as_deref, the atom fires exactly its own
+// lint — labeled, not excluded). GATE BLIND SPOT FOUND + DISCLOSED (not
+// fixed here): the freeze e2e's drift check runs AFTER the union-identity
+// continue, so a pinned label whose spec NOW union-fails silently
+// reclassifies as a fresh exclusion instead of panicking as drift — the
+// stale-label detector cannot see environment drift on reclassified specs;
+// a future lane may want the drift check hoisted above the continue.
 pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
-    ("gen2-k1-approx_constant", &["approx_constant"]), // k=1 (B348)
     ("gen2-k1-assign_op_pattern", &["assign_op_pattern"]), // k=1
-    ("gen2-k1-bool_comparison", &["bool_comparison"]), // k=1
-    ("gen2-k1-byte_char_slices", &["byte_char_slices"]), // k=1
+    ("gen2-k1-bool_comparison", &["bool_comparison"]),     // k=1
+    ("gen2-k1-byte_char_slices", &["byte_char_slices"]),   // k=1
     ("gen2-k1-bytes_count_to_len", &["bytes_count_to_len"]), // k=1
     ("gen2-k1-cast_abs_to_unsigned", &["cast_abs_to_unsigned"]), // k=1
-    ("gen2-k1-clone_on_copy", &["clone_on_copy"]),     // k=1
+    ("gen2-k1-clone_on_copy", &["clone_on_copy"]),         // k=1
     ("gen2-k1-collapsible_else_if", &["collapsible_else_if"]), // k=1
-    ("gen2-k1-collapsible_if", &["collapsible_if"]),   // k=1
+    ("gen2-k1-collapsible_if", &["collapsible_if"]),       // k=1
     ("gen2-k1-collapsible_match", &["collapsible_match"]), // k=1
     ("gen2-k1-doc_lazy_continuation", &["doc_lazy_continuation"]), // k=1
-    ("gen2-k1-doc_markdown", &["doc_markdown"]),       // k=1
+    ("gen2-k1-doc_markdown", &["doc_markdown"]),           // k=1
     (
         "gen2-k1-doc_overindented_list_items",
         &["doc_overindented_list_items"],
     ), // k=1
-    ("gen2-k1-double_parens", &["double_parens"]),     // k=1
+    ("gen2-k1-double_parens", &["double_parens"]),         // k=1
     (
         "gen2-k1-empty_line_after_doc_comments",
         &["empty_line_after_doc_comments"],
     ), // k=1
-    ("gen2-k1-filter_next", &["filter_next"]),         // k=1
+    ("gen2-k1-filter_next", &["filter_next"]),             // k=1
     ("gen2-k1-from_str_radix_10", &["from_str_radix_10"]), // k=1
-    ("gen2-k1-identity_op", &["identity_op"]),         // k=1
-    ("gen2-k1-into_iter_on_ref", &["into_iter_on_ref"]), // k=1
-    ("gen2-k1-io_other_error", &["io_other_error"]),   // k=1
+    ("gen2-k1-identity_op", &["identity_op"]),             // k=1
+    ("gen2-k1-into_iter_on_ref", &["into_iter_on_ref"]),   // k=1
+    ("gen2-k1-io_other_error", &["io_other_error"]),       // k=1
     (
         "gen2-k1-items_after_statements",
         &["items_after_statements"],
     ), // k=1
-    ("gen2-k1-iter_next_loop", &["iter_next_loop"]),   // k=1
-    ("gen2-k1-iter_nth_zero", &["iter_nth_zero"]),     // k=1
-    ("gen2-k1-iter_skip_next", &["iter_skip_next"]),   // k=1
-    ("gen2-k1-let_and_return", &["let_and_return"]),   // k=1
-    ("gen2-k1-let_unit_value", &["let_unit_value"]),   // k=1
-    ("gen2-k1-manual_clamp", &["manual_clamp"]),       // k=1
-    ("gen2-k1-manual_let_else", &["manual_let_else"]), // k=1
-    ("gen2-k1-manual_map", &["manual_map"]),           // k=1
-    ("gen2-k1-manual_next_back", &["manual_next_back"]), // k=1
-    ("gen2-k1-manual_ok_err", &["manual_ok_err"]),     // k=1
+    ("gen2-k1-iter_next_loop", &["iter_next_loop"]),       // k=1
+    ("gen2-k1-iter_nth_zero", &["iter_nth_zero"]),         // k=1
+    ("gen2-k1-iter_skip_next", &["iter_skip_next"]),       // k=1
+    ("gen2-k1-let_and_return", &["let_and_return"]),       // k=1
+    ("gen2-k1-let_unit_value", &["let_unit_value"]),       // k=1
+    ("gen2-k1-manual_clamp", &["manual_clamp"]),           // k=1
+    ("gen2-k1-manual_let_else", &["manual_let_else"]),     // k=1
+    ("gen2-k1-manual_map", &["manual_map"]),               // k=1
+    ("gen2-k1-manual_next_back", &["manual_next_back"]),   // k=1
+    ("gen2-k1-manual_ok_err", &["manual_ok_err"]),         // k=1
     ("gen2-k1-manual_range_contains", &["manual_range_contains"]), // k=1
     ("gen2-k1-manual_range_patterns", &["manual_range_patterns"]), // k=1
-    ("gen2-k1-manual_repeat_n", &["manual_repeat_n"]), // k=1
+    ("gen2-k1-manual_repeat_n", &["manual_repeat_n"]),     // k=1
     ("gen2-k1-manual_slice_fill", &["manual_slice_fill"]), // k=1
     ("gen2-k1-manual_string_new", &["manual_string_new"]), // k=1
-    ("gen2-k1-manual_unwrap_or", &["manual_unwrap_or"]), // k=1
-    ("gen2-k1-map_clone", &["map_clone"]),             // k=1
-    ("gen2-k1-map_flatten", &["map_flatten"]),         // k=1
-    ("gen2-k1-map_or_identity", &["map_or_identity"]), // k=1
-    ("gen2-k1-map_unwrap_or", &["map_unwrap_or"]),     // k=1
-    ("gen2-k1-match_bool", &["match_bool"]),           // k=1
+    ("gen2-k1-manual_unwrap_or", &["manual_unwrap_or"]),   // k=1
+    ("gen2-k1-map_clone", &["map_clone"]),                 // k=1
+    ("gen2-k1-map_flatten", &["map_flatten"]),             // k=1
+    ("gen2-k1-map_or_identity", &["map_or_identity"]),     // k=1
+    ("gen2-k1-map_unwrap_or", &["map_unwrap_or"]),         // k=1
+    ("gen2-k1-match_bool", &["match_bool"]),               // k=1
     (
         "gen2-k1-match_like_matches_macro",
         &["match_like_matches_macro"],
     ), // k=1
-    ("gen2-k1-match_ref_pats", &["match_ref_pats"]),   // k=1
-    ("gen2-k1-match_same_arms", &["match_same_arms"]), // k=1
+    ("gen2-k1-match_ref_pats", &["match_ref_pats"]),       // k=1
+    ("gen2-k1-match_same_arms", &["match_same_arms"]),     // k=1
     (
         "gen2-k1-mem_replace_with_default",
         &["mem_replace_with_default"],
@@ -562,7 +584,7 @@ pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
         "gen2-k1-multiple_bound_locations",
         &["multiple_bound_locations"],
     ), // k=1
-    ("gen2-k1-needless_bool", &["needless_bool"]),     // k=1
+    ("gen2-k1-needless_bool", &["needless_bool"]),         // k=1
     ("gen2-k1-needless_bool_assign", &["needless_bool_assign"]), // k=1
     (
         "gen2-k1-needless_borrowed_reference",
@@ -570,12 +592,16 @@ pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
     ), // k=1
     ("gen2-k1-needless_late_init", &["needless_late_init"]), // k=1
     ("gen2-k1-needless_lifetimes", &["needless_lifetimes"]), // k=1
+    (
+        "gen2-k1-needless_option_as_deref",
+        &["needless_option_as_deref"],
+    ), // k=1
     ("gen2-k1-needless_range_loop", &["needless_range_loop"]), // k=1
-    ("gen2-k1-needless_return", &["needless_return"]), // k=1
+    ("gen2-k1-needless_return", &["needless_return"]),     // k=1
     ("gen2-k1-print_with_newline", &["print_with_newline"]), // k=1
     ("gen2-k1-ptr_offset_with_cast", &["ptr_offset_with_cast"]), // k=1
-    ("gen2-k1-question_mark", &["question_mark"]),     // k=1
-    ("gen2-k1-range_plus_one", &["range_plus_one"]),   // k=1
+    ("gen2-k1-question_mark", &["question_mark"]),         // k=1
+    ("gen2-k1-range_plus_one", &["range_plus_one"]),       // k=1
     (
         "gen2-k1-redundant_closure_for_method_calls",
         &["redundant_closure_for_method_calls"],
@@ -591,7 +617,7 @@ pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
         &["semicolon_if_nothing_returned"],
     ), // k=1
     ("gen2-k1-single_char_add_str", &["single_char_add_str"]), // k=1
-    ("gen2-k1-single_match", &["single_match"]),       // k=1
+    ("gen2-k1-single_match", &["single_match"]),           // k=1
     ("gen2-k1-single_match_else", &["single_match_else"]), // k=1
     ("gen2-k1-string_lit_as_bytes", &["string_lit_as_bytes"]), // k=1
     ("gen2-k1-tabs_in_doc_comments", &["tabs_in_doc_comments"]), // k=1
@@ -599,8 +625,8 @@ pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
         "gen2-k1-to_string_in_format_args",
         &["to_string_in_format_args"],
     ), // k=1
-    ("gen2-k1-unit_arg", &["unit_arg"]),               // k=1
-    ("gen2-k1-unnecessary_cast", &["unnecessary_cast"]), // k=1
+    ("gen2-k1-unit_arg", &["unit_arg"]),                   // k=1
+    ("gen2-k1-unnecessary_cast", &["unnecessary_cast"]),   // k=1
     (
         "gen2-k1-unnecessary_lazy_evaluations",
         &["unnecessary_lazy_evaluations"],
@@ -611,143 +637,66 @@ pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
         &["unnecessary_min_or_max"],
     ), // k=1
     ("gen2-k1-unnecessary_unwrap", &["unnecessary_unwrap"]), // k=1
-    ("gen2-k1-unused_unit", &["unused_unit"]),         // k=1
-    ("gen2-k1-use_self", &["use_self"]),               // k=1
-    ("gen2-k1-useless_format", &["useless_format"]),   // k=1
-    ("gen2-k1-useless_vec", &["useless_vec"]),         // k=1 (B348)
+    ("gen2-k1-unused_unit", &["unused_unit"]),             // k=1
+    ("gen2-k1-use_self", &["use_self"]),                   // k=1
+    ("gen2-k1-useless_format", &["useless_format"]),       // k=1
     (
         "gen2-k1-wildcard_in_or_patterns",
         &["wildcard_in_or_patterns"],
     ), // k=1
     ("gen2-k1-write_with_newline", &["write_with_newline"]), // k=1
     (
-        "gen2-k2-approx_constant+assert_is_empty",
-        &["approx_constant", "assert_is_empty"],
-    ),
-    (
         "gen2-k2-assign_op_pattern+block_scrutinee",
         &["assign_op_pattern", "block_scrutinee"],
-    ),
+    ), // k=2
     (
         "gen2-k2-bool_comparison+byte_char_slices",
         &["bool_comparison", "byte_char_slices"],
-    ),
-    (
-        "gen2-k2-byte_char_slices+bytes_count_to_len",
-        &["byte_char_slices", "bytes_count_to_len"],
     ), // k=2
     (
         "gen2-k2-bytes_count_to_len+cast_abs_to_unsigned",
         &["bytes_count_to_len", "cast_abs_to_unsigned"],
-    ),
-    (
-        "gen2-k2-cast_abs_to_unsigned+clone_on_copy",
-        &["cast_abs_to_unsigned", "clone_on_copy"],
     ), // k=2
     (
         "gen2-k2-clone_on_copy+collapsible_else_if",
         &["clone_on_copy", "collapsible_else_if"],
-    ),
-    (
-        "gen2-k2-collapsible_else_if+collapsible_if",
-        &["collapsible_else_if", "collapsible_if"],
     ), // k=2
     (
         "gen2-k2-collapsible_if+collapsible_match",
         &["collapsible_if", "collapsible_match"],
-    ),
-    (
-        "gen2-k2-deref_addrof+doc_lazy_continuation",
-        &["deref_addrof", "doc_lazy_continuation"],
-    ),
-    (
-        "gen2-k2-doc_lazy_continuation+doc_markdown",
-        &["doc_lazy_continuation", "doc_markdown"],
     ), // k=2
     (
         "gen2-k2-doc_markdown+doc_overindented_list_items",
         &["doc_markdown", "doc_overindented_list_items"],
-    ),
-    (
-        "gen2-k2-doc_overindented_list_items+double_parens",
-        &["doc_overindented_list_items", "double_parens"],
     ), // k=2
-    (
-        "gen2-k2-doc_overindented_list_items+double_parens",
-        &["doc_overindented_list_items", "double_parens"],
-    ),
     (
         "gen2-k2-double_parens+empty_line_after_doc_comments",
         &["double_parens", "empty_line_after_doc_comments"],
-    ),
-    (
-        "gen2-k2-excessive_precision+filter_next",
-        &["excessive_precision", "filter_next"],
-    ),
-    (
-        "gen2-k2-filter_next+from_str_radix_10",
-        &["filter_next", "from_str_radix_10"],
     ), // k=2
     (
         "gen2-k2-from_str_radix_10+identity_op",
         &["from_str_radix_10", "identity_op"],
-    ),
-    (
-        "gen2-k2-identity_op+into_iter_on_ref",
-        &["identity_op", "into_iter_on_ref"],
     ), // k=2
     (
         "gen2-k2-into_iter_on_ref+io_other_error",
         &["into_iter_on_ref", "io_other_error"],
-    ),
-    (
-        "gen2-k2-io_other_error+items_after_statements",
-        &["io_other_error", "items_after_statements"],
     ), // k=2
     (
         "gen2-k2-items_after_statements+iter_next_loop",
         &["items_after_statements", "iter_next_loop"],
-    ),
-    (
-        "gen2-k2-iter_next_loop+iter_nth_zero",
-        &["iter_next_loop", "iter_nth_zero"],
     ), // k=2
     (
         "gen2-k2-iter_nth_zero+iter_skip_next",
         &["iter_nth_zero", "iter_skip_next"],
-    ),
-    (
-        "gen2-k2-legacy_numeric_constants+len_without_is_empty",
-        &["legacy_numeric_constants", "len_without_is_empty"],
-    ),
+    ), // k=2
     (
         "gen2-k2-let_and_return+let_unit_value",
         &["let_and_return", "let_unit_value"],
-    ),
-    (
-        "gen2-k2-let_unit_value+manual_bit_width",
-        &["let_unit_value", "manual_bit_width"],
-    ), // k=2 — the Batch 347 atom joins manual_bit_width's window (the P119-era roster relabel, 2026-11-10)
-    (
-        "gen2-k2-manual_bit_width+manual_clamp",
-        &["manual_bit_width", "manual_clamp"],
     ), // k=2
-    (
-        "gen2-k3-approx_constant+assert_is_empty+assign_op_pattern",
-        &["approx_constant", "assert_is_empty", "assign_op_pattern"],
-    ),
     (
         "gen2-k3-block_scrutinee+bool_comparison+byte_char_slices",
         &["block_scrutinee", "bool_comparison", "byte_char_slices"],
-    ),
-    (
-        "gen2-k3-bool_comparison+byte_char_slices+bytes_count_to_len",
-        &["bool_comparison", "byte_char_slices", "bytes_count_to_len"],
     ), // k=3
-    (
-        "gen2-k3-bool_comparison+byte_char_slices+bytes_count_to_len",
-        &["bool_comparison", "byte_char_slices", "bytes_count_to_len"],
-    ),
     (
         "gen2-k3-bytes_count_to_len+cast_abs_to_unsigned+clone_on_copy",
         &[
@@ -755,47 +704,11 @@ pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
             "cast_abs_to_unsigned",
             "clone_on_copy",
         ],
-    ),
-    (
-        "gen2-k3-cast_abs_to_unsigned+clone_on_copy+collapsible_else_if",
-        &[
-            "cast_abs_to_unsigned",
-            "clone_on_copy",
-            "collapsible_else_if",
-        ],
     ), // k=3
-    (
-        "gen2-k3-cast_abs_to_unsigned+clone_on_copy+collapsible_else_if",
-        &[
-            "cast_abs_to_unsigned",
-            "clone_on_copy",
-            "collapsible_else_if",
-        ],
-    ),
     (
         "gen2-k3-collapsible_else_if+collapsible_if+collapsible_match",
         &["collapsible_else_if", "collapsible_if", "collapsible_match"],
-    ),
-    (
-        "gen2-k3-deref_addrof+doc_lazy_continuation+doc_markdown",
-        &["deref_addrof", "doc_lazy_continuation", "doc_markdown"],
-    ),
-    (
-        "gen2-k3-doc_lazy_continuation+doc_markdown+doc_overindented_list_items",
-        &[
-            "doc_lazy_continuation",
-            "doc_markdown",
-            "doc_overindented_list_items",
-        ],
     ), // k=3
-    (
-        "gen2-k3-doc_lazy_continuation+doc_markdown+doc_overindented_list_items",
-        &[
-            "doc_lazy_continuation",
-            "doc_markdown",
-            "doc_overindented_list_items",
-        ],
-    ),
     (
         "gen2-k3-doc_overindented_list_items+double_parens+empty_line_after_doc_comments",
         &[
@@ -803,96 +716,23 @@ pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
             "double_parens",
             "empty_line_after_doc_comments",
         ],
-    ),
-    (
-        "gen2-k3-excessive_precision+filter_next+from_str_radix_10",
-        &["excessive_precision", "filter_next", "from_str_radix_10"],
-    ),
-    (
-        "gen2-k3-filter_next+from_str_radix_10+identity_op",
-        &["filter_next", "from_str_radix_10", "identity_op"],
     ), // k=3
-    (
-        "gen2-k3-filter_next+from_str_radix_10+identity_op",
-        &["filter_next", "from_str_radix_10", "identity_op"],
-    ),
     (
         "gen2-k3-identity_op+into_iter_on_ref+io_other_error",
         &["identity_op", "into_iter_on_ref", "io_other_error"],
-    ),
-    (
-        "gen2-k3-into_iter_on_ref+io_other_error+items_after_statements",
-        &[
-            "into_iter_on_ref",
-            "io_other_error",
-            "items_after_statements",
-        ],
     ), // k=3
-    (
-        "gen2-k3-into_iter_on_ref+io_other_error+items_after_statements",
-        &[
-            "into_iter_on_ref",
-            "io_other_error",
-            "items_after_statements",
-        ],
-    ),
     (
         "gen2-k3-items_after_statements+iter_next_loop+iter_nth_zero",
         &["items_after_statements", "iter_next_loop", "iter_nth_zero"],
-    ),
-    (
-        "gen2-k3-iter_next_loop+iter_nth_zero+iter_skip_next",
-        &["iter_next_loop", "iter_nth_zero", "iter_skip_next"],
     ), // k=3
-    (
-        "gen2-k3-iter_next_loop+iter_nth_zero+iter_skip_next",
-        &["iter_next_loop", "iter_nth_zero", "iter_skip_next"],
-    ),
-    (
-        "gen2-k3-iter_skip_next+legacy_numeric_constants+len_without_is_empty",
-        &[
-            "iter_skip_next",
-            "legacy_numeric_constants",
-            "len_without_is_empty",
-        ],
-    ),
     (
         "gen2-k3-let_and_return+let_unit_value+manual_bit_width",
         &["let_and_return", "let_unit_value", "manual_bit_width"],
-    ),
-    (
-        "gen2-k3-let_unit_value+manual_bit_width+manual_clamp",
-        &["let_unit_value", "manual_bit_width", "manual_clamp"],
-    ), // k=3
-    (
-        "gen2-k3-let_unit_value+manual_bit_width+manual_clamp",
-        &["let_unit_value", "manual_bit_width", "manual_clamp"],
-    ),
-    (
-        "gen2-k3-manual_bit_width+manual_clamp+manual_let_else",
-        &["manual_bit_width", "manual_clamp", "manual_let_else"],
     ), // k=3
     (
         "gen2-k3-manual_clamp+manual_let_else+manual_map",
         &["manual_clamp", "manual_let_else", "manual_map"],
-    ),
-    (
-        "gen2-k3-manual_let_else+manual_map+manual_next_back",
-        &["manual_let_else", "manual_map", "manual_next_back"],
-    ),
-    (
-        "gen2-k3-manual_map+manual_next_back+manual_ok_err",
-        &["manual_map", "manual_next_back", "manual_ok_err"],
     ), // k=3
-    (
-        "gen2-k4-approx_constant+assert_is_empty+assign_op_pattern+block_scrutinee",
-        &[
-            "approx_constant",
-            "assert_is_empty",
-            "assign_op_pattern",
-            "block_scrutinee",
-        ],
-    ),
     (
         "gen2-k4-bool_comparison+byte_char_slices+bytes_count_to_len+cast_abs_to_unsigned",
         &[
@@ -901,25 +741,7 @@ pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
             "bytes_count_to_len",
             "cast_abs_to_unsigned",
         ],
-    ),
-    (
-        "gen2-k4-byte_char_slices+bytes_count_to_len+cast_abs_to_unsigned+clone_on_copy",
-        &[
-            "byte_char_slices",
-            "bytes_count_to_len",
-            "cast_abs_to_unsigned",
-            "clone_on_copy",
-        ],
     ), // k=4
-    (
-        "gen2-k4-byte_char_slices+bytes_count_to_len+cast_abs_to_unsigned+clone_on_copy",
-        &[
-            "byte_char_slices",
-            "bytes_count_to_len",
-            "cast_abs_to_unsigned",
-            "clone_on_copy",
-        ],
-    ),
     (
         "gen2-k4-clone_on_copy+collapsible_else_if+collapsible_if+collapsible_match",
         &[
@@ -928,43 +750,7 @@ pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
             "collapsible_if",
             "collapsible_match",
         ],
-    ),
-    (
-        "gen2-k4-deref_addrof+doc_lazy_continuation+doc_markdown+doc_overindented_list_items",
-        &[
-            "deref_addrof",
-            "doc_lazy_continuation",
-            "doc_markdown",
-            "doc_overindented_list_items",
-        ],
-    ),
-    (
-        "gen2-k4-doc_lazy_continuation+doc_markdown+doc_overindented_list_items+double_parens",
-        &[
-            "doc_lazy_continuation",
-            "doc_markdown",
-            "doc_overindented_list_items",
-            "double_parens",
-        ],
     ), // k=4
-    (
-        "gen2-k4-doc_lazy_continuation+doc_markdown+doc_overindented_list_items+double_parens",
-        &[
-            "doc_lazy_continuation",
-            "doc_markdown",
-            "doc_overindented_list_items",
-            "double_parens",
-        ],
-    ),
-    (
-        "gen2-k4-double_parens+empty_line_after_doc_comments+excessive_precision+filter_next",
-        &[
-            "double_parens",
-            "empty_line_after_doc_comments",
-            "excessive_precision",
-            "filter_next",
-        ],
-    ),
     (
         "gen2-k4-from_str_radix_10+identity_op+into_iter_on_ref+io_other_error",
         &[
@@ -973,25 +759,7 @@ pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
             "into_iter_on_ref",
             "io_other_error",
         ],
-    ),
-    (
-        "gen2-k4-identity_op+into_iter_on_ref+io_other_error+items_after_statements",
-        &[
-            "identity_op",
-            "into_iter_on_ref",
-            "io_other_error",
-            "items_after_statements",
-        ],
     ), // k=4
-    (
-        "gen2-k4-identity_op+into_iter_on_ref+io_other_error+items_after_statements",
-        &[
-            "identity_op",
-            "into_iter_on_ref",
-            "io_other_error",
-            "items_after_statements",
-        ],
-    ),
     (
         "gen2-k4-items_after_statements+iter_next_loop+iter_nth_zero+iter_skip_next",
         &[
@@ -1000,22 +768,14 @@ pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
             "iter_nth_zero",
             "iter_skip_next",
         ],
-    ),
-    (
-        "gen2-k4-legacy_numeric_constants+len_without_is_empty+let_and_return+let_unit_value",
-        &[
-            "legacy_numeric_constants",
-            "len_without_is_empty",
-            "let_and_return",
-            "let_unit_value",
-        ],
-    ),
+    ), // k=4
 ];
 
 /// Spec ids the freeze run EXCLUDED (real-clippy labels ≠ union gold): the
 /// 2 bad atoms plus the 6 composites whose membership in them cascades.
 /// Zero independent interference was measured.
 pub static EXCLUDED_IDS: &[&str] = &[
+    "gen2-k1-approx_constant",
     "gen2-k1-assert_is_empty",
     "gen2-k1-block_scrutinee",
     "gen2-k1-deref_addrof",
@@ -1033,20 +793,32 @@ pub static EXCLUDED_IDS: &[&str] = &[
     "gen2-k1-uninlined_format_args",
     "gen2-k1-unnecessary_sort_by",
     "gen2-k1-unreadable_literal",
+    "gen2-k2-approx_constant+assert_is_empty",
     "gen2-k2-assert_is_empty+assign_op_pattern",
     "gen2-k2-block_scrutinee+bool_comparison",
     "gen2-k2-collapsible_match+deref_addrof",
+    "gen2-k2-deref_addrof+doc_lazy_continuation",
     "gen2-k2-empty_line_after_doc_comments+excessive_precision",
+    "gen2-k2-excessive_precision+filter_next",
     "gen2-k2-iter_skip_next+legacy_numeric_constants",
+    "gen2-k2-legacy_numeric_constants+len_without_is_empty",
     "gen2-k2-len_without_is_empty+let_and_return",
+    "gen2-k3-approx_constant+assert_is_empty+assign_op_pattern",
     "gen2-k3-assert_is_empty+assign_op_pattern+block_scrutinee",
     "gen2-k3-collapsible_if+collapsible_match+deref_addrof",
+    "gen2-k3-deref_addrof+doc_lazy_continuation+doc_markdown",
     "gen2-k3-double_parens+empty_line_after_doc_comments+excessive_precision",
+    "gen2-k3-excessive_precision+filter_next+from_str_radix_10",
+    "gen2-k3-iter_skip_next+legacy_numeric_constants+len_without_is_empty",
     "gen2-k3-legacy_numeric_constants+len_without_is_empty+let_and_return",
+    "gen2-k4-approx_constant+assert_is_empty+assign_op_pattern+block_scrutinee",
     "gen2-k4-assert_is_empty+assign_op_pattern+block_scrutinee+bool_comparison",
     "gen2-k4-collapsible_else_if+collapsible_if+collapsible_match+deref_addrof",
+    "gen2-k4-deref_addrof+doc_lazy_continuation+doc_markdown+doc_overindented_list_items",
+    "gen2-k4-double_parens+empty_line_after_doc_comments+excessive_precision+filter_next",
     "gen2-k4-empty_line_after_doc_comments+excessive_precision+filter_next+from_str_radix_10",
     "gen2-k4-iter_next_loop+iter_nth_zero+iter_skip_next+legacy_numeric_constants",
+    "gen2-k4-legacy_numeric_constants+len_without_is_empty+let_and_return+let_unit_value",
     "gen2-k4-len_without_is_empty+let_and_return+let_unit_value+manual_bit_width",
     "gen2-k4-len_without_is_empty+let_and_return+manual_bit_width+manual_clamp",
 ];
@@ -1314,6 +1086,7 @@ pub fn specs_v3() -> Vec<GenSpec> {
 // 155 let_and_return broad-rule additions ride in the same tables); the
 // windows reshuffled past `io_other_error`'s sorted position — 14 rows.
 pub static EXCLUDED_IDS_V3: &[&str] = &[
+    "gen3-k1-approx_constant",
     "gen3-k1-assert_is_empty",
     "gen3-k1-block_scrutinee",
     "gen3-k1-deref_addrof",
@@ -1332,20 +1105,31 @@ pub static EXCLUDED_IDS_V3: &[&str] = &[
     "gen3-k1-uninlined_format_args",
     "gen3-k1-unnecessary_sort_by",
     "gen3-k1-unreadable_literal",
+    "gen3-k2-approx_constant+assert_is_empty",
     "gen3-k2-assert_is_empty+assign_op_pattern",
     "gen3-k2-block_scrutinee+bool_comparison",
     "gen3-k2-collapsible_match+deref_addrof",
+    "gen3-k2-deref_addrof+doc_lazy_continuation",
     "gen3-k2-empty_line_after_doc_comments+excessive_precision",
+    "gen3-k2-excessive_precision+filter_next",
     "gen3-k2-iter_skip_next+legacy_numeric_constants",
     "gen3-k2-persist_array_default+persist_comment_arm",
     "gen3-k3-block_scrutinee+bool_comparison+byte_char_slices",
+    "gen3-k3-collapsible_match+deref_addrof+doc_lazy_continuation",
     "gen3-k3-deref_addrof+doc_lazy_continuation+doc_markdown",
+    "gen3-k3-empty_line_after_doc_comments+excessive_precision+filter_next",
     "gen3-k3-excessive_precision+filter_next+from_str_radix_10",
+    "gen3-k3-iter_nth_zero+iter_skip_next+legacy_numeric_constants",
     "gen3-k3-iter_skip_next+legacy_numeric_constants+len_without_is_empty",
+    "gen3-k3-len_without_is_empty+let_and_return+let_unit_value",
     "gen3-k3-persist_array_default+persist_comment_arm+persist_comment_hoist",
+    "gen3-k3-persist_useless_format+approx_constant+assert_is_empty",
     "gen3-k3-persist_useless_format+assert_is_empty+assign_op_pattern",
+    "gen3-k4-approx_constant+assert_is_empty+assign_op_pattern+block_scrutinee",
     "gen3-k4-assert_is_empty+assign_op_pattern+block_scrutinee+bool_comparison",
     "gen3-k4-collapsible_else_if+collapsible_if+collapsible_match+deref_addrof",
+    "gen3-k4-deref_addrof+doc_lazy_continuation+doc_markdown+doc_overindented_list_items",
+    "gen3-k4-double_parens+empty_line_after_doc_comments+excessive_precision+filter_next",
     "gen3-k4-empty_line_after_doc_comments+excessive_precision+filter_next+from_str_radix_10",
     "gen3-k4-iter_next_loop+iter_nth_zero+iter_skip_next+legacy_numeric_constants",
     "gen3-k4-persist_array_default+persist_comment_arm+persist_comment_hoist+persist_useless_format",
@@ -1357,63 +1141,62 @@ pub static EXCLUDED_IDS_V3: &[&str] = &[
 // specs (38 corpus atoms + 4 persist atoms, and all k>=2 composites),
 // oracle labels == union-of-atom gold 72/72 against real clippy.
 pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
-    ("gen3-k1-approx_constant", &["approx_constant"]), // k=1 (B348)
     ("gen3-k1-assign_op_pattern", &["assign_op_pattern"]), // k=1
-    ("gen3-k1-bool_comparison", &["bool_comparison"]), // k=1
-    ("gen3-k1-byte_char_slices", &["byte_char_slices"]), // k=1
+    ("gen3-k1-bool_comparison", &["bool_comparison"]),     // k=1
+    ("gen3-k1-byte_char_slices", &["byte_char_slices"]),   // k=1
     ("gen3-k1-bytes_count_to_len", &["bytes_count_to_len"]), // k=1
     ("gen3-k1-cast_abs_to_unsigned", &["cast_abs_to_unsigned"]), // k=1
-    ("gen3-k1-clone_on_copy", &["clone_on_copy"]),     // k=1
+    ("gen3-k1-clone_on_copy", &["clone_on_copy"]),         // k=1
     ("gen3-k1-collapsible_else_if", &["collapsible_else_if"]), // k=1
-    ("gen3-k1-collapsible_if", &["collapsible_if"]),   // k=1
+    ("gen3-k1-collapsible_if", &["collapsible_if"]),       // k=1
     ("gen3-k1-collapsible_match", &["collapsible_match"]), // k=1
     ("gen3-k1-doc_lazy_continuation", &["doc_lazy_continuation"]), // k=1
-    ("gen3-k1-doc_markdown", &["doc_markdown"]),       // k=1
+    ("gen3-k1-doc_markdown", &["doc_markdown"]),           // k=1
     (
         "gen3-k1-doc_overindented_list_items",
         &["doc_overindented_list_items"],
     ), // k=1
-    ("gen3-k1-double_parens", &["double_parens"]),     // k=1
+    ("gen3-k1-double_parens", &["double_parens"]),         // k=1
     (
         "gen3-k1-empty_line_after_doc_comments",
         &["empty_line_after_doc_comments"],
     ), // k=1
-    ("gen3-k1-filter_next", &["filter_next"]),         // k=1
+    ("gen3-k1-filter_next", &["filter_next"]),             // k=1
     ("gen3-k1-from_str_radix_10", &["from_str_radix_10"]), // k=1
-    ("gen3-k1-identity_op", &["identity_op"]),         // k=1
-    ("gen3-k1-into_iter_on_ref", &["into_iter_on_ref"]), // k=1
-    ("gen3-k1-io_other_error", &["io_other_error"]),   // k=1
+    ("gen3-k1-identity_op", &["identity_op"]),             // k=1
+    ("gen3-k1-into_iter_on_ref", &["into_iter_on_ref"]),   // k=1
+    ("gen3-k1-io_other_error", &["io_other_error"]),       // k=1
     (
         "gen3-k1-items_after_statements",
         &["items_after_statements"],
     ), // k=1
-    ("gen3-k1-iter_next_loop", &["iter_next_loop"]),   // k=1
-    ("gen3-k1-iter_nth_zero", &["iter_nth_zero"]),     // k=1
-    ("gen3-k1-iter_skip_next", &["iter_skip_next"]),   // k=1
-    ("gen3-k1-let_and_return", &["let_and_return"]),   // k=1
-    ("gen3-k1-let_unit_value", &["let_unit_value"]),   // k=1
-    ("gen3-k1-manual_clamp", &["manual_clamp"]),       // k=1
-    ("gen3-k1-manual_let_else", &["manual_let_else"]), // k=1
-    ("gen3-k1-manual_map", &["manual_map"]),           // k=1
-    ("gen3-k1-manual_next_back", &["manual_next_back"]), // k=1
-    ("gen3-k1-manual_ok_err", &["manual_ok_err"]),     // k=1
+    ("gen3-k1-iter_next_loop", &["iter_next_loop"]),       // k=1
+    ("gen3-k1-iter_nth_zero", &["iter_nth_zero"]),         // k=1
+    ("gen3-k1-iter_skip_next", &["iter_skip_next"]),       // k=1
+    ("gen3-k1-let_and_return", &["let_and_return"]),       // k=1
+    ("gen3-k1-let_unit_value", &["let_unit_value"]),       // k=1
+    ("gen3-k1-manual_clamp", &["manual_clamp"]),           // k=1
+    ("gen3-k1-manual_let_else", &["manual_let_else"]),     // k=1
+    ("gen3-k1-manual_map", &["manual_map"]),               // k=1
+    ("gen3-k1-manual_next_back", &["manual_next_back"]),   // k=1
+    ("gen3-k1-manual_ok_err", &["manual_ok_err"]),         // k=1
     ("gen3-k1-manual_range_contains", &["manual_range_contains"]), // k=1
     ("gen3-k1-manual_range_patterns", &["manual_range_patterns"]), // k=1
-    ("gen3-k1-manual_repeat_n", &["manual_repeat_n"]), // k=1
+    ("gen3-k1-manual_repeat_n", &["manual_repeat_n"]),     // k=1
     ("gen3-k1-manual_slice_fill", &["manual_slice_fill"]), // k=1
     ("gen3-k1-manual_string_new", &["manual_string_new"]), // k=1
-    ("gen3-k1-manual_unwrap_or", &["manual_unwrap_or"]), // k=1
-    ("gen3-k1-map_clone", &["map_clone"]),             // k=1
-    ("gen3-k1-map_flatten", &["map_flatten"]),         // k=1
-    ("gen3-k1-map_or_identity", &["map_or_identity"]), // k=1
-    ("gen3-k1-map_unwrap_or", &["map_unwrap_or"]),     // k=1
-    ("gen3-k1-match_bool", &["match_bool"]),           // k=1
+    ("gen3-k1-manual_unwrap_or", &["manual_unwrap_or"]),   // k=1
+    ("gen3-k1-map_clone", &["map_clone"]),                 // k=1
+    ("gen3-k1-map_flatten", &["map_flatten"]),             // k=1
+    ("gen3-k1-map_or_identity", &["map_or_identity"]),     // k=1
+    ("gen3-k1-map_unwrap_or", &["map_unwrap_or"]),         // k=1
+    ("gen3-k1-match_bool", &["match_bool"]),               // k=1
     (
         "gen3-k1-match_like_matches_macro",
         &["match_like_matches_macro"],
     ), // k=1
-    ("gen3-k1-match_ref_pats", &["match_ref_pats"]),   // k=1
-    ("gen3-k1-match_same_arms", &["match_same_arms"]), // k=1
+    ("gen3-k1-match_ref_pats", &["match_ref_pats"]),       // k=1
+    ("gen3-k1-match_same_arms", &["match_same_arms"]),     // k=1
     (
         "gen3-k1-mem_replace_with_default",
         &["mem_replace_with_default"],
@@ -1422,7 +1205,7 @@ pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
         "gen3-k1-multiple_bound_locations",
         &["multiple_bound_locations"],
     ), // k=1
-    ("gen3-k1-needless_bool", &["needless_bool"]),     // k=1
+    ("gen3-k1-needless_bool", &["needless_bool"]),         // k=1
     ("gen3-k1-needless_bool_assign", &["needless_bool_assign"]), // k=1
     (
         "gen3-k1-needless_borrowed_reference",
@@ -1430,15 +1213,19 @@ pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
     ), // k=1
     ("gen3-k1-needless_late_init", &["needless_late_init"]), // k=1
     ("gen3-k1-needless_lifetimes", &["needless_lifetimes"]), // k=1
+    (
+        "gen3-k1-needless_option_as_deref",
+        &["needless_option_as_deref"],
+    ), // k=1
     ("gen3-k1-needless_range_loop", &["needless_range_loop"]), // k=1
-    ("gen3-k1-needless_return", &["needless_return"]), // k=1
+    ("gen3-k1-needless_return", &["needless_return"]),     // k=1
     ("gen3-k1-persist_comment_arm", &["single_match_else"]), // k=1
     ("gen3-k1-persist_comment_hoist", &["items_after_statements"]), // k=1
     ("gen3-k1-persist_useless_format", &["useless_format"]), // k=1
     ("gen3-k1-print_with_newline", &["print_with_newline"]), // k=1
     ("gen3-k1-ptr_offset_with_cast", &["ptr_offset_with_cast"]), // k=1
-    ("gen3-k1-question_mark", &["question_mark"]),     // k=1
-    ("gen3-k1-range_plus_one", &["range_plus_one"]),   // k=1
+    ("gen3-k1-question_mark", &["question_mark"]),         // k=1
+    ("gen3-k1-range_plus_one", &["range_plus_one"]),       // k=1
     (
         "gen3-k1-redundant_closure_for_method_calls",
         &["redundant_closure_for_method_calls"],
@@ -1454,7 +1241,7 @@ pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
         &["semicolon_if_nothing_returned"],
     ), // k=1
     ("gen3-k1-single_char_add_str", &["single_char_add_str"]), // k=1
-    ("gen3-k1-single_match", &["single_match"]),       // k=1
+    ("gen3-k1-single_match", &["single_match"]),           // k=1
     ("gen3-k1-single_match_else", &["single_match_else"]), // k=1
     ("gen3-k1-string_lit_as_bytes", &["string_lit_as_bytes"]), // k=1
     ("gen3-k1-tabs_in_doc_comments", &["tabs_in_doc_comments"]), // k=1
@@ -1462,8 +1249,8 @@ pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
         "gen3-k1-to_string_in_format_args",
         &["to_string_in_format_args"],
     ), // k=1
-    ("gen3-k1-unit_arg", &["unit_arg"]),               // k=1
-    ("gen3-k1-unnecessary_cast", &["unnecessary_cast"]), // k=1
+    ("gen3-k1-unit_arg", &["unit_arg"]),                   // k=1
+    ("gen3-k1-unnecessary_cast", &["unnecessary_cast"]),   // k=1
     (
         "gen3-k1-unnecessary_lazy_evaluations",
         &["unnecessary_lazy_evaluations"],
@@ -1474,107 +1261,58 @@ pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
         &["unnecessary_min_or_max"],
     ), // k=1
     ("gen3-k1-unnecessary_unwrap", &["unnecessary_unwrap"]), // k=1
-    ("gen3-k1-unused_unit", &["unused_unit"]),         // k=1
-    ("gen3-k1-use_self", &["use_self"]),               // k=1
-    ("gen3-k1-useless_format", &["useless_format"]),   // k=1
-    ("gen3-k1-useless_vec", &["useless_vec"]),         // k=1 (B348)
+    ("gen3-k1-unused_unit", &["unused_unit"]),             // k=1
+    ("gen3-k1-use_self", &["use_self"]),                   // k=1
+    ("gen3-k1-useless_format", &["useless_format"]),       // k=1
     (
         "gen3-k1-wildcard_in_or_patterns",
         &["wildcard_in_or_patterns"],
     ), // k=1
     ("gen3-k1-write_with_newline", &["write_with_newline"]), // k=1
     (
-        "gen3-k2-approx_constant+assert_is_empty",
-        &["approx_constant", "assert_is_empty"],
-    ),
-    (
         "gen3-k2-assign_op_pattern+block_scrutinee",
         &["assign_op_pattern", "block_scrutinee"],
-    ),
+    ), // k=2
     (
         "gen3-k2-bool_comparison+byte_char_slices",
         &["bool_comparison", "byte_char_slices"],
-    ),
-    (
-        "gen3-k2-byte_char_slices+bytes_count_to_len",
-        &["byte_char_slices", "bytes_count_to_len"],
     ), // k=2
     (
         "gen3-k2-bytes_count_to_len+cast_abs_to_unsigned",
         &["bytes_count_to_len", "cast_abs_to_unsigned"],
-    ),
-    (
-        "gen3-k2-cast_abs_to_unsigned+clone_on_copy",
-        &["cast_abs_to_unsigned", "clone_on_copy"],
     ), // k=2
     (
         "gen3-k2-clone_on_copy+collapsible_else_if",
         &["clone_on_copy", "collapsible_else_if"],
-    ),
-    (
-        "gen3-k2-collapsible_else_if+collapsible_if",
-        &["collapsible_else_if", "collapsible_if"],
     ), // k=2
     (
         "gen3-k2-collapsible_if+collapsible_match",
         &["collapsible_if", "collapsible_match"],
-    ),
-    (
-        "gen3-k2-deref_addrof+doc_lazy_continuation",
-        &["deref_addrof", "doc_lazy_continuation"],
-    ),
-    (
-        "gen3-k2-doc_lazy_continuation+doc_markdown",
-        &["doc_lazy_continuation", "doc_markdown"],
     ), // k=2
     (
         "gen3-k2-doc_markdown+doc_overindented_list_items",
         &["doc_markdown", "doc_overindented_list_items"],
-    ),
-    (
-        "gen3-k2-doc_overindented_list_items+double_parens",
-        &["doc_overindented_list_items", "double_parens"],
     ), // k=2
     (
         "gen3-k2-double_parens+empty_line_after_doc_comments",
         &["double_parens", "empty_line_after_doc_comments"],
-    ),
-    (
-        "gen3-k2-excessive_precision+filter_next",
-        &["excessive_precision", "filter_next"],
-    ),
-    (
-        "gen3-k2-filter_next+from_str_radix_10",
-        &["filter_next", "from_str_radix_10"],
     ), // k=2
     (
         "gen3-k2-from_str_radix_10+identity_op",
         &["from_str_radix_10", "identity_op"],
-    ),
-    (
-        "gen3-k2-identity_op+into_iter_on_ref",
-        &["identity_op", "into_iter_on_ref"],
     ), // k=2
     (
         "gen3-k2-into_iter_on_ref+io_other_error",
         &["into_iter_on_ref", "io_other_error"],
-    ),
-    (
-        "gen3-k2-io_other_error+items_after_statements",
-        &["io_other_error", "items_after_statements"],
     ), // k=2
     (
         "gen3-k2-items_after_statements+iter_next_loop",
         &["items_after_statements", "iter_next_loop"],
-    ),
-    (
-        "gen3-k2-iter_next_loop+iter_nth_zero",
-        &["iter_next_loop", "iter_nth_zero"],
     ), // k=2
     (
         "gen3-k2-iter_nth_zero+iter_skip_next",
         &["iter_nth_zero", "iter_skip_next"],
-    ),
+    ), // k=2
     (
         "gen3-k2-persist_comment_hoist+persist_useless_format",
         &["items_after_statements", "useless_format"],
@@ -1582,7 +1320,7 @@ pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
     (
         "gen3-k3-assign_op_pattern+block_scrutinee+bool_comparison",
         &["assign_op_pattern", "block_scrutinee", "bool_comparison"],
-    ),
+    ), // k=3
     (
         "gen3-k3-byte_char_slices+bytes_count_to_len+cast_abs_to_unsigned",
         &[
@@ -1590,27 +1328,11 @@ pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
             "bytes_count_to_len",
             "cast_abs_to_unsigned",
         ],
-    ),
-    (
-        "gen3-k3-bytes_count_to_len+cast_abs_to_unsigned+clone_on_copy",
-        &[
-            "bytes_count_to_len",
-            "cast_abs_to_unsigned",
-            "clone_on_copy",
-        ],
     ), // k=3
     (
         "gen3-k3-clone_on_copy+collapsible_else_if+collapsible_if",
         &["clone_on_copy", "collapsible_else_if", "collapsible_if"],
-    ),
-    (
-        "gen3-k3-collapsible_else_if+collapsible_if+collapsible_match",
-        &["collapsible_else_if", "collapsible_if", "collapsible_match"],
     ), // k=3
-    (
-        "gen3-k3-collapsible_match+deref_addrof+doc_lazy_continuation",
-        &["collapsible_match", "deref_addrof", "doc_lazy_continuation"],
-    ),
     (
         "gen3-k3-doc_markdown+doc_overindented_list_items+double_parens",
         &[
@@ -1618,72 +1340,15 @@ pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
             "doc_overindented_list_items",
             "double_parens",
         ],
-    ),
-    (
-        "gen3-k3-doc_overindented_list_items+double_parens+empty_line_after_doc_comments",
-        &[
-            "doc_overindented_list_items",
-            "double_parens",
-            "empty_line_after_doc_comments",
-        ],
     ), // k=3
-    (
-        "gen3-k3-empty_line_after_doc_comments+excessive_precision+filter_next",
-        &[
-            "empty_line_after_doc_comments",
-            "excessive_precision",
-            "filter_next",
-        ],
-    ),
     (
         "gen3-k3-from_str_radix_10+identity_op+into_iter_on_ref",
         &["from_str_radix_10", "identity_op", "into_iter_on_ref"],
-    ),
-    (
-        "gen3-k3-identity_op+into_iter_on_ref+io_other_error",
-        &["identity_op", "into_iter_on_ref", "io_other_error"],
     ), // k=3
     (
         "gen3-k3-io_other_error+items_after_statements+iter_next_loop",
         &["io_other_error", "items_after_statements", "iter_next_loop"],
-    ),
-    (
-        "gen3-k3-items_after_statements+iter_next_loop+iter_nth_zero",
-        &["items_after_statements", "iter_next_loop", "iter_nth_zero"],
     ), // k=3
-    (
-        "gen3-k3-iter_nth_zero+iter_skip_next+legacy_numeric_constants",
-        &[
-            "iter_nth_zero",
-            "iter_skip_next",
-            "legacy_numeric_constants",
-        ],
-    ),
-    (
-        "gen3-k3-len_without_is_empty+let_and_return+let_unit_value",
-        &["len_without_is_empty", "let_and_return", "let_unit_value"],
-    ),
-    (
-        "gen3-k3-let_and_return+let_unit_value+manual_bit_width",
-        &["let_and_return", "let_unit_value", "manual_bit_width"],
-    ), // k=3 — the Batch 347 atom
-    (
-        "gen3-k3-let_and_return+manual_bit_width+manual_clamp",
-        &["let_and_return", "manual_bit_width", "manual_clamp"],
-    ), // k=3
-    (
-        "gen3-k3-persist_useless_format+approx_constant+assert_is_empty",
-        &["useless_format", "approx_constant", "assert_is_empty"],
-    ),
-    (
-        "gen3-k4-approx_constant+assert_is_empty+assign_op_pattern+block_scrutinee",
-        &[
-            "approx_constant",
-            "assert_is_empty",
-            "assign_op_pattern",
-            "block_scrutinee",
-        ],
-    ),
     (
         "gen3-k4-bool_comparison+byte_char_slices+bytes_count_to_len+cast_abs_to_unsigned",
         &[
@@ -1691,15 +1356,6 @@ pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
             "byte_char_slices",
             "bytes_count_to_len",
             "cast_abs_to_unsigned",
-        ],
-    ),
-    (
-        "gen3-k4-byte_char_slices+bytes_count_to_len+cast_abs_to_unsigned+clone_on_copy",
-        &[
-            "byte_char_slices",
-            "bytes_count_to_len",
-            "cast_abs_to_unsigned",
-            "clone_on_copy",
         ],
     ), // k=4
     (
@@ -1710,34 +1366,7 @@ pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
             "collapsible_if",
             "collapsible_match",
         ],
-    ),
-    (
-        "gen3-k4-deref_addrof+doc_lazy_continuation+doc_markdown+doc_overindented_list_items",
-        &[
-            "deref_addrof",
-            "doc_lazy_continuation",
-            "doc_markdown",
-            "doc_overindented_list_items",
-        ],
-    ),
-    (
-        "gen3-k4-doc_lazy_continuation+doc_markdown+doc_overindented_list_items+double_parens",
-        &[
-            "doc_lazy_continuation",
-            "doc_markdown",
-            "doc_overindented_list_items",
-            "double_parens",
-        ],
     ), // k=4
-    (
-        "gen3-k4-double_parens+empty_line_after_doc_comments+excessive_precision+filter_next",
-        &[
-            "double_parens",
-            "empty_line_after_doc_comments",
-            "excessive_precision",
-            "filter_next",
-        ],
-    ),
     (
         "gen3-k4-from_str_radix_10+identity_op+into_iter_on_ref+io_other_error",
         &[
@@ -1745,15 +1374,6 @@ pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
             "identity_op",
             "into_iter_on_ref",
             "io_other_error",
-        ],
-    ),
-    (
-        "gen3-k4-identity_op+into_iter_on_ref+io_other_error+items_after_statements",
-        &[
-            "identity_op",
-            "into_iter_on_ref",
-            "io_other_error",
-            "items_after_statements",
         ],
     ), // k=4
     (
@@ -1764,7 +1384,7 @@ pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
             "iter_nth_zero",
             "iter_skip_next",
         ],
-    ),
+    ), // k=4
 ];
 
 /// Freeze readiness for generation 3 — Err until the freeze e2e lands the
