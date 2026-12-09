@@ -1,6 +1,20 @@
 # Magnitude — Tiered MoE Streamed Serving Engine (inference/ subtree)
 
-**Status:** DISTILLED — pending owner decision
+**Status:** RECORD — Batch 481 landed 2026-12-09 (zed-8373cdd4@m3; the addendum below records the fold outcome; this note's ranked table is the VERDICT-stage snapshot, superseded at execution by plan 460's T0 fold)
+
+## Landing addendum (2026-12-09, Batch 481 — plan 460 executed)
+
+**Yield: 4 rules + 4 faces** (`entries_145`, rust_perf 590→594) — inside the verdict's 4–5-rule band, one face over the 2–3 estimate. The T0 body read (two parallel readers + grep -F verification at the pin) reshaped the ranked table:
+
+- Candidate 2 → **`regime-epoch-invalidates-learned-prices`** RULE (the kwemu B438 two-regime pair, compose-never-merge both directions in-rule). The absorption bands were found test-pinned upstream (small elastic growth preserve the epoch; ≥20% growth / any shrink / partial↔whole crossings advance it — commits `471c62`-class reproducers), richer than the verdict's grade assumed.
+- Candidate 7 → **`token-clock-integer-whole-normalized-frac`** RULE, **UPGRADED from the pre-registered fold** — the source carries its own reproducer (the 0.9999999999998863 assert, F-049) and the fractional half is load-bearing downstream (from_ratio advances; the whole-token invariant assert). The fold clause's "close to a micro-atom" reading did not survive the body read.
+- Candidate 6 dropped-as-named (the turnover τ is unbounded, never [0,1]) → **`unmeasured-prior-reads-bound-once-never-returns`** RULE, its successor + candidate 1's surviving kernel (the optimistic one-shot prior, test-pinned `a_stand_rate_is_judged_once_and_never_unjudged`).
+- The strongest census lead promoted at T2 → **`silent-measurement-expiry-reprobe-backoff`** RULE (UNOWNED per the T1 dedup; the staleness-window expiry + ×2-clamped backoff; the two-sided read contract test-pinned).
+- Candidate 1 NOT authored: the named refusal posture has ZERO code sites (design-doc prose only). Candidate 3 NOT authored: the nearest code mechanisms differ (VRAM borrow/restore; Hold::pays amortization) — doc-only fairness policy. Candidate 5 NOT authored: dangling intra-doc links (the Cohort/Catchers surface does not exist at the pin — repo-side doc-drift flag stands).
+- Candidates 4 + 8 → count-neutral FACES on entries_132 + entries_gpu_160. T3's two verdict faces → entries_06 (io batching, ONE-BOUND-TWO-DUTIES) + entries_83 (the analytic pass-ladder, LADDER-OF-POSTURES — the verdict's "adjacent entries_83 class" routing honored with the adjacency made precise).
+- Gates at landing: domain lib 4126/0; clippy default + no-default clean (the --all-features 18-error red PRE-EXISTING, verified byte-identical stashed); retrieval floors HELD (perf top-3 53/57, margin intact); fixtures b481 13/13 standalone debug AND -O (the gate caught 4 authoring defects); score-bench heal_rate 0.9643 UNCHANGED (gen-1 SATURATED); freeze-table regen NOT owed (clippy corpus untouched); the G1 emit-status re-emit RIDDEN (+11 rows, 0 digest drifts — the pre-existing store gap repaired).
+- Census leads NOT promoted stay pool rows (T0 box): below-break-even-hint / demand-first-ladder / component-park / shared-cache-per-owner / change-pays-expected-hold / named-rows-working-set / prospective-move / epoch-close-once.
+- Lane intel re-affirmed: the league candidacy line STAYS UNVERIFIED (no boot check ran); the specdec re-open trigger (DSpark/DFlash2/LiLiCorr satisfies trigger (3)) MAILED to the riir-infer 1179 lane owner — the lanes' statuses change THERE (1183 equally named, stays PAUSED).
 
 ## Source
 

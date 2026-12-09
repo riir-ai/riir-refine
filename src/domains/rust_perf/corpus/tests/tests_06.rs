@@ -6584,3 +6584,164 @@ fn batch478_rules_and_bench_spec() {
         );
     }
 }
+
+#[test]
+#[allow(clippy::too_many_lines)] // the batch gate (the corpus convention)
+fn batch481_rules_and_faces() {
+    // Batch 481 (Plan 460 / Research 494 — the magnitude tiered-MoE
+    // streamed-serving distill): FOUR suggestion-only NotBenchable rules
+    // (bench_spec None) from ONE source, per the T0 fold adjudication —
+    // candidate 2 → R1, candidate 7 → R2 (upgraded at the body read),
+    // candidate 6's successor (+ C1's kernel) → R3, the strongest census
+    // lead → R4; candidates 4 + 8 landed as count-neutral faces on their
+    // owners. ALL annotated; the gate needles pin the pre-registered
+    // conditions.
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+
+    // R1 — the regime-epoch invalidation + the kwemu two-regime pair.
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "regime-epoch-invalidates-learned-prices")
+        .unwrap_or_else(|| panic!("batch-481 R1 missing"));
+    let notes = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "by construction the instant the physical regime changes", // the law verbatim
+        "code-cache-survives-coarse-invalidation-by-content-revalidate", // the pair
+        "small_elastic_bank_growth_preserves_regime_epoch",        // the absorption bands
+        "328b2962",                                                // the pin
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-481 R1 needle '{needle}' missing"
+        );
+    }
+
+    // R2 — the exact token clock, UPGRADED from the pre-registered fold.
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "token-clock-integer-whole-normalized-frac")
+        .unwrap_or_else(|| panic!("batch-481 R2 missing"));
+    let notes = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "never loses precision to IEEE-754 rounding", // the law verbatim
+        "0.9999999999998863",                         // the in-source reproducer
+        "exact-accumulation-via-operand-mantissa-bound", // the kin check
+        "UPGRADED",                                   // the fold-clause disclosure
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-481 R2 needle '{needle}' missing"
+        );
+    }
+
+    // R3 — the bound-1 one-shot prior (C6's successor + C1's kernel).
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "unmeasured-prior-reads-bound-once-never-returns")
+        .unwrap_or_else(|| panic!("batch-481 R3 missing"));
+    let notes = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "An unmeasured key reads its bound, 1", // the law verbatim
+        "a_stand_rate_is_judged_once_and_never_unjudged", // the pinning test
+        "map_or(1., Tally::over)",              // the code site
+        "FOLD LINEAGE",                         // the C6/C1 disclosure
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-481 R3 needle '{needle}' missing"
+        );
+    }
+
+    // R4 — the silent-measurement expiry + reprobe backoff (the census lead).
+    let r4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "silent-measurement-expiry-reprobe-backoff")
+        .unwrap_or_else(|| panic!("batch-481 R4 missing"));
+    let notes = r4.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "cannot permanently trap decode at a narrow width", // the law verbatim
+        "silent_verify_row_expires_with_backoff_and_recovers_cleanly", // the pinning test
+        "resource-limit-first-dispatch-probe-decline-latch", // the opposite-pole cite
+        "32 → 64 → 128 → 256",                              // the backoff ladder
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-481 R4 needle '{needle}' missing"
+        );
+    }
+
+    // ALL FOUR suggestion-only (bench_spec None) + annotated.
+    for rid in [
+        "regime-epoch-invalidates-learned-prices",
+        "token-clock-integer-whole-normalized-frac",
+        "unmeasured-prior-reads-bound-once-never-returns",
+        "silent-measurement-expiry-reprobe-backoff",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-481 rule '{rid}' missing"));
+        assert!(
+            e.context_notes.is_some(),
+            "batch-481 '{rid}' must carry context_notes (all-annotated batch)"
+        );
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(
+            e.bench_spec.is_none(),
+            "batch-481 '{rid}' is suggestion-only NotBenchable — bench_spec must be None"
+        );
+    }
+
+    // The four count-neutral faces landed on their owners.
+    let f1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "cancel-before-materialize-window")
+        .expect("face host entries_132 missing");
+    assert!(
+        f1.context_notes
+            .as_deref()
+            .unwrap_or_default()
+            .contains("TAKE-OF-PIECES WINDOW"),
+        "batch-481 face A missing from entries_132"
+    );
+    let kernel = crate::domains::kernel_opt::corpus::build_kernel_seed_corpus();
+    let f2 = kernel
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "expert-miss-computes-on-cpu-overlap-gpu-cache")
+        .expect("face host entries_gpu_160 missing");
+    assert!(
+        f2.gpu_concept.contains("the RATE-UNIT rider"),
+        "batch-481 face B missing from entries_gpu_160"
+    );
+    let f3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "bounded-batch-buffer-pool")
+        .expect("face host entries_06 missing");
+    assert!(
+        f3.context_notes
+            .as_deref()
+            .unwrap_or_default()
+            .contains("ONE-BOUND-TWO-DUTIES rider"),
+        "batch-481 face C missing from entries_06"
+    );
+    let f4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "restore-via-cow-clone-not-copy")
+        .expect("face host entries_83 missing");
+    assert!(
+        f4.context_notes
+            .as_deref()
+            .unwrap_or_default()
+            .contains("LADDER-OF-POSTURES rider"),
+        "batch-481 face D missing from entries_83"
+    );
+}
