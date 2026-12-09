@@ -1253,7 +1253,8 @@ fn run_kat_login(import_key: Option<&Path>, provider: Option<&str>, totp_code: O
     let result = match import_key {
         Some(source) => KatAccount::login_import(&dir, source),
         // Issue 081 chain (see `ensure_logged_in`): canonical → deprecated
-        // override → legacy adoption → env key → machine SSH key → fresh.
+        // override → legacy adoption → env key → a fresh DEDICATED key (the
+        // machine SSH key is never adopted — riir-auth, 2026-12-09).
         None => KatAccount::login_default(&dir),
     };
     #[allow(unused_mut)]

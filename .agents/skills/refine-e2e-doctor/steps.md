@@ -165,10 +165,10 @@ What S6 does, precisely:
 
 1. generates a FRESH OpenSSH key and `cargo refine login --key <fresh>`
    inside an isolated `RIIR_AUTH_ACCOUNT_DIR` (⚠ plain `login` ADOPTS a
-   key from THREE sources in order — `RIIR_REFINE_KAT_KEY`, the
-   legacy-dir key, the machine `~/.ssh/id_ed25519` —
-   `login_default` step 3 — and would buy as the machine's owner
-   identity; the phase unsets `RIIR_REFINE_KAT_KEY` in its env AND
+   key from TWO sources in order — `RIIR_REFINE_KAT_KEY`, the
+   legacy-dir key — and would buy as the machine's owner identity; the
+   machine `~/.ssh/id_ed25519` is no longer adopted for a fresh account
+   since riir-auth 2026-12-09; the phase unsets `RIIR_REFINE_KAT_KEY` in its env AND
    asserts the account pubkey EQUALS the imported buyer key — a positive
    assertion, so any adoption source regressing fails the guard);
 2. `cargo refine topup --pack 1` (non-TTY, explicit pack — agents never
