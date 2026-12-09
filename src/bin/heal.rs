@@ -2680,10 +2680,34 @@ fn run_fixer_verb(args: &Args) {
 fn run_stats_verb(args: &Args) {
     let root = resolve_heal_root(&args.paths);
     let network = fixer_network_line();
+    let coverage = stats_coverage_line();
     print!(
         "{}",
-        riir_refine::health_views::render_stats(&root, network.as_deref())
+        riir_refine::health_views::render_stats(&root, network.as_deref(), coverage.as_deref())
     );
+}
+
+/// The fleet trained-share line for `stats` (dapps `/points/coverage`,
+/// server-default window). None when this build has no points surface;
+/// offline and transport errors degrade to their typed line.
+#[cfg(feature = "points")]
+fn stats_coverage_line() -> Option<String> {
+    if riir_refine::offline::offline() {
+        return Some("trained share: offline (cargo refine online restores it)".to_string());
+    }
+    let transport = riir_refine::points_client::UreqPointsTransport::new(
+        riir_refine::points_client::POINTS_TIMEOUT_SECS,
+    );
+    let client = riir_refine::points_client::PointsClient::new(&transport);
+    Some(match client.coverage(None) {
+        Ok(response) => riir_refine::points_client::render_coverage_line(&response),
+        Err(e) => format!("trained share: {}", e.line()),
+    })
+}
+
+#[cfg(not(feature = "points"))]
+fn stats_coverage_line() -> Option<String> {
+    None
 }
 
 /// `cargo refine trainer` — the trainer (self-evolve) lane's health view

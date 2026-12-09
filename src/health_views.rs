@@ -600,13 +600,34 @@ pub fn corpus_growth(_root: &Path) -> CorpusGrowth {
     }
 }
 
+/// The `stats` trainer block's tail: the fleet's trained share (dapps
+/// `/points/coverage`, counts only — `None` = no points surface or
+/// offline: named, never a fake number) and the accuracy precondition
+/// (the trainer-quorum resolve tally exists only once gen-2 settlement
+/// pays — dapps issue 151 T4).
+fn render_trained_tail(out: &mut String, coverage_line: Option<&str>) {
+    use std::fmt::Write as _;
+    let coverage = coverage_line
+        .unwrap_or("trained share: coverage feed unreachable (offline or no points surface)");
+    let _ = writeln!(out, "  {}", crate::kat_footer::colorize(&["2"], coverage));
+    let _ = writeln!(
+        out,
+        "  {}",
+        crate::kat_footer::colorize(&["2"], "accuracy: pending the trainer quorum (dapps #151)")
+    );
+}
+
 /// Render the `stats` panel — the standing aggregate the owner asked for
 /// (2026-11-06): the fixer's success rate (this machine's campaign ledger,
 /// scope + sample size named), the trainer's output, the corpus growth,
 /// and the network aggregate. Every line states its precondition when its
 /// data is absent — no fake numbers, ever (the verdict's law).
 #[must_use]
-pub fn render_stats(root: &Path, network_line: Option<&str>) -> String {
+pub fn render_stats(
+    root: &Path,
+    network_line: Option<&str>,
+    coverage_line: Option<&str>,
+) -> String {
     use std::fmt::Write as _;
     let mut out = String::new();
     let _ = writeln!(out, "self-evolve loop — fixer · trainer · corpus · network");
@@ -677,11 +698,7 @@ pub fn render_stats(root: &Path, network_line: Option<&str>) -> String {
                     crate::kat_footer::colorize(&["2"], "prev epoch not cached — no delta")
                 );
             }
-            let _ = writeln!(
-                out,
-                "  {}",
-                crate::kat_footer::colorize(&["2"], "coverage feed pending (dapps #162)")
-            );
+            render_trained_tail(&mut out, coverage_line);
         }
         None => {
             let _ = writeln!(
@@ -887,6 +904,22 @@ fn corpus_rows() -> Vec<CorpusRow> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn trained_tail_shows_the_fed_share_or_names_the_unreachable_feed() {
+        let mut fed = String::new();
+        render_trained_tail(&mut fed, Some("trained 100% (17/17 findings)"));
+        assert!(fed.contains("trained 100% (17/17 findings)"), "{fed}");
+        assert!(
+            fed.contains("accuracy: pending the trainer quorum (dapps #151)"),
+            "{fed}"
+        );
+        assert!(!fed.contains("#162"), "{fed}");
+        let mut dark = String::new();
+        render_trained_tail(&mut dark, None);
+        assert!(dark.contains("coverage feed unreachable"), "{dark}");
+        assert!(!dark.contains('%'), "{dark}");
+    }
 
     #[test]
     fn corpus_line_carries_the_pinned_counts() {

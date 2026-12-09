@@ -25,8 +25,9 @@
 
 use riir_ledger::FORMAT_VERSION;
 use riir_ledger::dto::{
-    BalanceResponse, ContributeRequest, ContributeResponse, ContributeRuleOutcome, ErrorEnvelope,
-    InfoResponse, JoinRequest, JoinResponse, LeaveRequest, LeaveResponse, RankResponse,
+    BalanceResponse, ContributeRequest, ContributeResponse, ContributeRuleOutcome,
+    CoverageResponse, ErrorEnvelope, InfoResponse, JoinRequest, JoinResponse, LeaveRequest,
+    LeaveResponse, RankResponse,
 };
 
 /// The operator override env for the points service base URL.
@@ -61,6 +62,9 @@ pub const BALANCE_PATH: &str = "/points/balance";
 pub const RANK_PATH: &str = "/points/rank";
 /// The info path.
 pub const INFO_PATH: &str = "/points/info";
+/// The corpus-coverage aggregate path (riir-dapps issue 162 — live on
+/// mainnet; the trained-share half of `cargo refine stats`).
+pub const COVERAGE_PATH: &str = "/points/coverage";
 
 /// Signature headers (the P2 server validates `format_version ‖ canonical
 /// JSON` against these; the wire crate's `signed_message_bytes` is the
@@ -519,6 +523,22 @@ impl<'a> PointsClient<'a> {
         let answered = self.transport.request("GET", &url, None, &[]);
         self.classify(answered)
     }
+
+    /// GET /points/coverage — the fleet's corpus-coverage aggregate
+    /// (covered vs uncovered findings over the epoch window; counts only).
+    /// `epochs = None` takes the server's default window; the server
+    /// clamps any value to its own bounds.
+    ///
+    /// # Errors
+    /// [`PointsError`].
+    pub fn coverage(&self, epochs: Option<u64>) -> Result<CoverageResponse, PointsError> {
+        let url = match epochs {
+            Some(n) => format!("{}{COVERAGE_PATH}?epochs={n}", self.base),
+            None => format!("{}{COVERAGE_PATH}", self.base),
+        };
+        let answered = self.transport.request("GET", &url, None, &[]);
+        self.classify(answered)
+    }
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -582,6 +602,31 @@ pub fn render_info(response: &InfoResponse) -> String {
     out
 }
 
+/// Render the coverage aggregate as ONE line (the `stats` trained-share
+/// row). Exact integers from the wire; the percentage is integer-floored
+/// so the line never claims more coverage than was measured. An empty
+/// window names its precondition instead of a fake 0%.
+#[must_use]
+pub fn render_coverage_line(response: &CoverageResponse) -> String {
+    let total = response.covered.saturating_add(response.uncovered);
+    let window = response.window_epochs;
+    let plural = |n: u64| if n == 1 { "" } else { "s" };
+    match total {
+        0 => format!(
+            "trained share: no coverage reports in the last {window} epoch{} (joined `cargo refine fix` runs feed it)",
+            plural(window)
+        ),
+        t => format!(
+            "trained {}% ({}/{t} findings) · {} contributor{} · last {window} epoch{}",
+            response.covered.saturating_mul(100) / t,
+            response.covered,
+            response.contributors,
+            plural(response.contributors),
+            plural(window)
+        ),
+    }
+}
+
 #[cfg(test)]
 mod render_tests {
     use super::*;
@@ -628,6 +673,40 @@ mod render_tests {
         let text = render_rank(&response, Some(note));
         assert!(text.contains("joined identities only"), "{text}");
         assert!(!text.contains("you: rank"), "{text}");
+    }
+
+    fn coverage(covered: u64, uncovered: u64, contributors: u64, window: u64) -> CoverageResponse {
+        CoverageResponse {
+            format_version: 3,
+            epoch: 100,
+            from_epoch: 100 + 1 - window,
+            window_epochs: window,
+            covered,
+            uncovered,
+            contributors,
+        }
+    }
+
+    #[test]
+    fn coverage_line_floors_the_share_and_names_the_window() {
+        let text = render_coverage_line(&coverage(2, 1, 1, 4));
+        assert_eq!(
+            text,
+            "trained 66% (2/3 findings) · 1 contributor · last 4 epochs"
+        );
+        let full = render_coverage_line(&coverage(37, 0, 3, 1));
+        assert!(full.starts_with("trained 100% (37/37"), "{full}");
+        assert!(full.contains("3 contributors · last 1 epoch"), "{full}");
+    }
+
+    #[test]
+    fn empty_coverage_window_names_its_precondition_never_zero_percent() {
+        let text = render_coverage_line(&coverage(0, 0, 0, 4));
+        assert!(!text.contains('%'), "{text}");
+        assert!(
+            text.contains("no coverage reports in the last 4 epochs"),
+            "{text}"
+        );
     }
 
     #[test]
@@ -720,6 +799,34 @@ mod tests {
         let line = err.line();
         assert!(line.contains("not_joined"), "{line}");
         assert!(line.contains("join first"), "{line}");
+    }
+
+    #[cfg(not(any(feature = "net-mainnet", feature = "net-devnet")))]
+    #[test]
+    fn coverage_gets_the_window_and_parses_the_live_wire_shape() {
+        let _env = SERVICE_URL_ENV_LOCK.lock().unwrap();
+        // The exact body mainnet served 2026-12-09 (tuna.riir.ai).
+        let answer = r#"{"format_version":3,"epoch":499111,"from_epoch":499108,"window_epochs":4,"covered":17,"uncovered":0,"contributors":1}"#;
+        let fake = FakeTransport::new(vec![(200, answer.to_string()), (200, answer.to_string())]);
+        let client = PointsClient::new(&fake);
+        let response = client.coverage(Some(4)).unwrap_or_else(|e| panic!("{e:?}"));
+        assert_eq!(
+            (response.covered, response.uncovered, response.window_epochs),
+            (17, 0, 4)
+        );
+        let _ = client.coverage(None).unwrap_or_else(|e| panic!("{e:?}"));
+        let seen = fake.seen.borrow();
+        assert!(
+            seen[0].starts_with("GET https://tuna.riir.ai/points/coverage?epochs=4"),
+            "{}",
+            seen[0]
+        );
+        assert!(
+            seen[1].starts_with("GET https://tuna.riir.ai/points/coverage"),
+            "{}",
+            seen[1]
+        );
+        assert!(!seen[1].contains('?'), "{}", seen[1]);
     }
 
     #[test]
