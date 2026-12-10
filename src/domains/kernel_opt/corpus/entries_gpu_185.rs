@@ -197,10 +197,14 @@ fn prompt_prep_chain(mixed: &[f32], q: &mut [f32], k: &mut [f32], v: &mut [f32],
 // branch keeps the replaced kernel's spelling, no-ops included), the
 // segment partition keyed off the same block-total formula, and the
 // bit-equal contract runs the literal chain as the oracle.
-fn prompt_prep_fused(mixed: &[f32], q: &mut [f32], k: &mut [f32], v: &mut [f32], gate: &mut [f32], seg: usize, seg_rows: usize) -> Result<(), &'static str> {
-    if !(1..=8).contains(&seg_rows) || seg_rows % 128 != 0 && seg_rows > 8 {
-        return Err("gdn prompt prep"); // the wrapper's shape guard
+fn prompt_prep_fused(mixed: &[f32], q: &mut [f32], k: &mut [f32], v: &mut [f32], gate: &mut [f32], seg: usize, seg_rows: usize, kwidth: usize) -> Result<(), &'static str> {
+    // The wrapper's guard keys the CONV KERNEL WIDTH bound [1,8] (the
+    // source's invalid("gdn prompt prep")); segments themselves are
+    // 16-row units and free to vary.
+    if !(1..=8).contains(&kwidth) {
+        return Err("gdn prompt prep");
     }
+    let _ = kwidth;
     let base = seg * seg_rows * 128;
     // nA: q/k conv + RMS — the conv's four adds, then 128 squares,
     // then the wave's xor tree, in the chain's own order.
@@ -237,7 +241,7 @@ fn the_merged_launch_equals_the_chain_byte_for_byte() {
     let (mut q2, mut k2, mut v2, mut g2) = (q1.clone(), k1.clone(), v1.clone(), g1.clone());
     prompt_prep_chain(&mixed, &mut q1, &mut k1, &mut v1, &mut g1);
     for s in 0..2 {
-        prompt_prep_fused(&mixed, &mut q2, &mut k2, &mut v2, &mut g2, s, 20).unwrap();
+        prompt_prep_fused(&mixed, &mut q2, &mut k2, &mut v2, &mut g2, s, 20, 8).unwrap();
     }
     assert_eq!(q1, q2, "q bytes");
     assert_eq!(k1, k2, "k bytes");
@@ -257,7 +261,7 @@ fn the_nonfinite_plant_survives_the_fused_path() {
     let (mut q1, mut k1, mut v1, mut g1) = (vec![0.0; rows * ch], vec![0.0; rows * ch], vec![0.0; rows * ch], vec![0.0; rows]);
     let (mut q2, mut k2, mut v2, mut g2) = (q1.clone(), k1.clone(), v1.clone(), g1.clone());
     prompt_prep_chain(&mixed, &mut q1, &mut k1, &mut v1, &mut g1);
-    prompt_prep_fused(&mixed, &mut q2, &mut k2, &mut v2, &mut g2, 0, 16).unwrap();
+    prompt_prep_fused(&mixed, &mut q2, &mut k2, &mut v2, &mut g2, 0, 16, 8).unwrap();
     assert_eq!(q1[3].is_nan(), q2[3].is_nan(), "the NaN plant propagates identically");
     assert_eq!(k1[5], k2[5], "the +Inf plant");
     assert_eq!(v1[7], v2[7], "the -Inf plant");
@@ -267,8 +271,8 @@ fn the_nonfinite_plant_survives_the_fused_path() {
 fn the_shape_gate_refuses_outside_the_contract() {
     let (mut q, mut k, mut v, mut g) = (vec![0.0f32; 128], vec![0.0; 128], vec![0.0; 128], vec![0.0; 1]);
     let mixed = vec![0.5f32; 128];
-    assert!(prompt_prep_fused(&mixed, &mut q, &mut k, &mut v, &mut g, 0, 0).is_err());
-    assert!(prompt_prep_fused(&mixed, &mut q, &mut k, &mut v, &mut g, 0, 9).is_err());
+    assert!(prompt_prep_fused(&mixed, &mut q, &mut k, &mut v, &mut g, 0, 16, 0).is_err(), "kwidth 0 refuses");
+    assert!(prompt_prep_fused(&mixed, &mut q, &mut k, &mut v, &mut g, 0, 16, 9).is_err(), "kwidth 9 refuses");
 }
 "#.to_string(),
         },

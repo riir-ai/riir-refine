@@ -34,7 +34,7 @@ corpus already owns the GDN-prompt-fusion law, R2 lands as a face; T1 decides.
 - [x] T4 — faces on live re-read owners (a9961c2c, 5d7d4ae; any T1-promoted faces)
 - [x] T5 — standing gates: fixture gate debug AND -O · `cargo test --lib` (default) · clippy −D ×3 postures · retrieval floors at the DEFAULT posture (`cargo test --lib --features latent_retrieval retrieval_`) · `pins_manifest.py --write` · count web one-landing (health_views + README + AGENTS + .docs/11_domains + corpus mod.rs header + tests pins)
 - [x] T6 — research note `.research/498_tensorfold_kernel_quartet.md` + AGENTS count row + snapshot LANDED row (same commit as the corpus landing)
-- [x] T7 — verdict gate (gate session ran post-landing; the AGREE/REVISE verdict recorded in the session log) + numbering gate PASSED (0 duplicates, claim lint clean) + dual-allocation resolved (Research 497→498 renumber, first-allocation wins) + teardown (.raw/leads485 + plan target dir)
+- [x] T7 — verdict gate (gate session ran post-landing; the AGREE/REVISE verdict recorded in the session log) + numbering gate PASSED (0 duplicates, claim lint clean) + dual-allocation resolved (Research 498→498 renumber, first-allocation wins) + teardown (.raw/leads485 + plan target dir)
 
 ## Discipline notes
 
