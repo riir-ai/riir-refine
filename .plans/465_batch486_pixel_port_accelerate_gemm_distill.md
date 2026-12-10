@@ -4,10 +4,10 @@
 
 **Claimed:** katgpt-rs-64@amo, 1796926828, expires 2026-12-12T18:20:28+00:00
 
-- [ ] T0: claim-lease line + push.
-  - Re-derive the rust_perf count (596 at 4b202106).
-  - Re-run the dedup greps at HEAD: accelerate|cblas|sgemm|veclib|AMX|blas; kv cache|re-forward; pool|demand-zero|calloc; cache block|loop order.
-  - Re-verify the quotes at riir-ai 0ef1d452a / 0f328698e.
+- [x] T0: claim-lease line + push. **DONE 2026-12-11 (katgpt-rs-64@amo, claim `60b03b19`):** rust_perf count re-derived at HEAD = 596 (corpus mod.rs header, Batch 483 = last corpus touch; pins_manifest bare run agrees with the manifest — two PRE-EXISTING prose drifts belong to other lanes: `.docs/11_domains/rust_perf.md` 595 vs manifest 596 → absorbed by this plan's T6 sync; README kernel prose 1187 vs manifest 1191 → batch 485's lane).
+  - Re-derive the rust_perf count (596 at 4b202106). — confirmed, unchanged.
+  - Dedup greps re-run at HEAD: family 1 (accelerate|cblas|sgemm|veclib|AMX|blas) = 34 raw case-insensitive hits ALL noise (cuBLASLt GPU-baseline mentions, "accelerated"/"blast" substrings) — no Apple platform-BLAS rule exists, R1 unowned, the Research 497 verdict stands. Families 2–4 confirm: kv-cache/re-forward → kernel_opt gpu_05 (`entries_gpu_05.rs:717` — F1's face target confirmed); pool/demand-zero/calloc → entries_03/02/06; cache-block/loop-order → entries_03 + entries_05.
+  - Re-verify the quotes at riir-ai 0ef1d452a / 0f328698e. — VERIFIED: 0ef1d452a (v1 single-file `pixel_compare.rs` — Accelerate arm :904–980 incl. `#[link(name = "Accelerate", kind = "framework")]` + cblas_sgemm + the PIXEL_GEMM env latch; teacher-forced KV-seed eval :2172/:2288/:2415), 0f328698e (v2 7-module split — `gemm.rs` 4×16 tile + sysblas :211–280). Research 497's measured numbers match the bench 1313/1314 rows. **T1 note: `VECLIB_MAXIMUM_THREADS=1` is a CALLER env — never set in source (bench 1313 table row + 1314:63); the report-only thread-knob arm prices exactly this. AMX-generation leg (M1–M3) = m3 only (amo/bmo are M5 Ultra = SME gen) — venue is owner-box-gated, the SME leg proceeds on bmo exclusive.**
 - [ ] T1: the R1 GOAT cell — isolated, macOS-gated, `rig run --exclusive` on an idle Apple box. Run it on BOTH an AMX generation (M1–M3) and an SME generation (M4+; bmo is an M5 Ultra).
   - Arms: the 4×16 NEON register tile vs cblas_sgemm (VECLIB_MAXIMUM_THREADS=1), as interleaved pairs.
   - Shapes: (512,64,192), (512,64,256), (512,256,64), (512,64,323), plus (256,256,256) and (1024,1024,1024).
