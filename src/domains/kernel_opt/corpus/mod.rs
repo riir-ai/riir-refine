@@ -2350,7 +2350,7 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::MemoryAccess,
         "A: memory access",
         &[
-            // Batch 485 +2 (Plan 464 / Research 497, the tensorfold kernel
+            // Batch 485 +2 (Plan 464 / Research 498, the tensorfold kernel
             // quartet — slice B of the 11-13 delta-sweep pool): R3 the
             // unpadded skewed-row LDS tile (per-row-PAIR skew offsets
             // spread 8 readers over 8 bank groups at true row width —
@@ -3039,7 +3039,7 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::Fusion,
         "C: fusion",
         &[
-            // Batch 485 +1 (Plan 464 / Research 497): R2 the per-segment
+            // Batch 485 +1 (Plan 464 / Research 498): R2 the per-segment
             // stage-chain one-launch fusion — a fixed per-segment launch
             // chain (conv → split ×3 → RMS ×2 → gate/beta) fuses into
             // ONE segmented launch, per-stage VERBATIM arithmetic
@@ -3197,7 +3197,7 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::Dispatch,
         "D: dispatch",
         &[
-            // Batch 485 +1 (Plan 464 / Research 497): R1 the bit-identical
+            // Batch 485 +1 (Plan 464 / Research 498): R1 the bit-identical
             // register-tile routing above a measured row crossover —
             // admission predicate (rows ≥ 257 exclusive, stride == dims,
             // dims % 32, 16-B alignment) + SK=1 one-slice reduction-order

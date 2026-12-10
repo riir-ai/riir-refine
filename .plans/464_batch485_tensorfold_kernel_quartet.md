@@ -2,7 +2,6 @@
 
 **Status:** CLOSED — Batch 485 landed `aad37fa4` (2026-12-10T16:5xZ); Research 498 (renumbered 497→498 — origin's Pixel verdict lane allocated 497 first, first-allocation wins); slice A is katgpt-rs-d5@amo's (plan 463), disjoint, yielded per the push-arbiter law.
 **Lease closed:** zed-15ebe980@amo, 1796917682, was expires 2026-12-12T16:30Z — discharged by the landing.
-**Claimed:** zed-15ebe980@amo, 1796917682, expires 2026-12-12T16:30Z
 
 ## Source pool
 
@@ -34,7 +33,7 @@ corpus already owns the GDN-prompt-fusion law, R2 lands as a face; T1 decides.
 - [x] T3 — bench adjudication per rule at authoring: GPU-only laws graded NotBenchable-by-platform honestly, never rigged; a benchable-shaped cell is pre-registered and routed to bmo via `agent-mail rig run` per Plan-337 (amo carries the i697 test load this window)
 - [x] T4 — faces on live re-read owners (a9961c2c, 5d7d4ae; any T1-promoted faces)
 - [x] T5 — standing gates: fixture gate debug AND -O · `cargo test --lib` (default) · clippy −D ×3 postures · retrieval floors at the DEFAULT posture (`cargo test --lib --features latent_retrieval retrieval_`) · `pins_manifest.py --write` · count web one-landing (health_views + README + AGENTS + .docs/11_domains + corpus mod.rs header + tests pins)
-- [x] T6 — research note `.research/497_tensorfold_kernel_quartet.md` + AGENTS count row + snapshot LANDED row (same commit as the corpus landing)
+- [x] T6 — research note `.research/498_tensorfold_kernel_quartet.md` + AGENTS count row + snapshot LANDED row (same commit as the corpus landing)
 - [x] T7 — verdict gate (gate session ran post-landing; the AGREE/REVISE verdict recorded in the session log) + numbering gate PASSED (0 duplicates, claim lint clean) + dual-allocation resolved (Research 497→498 renumber, first-allocation wins) + teardown (.raw/leads485 + plan target dir)
 
 ## Discipline notes

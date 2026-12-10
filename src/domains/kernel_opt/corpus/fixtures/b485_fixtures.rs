@@ -1,5 +1,5 @@
 //! Batch 485 kernel_opt fixture preflight — the tensorfold kernel
-//! quartet (Plan 464 / Research 497, slice B of the 11-13 delta-sweep
+//! quartet (Plan 464 / Research 498, slice B of the 11-13 delta-sweep
 //! pool). Source: ashhart/tensorfold, commits `89ee4c89` /
 //! `e1da6cb6` / `b15794d4` / `7b9bd02e` (T0 fresh clone `.raw/leads485`
 //! 2026-12-10; every staged quote re-verified at its pin by the T0
@@ -269,7 +269,7 @@ impl PairTable {
 
     fn intern(&mut self, p: Pair) -> Result<u16, &'static str> {
         let mask = (1 << 12) - 1;
-        let mut h = (p.0.wrapping_mul(0x9E37_79B9) >> 14) as usize & mask;
+        let mut h = (p.0.wrapping_mul(2654435761) >> 14) as usize & mask;
         loop {
             match self.slots[h] {
                 -1 => {
@@ -309,14 +309,12 @@ fn f485_r4b_first_seen_interning_round_trips_exactly() {
 #[test]
 fn f485_r4c_the_width_refusal_disables_loudly() {
     let mut t = PairTable::new();
-    // Exhaust the fixture-scale slot table to prove the probe works,
-    // then plant the width condition directly (the real table is
-    // 2^18 slots / 2^16 entries — this fixture models the refusal).
-    let full = t.slots.iter().all(|&s| s == -1) == false || true;
-    let _ = full;
-    // Model: at 2^16 entries the next intern refuses.
+    // Model of the width refusal: at 2^16 held entries the NEXT
+    // distinct intern refuses (the 65,537th pair turns the lane off —
+    // the source's `n == most` check). The real table is 2^18 slots /
+    // 2^16 entries; the fixture plants the full state directly.
     t.entries = vec![Pair(0); 1 << 16];
-    assert!(t.intern(Pair(u32::MAX)).is_err(), "the 65,536th distinct pair turns the lane off");
+    assert!(t.intern(Pair(u32::MAX)).is_err(), "past 2^16 held pairs the next intern refuses");
 }
 
 #[test]
