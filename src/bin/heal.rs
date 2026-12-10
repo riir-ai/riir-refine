@@ -8094,7 +8094,8 @@ USAGE:
                     buggy_code, resolution Q = fixed_code — over neutral probe
                     spans; report-only, feature half_split_agreement).
                     Report-only, exit unchanged; needs an oracle feed for anchors.
-    --rule-rebuild-audit [--rule-rebuild-cap <usd>] [--rule-rebuild-writer replay|hosted]
+    --rule-rebuild-audit [--rule-rebuild-cap <usd>] [--rule-rebuild-writer replay|hosted|files]
+                       [--rule-rebuild-redraft-dir <dir>] [--rule-rebuild-emit-prompts <dir>]
                     Issue 242: the rule-rebuild description-fidelity audit (the
                     iWSP text-bottleneck metric over the frozen 30-rule sample;
                     report-only, feature rule_rebuild_audit). The hosted posture
@@ -8102,6 +8103,12 @@ USAGE:
                     row and the snippet egress consent — each refusal names its
                     piece; `replay` is the no-seat self-test (prints the
                     UNSCOREABLE census, proves the pipeline, no spend).
+                    Issue 274: `--rule-rebuild-emit-prompts <dir>` writes the
+                    subagent arm's 60 prompt files + the BLAKE3 prompt manifest
+                    (commit the manifest BEFORE spawning any cell); `files`
+                    (+ `--rule-rebuild-redraft-dir <dir>`) scores the subagent
+                    lane's reply tree over the real rustc oracle — no
+                    credential, no spend; never counts as arming 242's T1.
     --multiplicity-report
                     Issue 232 T3: the multiplicity-gate readout over the real
                     fixer surface (.refine/trajectories.kv per-rule encounter
@@ -9031,6 +9038,20 @@ struct Args {
     /// The writer posture (`--rule-rebuild-writer replay|hosted`); default
     /// hosted (the audit's real posture), `replay` = the no-seat self-test.
     rule_rebuild_writer: Option<String>,
+    /// Issue 274 (`rule_rebuild_audit` feature):
+    /// `--rule-rebuild-emit-prompts <dir>` dispatches the subagent arm's
+    /// PROMPT-EMISSION mode — the 60 prompt files + the BLAKE3 prompt
+    /// manifest (committed before any cell spawns, the pre-registration
+    /// half). Takes precedence over the writer posture; report text, exit
+    /// 0; refuses exit 1 on any contamination assertion (the leak voids the
+    /// run) and exit 2 on a build without the feature.
+    rule_rebuild_emit_prompts: Option<String>,
+    /// Issue 274: `--rule-rebuild-redraft-dir <dir>` — the subagent lane's
+    /// reply tree for `--rule-rebuild-writer files`
+    /// (`description/<idx>.reply` + `control/<idx>.reply`); the open
+    /// preflight refuses the run naming every missing file (never a silent
+    /// NO MATCH).
+    rule_rebuild_redraft_dir: Option<String>,
     /// Issue 232 T4 (`source_case_gate` feature): `--source-case-report`
     /// runs the source-case confusion readout over the lived store (the
     /// NoOp/Uphill decline classes vs lived outcomes, weighted by the
@@ -9064,6 +9085,8 @@ fn parse_args() -> Args {
 /// test feeding them never returns.
 fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
     let mut args = Args {
+        rule_rebuild_emit_prompts: None,
+        rule_rebuild_redraft_dir: None,
         frame_time_report: false,
         frame_budget: None,
         frame_vs: None,
@@ -9429,10 +9452,24 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
             }
             "--rule-rebuild-writer" => {
                 let Some(value) = it.next() else {
-                    eprintln!("--rule-rebuild-writer requires a value (replay | hosted)");
+                    eprintln!("--rule-rebuild-writer requires a value (replay | hosted | files)");
                     usage();
                 };
                 args.rule_rebuild_writer = Some(value);
+            }
+            "--rule-rebuild-emit-prompts" => {
+                let Some(value) = it.next() else {
+                    eprintln!("--rule-rebuild-emit-prompts requires a value (the prompt output dir)");
+                    usage();
+                };
+                args.rule_rebuild_emit_prompts = Some(value);
+            }
+            "--rule-rebuild-redraft-dir" => {
+                let Some(value) = it.next() else {
+                    eprintln!("--rule-rebuild-redraft-dir requires a value (the reply tree dir)");
+                    usage();
+                };
+                args.rule_rebuild_redraft_dir = Some(value);
             }
             "--source-case-report" => args.source_case_report = true,
             "--composition-report" => args.composition_report = true,
@@ -14182,7 +14219,10 @@ fn main() {
     // `rule_rebuild_audit` refuses LOUD (exit 2, naming the rebuild) before
     // any dispatch (the corpus-gap shape).
     #[cfg(not(feature = "rule_rebuild_audit"))]
-    if args.rule_rebuild_audit {
+    if args.rule_rebuild_audit
+        || args.rule_rebuild_emit_prompts.is_some()
+        || args.rule_rebuild_redraft_dir.is_some()
+    {
         eprintln!(
             "rule-rebuild-audit: this build lacks the rule_rebuild_audit feature — rebuild with: \
              cargo build --features rule_rebuild_audit"
@@ -15632,6 +15672,8 @@ fn main() {
         match riir_refine::rule_rebuild_audit::cli_run(
             args.rule_rebuild_cap,
             args.rule_rebuild_writer.as_deref(),
+            args.rule_rebuild_emit_prompts.as_deref(),
+            args.rule_rebuild_redraft_dir.as_deref(),
         ) {
             Ok(text) => print!("{text}"),
             Err((msg, code)) => {

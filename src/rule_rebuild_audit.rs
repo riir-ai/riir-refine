@@ -200,6 +200,9 @@ pub enum AuditError {
     /// A frozen id has no resolvable fixture pair in the corpus (the
     /// blind-derivation law: never score a silently-shrunk subset).
     BlindFixture(Vec<String>),
+    /// Issue 274: a pre-registered contamination assertion fired at prompt
+    /// emission — the leak voids the run, never adjudicates through it.
+    Contamination(String),
     Io(String),
 }
 
@@ -227,6 +230,11 @@ impl Display for AuditError {
                 "blind derivation refused: {} frozen id(s) resolve to no corpus fixture pair: {}",
                 missing.len(),
                 missing.join(", ")
+            ),
+            Self::Contamination(m) => write!(
+                f,
+                "prompt contamination refused ({m}) — the leak check fired; the run voids, \
+                 never adjudicates through it (issue 274's pre-registered guard)"
             ),
             Self::Io(m) => write!(f, "io: {m}"),
         }
@@ -1792,12 +1800,24 @@ fn seat_preflight_from(
 
 /// The CLI entry (`--rule-rebuild-audit`). Report text on `Ok`; `(message,
 /// exit-code)` on a refusal (2 = posture/arming refusal, 1 = run failure).
+/// Issue 274: `emit_dir` (`--rule-rebuild-emit-prompts`) dispatches the
+/// prompt-emission mode FIRST (it ignores the writer posture); `redraft_dir`
+/// (`--rule-rebuild-redraft-dir`) is required by the `files` writer.
 ///
 /// # Errors
 ///
 /// The refusal taxonomy: cap-not-recorded, seat-not-armed, consent-not-armed,
 /// unknown writer mode (feature-absent is handled in the bin, pre-dispatch).
-pub fn cli_run(cap_usd: Option<f64>, writer_mode: Option<&str>) -> Result<String, (String, i32)> {
+#[allow(clippy::too_many_lines)] // the files arm's refusal text is the disclosure
+pub fn cli_run(
+    cap_usd: Option<f64>,
+    writer_mode: Option<&str>,
+    emit_dir: Option<&str>,
+    redraft_dir: Option<&str>,
+) -> Result<String, (String, i32)> {
+    if let Some(dir) = emit_dir {
+        return crate::rule_rebuild_subagent::cli_emit(Path::new(dir)).map_err(|m| (m, 1));
+    }
     match writer_mode {
         Some("replay") => {
             let mut writer =
@@ -1880,8 +1900,38 @@ pub fn cli_run(cap_usd: Option<f64>, writer_mode: Option<&str>) -> Result<String
                 .map_err(|e| (e.to_string(), 1))?;
             Ok(report.render())
         }
+        Some("files") => {
+            // Issue 274's subagent rebuild arm: the file-ingest writer over
+            // the lane's reply tree. No cap/seat/consent — no external
+            // spend; the REAL oracle (rustc) scores the REAL cell.
+            let Some(dir) = redraft_dir else {
+                return Err((
+                    String::from(
+                        "rule-rebuild-audit: --rule-rebuild-writer files requires \
+                         --rule-rebuild-redraft-dir <dir> — the subagent lane's reply tree \
+                         (description/<idx>.reply + control/<idx>.reply, issue 274)",
+                    ),
+                    2,
+                ));
+            };
+            let mut writer = crate::rule_rebuild_subagent::FileRedraftWriter::open(Path::new(dir))
+                .map_err(|m| (m, 1))?;
+            let report = run_audit(
+                &mut writer,
+                &RustcOracle::default(),
+                vec![
+                    format!(
+                        "writer: files/{dir} (issue 274's subagent rebuild arm — the \
+                         fresh-agent-session protocol)"
+                    ),
+                    String::from("oracle: rustc --edition 2021 --test"),
+                ],
+            )
+            .map_err(|e| (e.to_string(), 1))?;
+            Ok(report.render())
+        }
         Some(other) => Err((
-            format!("unknown --rule-rebuild-writer {other:?} (replay | hosted)"),
+            format!("unknown --rule-rebuild-writer {other:?} (replay | hosted | files)"),
             2,
         )),
     }
