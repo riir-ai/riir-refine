@@ -36,6 +36,22 @@ LANE="$PARENT/.plan462-t6-lane"
 rm -rf "$LANE"
 mkdir -p "$LANE"
 
+# The lane worktrees resolve their ../<sibling> path deps INSIDE the lane dir
+# (../katgpt-rs from .plan462-t6-lane/riir-refine is .plan462-t6-lane/katgpt-rs,
+# NOT beside the clone) — the seal-land lane pattern: lay the sibling clones
+# into the lane as SYMLINKS (cargo resolves path deps through links; cleanup's
+# rm -rf removes the links, never the live clones). cargo reads every path
+# dep's manifest at workspace load even when optional = true, so the FULL
+# declared set must resolve.
+for sib in katgpt-rs riir-ai riir-infer riir-kat riir-ledger riir-llm riir-neuron-db riir-reflexer; do
+  if [ -d "$PARENT/$sib" ]; then
+    ln -s "$PARENT/$sib" "$LANE/$sib"
+  else
+    echo "FATAL: sibling $sib missing beside the clone ($PARENT/$sib)" >&2
+    exit 2
+  fi
+done
+
 # completion sentinel (the macOS-bash-3.2 exit-launder law): an EXIT trap
 # whose last command succeeds launders an abort to 0 — the handler forces
 # exit 1 unless DONE was set on the script's own last line.
