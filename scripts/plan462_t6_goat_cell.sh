@@ -43,7 +43,7 @@ mkdir -p "$LANE"
 # rm -rf removes the links, never the live clones). cargo reads every path
 # dep's manifest at workspace load even when optional = true, so the FULL
 # declared set must resolve.
-for sib in katgpt-rs riir-ai riir-infer riir-kat riir-ledger riir-llm riir-neuron-db riir-reflexer; do
+for sib in katgpt-rs riir-ai riir-auth riir-infer riir-kat riir-ledger riir-llm riir-neuron-db riir-reflexer; do
   if [ -d "$PARENT/$sib" ]; then
     ln -s "$PARENT/$sib" "$LANE/$sib"
   else
