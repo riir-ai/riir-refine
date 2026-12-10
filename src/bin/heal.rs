@@ -1253,7 +1253,8 @@ fn run_kat_login(import_key: Option<&Path>, provider: Option<&str>, totp_code: O
     let result = match import_key {
         Some(source) => KatAccount::login_import(&dir, source),
         // Issue 081 chain (see `ensure_logged_in`): canonical → deprecated
-        // override → legacy adoption → env key → machine SSH key → fresh.
+        // override → legacy adoption → env key → a fresh DEDICATED key (the
+        // machine SSH key is never adopted — riir-auth, 2026-12-09).
         None => KatAccount::login_default(&dir),
     };
     #[allow(unused_mut)]
@@ -1291,8 +1292,7 @@ fn run_kat_keys(words: &[String]) {
         .unwrap_or_else(|e| fail(format!("cannot read the account key: {e}")));
     let my_pk = riir_refine::kat_payreq_client::hex_encode(&key.verifying_key().to_bytes());
     let acct = account
-        .service_account_hex()
-        .map(str::to_string)
+        .service_account_hex_for(dialed_ledger_hex(&url).as_deref())
         .unwrap_or_else(|| fail("the local account record is malformed".into()));
     let lid = || {
         riir_refine::kat_migrate_client::fetch_ledger_id(&url)
@@ -1758,30 +1758,76 @@ fn learn_root(account: &mut riir_refine::kat_account::KatAccount, url: &str) {
     }
 }
 
+/// The dialed ledger's 64-hex id (riir-kat issue 010): [`kat_ledger_id`]'s
+/// service-info read, hex-encoded. `None` when the service answers no
+/// ledger id or the read fails — the composers keep their v1/legacy forms
+/// either way.
+#[cfg(feature = "kat_transport")]
+fn dialed_ledger_hex(url: &str) -> Option<String> {
+    kat_ledger_id(url).map(|id| id.iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// The authenticator code width the KAT service verifies (8 digits,
+/// SHA-256 — the enrollment's `otpauth://` URI pins both).
+#[cfg(feature = "kat_transport")]
+const FACTOR_DIGITS: usize = 8;
+#[cfg(feature = "kat_transport")]
+const _: () = assert!(riir_kat::kat_protocol_totp::DIGITS as usize == FACTOR_DIGITS);
+
+/// Normalize a typed authenticator code: apps display it grouped
+/// (`1234 5678`), so spaces and dashes are dropped. `None` unless the rest
+/// is exactly [`FACTOR_DIGITS`] ASCII digits — the service folds any other
+/// shape into the same refusal as a missing code, so it is caught here
+/// with a message that says what is wrong.
+#[cfg(feature = "kat_transport")]
+fn normalize_factor_code(raw: &str) -> Option<String> {
+    let code: String = raw
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '-')
+        .collect();
+    (code.len() == FACTOR_DIGITS && code.bytes().all(|b| b.is_ascii_digit())).then_some(code)
+}
+
 /// The authenticator code, asked at the moment it is used: no echo on
 /// macOS (riir-auth's `/dev/tty` prompt — a TOTP code on screen is a
 /// shoulder-surf, single-use or not), a plain line elsewhere. `None` when
-/// stdin is not a terminal or the answer is empty. One prompt for every
-/// T2 command that asks late (genesis submit, the provider bind).
+/// stdin is not a terminal or the answer is empty. Re-asks (3x) when the
+/// shape is not [`FACTOR_DIGITS`] digits. One prompt for every T2 command
+/// that asks late (genesis submit, the provider bind).
 #[cfg(feature = "kat_transport")]
 fn prompt_factor(prompt: &str) -> Option<String> {
     use std::io::IsTerminal as _;
     if !std::io::stdin().is_terminal() {
         return None;
     }
-    #[cfg(target_os = "macos")]
-    let code = riir_refine::kat_account::se::read_pin(prompt)
-        .ok()?
-        .trim()
-        .to_string();
-    #[cfg(not(target_os = "macos"))]
-    let code = {
-        eprint!("{prompt}");
-        let mut line = String::new();
-        std::io::stdin().read_line(&mut line).ok()?;
-        line.trim().to_string()
-    };
-    (!code.is_empty()).then_some(code)
+    for _ in 0..3 {
+        #[cfg(target_os = "macos")]
+        let raw = riir_refine::kat_account::se::read_pin(prompt)
+            .ok()?
+            .trim()
+            .to_string();
+        #[cfg(not(target_os = "macos"))]
+        let raw = {
+            eprint!("{prompt}");
+            let mut line = String::new();
+            std::io::stdin().read_line(&mut line).ok()?;
+            line.trim().to_string()
+        };
+        if raw.is_empty() {
+            return None;
+        }
+        match normalize_factor_code(&raw) {
+            Some(code) => return Some(code),
+            None => eprintln!(
+                "kat: the authenticator code is {FACTOR_DIGITS} digits (the riir-auth entry \
+                 shows {FACTOR_DIGITS}); got {} characters. If your app shows 6 digits, it \
+                 ignored the 8-digit/SHA-256 setup, so its codes will never verify; use \
+                 Apple Passwords, 1Password or Authy instead.",
+                raw.chars().filter(|c| !c.is_whitespace()).count()
+            ),
+        }
+    }
+    None
 }
 
 /// The Google desktop OAuth client the gen-2 worker exchanges for (PUBLIC
@@ -1805,6 +1851,158 @@ fn google_desktop_client_id() -> String {
         .unwrap_or_else(|| DEFAULT_GOOGLE_DESKTOP_CLIENT_ID.to_string())
 }
 
+/// Arm the authenticator factor inline when the account has none (riir-dapps
+/// Plan 063 interim — the auth-v2 bind refuses an unarmed account). A
+/// codeless enroll answers `PendingUri` only on an UNARMED account (an armed
+/// one refuses `totp_required`), so the probe doubles as the armed check.
+/// Returns `true` when this call armed the factor (the caller then waits for
+/// the NEXT step — the confirm consumed the current one). Interactive only;
+/// a non-terminal run returns `false` and the bind's own refusal speaks.
+#[cfg(feature = "kat_transport")]
+fn arm_factor_inline(
+    url: &str,
+    key: &ed25519_dalek::SigningKey,
+    ledger_id: Option<[u8; 32]>,
+) -> bool {
+    use riir_kat::kat_totp_client::{HttpTotpTransport, TotpEnrollOutcome, enroll_flow};
+    use std::io::IsTerminal as _;
+    if !std::io::stdin().is_terminal() {
+        return false;
+    }
+    let transport = HttpTotpTransport::new(url, 15);
+    let now = || {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs())
+    };
+    let uri = match enroll_flow(&transport, key, None, ledger_id, now()) {
+        Ok(TotpEnrollOutcome::PendingUri { otpauth_uri }) => otpauth_uri,
+        // Armed already (refused `totp_required`) or any other answer: the
+        // bind's own gate reports it.
+        _ => return false,
+    };
+    eprintln!(
+        "kat login: this account needs an authenticator before it can bind.\n\
+         Scan with Apple Passwords / 1Password / Authy (8-digit SHA-256 codes; shown ONCE):\n"
+    );
+    eprintln!(
+        "{}",
+        riir_kat::kat_lease_client::render_qr_ascii_small(&uri)
+    );
+    eprintln!("  {uri}\n");
+    for _ in 0..3 {
+        let Some(code) = prompt_factor("kat login: the 8-digit code it shows now (hidden): ")
+        else {
+            return false;
+        };
+        match enroll_flow(&transport, key, Some(&code), ledger_id, now()) {
+            Ok(TotpEnrollOutcome::Armed) => {
+                eprintln!("kat login: authenticator ARMED.");
+                return true;
+            }
+            Ok(TotpEnrollOutcome::PendingUri { .. }) => {}
+            Err(e) => eprintln!("kat login: that code did not confirm ({e:?}) — try the next one"),
+        }
+    }
+    false
+}
+
+/// riir-dapps Plan 063 ceremony steps 3–7: mint the session secret, open
+/// the signed factor session on the pending identity, redirect the HELD
+/// consent tab to the passkey page, and wait for the page's return to the
+/// same loopback. `Some(secret)` = an approved session the bind redeems;
+/// `None` = the service predates the passkey route (the caller takes the
+/// authenticator path). Every other failure exits — the ceremony refused.
+#[cfg(feature = "kat_transport")]
+#[allow(clippy::too_many_arguments)]
+fn passkey_bind_factor(
+    transport: &riir_kat::kat_recovery_client::HttpRecoveryTransport,
+    signing: &ed25519_dalek::SigningKey,
+    ledger_id: Option<[u8; 32]>,
+    url: &str,
+    provider: &str,
+    numeric_id: u64,
+    totp_code: Option<&str>,
+    tab: riir_kat::kat_recovery_client::HeldBrowser,
+    capture: &riir_kat::kat_recovery_client::LoopbackCapture,
+) -> Option<[u8; 32]> {
+    use riir_kat::kat_recovery_client::{
+        RecoveryFailure, factor_session_flow, factor_session_route_absent, passkey_page_url,
+    };
+    let mut secret = [0u8; 32];
+    if let Err(e) = getrandom::getrandom(&mut secret) {
+        tab.finish("Sign-in stopped — see the terminal.");
+        eprintln!("kat login: the CSPRNG refused ({e})");
+        std::process::exit(1);
+    }
+    let open = |code: Option<&str>| {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        factor_session_flow(
+            transport,
+            signing,
+            ledger_id,
+            provider,
+            numeric_id,
+            &secret,
+            capture.port(),
+            code,
+            now,
+        )
+    };
+    let mut opened = open(totp_code);
+    // A TOTP-armed account without a passkey opens its first session with
+    // the current code — asked HERE, only when the service says so.
+    let needs_code = matches!(
+        &opened,
+        Err(RecoveryFailure::Refused(r))
+            if r.code() == Some(riir_kat::kat_protocol_totp::CODE_TOTP_REQUIRED)
+    );
+    if needs_code {
+        if let Some(code) =
+            prompt_factor("kat login: authenticator code to add a passkey (hidden): ")
+        {
+            opened = open(Some(&code));
+        }
+    }
+    let session = match opened {
+        Ok(s) => s,
+        Err(f) if factor_session_route_absent(&f) => {
+            tab.finish("Google sign-in received — return to the terminal; this tab can close.");
+            return None;
+        }
+        Err(f) => {
+            tab.finish("Sign-in stopped — see the terminal.");
+            let why = match f {
+                RecoveryFailure::Refused(r) => r.body.as_ref().map_or_else(
+                    || format!("HTTP {}", r.status.unwrap_or(0)),
+                    |b| b.text.clone(),
+                ),
+                RecoveryFailure::Fault(e) => e,
+            };
+            eprintln!("kat login: the passkey session did not open: {why}");
+            std::process::exit(1);
+        }
+    };
+    tab.redirect(&passkey_page_url(url, &session.session_hex));
+    eprintln!(
+        "kat login: confirm with your passkey (Touch ID) in the browser tab — {}",
+        if session.mode == "register" {
+            "first time: the browser creates a passkey for this account"
+        } else {
+            "use the passkey you created before"
+        }
+    );
+    let wait =
+        std::time::Duration::from_secs(riir_kat::kat_protocol_recovery::FACTOR_SESSION_TTL_SECS);
+    if let Err(e) = capture.await_session_callback(&session.session_hex, wait) {
+        eprintln!("kat login: {e}");
+        std::process::exit(1);
+    }
+    Some(secret)
+}
+
 /// refine 179 item 4 (the AFTER half, unblocked by dapps issue 140):
 /// `login --provider github` — the GitHub device flow composed END TO END
 /// through the leaf's [`riir_kat::kat_recovery_client`] (the recovery
@@ -1819,9 +2017,10 @@ fn google_desktop_client_id() -> String {
 #[cfg(feature = "kat_transport")]
 fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
     use riir_kat::kat_recovery_client::{
-        BindRequest, HttpRecoveryTransport, IdentityProvider, ProviderBindResponse,
-        ProviderBinding, RecoveryFailure, bind_flow, compose_provider_claim, github_device_login,
-        google_authorize_for_server, google_identify_flow, nonce_flow,
+        BindRequest, HeldBrowser, HttpRecoveryTransport, IdentityProvider, LoopbackCapture,
+        ProviderBindResponse, ProviderBinding, RecoveryFailure, bind_flow_with_factor_session,
+        compose_provider_claim, github_device_login, google_authorize_for_server_held,
+        google_identify_flow, nonce_flow,
     };
 
     debug_assert!(
@@ -1855,17 +2054,25 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
             numeric_id: u64,
             login: String,
         },
-        Google(riir_kat::kat_recovery_client::GoogleAuthCode),
+        Google(
+            riir_kat::kat_recovery_client::GoogleAuthCode,
+            HeldBrowser,
+            LoopbackCapture,
+        ),
     }
     let consent = match provider {
         "google" => {
             let client_id = google_desktop_client_id();
-            match google_authorize_for_server(&client_id, &|url| {
+            // riir-dapps Plan 063: the consent tab is HELD — after the
+            // identify hop it is redirected to the passkey page (one tab,
+            // Touch ID in the browser), and the page returns to the SAME
+            // loopback listener.
+            match google_authorize_for_server_held(&client_id, &|url| {
                 eprintln!("kat login: approve the Google sign-in in your browser:\n  {url}");
                 // Best-effort; the URL above is the contract on a headless box.
                 let _ = riir_refine::kat_migrate_normal::open_browser(url);
             }) {
-                Ok(auth) => Consent::Google(auth),
+                Ok((auth, tab, capture)) => Consent::Google(auth, tab, capture),
                 Err(e) => fail("", &e),
             }
         }
@@ -1887,11 +2094,27 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
         Ok(k) => k,
         Err(e) => fail("the signing key: ", &e),
     };
+    // A FRESH key is unregistered under auth v2: every signed hop below
+    // (identify, the factor session, the bind) would refuse `key_not_live`.
+    // Register it first through the same read-first, idempotent claim
+    // `cargo refine account` runs (it sends nothing when the account is
+    // already live), then learn the root so the composers sign as it.
+    // Found live 2026-12-09 (riir-dapps Plan 063 T8e, a fresh-key login).
+    if let Some(acct) = kat.service_account_hex_for(dialed_ledger_hex(&url).as_deref()) {
+        let payreq = riir_refine::kat_payreq_client::HttpPayreqTransport::new(&url, 15);
+        if let Err(e) =
+            riir_refine::kat_payreq_client::ensure_grant_flow(&payreq, &signing, &acct, ledger_id)
+        {
+            fail("registering this key with the service: ", &e);
+        }
+    }
+    learn_root(&mut kat, &url);
     let transport = HttpRecoveryTransport::new(&url, 15);
     // The identity the bind names: GitHub's numeric id from the device
     // flow; Google's ledger fold from the WORKER's identify hop (it
     // exchanges the code, derives the `sub`, and parks it pending for the
     // bind to consume).
+    let mut held: Option<(HeldBrowser, LoopbackCapture)> = None;
     let (token, numeric_id, display, binding, claim_provider) = match consent {
         Consent::GitHub {
             token,
@@ -1901,7 +2124,8 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
             let binding = ProviderBinding::new(IdentityProvider::GitHub, numeric_id, login.clone());
             (token, numeric_id, login, binding, IdentityProvider::GitHub)
         }
-        Consent::Google(auth) => {
+        Consent::Google(auth, tab, capture) => {
+            held = Some((tab, capture));
             let now_unix = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_secs());
@@ -1947,13 +2171,40 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
     // bind verifies it (the server accepts the current + previous step
     // only). On a terminal the late prompt always wins; `--totp-code` is
     // the non-interactive form (scripts, CI).
-    let late_code = prompt_factor("kat login: authenticator code for the bind (hidden): ");
+    // Plan 063 interim: a gen-2 account with NO factor cannot bind (the
+    // auth-v2 gate) — arm the authenticator INLINE (QR on the terminal,
+    // one confirm code) instead of sending a new user to a second command.
+    learn_root(&mut kat, &url);
+    // riir-dapps Plan 063: the Google path approves the bind with a PASSKEY
+    // (Touch ID in the held browser tab). An old service without the route
+    // falls back to the authenticator path below.
+    let factor_secret = held.and_then(|(tab, capture)| {
+        passkey_bind_factor(
+            &transport, &signing, ledger_id, &url, provider, numeric_id, totp_code, tab, &capture,
+        )
+    });
+    let late_code = if factor_secret.is_some() {
+        None
+    } else {
+        let newly_armed = totp_code.is_none() && arm_factor_inline(&url, &signing, ledger_id);
+        prompt_factor(if newly_armed {
+            "kat login: authenticator armed — wait for the NEXT code, then type it for the bind (hidden): "
+        } else {
+            "kat login: authenticator code for the bind (hidden): "
+        })
+    };
     if late_code.is_some() && totp_code.is_some() {
         eprintln!(
             "kat login: using the code typed now; the --totp-code given at the start is likely stale"
         );
     }
-    let totp_code = late_code.as_deref().or(totp_code);
+    // The passkey session approves the bind on its own — no TOTP header
+    // beside it (a passkey-armed account binds ONLY via the session).
+    let totp_code = if factor_secret.is_some() {
+        None
+    } else {
+        late_code.as_deref().or(totp_code)
+    };
     // A fresh created_at: the device step can outlast the server's skew bound.
     let now_unix = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -1966,7 +2217,7 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
         let claim =
             compose_provider_claim(&kat, &signing, claim_provider, numeric_id, &nonce.nonce_hex)
                 .map_err(RecoveryFailure::Fault)?;
-        bind_flow(
+        bind_flow_with_factor_session(
             &transport,
             &signing,
             &BindRequest {
@@ -1982,6 +2233,7 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
                 ledger_id,
                 created_at_unix: now_unix,
             },
+            factor_secret.as_ref(),
         )
     })();
     // The token dies HERE — after its last use, before any return.
@@ -2173,9 +2425,10 @@ fn run_kat_account(paths: &[PathBuf], show_history: bool) {
     #[cfg(feature = "kat_transport")]
     let (served, history_acct) = {
         use riir_refine::kat_account_client as svc;
-        match account.service_account_hex() {
-            // The 64-hex local id truncates to the ledger's 32-hex
-            // AccountId; a malformed record cannot query the service.
+        match account.service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
+        {
+            // The scoped root for the dialed ledger, else the v1
+            // derivation; a malformed record cannot query the service.
             None => {
                 eprintln!(
                     "kat account: the local account id is not the 64-hex derivation — skipping the service reads"
@@ -2187,7 +2440,7 @@ fn run_kat_account(paths: &[PathBuf], show_history: bool) {
                 // 5 s, deliberately short: `account` is offline-capable and
                 // the probe fail-fasts, so an offline run costs one budget.
                 let transport = svc::HttpAccountTransport::new(&url, 5);
-                let view = svc::account_service_view(&transport, acct);
+                let view = svc::account_service_view(&transport, &acct);
                 // dapps Issue 029 Rider 1 (client half): label the
                 // deployment being asked — display-only, so an unlabeled
                 // or unreadable service prints nothing. Printed from the
@@ -2213,7 +2466,7 @@ fn run_kat_account(paths: &[PathBuf], show_history: bool) {
                         match riir_refine::kat_payreq_client::ensure_grant_flow(
                             &payreq,
                             &key,
-                            acct,
+                            &acct,
                             kat_ledger_id(&url),
                         ) {
                             Ok(Some(claim)) => {
@@ -3523,12 +3776,14 @@ fn push_mining_batch(
             // `cargo refine account` reports the grant, and a failure is
             // invisible at this layer by design (the push already landed).
             if let Ok(key) = account.signing_key() {
-                if let Some(acct) = account.service_account_hex() {
+                if let Some(acct) =
+                    account.service_account_hex_for(dialed_ledger_hex(url).as_deref())
+                {
                     let payreq = riir_refine::kat_payreq_client::HttpPayreqTransport::new(url, 10);
                     match riir_refine::kat_payreq_client::ensure_grant_flow(
                         &payreq,
                         &key,
-                        acct,
+                        &acct,
                         kat_ledger_id(url),
                     ) {
                         Ok(Some(claim)) if !claim.already => {
@@ -3952,13 +4207,13 @@ fn adopt_oracle_facts(url: &str) -> (riir_refine::kat_adopt::HostFacts, Option<S
                 .into(),
         );
     };
-    let Some(hex) = account.service_account_hex() else {
+    let Some(hex) = account.service_account_hex_for(dialed_ledger_hex(url).as_deref()) else {
         return unreach("the local account id is not the 64-hex derivation".into());
     };
     // 5 s, the `account` probe's budget: adopt-state is an explicit,
     // operator-run command — one bounded read per ledger, never a spin.
     let transport = HttpAccountTransport::new(url, 5);
-    match transport.get_history(hex, 1) {
+    match transport.get_history(&hex, 1) {
         HttpResponse::Ok(body) => match riir_refine::kat_account_client::parse_history(&body) {
             Ok(h) => (
                 HostFacts {
@@ -4189,17 +4444,20 @@ fn run_kat_stake(usd: Option<&str>, info: bool, restake: Option<&str>, redeem: b
     use riir_refine::kat_stake_client as stake;
 
     let dir = riir_refine::kat_account::KatAccount::default_dir();
-    let account = match riir_refine::kat_account::KatAccount::load(&dir) {
+    let mut account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("stake: no account ({e}) — run `cargo refine login` first");
             std::process::exit(1);
         }
     };
-    // Plan 056 C3: the auth-v2 root when recorded, else the v1 truncation.
+    // Plan 056 C3 + riir-kat issue 010: learn the root for the DIALED
+    // ledger first (one bounded read; writes nothing under v1), then the
+    // scoped compose — a named ledger never falls back to the legacy field.
+    learn_root(&mut account, &command_service_url());
     let account_id = account
-        .service_account_hex()
-        .map_or_else(|| account.state().account_id.clone(), str::to_string);
+        .service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
+        .unwrap_or_else(|| account.state().account_id.clone());
     let root = resolve_heal_root(&[]);
     let now_unix = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -4371,17 +4629,20 @@ fn run_stake_info(account_id: &str, root: &std::path::Path, now_unix: u64) {
 #[cfg(feature = "kat_service")]
 fn run_kat_unstake() {
     let dir = riir_refine::kat_account::KatAccount::default_dir();
-    let account = match riir_refine::kat_account::KatAccount::load(&dir) {
+    let mut account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("unstake: no account ({e}) — run `cargo refine login` first");
             std::process::exit(1);
         }
     };
-    // Plan 056 C3: the auth-v2 root when recorded, else the v1 truncation.
+    // Plan 056 C3 + riir-kat issue 010: learn the root for the DIALED
+    // ledger first (one bounded read; writes nothing under v1), then the
+    // scoped compose — a named ledger never falls back to the legacy field.
+    learn_root(&mut account, &command_service_url());
     let account_id = account
-        .service_account_hex()
-        .map_or_else(|| account.state().account_id.clone(), str::to_string);
+        .service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
+        .unwrap_or_else(|| account.state().account_id.clone());
     let root = resolve_heal_root(&[]);
     let now_unix = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -4432,18 +4693,20 @@ fn run_kat_vote(proposal: Option<u64>, yes: bool, no: bool) {
     use riir_refine::kat_vote_client as vote;
 
     let dir = riir_refine::kat_account::KatAccount::default_dir();
-    let account = match riir_refine::kat_account::KatAccount::load(&dir) {
+    let mut account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("vote: no account ({e}) — run `cargo refine login` first");
             std::process::exit(1);
         }
     };
-    // Plan 056 C3: the account the vote names is the auth-v2 root when
-    // recorded (the 32-hex service id), else the local id as before.
+    // Plan 056 C3 + riir-kat issue 010: learn the root for the DIALED
+    // ledger first, then the scoped compose (the vote names the root the
+    // ledger issued; the local id stays the fallback).
+    learn_root(&mut account, &command_service_url());
     let account_id = account
-        .service_account_hex()
-        .map_or_else(|| account.state().account_id.clone(), str::to_string);
+        .service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
+        .unwrap_or_else(|| account.state().account_id.clone());
     let signing_key = match account.signing_key() {
         Ok(k) => k,
         Err(e) => {
@@ -5126,8 +5389,7 @@ fn run_kat_claim_v1(words: &[String]) {
         .unwrap_or_else(|e| fail(format!("no account — run `cargo refine login` first ({e})")));
     learn_root(&mut account, &url);
     let acct = account
-        .service_account_hex()
-        .map(str::to_string)
+        .service_account_hex_for(dialed_ledger_hex(&url).as_deref())
         .unwrap_or_else(|| fail("the local account record is malformed".into()));
     let signer = account
         .signing_key()
@@ -5315,15 +5577,16 @@ fn topup_open_intents(url: &str) -> Option<Vec<riir_refine::kat_protocol_pay::Pa
         use riir_refine::kat_lease_client::HttpResponse;
         let dir = riir_refine::kat_account::KatAccount::default_dir();
         let account = riir_refine::kat_account::KatAccount::load(&dir).ok()?;
-        let signing_key = account.signing_key().ok()?;
-        let pubkey = signing_key.verifying_key().to_bytes();
-        // The /history route indexes by the SERVICE account id —
-        // `blake3(pubkey)[..16]` (the house derivation), 32 hex chars —
-        // never the raw pubkey hex (a well-formed query for a
-        // nonexistent account is the silent-zero failure the protocol
-        // module's `service_account_hex` guard exists to prevent).
+        let _signing_key = account.signing_key().ok()?;
+        // The /history route indexes by the SERVICE account id — the
+        // scoped auth-v2 root for THIS ledger when learned (issue 010),
+        // else the house `blake3(pubkey)[..16]` derivation (a well-formed
+        // query for a nonexistent account is the silent-zero failure the
+        // protocol module's `service_account_hex` guard exists to
+        // prevent). Read-only probe — no learn (no record write).
+        let ledger_hex = dialed_ledger_hex(url);
         let acct_hex = riir_refine::kat_payreq_client::hex_encode(
-            &riir_refine::kat_identity::service_account_for(&pubkey),
+            &account.service_account_bytes_for(ledger_hex.as_deref()),
         );
         let transport = riir_refine::kat_account_client::HttpAccountTransport::new(url, 10);
         let body = match transport.get_history(&acct_hex, 20) {
@@ -5445,18 +5708,22 @@ fn fetch_service_history() -> riir_refine::kat_protocol_account::ServiceHistory 
             std::process::exit(1);
         }
     };
-    let signing_key = match account.signing_key() {
+    // The signing-key load stays (it proves the key is readable — the
+    // load refuses before the history walk); the pubkey half dropped with
+    // the scoped account read (issue 010).
+    let _signing_key = match account.signing_key() {
         Ok(k) => k,
         Err(e) => {
             eprintln!("kat: could not load the account signing key: {e}");
             std::process::exit(1);
         }
     };
-    let pubkey = signing_key.verifying_key().to_bytes();
-    // The /history route indexes by the SERVICE account id (the house
-    // derivation), never the raw pubkey hex — the topup_open_intents law.
+    // The /history route indexes by the SERVICE account id — the scoped
+    // auth-v2 root for the dialed ledger when learned (issue 010), else
+    // the house derivation (the topup_open_intents law).
+    let ledger_hex = dialed_ledger_hex(&command_service_url());
     let acct_hex = riir_refine::kat_payreq_client::hex_encode(
-        &riir_refine::kat_identity::service_account_for(&pubkey),
+        &account.service_account_bytes_for(ledger_hex.as_deref()),
     );
     let transport = HttpAccountTransport::new(&command_service_url(), 10);
     match transport.get_history(&acct_hex, 1) {
@@ -6355,7 +6622,7 @@ fn run_kat_refill_transport(wait_secs: u64) {
             std::process::exit(1);
         }
     }
-    let account = match riir_refine::kat_account::KatAccount::load(&dir) {
+    let mut account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("refill: no account ({e}) — run `cargo refine login` first");
@@ -6369,8 +6636,13 @@ fn run_kat_refill_transport(wait_secs: u64) {
             std::process::exit(1);
         }
     };
-    let acct_hex = if let Some(h) = account.service_account_hex() {
-        h.to_string()
+    // riir-kat issue 010: learn the root for the DIALED ledger first, then
+    // the scoped compose (writes nothing under v1).
+    learn_root(&mut account, &command_service_url());
+    let acct_hex = if let Some(h) =
+        account.service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
+    {
+        h
     } else {
         eprintln!(
             "refill: the local account id does not carry a valid service account prefix — \
@@ -6596,7 +6868,7 @@ fn run_kat_wetrun(dry_run: bool) {
     }
 
     let dir = riir_refine::kat_account::KatAccount::default_dir();
-    let account = match riir_refine::kat_account::KatAccount::load(&dir) {
+    let mut account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("wetrun: no account ({e}) — run `cargo refine login` first");
@@ -6610,14 +6882,18 @@ fn run_kat_wetrun(dry_run: bool) {
             std::process::exit(1);
         }
     };
-    let Some(acct_hex) = account.service_account_hex() else {
+    // riir-kat issue 010: learn the root for the DIALED ledger first, then
+    // the scoped compose (writes nothing under v1).
+    learn_root(&mut account, &command_service_url());
+    let Some(acct_hex) =
+        account.service_account_hex_for(dialed_ledger_hex(&command_service_url()).as_deref())
+    else {
         eprintln!(
             "wetrun: the local account id is not the ledger's 32-hex shape — refusing to \
              query an account no route can settle from"
         );
         std::process::exit(1);
     };
-    let acct_hex = acct_hex.to_string();
 
     #[cfg(feature = "kat_transport")]
     {
@@ -7652,6 +7928,8 @@ USAGE:
     cargo refine --corpus-stats [--json] [--import-series]  (corpus/score series, 050 T2)
     cargo refine frontier-report                         (learnability band report, 089 T1+2)
     cargo refine coverage-report                         (corpus coverage debt, 119)
+    cargo refine compose-report                          (compose screen + fixture gates, plan 453 T2.3 — typed signatures + joint feasibility, report-only)
+    cargo refine compose-evidence                        (assembled fixture evidence + compose-mass + mining feed, plan 453 T3 — one compile per covered pair, report-only)
     cargo refine horizon-report [PATHS]                  (fixseq lead-k AUC report, 107 T1)
     cargo refine blueprint-report                        (proposal 024 Phase A: campaign posture↔verdict audit + demotion suggestions + volume close, 178)
     cargo refine --fixseq-stats [PATHS]                  (cascade law + derailment index, 128)
@@ -8732,6 +9010,20 @@ struct Args {
     /// additionally refuses without the cap + the armed seat + the egress
     /// consent (the run itself stays owner-gated on the credential).
     rule_rebuild_audit: bool,
+    /// Plan 453 T2.3 (`compose_screen` feature): `--compose-report` runs
+    /// the compose screen over the rule corpus — typed-interface
+    /// signatures + joint feasibility + the fixture gates (G1/G2), the
+    /// cost projection (G3) and the ranked pair table. Report-only, exit
+    /// 0; demote `RIIR_REFINE_COMPOSE_SCREEN=0` (exact literal). Refuses
+    /// exit 2 on a build without the feature (the corpus-gap shape).
+    compose_report: bool,
+    /// Plan 453 T3 (`compose_screen` feature): `--compose-evidence` runs
+    /// the assembled-fixture-evidence lane — per fixture pair the cheap
+    /// legs + ONE composition-arm compile (the only compile the evidence
+    /// adds), the G4 agreement record, the compose-mass accounting and the
+    /// mining-queue feed (`.refine/misses/compose-screen/`). Report-only,
+    /// exit 0; same demote switch; the corpus-gap exit-2 shape.
+    compose_evidence: bool,
     /// The run cap in USD (`--rule-rebuild-cap`); REQUIRED in the hosted
     /// posture (refuse to start without the cap recorded), ignored in the
     /// replay self-test posture.
@@ -8910,6 +9202,8 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
         half_split_report: false,
         multiplicity_report: false,
         rule_rebuild_audit: false,
+        compose_report: false,
+        compose_evidence: false,
         rule_rebuild_cap: None,
         rule_rebuild_writer: None,
         source_case_report: false,
@@ -9115,6 +9409,8 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
             "--coverage-report" => args.coverage_report = true,
             "--corpus-delta" => args.corpus_delta = true,
             "--corpus-gap" => args.corpus_gap = true,
+            "--compose-report" => args.compose_report = true,
+            "--compose-evidence" => args.compose_evidence = true,
             "--half-split-report" => args.half_split_report = true,
             "--multiplicity-report" => args.multiplicity_report = true,
             "--rule-rebuild-audit" => args.rule_rebuild_audit = true,
@@ -9840,6 +10136,16 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
                 if args.paths.is_empty() && !args.coverage_report && args.command.is_none() =>
             {
                 args.coverage_report = true;
+            }
+            "compose-report"
+                if args.paths.is_empty() && !args.compose_report && args.command.is_none() =>
+            {
+                args.compose_report = true;
+            }
+            "compose-evidence"
+                if args.paths.is_empty() && !args.compose_evidence && args.command.is_none() =>
+            {
+                args.compose_evidence = true;
             }
             "score-bench"
                 if args.paths.is_empty() && !args.score_bench && args.command.is_none() =>
@@ -11100,6 +11406,15 @@ fn run_misses_queue(limit: Option<usize>, paths: &[PathBuf]) {
     if let Some(section) = riir_refine::corpus_gap::misses_section(&root, limit) {
         print_report_capped(&section, limit);
     }
+    // Plan 453 T3.4 — the compose-screen mining intake rows (the same
+    // queue shape; report-only, never counted into rendered_any: rows can
+    // only exist at a build with compose_screen + at least one fixture
+    // domain, and a domain section already rendered then). Skips silently
+    // when nothing is queued.
+    #[cfg(feature = "compose_screen")]
+    if let Some(section) = riir_refine::compose_screen::evidence::misses_section(&root, limit) {
+        print_report_capped(&section, limit);
+    }
     if !rendered_any {
         eprintln!(
             "misses: no healing domain compiled into this build — rebuild with at least one domain feature"
@@ -12015,6 +12330,49 @@ fn finish_score_bench(
     // nothing (byte-identical tail).
     #[cfg(feature = "batch_diversity")]
     riir_refine::domains::batch_diversity::print_console();
+    // Plan 453 T3.3 — the compose-mass accounting line: LEVEL counters
+    // from the persisted evidence record (absent = named-absent, never a
+    // silent zero), carried on the history row (tracked per landing). A
+    // build without `compose_screen` prints nothing (byte-identical tail).
+    #[cfg(feature = "compose_screen")]
+    {
+        let root = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+        match riir_refine::compose_screen::evidence::compose_mass_counters(&root) {
+            Some(mass) => {
+                println!(
+                    "{}",
+                    riir_refine::compose_screen::evidence::compose_mass_line(&mass)
+                );
+                // The record's G4 verdict rides beside the counters
+                // (best-effort read; an unreadable record reads empty).
+                let g4 = std::fs::read_to_string(
+                    root.join(riir_refine::compose_screen::evidence::EVIDENCE_RELPATH),
+                )
+                .ok()
+                .and_then(|bytes| {
+                    serde_json::from_str::<serde_json::Value>(&bytes)
+                        .ok()
+                        .and_then(|v| {
+                            v.get("g4")
+                                .and_then(|g| g.get("verdict"))
+                                .and_then(|s| s.as_str().map(str::to_string))
+                        })
+                })
+                .unwrap_or_default();
+                rec = rec.with_compose_mass(sb::report::ComposeMassRow {
+                    k: mass.k,
+                    m: mass.m,
+                    n: mass.n,
+                    c: mass.c,
+                    ratio: mass.ratio,
+                    g4,
+                });
+            }
+            None => println!(
+                "compose-mass: no evidence record — run `cargo refine compose-evidence` (plan 453 T3)"
+            ),
+        }
+    }
     if let Err(e) = sb::report::append_history(jsonl, &rec) {
         eprintln!("score history append failed: {e}");
     }
@@ -13725,17 +14083,29 @@ fn run_candidates_gate(path: &std::path::Path, heal_root: &std::path::Path) {
 }
 
 /// Issue 165's suggest-only fix CTA, extracted for the heuristic-only
-/// disclosure test. `oracle_ran && oracle_spans == 0` means the clippy
+/// disclosure test; Issue 271 replaced the zero-anchored suffix with an
+/// honest stop line. `oracle_ran && oracle_spans == 0` means the clippy
 /// oracle EXECUTED and found zero diagnostics: every row above the CTA is
 /// a retrieval lead (corpus vocabulary matched a span), not a finding —
-/// without the suffix the pct reads as "N% of defects are auto-fixable"
-/// on provably clean code.
+/// a pct over non-findings reads as "N% of defects are auto-fixable" on
+/// provably clean code (the 2026-12-03 suffix disclosed the posture but
+/// kept the number; i271 removes it). "Nothing fixable" is deliberately
+/// NOT claimed: the fix lane edits come from AST visitors over the
+/// compiled rule tables (heal.rs's FIXABLE_RULES/FIXABLE_LINTS loops),
+/// and a clippy-clean tree can still land visitor edits (the i271
+/// vec-with-capacity fixture receipt) — the line only renounces the pct.
 fn suggest_fix_cta(
     fixable_clippy: usize,
     total: usize,
     oracle_ran: bool,
     oracle_spans: usize,
 ) -> String {
+    if oracle_ran && oracle_spans == 0 {
+        return format!(
+            "0 clippy findings — {total} retrieval lead(s), not findings \
+             (`cargo refine fix` applies only visitor-confirmed edits)"
+        );
+    }
     let mut cta = if fixable_clippy > 0 {
         let pct = (fixable_clippy * 100) / total.max(1);
         format!(
@@ -13816,6 +14186,29 @@ fn main() {
         eprintln!(
             "rule-rebuild-audit: this build lacks the rule_rebuild_audit feature — rebuild with: \
              cargo build --features rule_rebuild_audit"
+        );
+        std::process::exit(2);
+    }
+
+    // Plan 453 T2.3: `--compose-report` is feature-gated — a build without
+    // `compose_screen` refuses LOUD (exit 2, naming the rebuild) before
+    // any dispatch (the corpus-gap shape).
+    #[cfg(not(feature = "compose_screen"))]
+    if args.compose_report {
+        eprintln!(
+            "compose-report: this build lacks the compose_screen feature — rebuild with: \
+             cargo build --features compose_screen"
+        );
+        std::process::exit(2);
+    }
+
+    // Plan 453 T3: `--compose-evidence` — the same feature gate (the
+    // corpus-gap shape).
+    #[cfg(not(feature = "compose_screen"))]
+    if args.compose_evidence {
+        eprintln!(
+            "compose-evidence: this build lacks the compose_screen feature — rebuild with: \
+             cargo build --features compose_screen"
         );
         std::process::exit(2);
     }
@@ -15527,6 +15920,39 @@ fn main() {
         if report.blind.is_some() {
             std::process::exit(1);
         }
+        return;
+    }
+
+    // ── Plan 453 T2.3: --compose-report — the compose screen + fixture
+    // gates ──────────────────────────────────────────────────
+    // Typed-interface signatures + joint feasibility over the rule
+    // corpus, the G1/G2 fixture gates, the G3 cost projection and the
+    // ranked pair table. Report-first — gates nothing (the compile-gate
+    // lane stays ground truth at apply time); exits 0 on every read; the
+    // demote switch is RIIR_REFINE_COMPOSE_SCREEN=0 (the exact literal).
+    // cfg-gated: the bin builds whenever its required-features are on,
+    // with or without compose_screen — the without-feature path already
+    // exited 2 at the refusal block above (the E0433 class: an ungated
+    // reference from an always-built target to a gated module — the
+    // release-posture break this gate closes).
+    #[cfg(feature = "compose_screen")]
+    if args.compose_report {
+        riir_refine::compose_screen::report::run_compose_report();
+        return;
+    }
+
+    // ── Plan 453 T3: --compose-evidence — the assembled-fixture-evidence
+    // lane ──────────────────────────────────────────────────
+    // Per fixture pair: the cheap legs measured, ONE composition-arm
+    // compile (the only compile the evidence adds), the G4 agreement
+    // record, the compose-mass line and the mining-queue feed. Report-
+    // first — gates nothing (the compile-gate lane stays ground truth at
+    // apply time); exits 0 on every read; the demote switch is
+    // RIIR_REFINE_COMPOSE_SCREEN=0 (the exact literal). Same cfg gate:
+    // the refusal block above owns the without-feature path.
+    #[cfg(feature = "compose_screen")]
+    if args.compose_evidence {
+        riir_refine::compose_screen::evidence::run_compose_evidence();
         return;
     }
 
@@ -19946,8 +20372,9 @@ fn main() {
             // The owner's UX law: one emoji line, the fixable share + the
             // command. The share is the compiled-set floor (fixable_clippy
             // ∩ compiled fix set over the total) — the honest '~' when the
-            // set cannot name one. The heuristic-only disclosure lives in
-            // suggest_fix_cta (the oracle-ran-zero-findings posture).
+            // set cannot name one. In the oracle-ran-zero-findings posture
+            // suggest_fix_cta REPLACES the line with the i271 stop shape
+            // (retrieval leads, not findings; no pct, no "nothing fixable").
             println!(
                 "{}",
                 suggest_fix_cta(
@@ -21640,6 +22067,36 @@ mod sync_export_tests {
     }
 }
 
+#[cfg(all(test, feature = "kat_transport"))]
+mod factor_code_tests {
+    use super::normalize_factor_code;
+
+    /// The service verifies exactly 8 ASCII digits and folds every other
+    /// shape into the "supply the current code" refusal (riir-dapps
+    /// totp_routes) — found live 2026-12-09 when a 6-digit entry read as a
+    /// missing code. Grouped displays normalize; wrong widths refuse here.
+    #[test]
+    fn eight_digits_pass_and_grouping_normalizes() {
+        assert_eq!(
+            normalize_factor_code("12345678").as_deref(),
+            Some("12345678")
+        );
+        assert_eq!(
+            normalize_factor_code("1234 5678").as_deref(),
+            Some("12345678")
+        );
+        assert_eq!(
+            normalize_factor_code(" 1234-5678 ").as_deref(),
+            Some("12345678")
+        );
+        assert_eq!(normalize_factor_code("123456"), None);
+        assert_eq!(normalize_factor_code("123 456"), None);
+        assert_eq!(normalize_factor_code("123456789"), None);
+        assert_eq!(normalize_factor_code("1234567a"), None);
+        assert_eq!(normalize_factor_code(""), None);
+    }
+}
+
 #[cfg(test)]
 mod fix_review_note_tests {
     use super::*;
@@ -22634,29 +23091,41 @@ mod run_rollup_tests {
     }
 
     /// The heuristic-only disclosure: when the clippy oracle ran and
-    /// anchored ZERO spans, the CTA must say the rows are retrieval leads,
-    /// never a bare "~N% fixable" a reviewer reads as defects.
+    /// anchored ZERO spans, the CTA must say the rows are retrieval leads
+    /// and renounce the pct entirely (i271 — the 2026-12-03 suffix kept
+    /// the number and the owner read it as defects), never claiming
+    /// "nothing fixable" either — the fix lane's visitor edits are
+    /// independent of retrieval and can land on a clean tree.
     #[test]
     fn suggest_fix_cta_discloses_heuristic_only_runs() {
-        // Oracle ran, zero diagnostics → the suffix rides the pct line.
+        // Oracle ran, zero diagnostics → the i271 replacement line: no
+        // pct (the count had no referent), no 🛠️ (the line is a stop, not
+        // a call to action), and NO "nothing fixable" — visitor edits can
+        // still land on a clean tree (the i271 fixture receipt).
         let s = suggest_fix_cta(30, 111, true, 0);
-        assert!(s.contains("~27% fixable"), "{s}");
-        assert!(
-            s.contains("heuristic matches only, 0 clippy findings"),
-            "{s}"
-        );
-        // Same posture at the zero-fixable pole → suffix rides the bare line.
+        assert!(s.contains("0 clippy findings"), "{s}");
+        assert!(s.contains("111 retrieval lead(s), not findings"), "{s}");
+        assert!(s.contains("visitor-confirmed"), "{s}");
+        assert!(!s.contains("% fixable"), "{s}");
+        assert!(!s.contains("🛠️"), "{s}");
+        assert!(!s.contains("nothing fixable"), "{s}");
+        // Same posture at the zero-fixable pole → the identical line (the
+        // replacement no longer branches on fixable_clippy).
         let s = suggest_fix_cta(0, 5, true, 0);
-        assert!(s.starts_with("🛠️ fixable via"), "{s}");
-        assert!(s.contains("heuristic matches only"), "{s}");
+        assert!(s.contains("0 clippy findings"), "{s}");
+        assert!(s.contains("5 retrieval lead(s), not findings"), "{s}");
+        assert!(!s.contains("🛠️"), "{s}");
         // Real findings anchored → no disclosure (the pct IS about findings
         // now — oracle rows force-include ahead of ranking).
         let s = suggest_fix_cta(30, 111, true, 4);
+        assert!(s.contains("~27% fixable"), "{s}");
         assert!(!s.contains("heuristic matches only"), "{s}");
+        assert!(!s.contains("retrieval lead(s), not findings"), "{s}");
         // No oracle at all (pure retrieval suggest) → citations are the
-        // documented surface, no suffix.
+        // documented surface, no replacement, no suffix.
         let s = suggest_fix_cta(0, 9, false, 0);
-        assert!(!s.contains("heuristic matches only"), "{s}");
+        assert!(s.starts_with("🛠️ fixable via"), "{s}");
+        assert!(!s.contains("retrieval lead(s), not findings"), "{s}");
     }
 
     #[test]

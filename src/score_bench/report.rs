@@ -127,6 +127,37 @@ pub struct HistoryRecord {
     /// (`cargo clippy --version`, best-effort). Same additive law.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clippy_driver_version: Option<String>,
+    /// Plan 453 T3.3 — the compose-mass LEVEL counters (the compose
+    /// screen's composition-surface accounting) read from the persisted
+    /// evidence record at bench time. The same additive law as
+    /// ood/strata/shaped: instrumentation, not a scored axis — the SVG
+    /// renderer and the saturation detector ignore it, and the Warm-tier
+    /// mirror drops it. Rows predating the field (and every bench run at a
+    /// build without `compose_screen` or without a `compose-evidence`
+    /// record on disk) deserialize as `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub compose_mass: Option<ComposeMassRow>,
+}
+
+/// The compose-mass LEVEL counters carried on a history row (Plan 453
+/// T3.3) — the jsonl's projection of `compose_screen::evidence::
+/// ComposeMass` (a plain mirror: the `compose_screen` module is feature-
+/// gated and the history record is not). K = M + N; R = K/C.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ComposeMassRow {
+    /// Evidence-backed pairs (every pair carries a record).
+    pub k: usize,
+    /// Assembly-covered pairs (the arm ran).
+    pub m: usize,
+    /// Gate-only pairs (legs recorded, no arm).
+    pub n: usize,
+    /// Distinct owner rules over the evidence space.
+    pub c: usize,
+    /// K / C (2 decimals at render; the raw quotient here).
+    pub ratio: f64,
+    /// The evidence record's G4 verdict (`PASS` / `FAIL` / `NO-COVERAGE`)
+    /// at capture time — carried beside the counters, never folded in.
+    pub g4: String,
 }
 
 /// The shaped-verdict read of one bench run (Issue 089 T7) — the half-win
@@ -348,6 +379,7 @@ impl HistoryRecord {
             demonstrability: None,
             rustc_version: toolchain_versions().rustc.clone(),
             clippy_driver_version: toolchain_versions().clippy.clone(),
+            compose_mass: None,
         }
     }
 
@@ -375,6 +407,15 @@ impl HistoryRecord {
     #[must_use]
     pub fn with_rule_outcomes(mut self, rows: Vec<super::RuleOutcome>) -> Self {
         self.rule_outcomes = Some(rows);
+        self
+    }
+
+    /// Attach the compose-mass counters (Plan 453 T3.3) — the same additive
+    /// law: absent on rows predating the field and on builds without a
+    /// persisted evidence record; never a scored axis.
+    #[must_use]
+    pub fn with_compose_mass(mut self, mass: super::report::ComposeMassRow) -> Self {
+        self.compose_mass = Some(mass);
         self
     }
 
@@ -857,6 +898,7 @@ mod tests {
             demonstrability: None,
             rustc_version: None,
             clippy_driver_version: None,
+            compose_mass: None,
         }
     }
 

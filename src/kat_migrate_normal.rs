@@ -448,28 +448,74 @@ fn gh_logged_in_as(login: &str) -> bool {
         })
 }
 
+/// The opener argv per platform — one pure constructor so the shape is
+/// pinnable everywhere by `open_browser_argv_pins` (i272: the Windows arm
+/// names `rundll32`, never `cmd` — cmd's parser splits `&`, so an OAuth
+/// authorize URL truncated at its first ampersand).
+#[must_use]
+pub fn open_browser_argv(url: &str) -> (&'static str, Vec<String>) {
+    #[cfg(target_os = "windows")]
+    {
+        (
+            "rundll32",
+            vec!["url.dll,FileProtocolHandler".to_string(), url.to_string()],
+        )
+    }
+    #[cfg(target_os = "macos")]
+    {
+        ("open", vec![url.to_string()])
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        ("xdg-open", vec![url.to_string()])
+    }
+}
+
 /// Best-effort browser open (T3): platform-appropriate, never fatal — the
 /// URL is printed regardless, so a headless box loses nothing.
 #[must_use]
 pub fn open_browser(url: &str) -> bool {
-    #[cfg(target_os = "macos")]
-    {
-        std::process::Command::new("open").arg(url).spawn().is_ok()
-    }
+    let (program, args) = open_browser_argv(url);
+    let mut cmd = std::process::Command::new(program);
+    cmd.args(args);
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt as _;
-        std::process::Command::new("cmd")
-            .args(["/C", "start", "", url])
-            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
-            .spawn()
-            .is_ok()
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        std::process::Command::new("xdg-open")
-            .arg(url)
-            .spawn()
-            .is_ok()
+    cmd.spawn().is_ok()
+}
+
+#[cfg(test)]
+mod open_browser_argv_pins {
+    use super::open_browser_argv;
+
+    /// One pin per platform, executed on that platform (the Windows arm fires
+    /// on the 4090 cell) — count 1 everywhere, never a green zero.
+    #[test]
+    fn open_browser_argv_pins() {
+        let url = "https://accounts.test/o/auth?client_id=abc&redirect_uri=x&code_challenge=y";
+        let (program, args) = open_browser_argv(url);
+        // The URL always travels as ONE argv element — a shell-splitting
+        // middleman is the i272 defect.
+        assert_eq!(args.last().unwrap(), url);
+        assert_eq!(args.iter().filter(|a| a.as_str() == url).count(), 1);
+        #[cfg(target_os = "windows")]
+        {
+            assert_eq!(program, "rundll32");
+            assert_eq!(args[0], "url.dll,FileProtocolHandler");
+            assert_ne!(program, "cmd");
+            assert!(!args.iter().any(|a| a == "/C" || a == "start"));
+        }
+        #[cfg(target_os = "macos")]
+        {
+            assert_eq!(program, "open");
+            assert_eq!(args.len(), 1);
+        }
+        #[cfg(all(unix, not(target_os = "macos")))]
+        {
+            assert_eq!(program, "xdg-open");
+            assert_eq!(args.len(), 1);
+        }
     }
 }

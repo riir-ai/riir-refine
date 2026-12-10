@@ -138,6 +138,15 @@ impl SpanShapeSet {
     pub const fn intersects(self, other: Self) -> bool {
         (self.0 & other.0) != 0
     }
+
+    /// The raw bits (Plan 453 T2.1's compose screen carries the annotation
+    /// as metadata without naming the cfg-gated type at its own signature
+    /// boundary). Additive accessor — the algebra above stays the only
+    /// DISPATCH surface; the compose screen only STORES the bits.
+    #[must_use]
+    pub const fn bits(self) -> u16 {
+        self.0
+    }
 }
 
 /// One categorical span shape (Issue 216). The SYN-derived bits read the
