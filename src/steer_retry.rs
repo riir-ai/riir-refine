@@ -68,6 +68,11 @@ pub enum SteerFailureCategory {
     /// The verifier rejected the candidate (the compile-gate class; the
     /// parse verifier never produces this).
     Rejected,
+    /// Plan 462 T3: the fix compiled but computed differently over the
+    /// refuter's battery — the counterexample rides in `SteerFailure`'s
+    /// detail as the bounded guidance render, and the differential
+    /// verifier carries the input + both sides' outputs verbatim.
+    Behavioral,
 }
 
 /// One verification failure: the category + the verifier's own detail
@@ -156,6 +161,10 @@ pub fn guidance_from_failure(rule_id: &str, failure: &SteerFailure) -> SteerGuid
             "the previous response failed verification: {}",
             failure.detail
         ),
+        SteerFailureCategory::Behavioral => format!(
+            "the previous response compiled but computed a different result: {}",
+            failure.detail
+        ),
     };
     let corrective_rule = match failure.category {
         SteerFailureCategory::Parse => {
@@ -169,6 +178,12 @@ pub fn guidance_from_failure(rule_id: &str, failure: &SteerFailure) -> SteerGuid
         SteerFailureCategory::Rejected => {
             "Address the reported verification failure while keeping every other part of \
              the previous response that was already correct."
+        }
+        SteerFailureCategory::Behavioral => {
+            "Your revision changed the program's behavior. Reproduce the counterexample \
+             mentally: the original input must produce the ORIGINAL output, and your \
+             revision must produce the same output for that exact input while still \
+             fixing the lint."
         }
     };
     SteerGuidance::new(
@@ -323,6 +338,90 @@ impl SteerVerifier for ParseVerifier {
             })
         }
     }
+}
+
+/// Plan 462 T3.2 — the differential verifier: the steer loop's reject arm
+/// runs the crash-class refuter over (buggy module, fixed module, target
+/// fn) and converts a `Verdict::Divergent` into
+/// [`SteerFailureCategory::Behavioral`], carrying the counterexample
+/// VERBATIM in the detail (the silence class [`crate::oracle_quiet`] exists
+/// for): the battery input, the original output/crash class, and the
+/// candidate's — exactly what the steered revision must reproduce.
+/// `Unsupported` is a PASS at the steer seat, deliberately: the loop's
+/// job is rescuing a candidate, and an unscoreable pair must not spin it
+/// (the fix lane's scored-fraction audit discloses the unscored share).
+/// Each call builds + runs the driver once (~a second of rustc); the
+/// workdir is pid-scoped per the shared-temp-path rule.
+#[cfg(feature = "behav_verify")]
+pub struct DifferentialVerifier {
+    max_cases: usize,
+}
+
+#[cfg(feature = "behav_verify")]
+impl DifferentialVerifier {
+    /// Default battery width (the t51 corpus shape; 64 rows is the plan's
+    /// per-fn battery posture).
+    pub const DEFAULT_MAX_CASES: usize = 64;
+
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            max_cases: Self::DEFAULT_MAX_CASES,
+        }
+    }
+
+    /// A narrower/wider battery for the caller's budget.
+    #[must_use]
+    pub fn with_max_cases(max_cases: usize) -> Self {
+        Self { max_cases }
+    }
+}
+
+#[cfg(feature = "behav_verify")]
+impl Default for DifferentialVerifier {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(feature = "behav_verify")]
+impl SteerVerifier for DifferentialVerifier {
+    fn verify(&self, rule_id: &str, buggy: &str, fix: &str) -> SteerVerdict {
+        let workdir =
+            std::env::temp_dir().join(format!("refine_steer_behav_{}", std::process::id()));
+        let name = target_fn_name(fix).unwrap_or_else(|| rule_id.to_string());
+        match crate::behavioural_equivalence::check(buggy, fix, &name, self.max_cases, &workdir) {
+            // Equivalent AND Unsupported both pass the seat (deliberate — an
+            // unscoreable pair must not spin the steer loop; the fix lane's
+            // scored-fraction audit discloses the unscored share).
+            crate::behavioural_equivalence::Verdict::Equivalent { .. }
+            | crate::behavioural_equivalence::Verdict::Unsupported { .. } => SteerVerdict::Verified,
+            crate::behavioural_equivalence::Verdict::Divergent {
+                input,
+                original,
+                candidate,
+                battery_digest,
+            } => SteerVerdict::Failed(SteerFailure {
+                category: SteerFailureCategory::Behavioral,
+                detail: format!(
+                    "counterexample input {input}: original {original}, candidate {candidate} \
+                     (battery {battery_digest})"
+                ),
+            }),
+        }
+    }
+}
+
+/// The steer seat's target-fn resolution: the first top-level free fn in
+/// the candidate (the same resolution the fix lane's leg uses, minus the
+/// line hint — the steer pair is the whole snippet).
+#[cfg(feature = "behav_verify")]
+fn target_fn_name(src: &str) -> Option<String> {
+    let file = syn::parse_file(src).ok()?;
+    file.items.iter().find_map(|item| match item {
+        syn::Item::Fn(f) => Some(f.sig.ident.to_string()),
+        _ => None,
+    })
 }
 
 /// Route one verified (trigger, steered fix) pair into the authoring
@@ -727,5 +826,102 @@ mod tests {
             .count();
         assert_eq!(dir_entries, 2, "two pairs, two rows, no tmp residue");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    // ── Plan 462 T3 — the behavioral steer channel gates ────────────────
+
+    /// T3.3 (a): convergence within cap — the student's first answer is a
+    /// behaviorally divergent fix (computes a different value), the steered
+    /// revision fixes it; the loop verifies with the differential verifier
+    /// and the steered prompt carries the counterexample VERBATIM (the
+    /// silence class `oracle_quiet` exists for). Real drivers: each verify
+    /// builds + runs `rustc` (~1 s). ARMED at the `behav_verify` posture.
+    #[cfg(feature = "behav_verify")]
+    #[test]
+    fn behavioral_rejection_steers_and_converges_within_cap() {
+        let buggy = "pub fn f(x: u32) -> u32 { x + 1 }";
+        // Computes differently: drops the +1.
+        let wrong = "pub fn f(x: u32) -> u32 { x }";
+        // Behaviorally faithful (the battery arms overflow checks, so the
+        // repair must keep the MAX-row overflow panic too): the commuted sum.
+        let right = "pub fn f(x: u32) -> u32 { 1 + x }";
+        let mut student =
+            ScriptedStudent::new(vec![Some(wrong.to_string()), Some(right.to_string())]);
+        let outcome = steer_retry(
+            &mut student,
+            &DifferentialVerifier::new(),
+            RULE,
+            buggy,
+            "fix the lint:",
+            None,
+            STEER_RETRY_ROUNDS,
+        );
+        assert_eq!(student.calls, 2, "fail -> steer -> verify");
+        assert_eq!(outcome.verified.as_ref().map(|v| v.round), Some(1));
+        let first = &outcome.attempts[0];
+        let Some(f) = &first.failure else {
+            panic!("the divergent candidate must fail: {outcome:?}");
+        };
+        assert_eq!(f.category, SteerFailureCategory::Behavioral);
+        // The counterexample rides the detail verbatim (input + both sides).
+        assert!(f.detail.contains("original 1, candidate 0"), "{}", f.detail);
+        // The steered prompt carries it + the behavioral corrective rule.
+        let steer = &student.prompts[1];
+        assert!(
+            steer.contains("counterexample input"),
+            "the verbatim counterexample"
+        );
+        assert!(steer.contains("computed a different result"));
+        assert!(steer.contains("Reproduce the counterexample"));
+        assert!(steer.contains("YOUR PREVIOUS RESPONSE:"));
+    }
+
+    /// T3.3 (b): typed termination on an unfixable stub — the student
+    /// keeps producing divergent revisions; the loop stops at the cap with
+    /// NO verified fix, every attempt carrying the Behavioral category.
+    /// Never a spin, never a fabricated pass.
+    #[cfg(feature = "behav_verify")]
+    #[test]
+    fn behavioral_rejection_terminates_typed_on_an_unfixable_stub() {
+        let buggy = "pub fn f(x: u32) -> u32 { x + 1 }";
+        let answers = (0..=STEER_RETRY_ROUNDS + 1)
+            .map(|_| Some("pub fn f(x: u32) -> u32 { x }".to_string()))
+            .collect::<Vec<_>>();
+        let mut student = ScriptedStudent::new(answers);
+        let outcome = steer_retry(
+            &mut student,
+            &DifferentialVerifier::new(),
+            RULE,
+            buggy,
+            "fix the lint:",
+            None,
+            STEER_RETRY_ROUNDS,
+        );
+        assert_eq!(
+            student.calls,
+            STEER_RETRY_ROUNDS + 1,
+            "1 plain + R steered, never more"
+        );
+        assert!(outcome.verified.is_none(), "no fabricated pass");
+        assert!(outcome.attempts.iter().all(|a| {
+            a.failure
+                .as_ref()
+                .is_some_and(|f| f.category == SteerFailureCategory::Behavioral)
+        }));
+    }
+
+    /// T3.3 (c): `Unsupported` is a pass AT THE STEER SEAT, deliberately —
+    /// an unscoreable pair must not spin the loop (the fix lane's
+    /// scored-fraction audit discloses the unscored share).
+    #[cfg(feature = "behav_verify")]
+    #[test]
+    fn behavioral_verifier_passes_unsupported_pairs() {
+        // A signature the refuter cannot plan (user type): parseable but
+        // Unsupported — the steer seat accepts it.
+        let v = DifferentialVerifier::new();
+        let buggy =
+            "pub struct S { v: Box<Vec<u8>> }\npub fn mk() -> S { S { v: Box::new(Vec::new()) } }";
+        let fix = "pub struct S { v: Vec<u8> }\npub fn mk() -> S { S { v: Vec::new() } }";
+        assert_eq!(v.verify(RULE, buggy, fix), SteerVerdict::Verified);
     }
 }

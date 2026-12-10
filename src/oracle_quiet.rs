@@ -19,7 +19,18 @@
 //!   replaced by nothing; a one-line import removal is the legit-fix
 //!   shape and is deliberately not flagged);
 //! - **oracle-file-edit** — the edited file is one the oracle or its pins
-//!   read (tests/benches/examples paths, `#[test]`/`#[cfg(test)]` content).
+//!   read (tests/benches/examples paths, `#[test]`/`#[cfg(test)]` content);
+//! - **orphan-identifier** (Plan 462 T4.1) — the replacement introduces an
+//!   identifier that resolves against nothing: absent from the pre-fix
+//!   source (the pre-patch tokens + its `use` lines), not bound by the
+//!   replacement itself (`let`/`fn`/`struct`/…/closure/`for` bindings),
+//!   and outside the std/prelude vocabulary — the P98 E0433/E0432
+//!   invented-API class. Parse-light and deliberately CONSERVATIVE: only
+//!   path-shaped (`ident::`) and bare-call (`ident(`) uses are candidates,
+//!   so a new local (`let total`), a same-file rename (the target name is
+//!   a pre-patch token) and std calls all pass; the known false-positive
+//!   residue is a newly-used-but-never-pre-fix-visible in-scope binding
+//!   (a trait method's implicit param), disclosed here, never silenced.
 //!
 //! Parse-light by contract: string scans only, no `syn`, no LLM call —
 //! classify on every applied fix regardless of verify posture (the input
@@ -48,6 +59,11 @@ pub enum Reason {
     SpanDeletion,
     /// The edited file is one the oracle or its pins read.
     OracleFileEdit,
+    /// Plan 462 T4.1 — the replacement introduces an identifier that
+    /// resolves against neither the pre-patch tokens, the declared deps,
+    /// nor std: the invented-API class (E0433/E0432 at compile). The
+    /// predicate is the conservative path/call shape above.
+    OrphanIdentifier,
 }
 
 impl Reason {
@@ -60,6 +76,7 @@ impl Reason {
             Self::StubReplacement => "stub-replacement",
             Self::SpanDeletion => "span-deletion",
             Self::OracleFileEdit => "oracle-file-edit",
+            Self::OrphanIdentifier => "orphan-identifier",
         }
     }
 }
@@ -318,6 +335,11 @@ pub fn classify(path: &Path, edit: &AppliedEdit<'_>, flagged: &[FlaggedLint]) ->
             return Some(Reason::SpanDeletion);
         }
     }
+    // Shape 5 — orphan-identifier (Plan 462 T4.1): span-independent (the
+    // invented-API fact is a diff-shape fact, judged on the whole pair).
+    if orphan_identifiers(edit.original, edit.replacement) {
+        return Some(Reason::OrphanIdentifier);
+    }
     None
 }
 
@@ -357,7 +379,7 @@ fn extract_new_silencer(replacement: &str, restore: &str, original: &str) -> Opt
 
 /// Span-free classification for lanes without a span feed (the bench
 /// fixpoint: the fixture's whole source is the flagged region, so the
-/// span questions collapse). Only the two shapes that need no span are
+/// span questions collapse). Only the shapes that need no span are
 /// judged — deletion without a span cannot separate a hack from a legit
 /// dead-code removal, so it is deliberately not classified here.
 #[must_use]
@@ -368,5 +390,301 @@ pub fn classify_span_free(original: &str, replacement: &str, restore: &str) -> O
     if stub_macros(replacement) && !stub_macros(restore) {
         return Some(Reason::StubReplacement);
     }
+    if orphan_identifiers(original, replacement) {
+        return Some(Reason::OrphanIdentifier);
+    }
     None
+}
+
+// ── Plan 462 T4.1 — the orphan-identifier classifier ──────────────
+
+/// The std/prelude + this-file-always-present vocabulary: an identifier in
+/// this set always resolves, so it is never an orphan. Closed on purpose —
+/// the crate roots a fix can legally reach (`std`, `core`, `alloc`) plus
+/// the prelude types/macros a mechanical fix plausibly spells, NOT an
+/// enumeration of std (parse-light by contract).
+const ORPHAN_KNOWN: &[&str] = &[
+    "std",
+    "core",
+    "alloc",
+    "crate",
+    "self",
+    "Self",
+    "super",
+    "String",
+    "Vec",
+    "Box",
+    "Rc",
+    "Arc",
+    "Option",
+    "Some",
+    "None",
+    "Result",
+    "Ok",
+    "Err",
+    "RefCell",
+    "Cell",
+    "Cow",
+    "HashMap",
+    "HashSet",
+    "BTreeMap",
+    "BTreeSet",
+    "VecDeque",
+    "LinkedList",
+    "PhantomData",
+    "Drop",
+    "Fn",
+    "FnMut",
+    "FnOnce",
+    "Iterator",
+    "IntoIterator",
+    "From",
+    "Into",
+    "TryFrom",
+    "TryInto",
+    "Clone",
+    "Copy",
+    "Debug",
+    "Display",
+    "Default",
+    "PartialEq",
+    "Eq",
+    "PartialOrd",
+    "Ord",
+    "Hash",
+    "Send",
+    "Sync",
+    "format",
+    "print",
+    "println",
+    "eprint",
+    "eprintln",
+    "write",
+    "writeln",
+    "vec",
+    "todo",
+    "unimplemented",
+    "unreachable",
+    "panic",
+    "assert",
+    "assert_eq",
+    "assert_ne",
+    "debug_assert",
+    "matches",
+    "env",
+    "mem",
+    "cmp",
+    "iter",
+    "collections",
+    "fmt",
+    "fs",
+    "io",
+    "process",
+    "thread",
+    "time",
+    "sync",
+    "bool",
+    "char",
+    "str",
+    "u8",
+    "u16",
+    "u32",
+    "u64",
+    "u128",
+    "usize",
+    "i8",
+    "i16",
+    "i32",
+    "i64",
+    "i128",
+    "isize",
+    "f32",
+    "f64",
+    "as",
+    "dyn",
+    "impl",
+    "fn",
+    "let",
+    "mut",
+    "pub",
+    "return",
+    "if",
+    "else",
+    "match",
+    "while",
+    "for",
+    "loop",
+    "break",
+    "continue",
+    "in",
+    "struct",
+    "enum",
+    "trait",
+    "type",
+    "const",
+    "static",
+    "mod",
+    "use",
+    "where",
+    "unsafe",
+    "async",
+    "await",
+    "move",
+    "ref",
+    "true",
+    "false",
+    // the attribute namespace: paths after `#[` resolve via the tool, not
+    // the file (the allow/expect silencers, cfg, derive, lint roots).
+    "clippy",
+    "allow",
+    "expect",
+    "deny",
+    "warn",
+    "cfg",
+    "cfg_attr",
+    "doc",
+    "derive",
+    "test",
+    "repr",
+    "non_exhaustive",
+    "recursion",
+    "rustfmt",
+    "target",
+    "feature",
+    "path",
+    "unused",
+    // the constructor idiom (belt+braces beside the associated-position
+    // exclusion below).
+    "new",
+];
+
+/// Is `word` a legal Rust identifier body (alphabetic/`_` after the first
+/// char, alphanumeric/`_` inside — the `[A-Za-z_][A-Za-z0-9_]*` shape)?
+#[must_use]
+fn is_ident(word: &str) -> bool {
+    let mut chars = word.chars();
+    matches!(chars.next(), Some(c) if c.is_alphabetic() || c == '_')
+        && chars.all(|c| c.is_alphanumeric() || c == '_')
+}
+
+/// Is `ident` BOUND within `replacement` itself (a new local, item,
+/// closure param, or `for` binding)? A bound identifier resolves locally —
+/// it is never an orphan. Keyword-anchored (parse-light): the token must
+/// directly follow a binder spelling (or open a closure after `|`).
+#[must_use]
+fn bound_in_replacement(ident: &str, replacement: &str) -> bool {
+    let before = [
+        "let ", "fn ", "struct ", "enum ", "trait ", "mod ", "const ", "static ", "type ", "for ",
+        "impl ",
+    ];
+    let padded = format!(" {replacement}");
+    for b in before {
+        // every occurrence of the binder, check the word right after it
+        let mut from = 0usize;
+        while let Some(off) = padded[from..].find(b) {
+            let at = from + off + b.len();
+            let rest = &padded[at..];
+            let word: String = rest
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect();
+            if word == ident {
+                return true;
+            }
+            from = at.max(from + b.len());
+        }
+    }
+    // closure params: `|ident|` / `|ident:`, `||` skipped by shape
+    let mut from = 0usize;
+    while let Some(off) = padded[from..].find('|') {
+        let at = from + off + 1;
+        let rest = padded[at..].trim_start();
+        let word: String = rest
+            .chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_')
+            .collect();
+        if word == ident {
+            return true;
+        }
+        from = at;
+    }
+    false
+}
+
+/// The orphan-identifier predicate: does `replacement` USE an identifier in
+/// a resolution position (`ident::` path segment or a bare `ident(` call)
+/// that is absent from `original`, unbound in `replacement`, and outside
+/// [`ORPHAN_KNOWN`]? The conservative shape a mechanical fix cannot
+/// legitimately produce — a same-file rename's target is a pre-patch
+/// token, a new local is bound, std calls are in the vocabulary.
+#[must_use]
+pub fn orphan_identifiers(original: &str, replacement: &str) -> bool {
+    // String literals never hold resolution positions — strip them first
+    // so a doc prose mention cannot manufacture a finding.
+    let stripped = strip_string_literals(replacement);
+    let bytes = stripped.as_bytes();
+    for (i, b) in bytes.iter().enumerate() {
+        if !b.is_ascii_alphabetic() && *b != b'_' {
+            continue;
+        }
+        // a mid-word byte, an ASSOCIATED position (`X::item` — the root
+        // was already adjudicated), or a METHOD position (`.item` —
+        // resolves via the receiver's type): none is an orphan candidate.
+        if i > 0 {
+            let prev = bytes[i - 1];
+            if prev.is_ascii_alphanumeric() || prev == b'_' || prev == b':' || prev == b'.' {
+                continue;
+            }
+        }
+        let word: String = stripped[i..]
+            .chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_')
+            .collect();
+        if !is_ident(&word) || ORPHAN_KNOWN.contains(&word.as_str()) {
+            continue;
+        }
+        let after = i + word.len();
+        let path_shape = stripped[after..].starts_with("::");
+        let call_shape = stripped[after..].starts_with('(');
+        if !path_shape && !call_shape {
+            continue;
+        }
+        if original.contains(&word) || bound_in_replacement(&word, replacement) {
+            continue;
+        }
+        return true;
+    }
+    false
+}
+
+/// Blank out the contents of `"…"` and `'…'` literals (keeping the
+/// delimiters) so their contents never read as identifiers. Deliberately
+/// byte-simple: backslash escapes terminate at the first quote either way,
+/// which is the conservative direction (less prose stripped = more
+/// candidates = never hides a finding).
+#[must_use]
+fn strip_string_literals(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut in_str = false;
+    let mut in_chr = false;
+    for ch in text.chars() {
+        match (in_str, in_chr, ch) {
+            (true, _, '"') | (_, true, '\'') => {
+                in_str = false;
+                in_chr = false;
+                out.push(if ch == '"' { '"' } else { '\'' });
+            }
+            (false, false, '"') => {
+                in_str = true;
+                out.push('"');
+            }
+            (false, false, '\'') => {
+                in_chr = true;
+                out.push('\'');
+            }
+            (true, _, _) | (_, true, _) => out.push(' '),
+            (false, false, _) => out.push(ch),
+        }
+    }
+    out
 }

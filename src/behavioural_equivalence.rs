@@ -42,21 +42,60 @@
 //! [`Verdict::Unsupported`], which callers MUST NOT read as a pass; an
 //! unsupported case is unscored, exactly as Bench 039 excludes rather than
 //! flatters an unscoreable fixture.
+//!
+//! # Crash classes (Plan 462 T1)
+//!
+//! A panic IS observable behaviour. The driver downcasts the `catch_unwind`
+//! payload into a crash class (`<panic:msg>` for `&str`/`String` payloads,
+//! `<panic:opaque>` otherwise): identical classes on both sides stay
+//! equivalent-on-that-axis, differing classes are a [`Verdict::Divergent`] on
+//! the crash axis. The pre-462 driver collapsed every payload to the single
+//! `"<panic>"` sentinel, so a payload-divergent pair read `Equivalent` — the
+//! blindness this upgrade removes. The driver also compiles with
+//! `-C overflow-checks=on -C debug-assertions=on`: plain `-O` wraps arithmetic
+//! silently, so the arithmetic panic class could not exist.
+//!
+//! A hard abort or a `process::exit` kills the in-process loop — with the
+//! promote-only `RIIR_REFINE_BEHAV_SUBPROCESS` arm (exact `1`/`true`/`on`), the
+//! driver emits a `CASE <i>` marker per case, the parent reads the truncation
+//! and re-runs the crashing case per side in two tiny probes to attribute the
+//! class (`Return(..)`/`Panic(..)`/`Exit(code)`/`Abort`); identical classes
+//! resume the battery, differing classes diverge. Without the arm a silent
+//! death stays the honest [`Verdict::Unsupported`]. Every scored verdict also
+//! carries the BLAKE3 digest of the battery it was scored against
+//! ([`battery_digest`]).
 
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::fmt::Write as _;
+use std::path::Path;
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// Per-call driver isolation: every `check` run nests under a unique
+/// `run_<n>` dir so two calls in one process (parallel steer verifiers, a
+/// test harness) never race on `equiv_driver.rs` — the shared-temp-path
+/// rule enforced at the seam, not left to each caller.
+static RUN_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// The outcome of a differential comparison.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Verdict {
     /// No divergence over `cases` inputs. NOT a proof — see module docs.
-    Equivalent { cases: usize },
+    /// `battery_digest` pins the battery the verdict was scored against
+    /// (Plan 462 T1.3): one case added or removed flips it.
+    Equivalent {
+        cases: usize,
+        battery_digest: String,
+    },
     /// A concrete counterexample. This is the class Bench 039 could not see.
+    /// For a crash-class divergence (T1) `original`/`candidate` carry the
+    /// crash classes (`Return(..)`/`Panic(..)`/`Exit(code)`/`Abort`) instead of
+    /// printed values, and `input` the canonical row literal.
     Divergent {
         input: String,
         original: String,
         candidate: String,
+        battery_digest: String,
     },
     /// Could not be scored. Callers must treat this as "no verdict", never a pass.
     Unsupported { reason: String },
@@ -401,6 +440,13 @@ fn lcg(state: &mut u64) -> u64 {
 /// caps the generated inputs. `workdir` receives the generated driver + binary;
 /// pass something under `/tmp` so nothing lands in a shared target dir.
 ///
+/// Every scored verdict carries the battery digest (T1.3). Crash classes:
+/// an identical panic payload on both sides stays equivalent-on-that-axis; a
+/// differing payload is a [`Verdict::Divergent`] on the crash axis. Exit-code
+/// divergences and hard aborts need the promote-only
+/// `RIIR_REFINE_BEHAV_SUBPROCESS` arm (T1.2) — without it a hard crash leaves
+/// the in-process driver silent and reads [`Verdict::Unsupported`].
+///
 /// # Errors
 /// Never — an unusable pair is reported as [`Verdict::Unsupported`] so a caller
 /// cannot accidentally treat a harness failure as a pass.
@@ -429,8 +475,63 @@ pub fn check(
         Err(e) => return unsup(e),
     };
     let rows = build_rows(&doms, max_cases);
-    let driver = emit_driver(original, candidate, name_hint, &doms, &rows);
-    compile_and_run(&driver, workdir, rows.len())
+    let digest = battery_digest(&rows);
+    let run_dir = workdir.join(format!("run_{}", RUN_SEQ.fetch_add(1, Ordering::Relaxed)));
+    compile_and_run(
+        original, candidate, name_hint, &doms, &rows, &digest, &run_dir,
+    )
+}
+
+/// The canonical case table a [`check`] run would compare over — the public
+/// twin of the battery, so a caller (or a replay) can recompute the digest a
+/// verdict carries and pin the battery a number was scored against. Same
+/// publicize + planning rules as `check`; `Err` when `check` would read
+/// `Unsupported` at the planning stage.
+///
+/// # Errors
+/// The planning failures `check` folds into `Unsupported` (parse error, arity
+/// mismatch, unsupported arg type), as a message.
+pub fn case_table(
+    original: &str,
+    candidate: &str,
+    name_hint: &str,
+    max_cases: usize,
+) -> Result<Vec<Vec<String>>, String> {
+    let original = publicize_top_level_fns(original);
+    let candidate = publicize_top_level_fns(candidate);
+    let doms = plan_domains(&original, &candidate, name_hint)?;
+    Ok(build_rows(&doms, max_cases))
+}
+
+/// BLAKE3 over the canonical case table (values joined by `\t`, rows by `\n`).
+/// The battery is load-bearing, not decorative (Plan 462 T1.3): one case added
+/// or removed flips this digest, and every `Equivalent`/`Divergent` verdict
+/// carries it so a replay can pin the battery a verdict was scored against.
+#[must_use]
+pub fn battery_digest(rows: &[Vec<String>]) -> String {
+    let mut h = blake3::Hasher::new();
+    for (i, row) in rows.iter().enumerate() {
+        if i > 0 {
+            h.update(b"\n");
+        }
+        for (j, v) in row.iter().enumerate() {
+            if j > 0 {
+                h.update(b"\t");
+            }
+            h.update(v.as_bytes());
+        }
+    }
+    h.finalize().to_hex().to_string()
+}
+
+/// Plan 462 T1.2: the crash-attribution arm. PROMOTE-ONLY per the env-switch
+/// law — arms on the exact literals `1`/`true`/`on`; everything else (unset
+/// included) keeps the cheap in-process posture.
+fn subprocess_arm_enabled() -> bool {
+    matches!(
+        std::env::var("RIIR_REFINE_BEHAV_SUBPROCESS").as_deref(),
+        Ok("1" | "true" | "on")
+    )
 }
 
 /// Classify each argument position from BOTH signatures. The domain must agree;
@@ -509,19 +610,77 @@ fn build_rows(doms: &[(Dom, Borrow, Borrow)], max_cases: usize) -> Vec<Vec<Strin
     rows
 }
 
-/// Emit the dependency-free differential driver.
+/// The panic payload class the generated driver compares — Plan 462 T1.1.
+/// Identical classes stay equivalent-on-that-axis; different classes are a
+/// `Divergent` on the crash axis. The pre-462 driver collapsed every payload
+/// to the single `"<panic>"` sentinel, which made a payload-divergent pair
+/// read `Equivalent`. Shared verbatim by the main driver and the crash probes.
+const PANIC_REPR_SRC: &str = r#"
+fn panic_repr(p: &(dyn std::any::Any + Send)) -> String {
+    if let Some(s) = p.downcast_ref::<&'static str>() {
+        format!("<panic:{}>", s)
+    } else if let Some(s) = p.downcast_ref::<String>() {
+        format!("<panic:{}>", s)
+    } else {
+        "<panic:opaque>".to_string()
+    }
+}
+"#;
+
+/// The row as a Rust tuple literal — the same shape the driver embeds in its
+/// table, so a crash-attribution `Divergent.input` names the exact case.
+fn row_literal(row: &[String]) -> String {
+    match row.len() {
+        0 => "()".to_string(),
+        1 => format!("({},)", row[0]),
+        _ => format!("({})", row.join(", ")),
+    }
+}
+
+/// The tuple type + table the driver declares, shared by the main driver and
+/// the crash probes. A 1-tuple keeps the trailing comma; zero-arg is `()`.
+fn table_literal(doms: &[(Dom, Borrow, Borrow)], rows: &[Vec<String>]) -> (String, String) {
+    if doms.is_empty() {
+        return ("()".to_string(), "()".to_string());
+    }
+    let tuple_ty = doms
+        .iter()
+        .map(|(d, _, _)| d.owned_ty())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let tuple_ty = if doms.len() == 1 {
+        format!("({tuple_ty},)")
+    } else {
+        format!("({tuple_ty})")
+    };
+    let table = rows
+        .iter()
+        .map(|r| row_literal(r))
+        .collect::<Vec<_>>()
+        .join(", ");
+    (tuple_ty, table)
+}
+
+/// Which side a crash probe runs — the sides may want different borrows of
+/// the same value (the `ptr_arg` shape).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CrashSide {
+    Orig,
+    Cand,
+}
+
+/// Emit the dependency-free differential driver. `markers` arms the T1.2
+/// per-case progress line (`CASE\t<i>`) the crash-attribution arm reads when
+/// a hard abort or a process exit truncates the stream.
 fn emit_driver(
     original: &str,
     candidate: &str,
     name_hint: &str,
     doms: &[(Dom, Borrow, Borrow)],
     rows: &[Vec<String>],
+    markers: bool,
 ) -> String {
-    let tuple_ty = doms
-        .iter()
-        .map(|(d, _, _)| d.owned_ty())
-        .collect::<Vec<_>>()
-        .join(", ");
+    let (tuple_ty, table) = table_literal(doms, rows);
     let binds = (0..doms.len())
         .map(|i| format!("let a{i} = row.{i}.clone();"))
         .collect::<Vec<_>>()
@@ -538,111 +697,282 @@ fn emit_driver(
         .map(|(i, (_, _, b))| call_expr(&format!("a{i}"), *b))
         .collect::<Vec<_>>()
         .join(", ");
-    let table = rows
-        .iter()
-        .map(|r| format!("({})", r.join(", ")))
-        .collect::<Vec<_>>()
-        .join(", ");
-    let (tuple_ty, table) = if doms.len() == 1 {
-        // A 1-tuple needs the trailing comma to stay a tuple.
-        (
-            format!("({tuple_ty},)"),
-            rows.iter()
-                .map(|r| format!("({},)", r[0]))
-                .collect::<Vec<_>>()
-                .join(", "),
-        )
-    } else if doms.is_empty() {
-        ("()".to_string(), "()".to_string())
+    // NB: format! inserts captured values verbatim — the braces here are the
+    // GENERATED file's placeholders, never escaped.
+    let marker_line = if markers {
+        "        println!(\"CASE\\t{}\", i);\n"
     } else {
-        (format!("({tuple_ty})"), table)
+        ""
     };
 
+    let mut src = String::with_capacity(768 + original.len() + candidate.len() + table.len());
+    src.push_str("#![allow(warnings)]\n");
+    src.push_str(PANIC_REPR_SRC);
+    src.push_str("mod orig { ");
+    src.push_str(original);
+    src.push_str(" }\nmod cand { ");
+    src.push_str(candidate);
+    src.push_str(" }\n");
+    let _ = writeln!(
+        src,
+        "fn main() {{\n    // Silence panic spew: a panic on one side and not the other IS a divergence,\n    // and we report it ourselves rather than letting the runtime print it.\n    std::panic::set_hook(Box::new(|_| {{}}));\n    let table: Vec<{tuple_ty}> = vec![{table}];\n    for (i, row) in table.iter().enumerate() {{\n{marker_line}        {binds}\n        let o = std::panic::catch_unwind(|| format!(\"{{:?}}\", orig::{name_hint}({args_o})));\n        let c = std::panic::catch_unwind(|| format!(\"{{:?}}\", cand::{name_hint}({args_c})));\n        let (os, cs) = (\n            o.map_err(|p| panic_repr(&*p)).unwrap_or_else(|r| r),\n            c.map_err(|p| panic_repr(&*p)).unwrap_or_else(|r| r),\n        );\n        if os != cs {{\n            println!(\"DIVERGE\\t{{:?}}\\t{{}}\\t{{}}\", row, os, cs);\n            std::process::exit(7);\n        }}\n    }}\n    println!(\"EQUIVALENT\\t{{}}\", table.len());\n}}"
+    );
+    src
+}
+
+/// Emit the per-side crash probe for ONE case (Plan 462 T1.2): the same
+/// module + call shape as the main driver, one row, and a typed outcome line
+/// the parent classifies into a crash class.
+fn crash_probe_driver(
+    side_src: &str,
+    name_hint: &str,
+    doms: &[(Dom, Borrow, Borrow)],
+    row: &[String],
+    side: CrashSide,
+) -> String {
+    let (tuple_ty, table) = table_literal(doms, &[row.to_vec()]);
+    let binds = (0..doms.len())
+        .map(|i| format!("let a{i} = row.{i}.clone();"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let args = doms
+        .iter()
+        .enumerate()
+        .map(|(i, (_, b, bc))| {
+            let borrow = match side {
+                CrashSide::Orig => *b,
+                CrashSide::Cand => *bc,
+            };
+            call_expr(&format!("a{i}"), borrow)
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
     format!(
-        r#"#![allow(warnings)]
-mod orig {{ {original} }}
-mod cand {{ {candidate} }}
-fn main() {{
-    // Silence panic spew: a panic on one side and not the other IS a divergence,
-    // and we report it ourselves rather than letting the runtime print it.
-    std::panic::set_hook(Box::new(|_| {{}}));
-    let table: Vec<{tuple_ty}> = vec![{table}];
-    for (i, row) in table.iter().enumerate() {{
-        {binds}
-        let o = std::panic::catch_unwind(|| format!("{{:?}}", orig::{name_hint}({args_o})));
-        let c = std::panic::catch_unwind(|| format!("{{:?}}", cand::{name_hint}({args_c})));
-        let (os, cs) = (
-            o.unwrap_or_else(|_| "<panic>".to_string()),
-            c.unwrap_or_else(|_| "<panic>".to_string()),
-        );
-        if os != cs {{
-            println!("DIVERGE\t{{:?}}\t{{}}\t{{}}", row, os, cs);
-            std::process::exit(7);
-        }}
-    }}
-    println!("EQUIVALENT\t{{}}", table.len());
-}}
-"#
+        "#![allow(warnings)]\n{PANIC_REPR_SRC}\nmod side {{ {side_src} }}\nfn main() {{\n    std::panic::set_hook(Box::new(|_| {{}}));\n    let row: {tuple_ty} = {table};\n    {binds}\n    let r = std::panic::catch_unwind(|| format!(\"{{:?}}\", side::{name_hint}({args})));\n    match r {{\n        Ok(s) => println!(\"OUT\\tRETURN\\t{{}}\", s),\n        Err(p) => println!(\"OUT\\tPANIC\\t{{}}\", panic_repr(&*p)),\n    }}\n}}\n"
+    )
+}
+
+/// Run one crash probe and return its crash class: `Return(debug)`,
+/// `Panic(<panic:payload>)`, `Exit(code)` or `Abort`. A probe that itself
+/// fails to build/run reads `ProbeBroken` on BOTH sides — equal classes, so
+/// the battery resumes past the case instead of fabricating a divergence.
+fn run_crash_probe(src: &str, workdir: &Path, tag: &str) -> String {
+    let dir = workdir.join("crash_probe");
+    if std::fs::create_dir_all(&dir).is_err() {
+        return "ProbeBroken".into();
+    }
+    let src_path = dir.join(format!("probe_{tag}.rs"));
+    let bin_path = dir.join(format!("probe_{tag}"));
+    if std::fs::write(&src_path, src).is_err() {
+        return "ProbeBroken".into();
+    }
+    let build = Command::new("rustc")
+        .args([
+            "--edition",
+            "2021",
+            "-O",
+            "-C",
+            "overflow-checks=on",
+            "-C",
+            "debug-assertions=on",
+            "-o",
+        ])
+        .arg(&bin_path)
+        .arg(&src_path)
+        .output();
+    match build {
+        Ok(o) if o.status.success() => {}
+        Ok(_) | Err(_) => return "ProbeBroken".into(),
+    }
+    let Ok(run) = Command::new(&bin_path).output() else {
+        return "ProbeBroken".into();
+    };
+    classify_probe_run(&run)
+}
+
+/// Read one probe run's typed outcome: the printed class, else the exit
+/// code, else the hard-abort class.
+fn classify_probe_run(run: &std::process::Output) -> String {
+    let out = String::from_utf8_lossy(&run.stdout);
+    for line in out.lines() {
+        if let Some(rest) = line.strip_prefix("OUT\tRETURN\t") {
+            return format!("Return({rest})");
+        }
+        if let Some(rest) = line.strip_prefix("OUT\tPANIC\t") {
+            return format!("Panic({rest})");
+        }
+    }
+    // No OUT line: the probe never reached its print — it exited or died hard.
+    match run.status.code() {
+        Some(k) => format!("Exit({k})"),
+        None => "Abort".to_string(),
+    }
+}
+
+/// The last `CASE\t<i>` marker when no verdict line landed — the truncation
+/// point the crash-attribution arm re-runs per side.
+fn truncated_at(out: &str) -> Option<usize> {
+    if out
+        .lines()
+        .any(|l| l.starts_with("DIVERGE") || l.starts_with("EQUIVALENT"))
+    {
+        return None;
+    }
+    out.lines()
+        .rev()
+        .find(|l| l.starts_with("CASE\t"))
+        .and_then(|l| l.split('\t').nth(1))
+        .and_then(|s| s.parse().ok())
+}
+
+/// The per-side crash classes for ONE truncation point (T1.2): a tiny probe
+/// per side, each classifying its own death.
+fn crash_class_pair(
+    original: &str,
+    candidate: &str,
+    name_hint: &str,
+    doms: &[(Dom, Borrow, Borrow)],
+    row: &[String],
+    workdir: &Path,
+) -> (String, String) {
+    (
+        run_crash_probe(
+            &crash_probe_driver(original, name_hint, doms, row, CrashSide::Orig),
+            workdir,
+            "orig",
+        ),
+        run_crash_probe(
+            &crash_probe_driver(candidate, name_hint, doms, row, CrashSide::Cand),
+            workdir,
+            "cand",
+        ),
     )
 }
 
 /// Compile with plain `rustc` — no cargo, no dep graph, no shared target dir —
-/// and read the verdict off stdout.
-fn compile_and_run(driver: &str, workdir: &Path, n_rows: usize) -> Verdict {
+/// and read the verdict off stdout. The driver compiles with the arithmetic
+/// checks ARMED (T1.1): plain `-O` wraps overflow silently, so the arithmetic
+/// panic class could not exist. A silent death with the T1.2 markers armed is
+/// attributed per side; without the arm it stays the honest `Unsupported`.
+fn compile_and_run(
+    original: &str,
+    candidate: &str,
+    name_hint: &str,
+    doms: &[(Dom, Borrow, Borrow)],
+    rows: &[Vec<String>],
+    digest: &str,
+    workdir: &Path,
+) -> Verdict {
     let unsup = |r: String| Verdict::Unsupported { reason: r };
     if std::fs::create_dir_all(workdir).is_err() {
         return unsup("could not create workdir".into());
     }
-    let src = workdir.join("equiv_driver.rs");
-    let bin: PathBuf = workdir.join("equiv_driver");
-    if std::fs::write(&src, driver).is_err() {
-        return unsup("could not write driver".into());
-    }
-    let build = Command::new("rustc")
-        .args(["--edition", "2021", "-O", "-o"])
-        .arg(&bin)
-        .arg(&src)
-        .output();
-    let build = match build {
-        Ok(o) => o,
-        Err(e) => return unsup(format!("rustc not runnable: {e}")),
+    let subprocess = subprocess_arm_enabled();
+    let rustc_flags = [
+        "--edition",
+        "2021",
+        "-O",
+        "-C",
+        "overflow-checks=on",
+        "-C",
+        "debug-assertions=on",
+    ];
+    let build = |src_path: &Path, bin_path: &Path| -> Result<(), String> {
+        match Command::new("rustc")
+            .args(rustc_flags)
+            .arg("-o")
+            .arg(bin_path)
+            .arg(src_path)
+            .output()
+        {
+            Ok(o) if o.status.success() => Ok(()),
+            Ok(o) => {
+                // A candidate that does not compile is a REGRESSION, not an
+                // equivalence question — the caller's clippy step already
+                // classifies it. Reporting Unsupported keeps this instrument
+                // from double-counting that verdict.
+                let err = String::from_utf8_lossy(&o.stderr);
+                let first = err
+                    .lines()
+                    .find(|l| l.contains("error"))
+                    .unwrap_or("compile failed");
+                Err(format!("driver did not compile: {first}"))
+            }
+            Err(e) => Err(format!("rustc not runnable: {e}")),
+        }
     };
-    if !build.status.success() {
-        // A candidate that does not compile is a REGRESSION, not an equivalence
-        // question — the caller's clippy step already classifies it. Reporting
-        // Unsupported keeps this instrument from double-counting that verdict.
-        let err = String::from_utf8_lossy(&build.stderr);
-        let first = err
-            .lines()
-            .find(|l| l.contains("error"))
-            .unwrap_or("compile failed");
-        return unsup(format!("driver did not compile: {first}"));
-    }
-    let run = match Command::new(&bin).output() {
-        Ok(o) => o,
-        Err(e) => return unsup(format!("driver not runnable: {e}")),
-    };
-    let out = String::from_utf8_lossy(&run.stdout);
-    if let Some(line) = out.lines().find(|l| l.starts_with("DIVERGE")) {
-        let mut p = line.split('\t').skip(1);
-        return Verdict::Divergent {
-            input: p.next().unwrap_or("?").to_string(),
-            original: p.next().unwrap_or("?").to_string(),
-            candidate: p.next().unwrap_or("?").to_string(),
+
+    // Resume loop (T1.2): a case that crashes identically on both sides is
+    // equivalent-on-that-axis — attribute it, then resume the battery after
+    // it. `offset` strictly increases, so the loop terminates.
+    let mut offset = 0usize;
+    loop {
+        let this_rows = &rows[offset..];
+        let src_path = if offset == 0 {
+            workdir.join("equiv_driver.rs")
+        } else {
+            workdir.join(format!("equiv_driver_resume_{offset}.rs"))
         };
+        let bin_path = if offset == 0 {
+            workdir.join("equiv_driver")
+        } else {
+            workdir.join(format!("equiv_driver_resume_{offset}"))
+        };
+        let driver = emit_driver(original, candidate, name_hint, doms, this_rows, subprocess);
+        if std::fs::write(&src_path, driver).is_err() {
+            return unsup("could not write driver".into());
+        }
+        if let Err(e) = build(&src_path, &bin_path) {
+            return unsup(e);
+        }
+        let run = match Command::new(&bin_path).output() {
+            Ok(o) => o,
+            Err(e) => return unsup(format!("driver not runnable: {e}")),
+        };
+        let out = String::from_utf8_lossy(&run.stdout);
+        if let Some(line) = out.lines().find(|l| l.starts_with("DIVERGE")) {
+            let mut p = line.split('\t').skip(1);
+            return Verdict::Divergent {
+                input: p.next().unwrap_or("?").to_string(),
+                original: p.next().unwrap_or("?").to_string(),
+                candidate: p.next().unwrap_or("?").to_string(),
+                battery_digest: digest.to_string(),
+            };
+        }
+        if out.lines().any(|l| l.starts_with("EQUIVALENT")) {
+            // The count is host-side so a resumed battery still reports the
+            // whole table it scored, not the resumed suffix.
+            return Verdict::Equivalent {
+                cases: rows.len(),
+                battery_digest: digest.to_string(),
+            };
+        }
+        if subprocess {
+            if let Some(local_i) = truncated_at(&out) {
+                let global = offset + local_i;
+                let Some(row) = rows.get(global) else {
+                    return unsup("crash marker past the battery end".into());
+                };
+                let (class_o, class_c) =
+                    crash_class_pair(original, candidate, name_hint, doms, row, workdir);
+                if class_o != class_c {
+                    return Verdict::Divergent {
+                        input: row_literal(row),
+                        original: class_o,
+                        candidate: class_c,
+                        battery_digest: digest.to_string(),
+                    };
+                }
+                // Equivalent-on-that-axis: resume after the crash case.
+                offset = global + 1;
+                continue;
+            }
+        }
+        return unsup(format!(
+            "driver produced no verdict (exit {:?})",
+            run.status.code()
+        ));
     }
-    if let Some(line) = out.lines().find(|l| l.starts_with("EQUIVALENT")) {
-        let n = line
-            .split('\t')
-            .nth(1)
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(n_rows);
-        return Verdict::Equivalent { cases: n };
-    }
-    unsup(format!(
-        "driver produced no verdict (exit {:?})",
-        run.status.code()
-    ))
 }
 
 /// Convenience: the identifier set a caller may want alongside the verdict, so a

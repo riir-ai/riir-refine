@@ -95,6 +95,7 @@
 //!   the same disclosure discipline as the cfg audit below.
 
 use std::collections::HashMap;
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
@@ -108,6 +109,11 @@ pub use crate::compile_oracle::{
     CARGO_SPAWN_FAIL_PREFIX, CheckRunner, CheckVerdict, PackageGraph, check_verdict,
     owning_package_root, resolve_reported_path, workspace_root,
 };
+
+/// One `verify()` prelude's package bookkeeping: the owning-package roots
+/// (sorted), the touched-file → package index, and each package's derived
+/// required-features gap (Issue 259 T3).
+type PkgBaseline = (Vec<PathBuf>, Vec<usize>, HashMap<PathBuf, Vec<String>>);
 
 /// One edit, positioned for revert: its final-source line, its replacement
 /// text (to locate it on the error line), and the original text to restore.
@@ -149,6 +155,49 @@ pub struct RevertRecord {
     /// `true` when the whole file went back to its original (either no
     /// edit matched the error lines, or the span-level validation failed).
     pub whole_file: bool,
+    /// Plan 462 T2.2: `true` when the verify loop's behavioral leg reverted
+    /// this edit — it compiled but computed differently over the battery.
+    /// Downstream consumers MUST classify it beside (never as) a compile-gate
+    /// revert (the T4.2 ordering law: the behavioral verdict precedes the
+    /// quality/attestation stamps).
+    pub behavioral: bool,
+    /// The behavioral counterexample when `behavioral` (byte-bounded): the
+    /// battery input + both sides' outputs/crash classes + the battery
+    /// digest the divergence was scored against (the T5.1 intake row's
+    /// identity fields). `None` on every other revert class.
+    pub counterexample: Option<BehavCounterexample>,
+}
+
+/// A behavioral counterexample, byte-bounded (T2.2): each field is truncated
+/// to [`BEHAV_FIELD_MAX_BYTES`] so a long string output cannot bloat the
+/// record or the downstream intake row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BehavCounterexample {
+    pub input: String,
+    pub original: String,
+    pub candidate: String,
+    pub battery_digest: String,
+}
+
+/// The per-field byte bound for a [`BehavCounterexample`] (the steer-side
+/// `FIELD_MAX_BYTES` convention at the same order of magnitude; the digest
+/// is a fixed 64-hex and never truncated).
+pub const BEHAV_FIELD_MAX_BYTES: usize = 512;
+
+/// Truncate a counterexample field on a char boundary (the steer guidance
+/// builder's bounded-field shape).
+#[must_use]
+pub fn bounded_field(s: &str) -> String {
+    if s.len() <= BEHAV_FIELD_MAX_BYTES {
+        return s.to_string();
+    }
+    let mut end = BEHAV_FIELD_MAX_BYTES;
+    while end > 0 && !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    let mut out = s[..end].to_string();
+    out.push('…');
+    out
 }
 
 /// The outcome of a [`FixVerifier::verify`] run.
@@ -208,6 +257,28 @@ pub struct VerifyReport {
     /// pre-existing all-features breakage, disclosed, never a refusal
     /// (sorted).
     pub escalation_fallbacks: Vec<PathBuf>,
+    /// Plan 462 T2.4 — the behavioral leg's audit counts (all zero when the
+    /// leg is compiled off or the env is unset — the G3 identity): kept
+    /// edits the leg SCORED, of which these were kept on `Equivalent` (the
+    /// rest were `Divergent` and reverted — see `behav_divergent_reverted`),
+    /// and kept edits the leg could NOT score (`Unsupported`, never a pass).
+    pub behav_scored: u32,
+    pub behav_divergent_reverted: u32,
+    pub behav_unscored: u32,
+    /// Per-reason `Unsupported` counts (arity/domain changes, unresolvable
+    /// target fn, driver-compile failures...) — disclosed in the scored-
+    /// fraction audit, never silently (the G2.5 floor reads the total).
+    pub behav_unscored_reasons: std::collections::BTreeMap<String, u32>,
+    /// The (`path`, `final_line`) sites kept on an `Equivalent` behavioral
+    /// verdict — the heal lane's `OutcomeRow` behavioral stamp join (T2.3).
+    pub behav_kept_equivalent: Vec<(PathBuf, usize)>,
+    /// Edits skipped because the run's scored-fn budget
+    /// (`RIIR_REFINE_BEHAV_MAX_PER_RUN`, default 64) was exhausted — loud
+    /// disclosed skip, never silent.
+    pub behav_budget_skipped: u32,
+    /// The behavioral leg's wall time (driver builds + runs) — the run
+    /// roll-up's cost disclosure (T2.5).
+    pub behav_wall_ms: u64,
 }
 
 /// Per-class refusal tallies (plan 329 P2 — the sccache per-cause stats
@@ -472,50 +543,17 @@ impl FixVerifier {
             .map(|f| std::fs::canonicalize(&f.path).unwrap_or_else(|_| f.path.clone()))
             .collect();
 
-        // Group by owning package so each check compiles the crate the
-        // edits live in (cross-file effects inside the package are caught
-        // by the whole-package check).
-        let by_pkg = match group_touched_by_pkg(&touched) {
-            Ok(m) => m,
-            Err(path) => {
-                report.refusals.no_manifest += 1;
-                report.error = Some(format!("no Cargo.toml above {}", path.display()));
-                self.finalize_escalation(&mut report);
-                return report;
-            }
+        // Prelude: package grouping + the baseline (the helper owns the
+        // terminal refusals; `None` = report is final, return it).
+        let Some((pkgs, pkg_of, pkg_missing)) = self.prepare_baseline(&touched, &mut report) else {
+            return report;
         };
-        let mut pkgs: Vec<PathBuf> = by_pkg.keys().cloned().collect();
-        pkgs.sort();
-        // touched-file index → owning package index (T0b bookkeeping).
-        let pkg_of = pkg_index_of(&touched, &by_pkg);
 
-        // 1. Baseline on the unmodified tree (nothing has been written
-        // yet — a broken tree cannot host a verification). Issue 259 T3:
-        // the posture includes the touched targets' required-features the
-        // invocation does not enable (per package), so the gated code the
-        // edits live in is genuinely compiled before anything is kept.
-        let pkg_missing = self.derive_pkg_missing_features(&touched, &pkgs);
-        if let Err(msg) = self.run_baseline(&pkgs, &pkg_missing, &mut report) {
-            report.error = Some(msg);
-            self.finalize_escalation(&mut report);
+        // 2. Write every fixed file (T0b-style helper: the fn is at the
+        // lines gate).
+        if write_all_fixed(&touched, &mut report) {
+            restore_all(&touched);
             return report;
-        }
-        if !report.baseline_clean {
-            report.refusals.baseline_broken += 1;
-            report.error = Some(
-                "baseline cargo check failed — tree already broken, nothing written".to_string(),
-            );
-            return report;
-        }
-
-        // 2. Write every fixed file.
-        for f in &touched {
-            if let Err(e) = std::fs::write(&f.path, &f.fixed) {
-                report.refusals.write_failed += 1;
-                report.error = Some(format!("write failed for {}: {e}", f.path.display()));
-                restore_all(&touched);
-                return report;
-            }
         }
 
         // 3-6. The loop.
@@ -532,6 +570,13 @@ impl FixVerifier {
         // all of them (every package received writes).
         let mut must_check: Vec<bool> = vec![true; pkgs.len()];
         let mut graph: Option<PackageGraph> = None; // lazy: only when a skip is possible
+        // Plan 462 T2: the behavioral leg's per-run scored-sites set — an
+        // edit scored at one clean break is never re-scored at the next.
+        // Per-RUN state (never process-global: a process may verify many
+        // runs). Compiles to nothing when the feature is off.
+        #[cfg(feature = "behav_verify")]
+        let mut behav_scored_sites: std::collections::HashSet<(PathBuf, usize)> =
+            std::collections::HashSet::new();
         for _round in 0..max_rounds {
             let (error_lines, dirty) =
                 match self.check_round(&pkgs, &must_check, &pkg_missing, &mut report) {
@@ -547,6 +592,32 @@ impl FixVerifier {
                 };
 
             if error_lines.is_empty() {
+                // Plan 462 T2.2: the kept-edit behavioral leg runs at the
+                // compile gate's clean break — BEFORE the run claims the
+                // survivors verified (T4.2: the behavioral verdict precedes
+                // the quality/attestation stamps). A Divergent verdict
+                // reverts the edit; the loop re-checks the compile state
+                // before anything is kept, so an edit is never certified on
+                // a state that includes a divergent fix.
+                #[cfg(feature = "behav_verify")]
+                if behav_leg_armed() {
+                    let reverted_any = behav_revert_step(
+                        &touched,
+                        &mut state,
+                        &mut report,
+                        &mut behav_scored_sites,
+                    );
+                    if reverted_any {
+                        must_check = self.next_round_checks(
+                            &pkgs,
+                            &pkg_of,
+                            &state.modified,
+                            &dirty,
+                            &mut graph,
+                        );
+                        continue;
+                    }
+                }
                 ended_clean = true;
                 break; // clean everywhere — everything still applied survives
             }
@@ -567,6 +638,8 @@ impl FixVerifier {
                             rule_id: reason.to_string(),
                             line: 0,
                             whole_file: true,
+                            behavioral: false,
+                            counterexample: None,
                         });
                     }
                     break;
@@ -575,12 +648,7 @@ impl FixVerifier {
         }
 
         // Tally.
-        for (idx, _f) in touched.iter().enumerate() {
-            if state.applied[idx].iter().any(|a| *a) {
-                report.kept_files += 1;
-                report.kept_edits += state.applied[idx].iter().filter(|a| **a).count();
-            }
-        }
+        tally_survivors(&touched, &state, &mut report);
         report.ended_clean = ended_clean;
         tally_loop_exhaustion(&mut report, ended_clean);
         self.finalize_escalation(&mut report);
@@ -885,6 +953,50 @@ impl FixVerifier {
         out
     }
 
+    /// The verify loop's prelude: group the touched files by owning
+    /// package, then baseline the unmodified tree. A terminal refusal (no
+    /// manifest, unrunnable cargo, broken baseline) fills `report` and
+    /// comes back as `None` — the caller returns the report unchanged.
+    ///
+    /// The baseline runs on the unmodified tree (nothing has been written
+    /// yet — a broken tree cannot host a verification). Issue 259 T3: the
+    /// posture includes the touched targets' required-features the
+    /// invocation does not enable (per package), so the gated code the
+    /// edits live in is genuinely compiled before anything is kept.
+    fn prepare_baseline(
+        &self,
+        touched: &[&FileEditSet],
+        report: &mut VerifyReport,
+    ) -> Option<PkgBaseline> {
+        let by_pkg = match group_touched_by_pkg(touched) {
+            Ok(m) => m,
+            Err(path) => {
+                report.refusals.no_manifest += 1;
+                report.error = Some(format!("no Cargo.toml above {}", path.display()));
+                self.finalize_escalation(report);
+                return None;
+            }
+        };
+        let mut pkgs: Vec<PathBuf> = by_pkg.keys().cloned().collect();
+        pkgs.sort();
+        // touched-file index → owning package index (T0b bookkeeping).
+        let pkg_of = pkg_index_of(touched, &by_pkg);
+        let pkg_missing = self.derive_pkg_missing_features(touched, &pkgs);
+        if let Err(msg) = self.run_baseline(&pkgs, &pkg_missing, report) {
+            report.error = Some(msg);
+            self.finalize_escalation(report);
+            return None;
+        }
+        if !report.baseline_clean {
+            report.refusals.baseline_broken += 1;
+            report.error = Some(
+                "baseline cargo check failed — tree already broken, nothing written".to_string(),
+            );
+            return None;
+        }
+        Some((pkgs, pkg_of, pkg_missing))
+    }
+
     /// Fold the escalation bookkeeping into the report — called at every
     /// terminal point of [`FixVerifier::verify`].
     fn finalize_escalation(&self, report: &mut VerifyReport) {
@@ -910,6 +1022,244 @@ fn tally_loop_exhaustion(report: &mut VerifyReport, ended_clean: bool) {
     if !ended_clean && report.kept_edits > 0 {
         report.refusals.loop_exhausted += 1;
     }
+}
+
+// ── Plan 462 T2 — the kept-edit behavioral leg ─────────────────────────
+//
+// The compile gate proves a fix COMPILES; this leg proves it COMPUTES the
+// same over the refuter's battery. It runs at the compile gate's clean
+// break (the only moment the kept set is known and the tree is clean),
+// reverts `Divergent` edits, and counts everything honestly: `Unsupported`
+// is unscored, never a pass (the G2.5 scored-fraction floor reads the
+// counts); the driver cost is disclosed on the run roll-up (T2.5).
+
+/// The per-run scored-fn budget (`RIIR_REFINE_BEHAV_MAX_PER_RUN`, default
+/// 64). Exceeding it is a LOUD disclosed skip, never silent.
+#[cfg(feature = "behav_verify")]
+const BEHAV_MAX_PER_RUN_DEFAULT: usize = 64;
+
+/// T2.1: the leg's promote-only env latch (exact `1`/`true`/`on` per the
+/// env-switch law; unset keeps the boot byte-identical).
+#[cfg(feature = "behav_verify")]
+fn behav_leg_armed() -> bool {
+    matches!(
+        std::env::var("RIIR_REFINE_BEHAV_VERIFY").as_deref(),
+        Ok("1" | "true" | "on")
+    )
+}
+
+/// The per-run budget, env-overridable.
+#[cfg(feature = "behav_verify")]
+fn behav_max_per_run() -> usize {
+    std::env::var("RIIR_REFINE_BEHAV_MAX_PER_RUN")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|n| *n > 0)
+        .unwrap_or(BEHAV_MAX_PER_RUN_DEFAULT)
+}
+
+/// The driver workdir for one run — pid-scoped per the shared-temp-path
+/// rule (never a fixed temp path).
+#[cfg(feature = "behav_verify")]
+fn behav_workdir() -> std::path::PathBuf {
+    std::env::temp_dir().join(format!("refine_behav_{}", std::process::id()))
+}
+
+/// Score edit `keep` alone: the candidate module is the current text with
+/// every OTHER applied edit spliced back out (validated splices; an
+/// ambiguous or drifted site reads unscored, never a guess).
+#[cfg(feature = "behav_verify")]
+fn behav_candidate_with_only(
+    text: &str,
+    f: &FileEditSet,
+    applied: &[bool],
+    keep: usize,
+) -> Option<String> {
+    let mut t = text.to_string();
+    // Splice from the BOTTOM up so an earlier removal cannot shift a later
+    // edit's final line out from under its match.
+    let mut order: Vec<usize> = (0..f.edits.len())
+        .filter(|i| applied[*i] && *i != keep)
+        .collect();
+    order.sort_by_key(|i| std::cmp::Reverse(f.edits[*i].final_line));
+    for i in order {
+        let e = &f.edits[i];
+        let span_start = find_replacement_on_line(&t, e.final_line, &e.replacement)?;
+        let span_end = span_start + e.replacement.len();
+        if t.get(span_start..span_end) != Some(e.replacement.as_str()) {
+            return None; // drifted or ambiguous — refuse to guess
+        }
+        t.replace_range(span_start..span_end, &e.restore);
+    }
+    Some(t)
+}
+
+/// The top-level free fn covering `line` in `src` — the refuter's target
+/// (`check`'s `name_hint`). Methods and nested fns are unreachable by the
+/// driver by construction; the caller scores `None` as Unsupported.
+#[cfg(feature = "behav_verify")]
+fn behav_containing_fn(src: &str, line: usize) -> Option<String> {
+    use syn::spanned::Spanned;
+    let file = syn::parse_file(src).ok()?;
+    file.items.iter().find_map(|item| {
+        let syn::Item::Fn(f) = item else {
+            return None;
+        };
+        let start = f.span().start().line;
+        let end = f.span().end().line;
+        (start <= line && line <= end).then(|| f.sig.ident.to_string())
+    })
+}
+
+/// The T2.2 revert step, run at every compile-gate clean break while the
+/// leg is armed. Returns `true` when anything was reverted (the caller
+/// re-checks the compile state before keeping anything). Idempotent per
+/// run via `scored` (the caller owns the per-run set): an edit scored at
+/// one clean break is never re-scored at the next.
+#[cfg(feature = "behav_verify")]
+fn behav_revert_step(
+    touched: &[&FileEditSet],
+    state: &mut LoopState,
+    report: &mut VerifyReport,
+    scored: &mut std::collections::HashSet<(PathBuf, usize)>,
+) -> bool {
+    let start = std::time::Instant::now();
+    let workdir = behav_workdir();
+    let max_scored = behav_max_per_run();
+    let mut reverted_any = false;
+
+    for (idx, f) in touched.iter().enumerate() {
+        for (ei, e) in f.edits.iter().enumerate() {
+            if !state.applied[idx][ei] || scored.contains(&(f.path.clone(), e.final_line)) {
+                continue;
+            }
+            if report.behav_scored >= u32::try_from(max_scored).unwrap_or(u32::MAX) {
+                // Counted ONCE per site (the set guards the revisit the next
+                // clean break would otherwise pay).
+                if scored.insert((f.path.clone(), e.final_line)) {
+                    report.behav_budget_skipped += 1;
+                }
+                continue;
+            }
+            scored.insert((f.path.clone(), e.final_line));
+            report.behav_scored += 1;
+            let Some(candidate) =
+                behav_candidate_with_only(&state.current[idx], f, &state.applied[idx], ei)
+            else {
+                *report
+                    .behav_unscored_reasons
+                    .entry("splice-ambiguous".to_string())
+                    .or_default() += 1;
+                report.behav_unscored += 1;
+                continue;
+            };
+            let Some(name) = behav_containing_fn(&candidate, e.final_line) else {
+                *report
+                    .behav_unscored_reasons
+                    .entry("no-comparable-fn".to_string())
+                    .or_default() += 1;
+                report.behav_unscored += 1;
+                continue;
+            };
+            let verdict = crate::behavioural_equivalence::check(
+                &f.original,
+                &candidate,
+                &name,
+                64,
+                &workdir.join(format!("s{}", report.behav_scored)),
+            );
+            match verdict {
+                crate::behavioural_equivalence::Verdict::Equivalent { .. } => {
+                    report
+                        .behav_kept_equivalent
+                        .push((f.path.clone(), e.final_line));
+                }
+                crate::behavioural_equivalence::Verdict::Divergent {
+                    input,
+                    original,
+                    candidate: cand_out,
+                    battery_digest,
+                } => {
+                    report.behav_divergent_reverted += 1;
+                    let span_ok =
+                        revert_single_edit(&mut state.current[idx], &mut state.applied[idx], f, ei);
+                    let _ = std::fs::write(&f.path, &state.current[idx]);
+                    state.modified[idx] = true;
+                    reverted_any = true;
+                    report.reverted.push(RevertRecord {
+                        path: f.path.clone(),
+                        rule_id: e.rule_id.clone(),
+                        line: e.final_line,
+                        whole_file: !span_ok,
+                        behavioral: true,
+                        counterexample: Some(BehavCounterexample {
+                            input: bounded_field(&input),
+                            original: bounded_field(&original),
+                            candidate: bounded_field(&cand_out),
+                            battery_digest,
+                        }),
+                    });
+                    if !span_ok {
+                        revert_whole_file(&mut state.current[idx], &mut state.applied[idx], f);
+                        let _ = std::fs::write(&f.path, &state.current[idx]);
+                    }
+                }
+                crate::behavioural_equivalence::Verdict::Unsupported { reason } => {
+                    report.behav_unscored += 1;
+                    let bucket = reason.split(':').next().unwrap_or("other").to_string();
+                    *report.behav_unscored_reasons.entry(bucket).or_default() += 1;
+                }
+            }
+        }
+    }
+    report.behav_wall_ms = report
+        .behav_wall_ms
+        .saturating_add(u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX));
+    reverted_any
+}
+
+/// The P104 SIBLING audit line (T2.4): kept+scored+equivalent /
+/// kept+scored+divergent-reverted / kept+unscored / the scored fraction —
+/// rendered ONLY when the leg scored or skipped something (the G3 identity:
+/// a disarmed leg prints nothing). A kept edit never certifies behavior
+/// unless it scored `Equivalent`; the scored fraction is the G2.5 floor's
+/// audit number (pinned BEFORE the value run at the plan's T6.1).
+#[must_use]
+pub fn render_behav_audit(report: &VerifyReport) -> String {
+    if report.behav_scored == 0 && report.behav_unscored == 0 && report.behav_budget_skipped == 0 {
+        return String::new();
+    }
+    let kept = report.behav_scored;
+    let fraction = if kept == 0 {
+        "n/a".to_string()
+    } else {
+        format!("{}%", (kept * 100) / (kept + report.behav_unscored).max(1))
+    };
+    let mut out = format!(
+        "behav audit: scored {} (equivalent-kept {}, divergent-reverted {}) · unscored {} · scored-fraction {fraction}",
+        report.behav_scored,
+        report.behav_kept_equivalent.len(),
+        report.behav_divergent_reverted,
+        report.behav_unscored,
+    );
+    if !report.behav_unscored_reasons.is_empty() {
+        let reasons: Vec<String> = report
+            .behav_unscored_reasons
+            .iter()
+            .map(|(k, n)| format!("{k} {n}"))
+            .collect();
+        let _ = write!(out, " ({})", reasons.join(", "));
+    }
+    if report.behav_budget_skipped > 0 {
+        let _ = write!(
+            out,
+            " · budget-skipped {} (RIIR_REFINE_BEHAV_MAX_PER_RUN)",
+            report.behav_budget_skipped
+        );
+    }
+    let _ = write!(out, " · driver wall {} ms", report.behav_wall_ms);
+    out.push('\n');
+    out
 }
 
 /// Group the touched files by owning package; `Err` names the first file
@@ -1003,6 +1353,8 @@ fn attribute_and_revert(
                 rule_id: "(whole file)".to_string(),
                 line: lines.first().map_or(0, |r| r.0),
                 whole_file: true,
+                behavioral: false,
+                counterexample: None,
             });
             reverted_this_round = true;
         } else {
@@ -1014,6 +1366,8 @@ fn attribute_and_revert(
                     rule_id: f.edits[i].rule_id.clone(),
                     line: f.edits[i].final_line,
                     whole_file: !span_ok,
+                    behavioral: false,
+                    counterexample: None,
                 });
                 if !span_ok {
                     // Span validation failed — degrade to whole-file.
@@ -1045,6 +1399,31 @@ fn attribute_and_revert(
 fn restore_all(touched: &[&FileEditSet]) {
     for f in touched {
         let _ = std::fs::write(&f.path, &f.original);
+    }
+}
+
+/// Step 2 of the loop: write every fixed file to disk. Returns `true` on a
+/// write failure (the report carries the refusal + the message; the caller
+/// restores everything).
+fn write_all_fixed(touched: &[&FileEditSet], report: &mut VerifyReport) -> bool {
+    for f in touched {
+        if let Err(e) = std::fs::write(&f.path, &f.fixed) {
+            report.refusals.write_failed += 1;
+            report.error = Some(format!("write failed for {}: {e}", f.path.display()));
+            return true;
+        }
+    }
+    false
+}
+
+/// The run-end tally: which files/edits survived (split out of `verify` —
+/// the lines gate).
+fn tally_survivors(touched: &[&FileEditSet], state: &LoopState, report: &mut VerifyReport) {
+    for (idx, _f) in touched.iter().enumerate() {
+        if state.applied[idx].iter().any(|a| *a) {
+            report.kept_files += 1;
+            report.kept_edits += state.applied[idx].iter().filter(|a| **a).count();
+        }
     }
 }
 
@@ -3139,7 +3518,7 @@ mod tests {
     }
 
     /// REAL cargo JSON shape (captured 2026-12-06 from this box's pinned
-    /// clippy 1.99 on a needless_range_loop fixture): the span flag is
+    /// `clippy 1.99` on a `needless_range_loop` fixture): the span flag is
     /// `is_primary`. The synthetic fixtures above once pinned the wrong
     /// spelling, so this parser shipped reading every real finding as empty
     /// — the green-zero class this test exists to kill.

@@ -1,6 +1,9 @@
 # Plan 451 — flint mining batch (staged)
 
-**Status:** STAGED 2026-12-08 (verdict gate r1 `a0d03c57-d3bd-4988-ac03-a307d7e1b3e1` AGREE with 4 conditions, all folded; Research 485 the record; NO batch execution this window — the egui/472 batch lands first; claim with a lease push before authoring)
+**Status:** CLAIMED 2026-12-10T13:5xZ — Batch 483, execution starting (the B472 precondition met days ago; the one-batch slot free since B482 landed)
+**Claimed:** zed-e42e9a05@amo, 1796910852, expires 2026-12-12T14:00:00Z
+
+Prior state: STAGED 2026-12-08 (verdict gate r1 `a0d03c57-d3bd-4988-ac03-a307d7e1b3e1` AGREE with 4 conditions, all folded; Research 485 the record; NO batch execution that window — the egui/472 batch lands first; claim with a lease push before authoring)
 
 - [ ] T0: re-clone `.raw/flint` AT the pin `e68e3673b69486d32b3b265d0ca20d8edafbaf18` (a one-week-old fast-moving repo — the pin is load-bearing, never a moving tip); re-verify every Research 485 quote at the pin; read the unread residue the used rules need (rustc_codegen_flint only if a rule requires it)
 - [ ] T1: dedup re-verification at landing HEAD, 3+ vocabularies per candidate (R1 vs the entries_01 generic lookup-table rule + the entries_03/138 arithmetic family; R2 vs B373/B415/B423 + the agent-child root-owned-script-dir face; R5 vs B345 + entries_69; R3/R4 face hosts re-read)

@@ -1712,7 +1712,7 @@ pub enum BehavSummary {
 impl BehavSummary {
     fn from_verdict(v: &Verdict) -> Self {
         match v {
-            Verdict::Equivalent { cases } => Self::Equivalent { cases: *cases },
+            Verdict::Equivalent { cases, .. } => Self::Equivalent { cases: *cases },
             Verdict::Divergent { input, .. } => Self::Divergent {
                 input: input.clone(),
             },
