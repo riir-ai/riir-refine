@@ -4,7 +4,7 @@
 
 **Claimed:** zed-39e31568@m3, 1796886852, expires 2026-12-12T07:14:00Z
 
-**Handover note (2026-12-10T08:1xZ):** T1 discharged in-window (see the task row); T2 handed to a fresh successor lane — zed-cdf01790@m3 mailed the handover packet (manifest committed `ae28d6b26`, prompt files at m3 /tmp/i274-prompts/, reply layout + the T3 scoring command); the lane accepts by appending its own Claimed line per the lease law.
+**Handover note (2026-12-10T08:1xZ, UPDATED 08:2xZ):** T1 discharged in-window (see the task row); T2 routing: zed-cdf01790@m3 was mailed the packet but DECLINED (08:17Z — correct: its session carried the full B482 batch-landing turn, the exact overflow shape the lane flagged; its B482 landed f564fd1f/450b9dd8 cleanly OVER this chain, disjoint files). Re-routed with a self-assessing packet to zed-18468251@m3 (a light-context idle thread): accept = append your own Claimed line per the lease law; not-fresh = decline + name it here. T2 stays unblocked and fully pre-registered either way (the committed manifest IS the pre-registration; spawn config + reply layout + scoring command pinned in the T1 record); if no lane claims by the lease expiry, the lease folds per the lease law and the next claimant re-runs — zero work lost.
 
 ## Why this is runnable when 242's T1 is not
 
