@@ -1,0 +1,46 @@
+# Research 497 — Pixel upstream re-grade + Rust-port measured-GOAT distill (Accelerate GEMM, KV-seeded eval decode, pool anti-regime)
+
+**Status:** DISTILLED — pending owner decision
+
+- **Sources:**
+  - (1) github.com/Summer110622/Pixel @ 9c9b829eb6038a87214d5cbe49c6b611c8af6744 (MIT), inspected 2026-12-10, diffed against the prior pin a9c0a1a.
+  - (2) riir-ai `crates/riir-poc/examples/pixel_compare` @ 0ef1d452a (v1 arms) / 0f328698e (v2 + bug fixes), with `.benchmarks/1313_pixel_rgb_byte_bpe_rust_port.md` (allocator §, second-opinion §, erratum §) and `.benchmarks/1314_pixel_v2_conditional_rgb_rust_port.md`.
+  - The public port is github.com/katopz/pixel-rs.
+- **Verdict:**
+  - (1) NO D+, unchanged from the a9c0a1a grade. PR #4's content (the conditional chain-rule RGB head, SDPA is_causal, the param-matched width solver, teacher-forcing fixes) is ML architecture, framework API, or fixes to upstream's own bugs. None of it has a Rust perf shape.
+  - (2) YES C+ (weak-grade caveat) / lane intel LOW / product-coverage seed (candle `accelerate`, ndarray `blas`) / procedure NO. Combined YES C+.
+  - **Verdict gate:** a delegated independent reviewer pass (Claude subagent, coordinator session katgpt-rs-3d@m3, epoch 1796921878) returned AGREE-with-REVISE, grade B− → C+. Condition: the plan pre-registers the isolated GEMM cell and the fold clause before any corpus edit (folded into Plan 465 T1/T1-fold).
+- **Ranked table:**
+  - R1 `apple-matrix-unit-via-platform-blas-over-hand-neon-gemm` (simd) — B−, the GOAT candidate.
+  - F1 — a face on kernel_opt `refine-loop-invariant-prefix-elision` (gpu_05), C+.
+  - F2 — an anti-regime face on entries_02 `reuse-allocation-clear`, C+.
+  - The cache-blocking reorder is folded into R1.
+  - Drops: the conditional RGB head, SDPA is_causal, the teacher-forcing fixes, and the width solver (procedure NO: no unclaimed trigger, no 3 steps).
+- **Measured evidence** (Bench 1313, m3 M3 Max, load 5.3/16, AC, high power mode):
+  - NEON default: 14.34 s wall / 27.36 s user.
+  - Accelerate arm (VECLIB_MAXIMUM_THREADS=1): 6.91 / 12.58.
+  - PyTorch: 21.62 / 27.13.
+  - The isolated NEON tile peaks at 112–117 GFLOP/s, and the program's GEMMs reach about 85% of that.
+  - Incremental decode: −12% wall, with 130/130 output rows identical.
+  - Pool variants: zero-on-recycle +0.9 s user; dirty-take WASH; sys −0.2 s.
+  - Loop-nest blocking: about −1%.
+- **Erratum carry (2026-12-11):** the v1 port had three training-path bugs (Bench 1313 § Erratum). The speed evidence above is unaffected, because the work per step is identical. Bench 1314 (v2, fixed) re-measures on bmo (Apple M5 Ultra, exclusive). That is R1's first SME-generation datapoint: M4+ reaches the matrix unit through SME, M1–M3 through AMX, and the same Accelerate entry point serves both.
+- **Dedup** (origin/develop 4b202106, rust_perf 596):
+  - accelerate|cblas|sgemm|veclib|AMX|blas → 0 rust_perf hits. The kernel_opt hits are all GPU (gpu_07, gpu_36, popcorn; gpu_178 R5 is face-held). The nearest R1 cousin is entries_110 `bfmmla-below-fp32-fmla-apple-m5`, a choice between NEON instructions that mentions SME only as a coupling note.
+  - re-forward|kv cache|prefix recompute → kernel_opt gpu_05 `refine-loop-invariant-prefix-elision` (its ref_shape is a CpuKVCache re-forward) owns F1's class.
+  - arena|pool|demand-zero|calloc → entries_03 `vec-macro-zero-fill` (the lazily-zeroed-pages mechanism), entries_02 `reuse-allocation-clear` (with its 0.87× large-N anti-regime), and the entries_06 pool rules. None carries the macOS pool-wash anti-regime.
+  - cache block|loop order|tile → entries_03 `loop-order-innermost-contiguous` and entries_05 `weight-tile-consumption-order` (a memory-bound GEMV win). There is no compute-bound GEMM blocking rule.
+- **Upstream state (P113):**
+  - R1 is PRESENT in our port at 0ef1d452a, as a landed decision.
+  - F1 is PRESENT in our port and ABSENT at Pixel 9c9b829 (`use_cache=False` in 25bf1a9; `_draw_pixel` re-encodes the whole context). An outbound PR is eligible but has toy-repo value, so none is offered.
+  - F2 is PRESENT as a measured WASH, with no code.
+- **Caveats:**
+  - R1's 2.5× is derived from end-to-end deltas, not isolated.
+  - All of it comes from one M3 box at toy shapes (h=64).
+  - The GEMV anti-regime is unmeasured.
+  - The validator needs a macOS-gated framework link (riir-refine also builds on the 4090/Windows).
+  - Source 2 is our own POC (the measured-GOAT distillation precedent, B49/B52).
+- **Side finding, recorded but NOT a corpus rule:** a degenerate init point blinds a finite-difference gradcheck to every bug inside the zeroed branch. In v1, an LN2 weight of 0 made pre-GELU equal post-GELU and zeroed the LN2 backward, which hid a GEMM-transpose bug and a GELU-derivative bug. It is a test-procedure lesson. It has no Rust-perf shape and no standing-skill trigger claimed here, so it stays in riir-ai Bench 1313 § Erratum.
+- **Lane intel:** there is no open lane. The latent consumer, katgpt-types `matmul`, is a GEMV, which is R1's anti-regime. Optional: a katgpt-rs issue for an opt-in `accelerate_gemm` arm, GOAT-gated and never used on synced reductions (Issue 940).
+- **Product-coverage follow-up pool:** candle's `accelerate` feature, ndarray's `blas` feature, and matrixmultiply / gemm / faer as the pure-Rust baselines. Accumulation clause: pool sources read before the batch window fold into Batch 486.
+- **Queue slot:** nominal Batch 486, Plan 465. Teardown: the coordinator's `/tmp/px2/raw/Pixel` clone (pinned above) is removed at session close.
