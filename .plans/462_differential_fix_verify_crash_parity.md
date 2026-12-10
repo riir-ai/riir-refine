@@ -1,7 +1,7 @@
 # Plan 462: Differential Fix Verify — Crash-Class Parity + Pinned Probe Battery (Rosetta fusion)
 
 **Status:** open — all tasks pending (`- [-]` = deferred with reason)
-**Claimed:** zed-01e1d0b4@m3, epoch=1796910821, expires 2026-12-12T13:53Z
+**Claimed:** zed-01e1d0b4@m3, 1796910821, expires 2026-12-12T13:53Z
 **Verdict gate:** delegated negotiation — session `05574def-38a2-49ab-98ce-a65f595df7bc` ran rounds 1 (REVISE folded: P104 re-scoped, G2 two-bar split, scored-fraction floor added, overflow-check arming added) and 2 (AGREE) and then EXPIRED; the post-AGREE amendment (G5/G6 bars + Phase T5 flywheel/replay + Phase T6 renumber) was re-adjudicated COLD by a fresh reviewer session `82663e57-e0a0-44d7-bc4c-dcc6ffe709ab` (round 1 REVISE folded: the G5 idempotency key now carries the edit site, the G6 replay set pre-registered with the UNSEEN zero-revert arm, the intake row's steer-outcome field added, provenance corrected; final verdict in the landing commit message).
 **Research:** `.research/496_Rosetta_Differential_Execution_Verifier.md` (arXiv:2612.12500, HACKE-RC/rosetta @ `97eb35a57db41699d18c1ffc3a342d9f9d94a79e`, Apache-2.0)
 **Feature:** `behav_verify` (opt-in; implies `fix_verify`; env `RIIR_REFINE_BEHAV_VERIFY` PROMOTE-ONLY per the env-switch law — arms on exact `1`/`true`/`on`)
