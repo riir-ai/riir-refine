@@ -2100,7 +2100,15 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
     // `cargo refine account` runs (it sends nothing when the account is
     // already live), then learn the root so the composers sign as it.
     // Found live 2026-12-09 (riir-dapps Plan 063 T8e, a fresh-key login).
-    if let Some(acct) = kat.service_account_hex_for(dialed_ledger_hex(&url).as_deref()) {
+    // ONLY where the service runs auth v2 (`/genesis` params): an auth-v1
+    // instance (no genesis — the account IS the key hash) needs no claim,
+    // and an unconditional one refused the sealmax login with "the trial
+    // reservoir is empty" (Plan 063 T8f, 2026-12-10).
+    let needs_claim = riir_kat::kat_net_intent::genesis_auth_v2(&url) == Some(true);
+    if let Some(acct) = needs_claim
+        .then(|| kat.service_account_hex_for(dialed_ledger_hex(&url).as_deref()))
+        .flatten()
+    {
         let payreq = riir_refine::kat_payreq_client::HttpPayreqTransport::new(&url, 15);
         if let Err(e) =
             riir_refine::kat_payreq_client::ensure_grant_flow(&payreq, &signing, &acct, ledger_id)
@@ -9459,7 +9467,9 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
             }
             "--rule-rebuild-emit-prompts" => {
                 let Some(value) = it.next() else {
-                    eprintln!("--rule-rebuild-emit-prompts requires a value (the prompt output dir)");
+                    eprintln!(
+                        "--rule-rebuild-emit-prompts requires a value (the prompt output dir)"
+                    );
                     usage();
                 };
                 args.rule_rebuild_emit_prompts = Some(value);
