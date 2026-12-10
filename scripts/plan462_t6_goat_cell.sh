@@ -79,8 +79,11 @@ git -C "$MAIN" worktree add --detach "$LANE/riir-refine" "$PIN462_REFINE_SHA" ||
 git -C "$MAIN" worktree add --detach "$LANE/base" "$PIN462_BASE_SHA" || exit 2
 WT="$LANE/riir-refine"
 
-ART="$WT/.benchmarks/plan462_t6_goat_cell"
+ART="$PARENT/.plan462-t6-artifacts"
 mkdir -p "$ART"
+# NOTE: the artifacts dir lives OUTSIDE the lane deliberately — the completion
+# trap rm -rf's the whole lane (v6's run lost its runA/runB logs to it), and
+# this dir survives cleanup for the landing session to collect.
 
 # ---------- bench preflight (the PROVENANCE line the record quotes) ----------
 if [ -x "$WT/scripts/bench_preflight.sh" ]; then
