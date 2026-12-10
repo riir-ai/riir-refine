@@ -258,6 +258,234 @@ fn behavioral_leg_matrix() {
         assert!(audit.contains("scored-fraction 100%"), "{audit}");
         assert!(audit.contains("driver wall"), "{audit}");
     }
+
+    // ── Arm 7 (T5.1 G5): the intake flywheel — one row per (rule, site,
+    // battery), idempotent per site, two sites = two rows ────────────────
+    {
+        let fx = Fixture::new("intake", "pub fn existing() -> usize {\n    1\n}\n");
+        let fixed = fx.original.replace("    1\n", "    2\n");
+        let verifier = FixVerifier::with_cargo_bin(passing_cargo(&fx.dir).display().to_string());
+        let report =
+            verifier.verify(&[fx.edit_set(vec![edit("rule-intake", 2, "2", "1")], &fixed)]);
+        let behav_reverts: Vec<_> = report.reverted.iter().filter(|r| r.behavioral).collect();
+        assert_eq!(behav_reverts.len(), 1, "{report:?}");
+        let cx = behav_reverts[0]
+            .counterexample
+            .as_ref()
+            .expect("divergent revert carries its counterexample");
+        // The bin helper's construction: `post` = the original with ONLY the
+        // reverted edit spliced (the state the leg scored and reverted FROM).
+        let off = fx.original.find("1").expect("restore text present");
+        let mut post = fx.original.clone();
+        post.replace_range(off..off + 1, "2");
+
+        let root = std::env::temp_dir().join(format!("behav_intake_root_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        // Arm A: first emit creates; an identical re-emit is skipped — the
+        // same divergence re-run queues nothing (one row, never two).
+        let (row1, created) = riir_refine::behav_intake::emit_divergence_row(
+            &root,
+            "rule-intake",
+            &fx.lib,
+            &fx.original,
+            &post,
+            cx,
+        )
+        .unwrap();
+        assert!(created, "first emit writes the row");
+        assert!(row1.exists());
+        let (_, recreated) = riir_refine::behav_intake::emit_divergence_row(
+            &root,
+            "rule-intake",
+            &fx.lib,
+            &fx.original,
+            &post,
+            cx,
+        )
+        .unwrap();
+        assert!(!recreated, "idempotent per site");
+        let dir = riir_refine::behav_intake::events_dir(&root);
+        assert_eq!(
+            std::fs::read_dir(&dir).unwrap().count(),
+            1,
+            "one divergence = one row"
+        );
+
+        // Arm B: the same rule + counterexample at a DIFFERENT site — the
+        // site joins the key, so this is a SECOND row (the grouping digest
+        // is equal, the idempotency keys are not).
+        let fx2 = Fixture::new("intake-b", "pub fn existing() -> usize {\n    1\n}\n");
+        let (_, created2) = riir_refine::behav_intake::emit_divergence_row(
+            &root,
+            "rule-intake",
+            &fx2.lib,
+            &fx2.original,
+            &post,
+            cx,
+        )
+        .unwrap();
+        assert!(created2, "a different site starts a fresh row");
+        assert_eq!(
+            std::fs::read_dir(&dir).unwrap().count(),
+            2,
+            "two sites = two rows, never merged"
+        );
+        let key1 = riir_refine::behav_intake::divergence_key(
+            "rule-intake",
+            &fx.lib,
+            &fx.original,
+            &post,
+            &cx.battery_digest,
+        );
+        let key2 = riir_refine::behav_intake::divergence_key(
+            "rule-intake",
+            &fx2.lib,
+            &fx2.original,
+            &post,
+            &cx.battery_digest,
+        );
+        assert_ne!(key1, key2, "the site joins the idempotency key");
+        assert_eq!(
+            riir_refine::behav_intake::counterexample_digest(cx),
+            riir_refine::behav_intake::counterexample_digest(cx),
+            "the grouping digest is cx-stable across sites"
+        );
+
+        // The outcome lifecycle: `reverted` → `steer-corrected`, once — a
+        // second transition is refused (terminal rows never re-move).
+        let moved = riir_refine::behav_intake::record_outcome(
+            &root,
+            &key1[..12],
+            "rule-intake",
+            "steer-corrected",
+        )
+        .unwrap();
+        assert!(moved);
+        let moved_again = riir_refine::behav_intake::record_outcome(
+            &root,
+            &key1[..12],
+            "rule-intake",
+            "steer-refused",
+        )
+        .unwrap();
+        assert!(!moved_again, "terminal rows never re-transition");
+        let section = riir_refine::behav_intake::misses_section(&root, None).expect("rows queued");
+        assert!(section.contains("2 queued divergence row(s)"), "{section}");
+        assert!(section.contains("1 reverted"), "{section}");
+        assert!(section.contains("1 steer-corrected"), "{section}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    // ── Arm 8 (T5.2): the replay harness — the recorded divergence
+    // REPRODUCES: a fresh check() over the recorded (pre, post) states
+    // returns Divergent with fields byte-equal to the record, digest
+    // included; a corrupted digest reads as a mismatch (the pin is live) ─
+    {
+        let fx = Fixture::new("replay", "pub fn existing() -> usize {\n    1\n}\n");
+        let fixed = fx.original.replace("    1\n", "    2\n");
+        let verifier = FixVerifier::with_cargo_bin(passing_cargo(&fx.dir).display().to_string());
+        let report =
+            verifier.verify(&[fx.edit_set(vec![edit("rule-replay", 2, "2", "1")], &fixed)]);
+        let behav_reverts: Vec<_> = report.reverted.iter().filter(|r| r.behavioral).collect();
+        assert_eq!(behav_reverts.len(), 1, "{report:?}");
+        let cx = behav_reverts[0]
+            .counterexample
+            .as_ref()
+            .expect("cx carried");
+        let off = fx.original.find("1").expect("restore text present");
+        let mut post = fx.original.clone();
+        post.replace_range(off..off + 1, "2");
+
+        use riir_refine::behavioural_equivalence::{Verdict, check};
+        let replay = check(&fx.original, &post, "existing", 64, &fx.dir);
+        let Verdict::Divergent {
+            input,
+            original: orig_out,
+            candidate: cand_out,
+            battery_digest,
+        } = &replay
+        else {
+            panic!("the recorded divergence must REPRODUCE, got {replay:?}");
+        };
+        assert_eq!(input, &cx.input, "input reproduces");
+        assert_eq!(orig_out, &cx.original, "original output reproduces");
+        assert_eq!(cand_out, &cx.candidate, "candidate output reproduces");
+        assert_eq!(
+            battery_digest, &cx.battery_digest,
+            "the battery digest is stable across replays"
+        );
+
+        // Falsifier: corrupt the recorded digest and the equality the pin
+        // asserts no longer holds — a stale/edited row cannot pass as
+        // reproduced.
+        let mut bad = cx.clone();
+        bad.battery_digest = format!(
+            "{}{}",
+            &cx.battery_digest[..63],
+            if cx.battery_digest.ends_with('0') {
+                "1"
+            } else {
+                "0"
+            }
+        );
+        assert_ne!(bad, *cx, "the corruption is real");
+        let Verdict::Divergent {
+            battery_digest: live,
+            ..
+        } = &replay
+        else {
+            unreachable!()
+        };
+        assert_ne!(*live, bad.battery_digest, "a corrupted digest mismatches");
+    }
+
+    // ── Arm 9 (T5.2 UNSEEN): an equivalent run reverts nothing — the
+    // replay set is EMPTY (never read as a pass) ────────────────────────
+    {
+        let fx = Fixture::new("unseen", "pub fn existing() -> usize {\n    1\n}\n");
+        let fixed = fx.original.replace("    1\n", "    1 + 0\n");
+        let verifier = FixVerifier::with_cargo_bin(passing_cargo(&fx.dir).display().to_string());
+        let report =
+            verifier.verify(&[fx.edit_set(vec![edit("rule-unseen", 2, "1 + 0", "1")], &fixed)]);
+        assert!(report.reverted.is_empty(), "{report:?}");
+        let replay_rows: Vec<_> = report.reverted.iter().filter(|r| r.behavioral).collect();
+        assert!(
+            replay_rows.is_empty(),
+            "UNSEEN: an equivalent run's replay set is empty"
+        );
+    }
+
+    // ── Arm 10 (T5.3): the per-rule divergence readout (report-only;
+    // BTreeMap order, scored = any verdict, divergent = the divergent rows,
+    // unscored rows sit outside the readout) ────────────────────────────
+    #[cfg(feature = "adoption_gate")]
+    {
+        use riir_refine::adoption_gate::{OutcomeRow, divergence_readout};
+        let mk = |tag: &str, behav: Option<&str>| OutcomeRow {
+            v: riir_refine::adoption_gate::OUTCOME_ROW_VERSION,
+            tag: tag.to_string(),
+            accepted: true,
+            digest_hex: "ab".repeat(32),
+            build: None,
+            oracle_quiet: None,
+            behav: behav.map(str::to_string),
+        };
+        let rows = vec![
+            mk("r-a", Some("divergent")),
+            mk("r-a", Some("equivalent")),
+            mk("r-a", Some("divergent")),
+            mk("r-b", Some("equivalent")),
+            mk("r-c", None),
+        ];
+        assert_eq!(
+            divergence_readout(&rows),
+            vec![
+                ("r-a".to_string(), 2usize, 3usize),
+                ("r-b".to_string(), 0usize, 1usize),
+            ],
+            "per-tag (divergent, scored), BTreeMap order, unscored excluded"
+        );
+    }
     std::env::remove_var("RIIR_REFINE_BEHAV_VERIFY");
 }
 

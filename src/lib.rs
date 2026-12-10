@@ -991,6 +991,13 @@ pub mod pav_data;
 /// gate must not be able to skip it via a feature flag.
 pub mod behavioural_equivalence;
 
+/// Plan 462 T5.1 — the behavioral-divergence intake (the flywheel's
+/// evidence leg; the corpus-gap row shape, one lane of the same
+/// `--misses` tree). Lives behind `behav_verify` — the rows can only be
+/// produced by a build that runs the behavioral leg.
+#[cfg(feature = "behav_verify")]
+pub mod behav_intake;
+
 // ── Back-compat re-exports (preserve pre-refactor API names) ───────────────
 // These type aliases + re-exports keep existing call sites compiling unchanged
 // after the Plan 001 Phase 1 framework refactor.

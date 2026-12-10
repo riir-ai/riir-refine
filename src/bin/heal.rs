@@ -7444,6 +7444,69 @@ fn record_traj_fail(
     );
 }
 
+/// Emit one divergence intake row per behavioral revert in a verify
+/// report: per row, `pre` is the batch's
+/// ORIGINAL text and `post` is the scored state (the original with ONLY
+/// the reverted edit applied — the same construction the leg's candidate
+/// used). Returns `(written, skipped_existing)`. A site whose scored state
+/// cannot be rebuilt is skipped LOUD (a lost row would be the G5
+/// falsifier — the log line names it).
+#[cfg(feature = "behav_verify")]
+fn emit_behav_intake_rows(
+    root: &std::path::Path,
+    batches: &[riir_refine::fix_verify::FileEditSet],
+    report: &riir_refine::fix_verify::VerifyReport,
+) -> std::io::Result<(usize, usize)> {
+    let mut written = 0usize;
+    let mut skipped = 0usize;
+    for r in &report.reverted {
+        let Some(cx) = r.counterexample.as_ref() else {
+            continue;
+        };
+        let Some(b) = batches.iter().find(|b| b.path == r.path) else {
+            continue;
+        };
+        let Some(edit) = b.edits.iter().find(|e| e.final_line == r.line) else {
+            eprintln!(
+                "behav intake: no edit record for {}:{} — row SKIPPED (evidence gap)",
+                r.path.display(),
+                r.line
+            );
+            continue;
+        };
+        let Some(off) = b.original.find(&edit.restore) else {
+            eprintln!(
+                "behav intake: cannot rebuild the scored state for {}:{} — row SKIPPED",
+                r.path.display(),
+                r.line
+            );
+            continue;
+        };
+        let mut post = b.original.clone();
+        post.replace_range(off..off + edit.restore.len(), &edit.replacement);
+        let (_, created) = riir_refine::behav_intake::emit_divergence_row(
+            root,
+            &r.rule_id,
+            &r.path,
+            &b.original,
+            &post,
+            cx,
+        )?;
+        if created {
+            written += 1;
+        } else {
+            skipped += 1;
+        }
+    }
+    Ok((written, skipped))
+}
+
+// The steer loop's rescue/refusal writes the outcome field back (the
+// lifecycle: `reverted` → `steer-corrected` / `steer-refused`) — the
+// wiring rides the first steer-loop consumer of the fix lane (T3's loop
+// is invoked from the hosted arm today; the production fix-lane steering
+// lands with its first real consumer).
+
 /// Issue 257 — classify one KEPT edit by diff shape against the run's
 /// oracle feed (the flagged spans, in PRE-fix coordinates) with the
 /// PRE-fix source as the baseline. Report-only; reads the diff, never the
@@ -11460,6 +11523,14 @@ fn run_misses_queue(limit: Option<usize>, paths: &[PathBuf]) {
     // when nothing is queued.
     #[cfg(feature = "compose_screen")]
     if let Some(section) = riir_refine::compose_screen::evidence::misses_section(&root, limit) {
+        print_report_capped(&section, limit);
+    }
+    // Plan 462 T5 — the behavioral-divergence intake rows (the same queue
+    // shape; report-only, never counted into rendered_any: rows only exist
+    // at a behav_verify build after a divergent fix run, and the fix lane
+    // already rendered then). Skips silently when nothing is queued.
+    #[cfg(feature = "behav_verify")]
+    if let Some(section) = riir_refine::behav_intake::misses_section(&root, limit) {
         print_report_capped(&section, limit);
     }
     if !rendered_any {
@@ -17112,6 +17183,11 @@ fn main() {
     let mut adoption_window: Option<riir_refine::adoption_gate::AdoptionWindow> = None;
     #[cfg(all(feature = "adoption_gate", feature = "fix_verify"))]
     let adoption_root = resolve_heal_root(&args.paths);
+    // Plan 462 T5.1: the behavioral-divergence intake's root — the same
+    // resolve law as the adoption window (one `.refine` per scan root); a
+    // behav_verify build without the leg armed never reads it.
+    #[cfg(feature = "behav_verify")]
+    let behav_root = resolve_heal_root(&args.paths);
     // Issue 220: seat picks' build fingerprints — the serve site knows the
     // receipt, the verdict bookkeeping (per file, later) records it into
     // the window row. One entry per seat-served file, per run. The ONLY
@@ -19501,6 +19577,28 @@ fn main() {
         #[cfg(feature = "adoption_gate")]
         let behav_kept: std::collections::HashSet<(PathBuf, usize)> =
             report.behav_kept_equivalent.iter().cloned().collect();
+
+        // Plan 462 T5.1 — the flywheel's evidence leg: EVERY behavioral
+        // divergence revert lands its content-addressed intake row NOW,
+        // before any steer turn (the G5 ordering law). Best-effort: a write
+        // refusal logs and the fix lane continues (the row is evidence,
+        // never a verdict).
+        #[cfg(feature = "behav_verify")]
+        if !behav_reverted.is_empty() {
+            match emit_behav_intake_rows(&behav_root, &verify_batches, &report) {
+                Ok((written, skipped)) => {
+                    if written > 0 || skipped > 0 {
+                        eprintln!(
+                            "behav intake: {written} row(s) written, {skipped} already queued (idempotent per site) — {}",
+                            riir_refine::behav_intake::events_dir(&behav_root).display()
+                        );
+                    }
+                }
+                Err(e) => {
+                    eprintln!("behav intake: WRITE FAILED — divergence evidence dropped: {e}")
+                }
+            }
+        }
         // Issue 252: the blueprint strata from the SAME per-edit revert
         // state `kept` is computed from — attempted = written, reverted =
         // span-reverted line or whole-file revert (v1 counted only KEPT
@@ -20579,6 +20677,24 @@ fn main() {
     #[cfg(feature = "fix_verify")]
     if !verify_refusal_tally.is_empty() {
         println!("{}", verify_refusal_tally.rollup_line());
+    }
+    // Plan 462 T5.3 — the per-rule behavioral-divergence readout over the
+    // run's adoption window (report-only, silent when the leg scored
+    // nothing: a behav_verify build that ran no divergence batteries has
+    // no rows to read). One line, rules in BTreeMap order, `d/s` per rule.
+    #[cfg(all(feature = "adoption_gate", feature = "behav_verify"))]
+    if let Some(w) = adoption_window.as_ref() {
+        let readout = riir_refine::adoption_gate::divergence_readout(w.rows());
+        if !readout.is_empty() {
+            let cells: Vec<String> = readout
+                .iter()
+                .map(|(tag, d, s)| format!("{tag} {d}/{s}"))
+                .collect();
+            eprintln!(
+                "behav divergence rate (per rule, report-only): {}",
+                cells.join(" · ")
+            );
+        }
     }
     // (the mining opt-in encouragement was REMOVED 2026-11-06 with the
     // mine/unmine surface — issue 192 GAP 10; join/leave is the surface.)

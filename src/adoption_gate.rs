@@ -548,3 +548,32 @@ fn hex_of(bytes: &[u8]) -> String {
     }
     s
 }
+
+/// Plan 462 T5.3 — the per-rule behavioral-divergence readout over a
+/// window's outcome rows: one `(tag, divergent, scored)` tuple per tag
+/// that carries at least one leg verdict, tags in [`BTreeMap`] order
+/// (deterministic print order). `scored` counts rows with ANY `behav`
+/// verdict (`"equivalent"` + `"divergent"`); `divergent` counts the
+/// `"divergent"` rows. REPORT-ONLY — the readout never feeds a gate.
+#[must_use]
+pub fn divergence_readout(rows: &[OutcomeRow]) -> Vec<(String, usize, usize)> {
+    let mut per_tag: std::collections::BTreeMap<&str, (usize, usize)> =
+        std::collections::BTreeMap::new();
+    for row in rows {
+        let Some(verdict) = row.behav.as_deref() else {
+            continue;
+        };
+        if verdict != "equivalent" && verdict != "divergent" {
+            continue;
+        }
+        let entry = per_tag.entry(row.tag.as_str()).or_default();
+        entry.1 += 1;
+        if verdict == "divergent" {
+            entry.0 += 1;
+        }
+    }
+    per_tag
+        .into_iter()
+        .map(|(tag, (divergent, scored))| (tag.to_string(), divergent, scored))
+        .collect()
+}
