@@ -1989,6 +1989,7 @@ mod entries_gpu_181;
 mod entries_gpu_182;
 mod entries_gpu_183;
 mod entries_gpu_184;
+mod entries_gpu_185;
 mod entries_gpu_19;
 mod entries_gpu_20;
 mod entries_gpu_21;
@@ -2233,6 +2234,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_182::entries());
     entries.extend(entries_gpu_183::entries());
     entries.extend(entries_gpu_184::entries());
+    entries.extend(entries_gpu_185::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -2348,6 +2350,20 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::MemoryAccess,
         "A: memory access",
         &[
+            // Batch 485 +2 (Plan 464 / Research 497, the tensorfold kernel
+            // quartet — slice B of the 11-13 delta-sweep pool): R3 the
+            // unpadded skewed-row LDS tile (per-row-PAIR skew offsets
+            // spread 8 readers over 8 bank groups at true row width —
+            // 39,936 B / 230 VGPRs / 3 blocks-WGP, DEPTH-GATED at
+            // skew_k = 8192, per-chip registry row, cost 9.5 DECLARED
+            // not measured; tensorfold @ b15794d4) + R4 the scale/bias
+            // pair-dedupe u16-index table (few-distinct-pair metadata
+            // streams as a 16-bit index into a first-seen-order pair
+            // table — 20→18 B/group, default-off, non-tensor-unit-only
+            // arming, TooManyPairs typed disable, planted control;
+            // tensorfold @ 7b9bd02e).
+            "row-pair-skew-offset-unpadded-lds-bank-spread",
+            "scale-bias-pair-dedupe-u16-index-table",
             // Batch 459 +1 (Plan 443, the 12-02 delta-sweep staged pool
             // slice A): the PDL/restrict mutual-exclusion law — an
             // exclusivity annotation on an inlined helper licenses the
@@ -3023,6 +3039,15 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::Fusion,
         "C: fusion",
         &[
+            // Batch 485 +1 (Plan 464 / Research 497): R2 the per-segment
+            // stage-chain one-launch fusion — a fixed per-segment launch
+            // chain (conv → split ×3 → RMS ×2 → gate/beta) fuses into
+            // ONE segmented launch, per-stage VERBATIM arithmetic
+            // copies, bit-equal vs the chain it replaces, per-segment
+            // never per-layer, the D2D state handoff remains, opt-in +
+            // shape gates; tensorfold @ e1da6cb6 (the home prework_fused
+            // + vllm a9961c2c the same-window corroboration pair).
+            "segment-stage-chain-one-launch-bit-equal-fusion",
             // Batch 321 +1 (Plan 321): the comms-boundary fusion law — the
             // collective consumer's fixed elementwise chain fuses INTO the
             // gather; fused-first dispatch, declared preconditions, fallback
@@ -3172,6 +3197,13 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::Dispatch,
         "D: dispatch",
         &[
+            // Batch 485 +1 (Plan 464 / Research 497): R1 the bit-identical
+            // register-tile routing above a measured row crossover —
+            // admission predicate (rows ≥ 257 exclusive, stride == dims,
+            // dims % 32, 16-B alignment) + SK=1 one-slice reduction-order
+            // preservation; the planted R−1 control proves the byte gate
+            // live; tensorfold @ 89ee4c89.
+            "moe-router-row-threshold-bit-identical-tile-routing",
             "gpu-indirect-multi-token-dispatch-chain", // Batch 480 (Plan 459 / Research 493) — one indirect submission replays the decode step-graph chain (1..=32, MAX_CHAIN_STEPS) tokens device-side; host bubble 1.62 -> 0.07 ms/tok, the chain-LENGTH pricing the rule's content (the D1-proven axis vs gpu_86/gpu_70/gpu_121),
             "checkpoint-replay-reaccepts-never-reverifies", // Batch 460 (Plan 444) — the replay-vs-verify routing law, llama.cpp @ a14280f #33373
             "remote-capability-reported-by-query-never-blanket-supported", // Batch 460 (Plan 444) — the proxy capability-truthfulness law, llama.cpp @ cdaf1d9 #32532
