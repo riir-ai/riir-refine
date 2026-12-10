@@ -11,6 +11,11 @@
 #
 # Env overrides are DEVIATIONS from the pins and must be recorded:
 #   PIN462_REFINE_SHA  PIN462_BASE_SHA  PIN462_TARGET_URL  PIN462_TARGET_SHA
+#   PIN462_TARGET_URL defaults to the amo pin mirror (octocrab-pin.git, branch
+#   pin == the sha, pushed from m3's verified obsolete/ copy): a fresh github
+#   clone CAN read the pin on m3, so the sha is intact upstream — bmo's github
+#   route served a partial object set for it (v4's exit 5), so the cell clones
+#   from the verified mirror instead.
 
 set -u
 # d536c34cd = the T6.1 pins commit; src/ is byte-identical to the T5 landing
@@ -18,7 +23,7 @@ set -u
 # carry this script + the pins to run.
 PIN462_REFINE_SHA=${PIN462_REFINE_SHA:-d536c34cd}
 PIN462_BASE_SHA=${PIN462_BASE_SHA:-739835f57ead13a4bee58618eabd22ea346cae83}
-PIN462_TARGET_URL=${PIN462_TARGET_URL:-https://github.com/XAMPPRocky/octocrab}
+PIN462_TARGET_URL=${PIN462_TARGET_URL:-ssh://katopz@100.111.186.76/Users/katopz/git/octocrab-pin.git}
 PIN462_TARGET_SHA=${PIN462_TARGET_SHA:-34346515cc7bff30f102a72f2664569a4fc6a7a7}
 
 # ---------- discover the refine clone (standard layouts only) ----------
@@ -119,7 +124,8 @@ grep -E 'test result' "$ART/g1_failure_matrix.log" | tee "$ART/g1b_result.txt"
 # ---------- the two scratch target trees (identical start state) -------------
 for run in landed base; do
   git clone -q "$PIN462_TARGET_URL" "$LANE/tree-$run" || exit 5
-  git -C "$LANE/tree-$run" checkout -q "$PIN462_TARGET_SHA" || exit 5
+  git -C "$LANE/tree-$run" checkout -q FETCH_HEAD || exit 5
+  git -C "$LANE/tree-$run" rev-parse HEAD | grep -q "$PIN462_TARGET_SHA" || { echo "FATAL: tree-$run HEAD != the pinned sha" >&2; exit 5; }
 done
 
 # cell hygiene: no wallet gate, no auto-corpus lease refresh, no update check
