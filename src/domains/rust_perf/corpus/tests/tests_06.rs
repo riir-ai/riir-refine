@@ -5533,7 +5533,7 @@ fn batch468_mflashkv_rules_landed() {
 
 /// Batch 468 — R1's GOAT cell: the completions-per-publish axis on the
 /// model harness (Plan 447 T3's pre-registered demotion test executed at
-/// the fixture level, f468_r1e; THIS cell is the validator's own read).
+/// the fixture level, `f468_r1e`; THIS cell is the validator's own read).
 #[test]
 #[cfg(feature = "rust_perf_bench")]
 fn batch468_ordering_read_ring_goat_cell() {
@@ -5795,7 +5795,7 @@ fn batch470_vello_rules_landed() {
 /// on the SIMD u16-lane axis (the falsifier: win-or-tie EVERY size on
 /// each cell; any loss = the rule dies), plus the pre-documented
 /// scalar expectation cell (tie-or-loss is EXPECTED there and is NOT
-/// a falsifier). Baseline (b) rides an inline spec (the entries_03
+/// a falsifier). Baseline (b) rides an inline spec (the `entries_03`
 /// runtime magic construction) — the rule's own spec carries
 /// baseline (a).
 #[test]
@@ -6195,7 +6195,7 @@ fn batch474_pseudocode_parses() {
 /// the timed pair is LFU-decayed (the honest opponent) vs the per-page
 /// value score; the long-T LFU-tie cell is DISCLOSED by the harness
 /// itself. The TIE CLAUSE is the pre-registered conditional: a
-/// ParetoDominant lands the rule; a tie-or-loss vs decayed-frequency
+/// `ParetoDominant` lands the rule; a tie-or-loss vs decayed-frequency
 /// folds R1 onto decayed-frequency-eviction-recency-tiebreak-route-
 /// protection as a face, grade B+ -> B, yield restated same commit.
 /// SLOW (spawns a cargo build + run in a temp crate): run explicitly
@@ -6743,5 +6743,100 @@ fn batch481_rules_and_faces() {
             .unwrap_or_default()
             .contains("LADDER-OF-POSTURES rider"),
         "batch-481 face D missing from entries_83"
+    );
+}
+
+#[test]
+fn batch482_rules_and_faces() {
+    // Batch 482 (Plan 461 / Research 495 — the prometheus/client_rust
+    // metrics-client distill): ONE decision-content NotBenchable rule
+    // (bench_spec None, the Batch-136 annotation class) + the batch's
+    // sec half (histogram-bucket-bounds-monotonic-unvalidated, the sec
+    // corpus) + 5 count-neutral faces on entries_144-R1 / entries_02
+    // bufwriter-batched / entries_85 hex-encode-lut / entries_01
+    // bsearch-sorted-slice + precompute-table. The verdict gate's
+    // C1/C3 conditions pinned by needles.
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+
+    // R1 — the exemplar slot-vector + lock-split rule.
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "exemplar-slot-vector-over-hashmap")
+        .unwrap_or_else(|| panic!("batch-482 R1 missing"));
+    let notes = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "TODO: Not ideal, as Histogram has a Mutex as well.", // the upstream admission verbatim
+        "THE DOMINANT COST IS THE LOCK, NOT THE HASH",        // the C1 condition folded
+        "BUCKET-COUNT-BOUNDED",                               // the C1 no-sec-angle bound
+        "histogram-observe-atomic-cells-cas-sum",             // the compose cite
+        "d363408a",                                           // the pin
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-482 R1 needle '{needle}' missing"
+        );
+    }
+
+    // The five faces landed on their owners (count-neutral).
+    let f1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "histogram-observe-atomic-cells-cas-sum")
+        .expect("face host entries_144-R1 missing");
+    assert!(
+        f1.context_notes
+            .as_deref()
+            .unwrap_or_default()
+            .contains("SINGLE-CELL POSITIVE INSTANCE"),
+        "batch-482 face A missing from entries_144-R1"
+    );
+    let f2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "bufwriter-batched")
+        .expect("face host entries_02 missing");
+    assert!(
+        f2.context_notes
+            .as_deref()
+            .unwrap_or_default()
+            .contains("buffered-sink positive instance"),
+        "batch-482 face B missing from entries_02"
+    );
+    let f3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "hex-encode-lut-two-chars-not-format-per-byte")
+        .expect("face host entries_85 missing");
+    assert!(
+        f3.context_notes
+            .as_deref()
+            .unwrap_or_default()
+            .contains("STACK-BUFFER FLOAT-FORMATTING positive instance"),
+        "batch-482 face C missing from entries_85"
+    );
+    let f4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "bsearch-sorted-slice")
+        .expect("face host entries_01 bsearch missing");
+    assert!(
+        f4.context_notes
+            .as_deref()
+            .unwrap_or_default()
+            .contains("SIZE-REGIME boundary confirmed"),
+        "batch-482 face D missing from entries_01 bsearch-sorted-slice"
+    );
+    let f5 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "precompute-table")
+        .expect("face host entries_01 precompute missing");
+    assert!(
+        f5.context_notes
+            .as_deref()
+            .unwrap_or_default()
+            .contains("CONST-TABLE + BIT-MANIPULATION positive instance"),
+        "batch-482 face E missing from entries_01 precompute-table"
     );
 }
