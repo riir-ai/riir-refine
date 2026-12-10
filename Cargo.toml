@@ -235,6 +235,10 @@ foldhash = "0.1"
 # = false (4 named features instead of 83 defaults). Test-only modules are named
 # HERE so they unify only into test builds, never the shipped binary.
 katgpt-core = { path = "../katgpt-rs/crates/katgpt-core", default-features = false, features = [] }
+# Batch 483 T3: the four-arm crc cell's EXTERNAL reference arm (the
+# pre-registered r1-condition-1 baseline — dev-only, the publish surgery
+# drops dev-deps wholesale).
+crc32fast = "1"
 # serde_json: already a main dep (zero new tree cost) — the 038 e2e parses
 # --dump-trajectories JSONL rows.
 serde_json = "1"

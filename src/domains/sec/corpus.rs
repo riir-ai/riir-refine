@@ -3826,7 +3826,14 @@ components the flag actually checks); `untrusted-archive-extract-paths` (Batch 3
 owns the zip-slip class — sink-distinct. Fixture: `fixtures/b415_sec_fixtures.rs` \
 F2 (the parent-link arm, the linked-file arm, the all-safe arm, the over-resolution \
 tamper arm). Batch 415 / Plan 396 / Research 430 (the fixture is an original \
-synthesis)."
+synthesis). FACE (Batch 483, Ataraxy-Labs/flint @ e68e3673, \
+open-nofollow-clone-nofollow): the open-FLAG pole of this class — flint's \
+store opens blobs with O_NOFOLLOW (store.rs :240; the manifest touch \
+carries the same flag :2009, and the :953-960 open pins the \
+regular-file + nlink() == 1 reading), clones on macOS with CLONE_NOFOLLOW \
+(:82-84), and accepts only lowercase-hex keys so no blob name can carry \
+a path escape (:34/:486-491); the flag pole and this rule's \
+parent-canonicalize pole compose, never rivals."
                 .to_string(),
             buggy_code: "use std::path::Path;\n\n/// NAIVE: nofollow on the FINAL component only — a linked parent\n/// redirects the store outside the audited tree and the flag never sees\n/// it (the store lands wherever the parent points).\npub fn open_store_naive(path: &Path) -> Result<String, String> {\n    // pretend open-with-O_NOFOLLOW: the flag checks the file component.\n    let name = path\n        .file_name()\n        .ok_or_else(|| String::from(\"no file name\"))?;\n    if name.to_string_lossy().ends_with(\".link\") {\n        // the ONLY link check: the final name's suffix\n        return Err(String::from(\"linked file refused\"));\n    }\n    // the parent is opened AS GIVEN — a symlinked parent is followed\n    let parent = path.parent().unwrap_or(Path::new(\".\"));\n    Ok(format!(\"opened {} inside {}\", name.display(), parent.display()))\n}\n"
                 .to_string(),
@@ -6002,6 +6009,331 @@ fn demo() {
             family: SecFamily::InputValidation,
         },
 
+        // ══ load-path-per-component-trust-walk (InputValidation; suggest-only review-checklist grade; Batch 483) ══
+        SecRule {
+            rule_id: "load-path-per-component-trust-walk".to_string(),
+            sec_concept: "a build tool's LOAD SITES — plugin/backend binaries, exec helpers, config anchors for persistent state — are a defender trust-ANCHOR surface: which paths get loaded for execution/config must be decided by a PER-COMPONENT trust walk that fails closed, never by an exists() check over a joined path (a world-writable intermediate, a sticky directory holding another user's symlink, a hard-linked config, or an uninspectable component all pass a naive resolve, and the tool then loads whatever a local attacker left there — the checked path is what gets loaded, never the asked path). SOURCE (Ataraxy-Labs/flint @ e68e3673b69486d32b3b265d0ca20d8edafbaf18, MIT, quotes verified at the pin 2026-12-10, HEAD == pin): crates/flint-tool/src/front.rs resolve_trusted (:1203-1287) inspects EVERY component of the path and of every link target met on the way — uid == euid or root (:1210), no world-writable unless sticky (:1212), no group-writable unless a trusted group (:1214); a symlink component is trusted ONLY when owned by euid/root ('Even in a sticky directory, another user can create a symlink pointing anywhere', :1259-1262); a 40-link hop cap (:1266); the fail-closed law verbatim (:1158-1159): 'Anything that cannot be inspected is untrusted. Load the returned path, not `path`: no one else can change what it leads to'. The backend gate rides the walk: load refuses unless it passes → fallback to LLVM + flint doctor FAIL, and FLINT_ALLOW_UNTRUSTED_BACKEND=1 is the EXPLICIT override with a warning (:1147, :1537-1539). The config anchor half (docs/security.md at the pin): the persistent store path lives exclusively in $FLINT_HOME/config.toml — repo-local/ancestor .flint/config.toml REFUSED for it (the named threat model: 'serving trojanized compiled outputs without invoking rustc'), a relative FLINT_HOME ignores the config (front.rs :2693), and the trusted-file battery gates the anchor (O_NOFOLLOW, regular file, nlink() == 1, euid owner, mode & 0o022 == 0 — failing any check ignores the file with a warning and falls back), written atomically through a 0600 temp + rename. REVIEW-CHECKLIST GRADE (gate r1 condition 3): the load-site pairing (a resolve feeding an exec/config consumer) is a design posture a parse-only pass cannot verify — the entry is the checklist a reviewer walks, never an emitted fix. REGIME: build tools loading plugins/backends, exec wrappers resolving helpers, config anchors for persistent state. ANTI-REGIMES: user-facing documents (never loaded for execution); paths inside an already-trusted sandbox (the walk is redundant there). DEDUP (T1 live greps 2026-12-10 at landing HEAD, 3+ vocabularies, sec + rust_perf: `per-component|trust walk|resolve_trusted|sticky|symlink owner|euid|0o022|nlink|world-writable|group-writable|trusted file battery|config anchor` — zero owner of the LOAD-trust-walk axis): the only sec 'per-component' hits are static-handler-serves-dotfiles' (B420) per-component DOTFILE-NAME law — name validation, never ownership/writability (adjacent, compose); rust_perf zero, its only nlink hit is entries_132's creator-death `nlink == 0` election law (a different axis); the single 'trusted file' line is a substring of 'untrusted FILE's' (a false positive, named not owned). Compose BOTH directions: `subprocess-argument-injection-pinned-flags` (B373 — the spawn-PIN axis; this is the load-path axis), `sqlite-store-path-nofollow-parent-resolve` (B415 — the parent-canonicalize pole; THIS is the stronger per-component pole), `package-source-redirection` (B423 — attacker-CONTENT detection; this is the defender's trust anchor). The agent-child B393 root-owned-script-dir face is RECORDED-in-plan (Research 439 / plan 404 T2) but its face text is ABSENT from the agent-child rule's in-corpus notes at this HEAD ('root-owned' greps zero) — disclosed as plan-recorded, distinct from this walk axis either way. Detector: none at landing (the walk needs the load-site pairing a parse-only pass cannot bind). Fixture: fixtures/b483_sec_fixtures.rs f483_r2a-r2d (the compliant chain loads the RESOLVED path, the world-writable non-sticky refusal with the override NOT set, the sticky-dir foreign-owned symlink refusal, the 41-hop cap + the uninspectable component — both fail closed). Plan 451 / Research 485 (gate session a0d03c57 AGREE-r1, condition 3 = the grade label). Batch 483.".to_string(),
+            buggy_code: r#"// NAIVE: the build tool resolves its execution helper (a compiler
+// plugin, a wrapper binary, a config anchor) by joining the name onto
+// a directory and checking only that SOMETHING is there. Every
+// component between the root and the file is trusted by omission — a
+// world-writable intermediate directory, a sticky directory holding
+// another user's symlink, or a link whose target the tool never
+// resolves all pass, and the tool then loads whatever is at the end.
+use std::path::{Path, PathBuf};
+
+pub struct PluginLoader {
+    pub plugin_dir: PathBuf,
+}
+
+impl PluginLoader {
+    pub fn resolve_helper(&self, name: &str) -> Option<PathBuf> {
+        let path = self.plugin_dir.join(name);
+        // The ONLY gate: does something exist at the joined path?
+        // Symlinks are followed blindly; the ownership and writability
+        // of every component on the way are never inspected.
+        if path.exists() {
+            Some(path)
+        } else {
+            None
+        }
+    }
+
+    // The load site trusts the joined path wholesale and hands the raw
+    // bytes to the engine (in the real tool this is a dylib open, a
+    // spawn, or a config parse — the sink is the same shape).
+    pub fn load_for_execution(&self, name: &str) -> Result<String, String> {
+        let path = self
+            .resolve_helper(name)
+            .ok_or_else(|| format!("helper {name} not found"))?;
+        std::fs::read_to_string(&path)
+            .map_err(|e| format!("cannot load {}: {e}", path.display()))
+    }
+}
+"#.to_string(),
+            fixed_code: r#"// FIXED: the per-component trust walk — every component of the path,
+// and of every link target met on the way, is inspected in turn, and
+// the caller loads the RESOLVED path, never the path it was asked
+// about. euid is a PARAMETER (std has no geteuid — the source reads it
+// through rustix/libc geteuid(3)); the trusted-group predicate is a
+// parameter the same way. The explicit override (the exact literal the
+// source arms on: FLINT_ALLOW_UNTRUSTED_BACKEND) bypasses the refusal
+// ONLY with a warning; it is pinned as a const so the model stays
+// self-contained.
+use std::fs;
+use std::path::{Component, Path, PathBuf};
+// unix-only: the source's walk is #[cfg(unix)]
+use std::os::unix::fs::MetadataExt;
+
+const ALLOW_UNTRUSTED_BACKEND: bool = false;
+
+fn check_component(
+    p: &Path,
+    md: &fs::Metadata,
+    euid: u32,
+    trusted_group: &dyn Fn(u32) -> bool,
+) -> Result<(), String> {
+    let mode = md.mode();
+    let dir = md.is_dir();
+    let sticky = dir && mode & 0o1000 != 0;
+    let what = if dir { "the directory " } else { "" };
+    if md.uid() != euid && md.uid() != 0 {
+        Err(format!("{what}{} belongs to another user (uid {})", p.display(), md.uid()))
+    } else if mode & 0o002 != 0 && !sticky {
+        Err(format!("{what}{} is writable by every user (mode {:o})", p.display(), mode & 0o7777))
+    } else if mode & 0o020 != 0 && !sticky && !trusted_group(md.gid()) {
+        Err(format!("{what}{} is writable by a group other users can be in", p.display()))
+    } else {
+        Ok(())
+    }
+}
+
+fn push_components(todo: &mut Vec<String>, p: &Path) {
+    let parts: Vec<String> = p
+        .components()
+        .filter_map(|c| match c {
+            Component::RootDir => Some(String::from("/")),
+            Component::ParentDir => Some(String::from("..")),
+            Component::Normal(name) => Some(name.to_string_lossy().into_owned()),
+            _ => None,
+        })
+        .collect();
+    // What is left to walk, next component last.
+    todo.extend(parts.into_iter().rev());
+}
+
+fn resolve_trusted(
+    path: &Path,
+    euid: u32,
+    trusted_group: &dyn Fn(u32) -> bool,
+) -> Result<PathBuf, String> {
+    let inspect = |p: &Path| {
+        fs::symlink_metadata(p)
+            .map_err(|e| format!("cannot inspect {}: {e}", p.display()))
+    };
+    let abs = std::path::absolute(path)
+        .map_err(|e| format!("cannot inspect {}: {e}", path.display()))?;
+    let mut todo = Vec::new();
+    push_components(&mut todo, &abs);
+    let mut resolved = PathBuf::from("/");
+    let mut links = 0usize;
+    while let Some(part) = todo.pop() {
+        if part == "/" {
+            resolved = PathBuf::from("/");
+            let md = inspect(&resolved)?;
+            check_component(&resolved, &md, euid, trusted_group)?;
+            continue;
+        }
+        if part == ".." {
+            // `resolved` has no links left: its parent was checked on the way.
+            resolved.pop();
+            inspect(&resolved)?;
+            continue;
+        }
+        let next = resolved.join(&part);
+        let md = inspect(&next)?;
+        if md.file_type().is_symlink() {
+            // Even in a sticky directory, another user can create a
+            // symlink pointing anywhere; only trust links owned by
+            // this user or root.
+            if md.uid() != euid && md.uid() != 0 {
+                return Err(format!(
+                    "symbolic link {} belongs to another user (uid {})",
+                    next.display(),
+                    md.uid()
+                ));
+            }
+            links += 1;
+            if links > 40 {
+                return Err(format!("too many symbolic links in {}", path.display()));
+            }
+            let target = fs::read_link(&next)
+                .map_err(|e| format!("cannot inspect {}: {e}", next.display()))?;
+            push_components(&mut todo, &target);
+            continue;
+        }
+        check_component(&next, &md, euid, trusted_group)?;
+        if !md.is_dir() && !todo.is_empty() {
+            return Err(format!("{} is not a directory", next.display()));
+        }
+        resolved = next;
+    }
+    let md = inspect(&resolved)?;
+    if md.is_dir() {
+        Err(format!("{} is not a regular file", resolved.display()))
+    } else {
+        Ok(resolved)
+    }
+}
+
+// The load site: walk first, then load the RESOLVED path — never the
+// asked path. The refusal is the default; the override bypasses it
+// ONLY with the warning.
+fn load_helper(dir: &Path, name: &str, euid: u32) -> Result<PathBuf, String> {
+    let asked = dir.join(name);
+    match resolve_trusted(&asked, euid, &|gid| gid == 0) {
+        Ok(checked) => Ok(checked),
+        Err(why) => {
+            if ALLOW_UNTRUSTED_BACKEND {
+                eprintln!("warning: {why}; loading it because the override is set");
+                Ok(asked)
+            } else {
+                Err(format!("{why}: not loading it (set the override to load it anyway)"))
+            }
+        }
+    }
+}
+"#.to_string(),
+            family: SecFamily::InputValidation,
+        },
+
+        // ══ cache-hit-verifies-payload-quarantine-never-read (InputValidation; suggest-only review-checklist grade; Batch 483) ══
+        SecRule {
+            rule_id: "cache-hit-verifies-payload-quarantine-never-read".to_string(),
+            sec_concept: "a shared cache's READ side is an integrity surface of its own: a store HIT restores bytes into a build/output directory, so the hit must verify EVERYTHING it restores before anything reaches that directory — a damaged or tampered entry COUNTS AS A MISS (the unit recomputes, never restores), damaged entries MOVE to a quarantine location (never deleted in place), the build path NEVER reads from quarantine, and gc drains quarantine by age. SOURCE (Ataraxy-Labs/flint docs/security.md @ e68e3673b69486d32b3b265d0ca20d8edafbaf18, MIT, quotes verified at the pin): 'A store hit checks everything it restores before anything reaches `target/`. A damaged or tampered entry counts as a miss, and the unit is compiled again. A missing or truncated file is also a miss, never an error'; verification failures and anything that does not belong in the layout (a symlink, a stray file) 'moves to `<store>/v1/quarantine`'; 'Builds never read from the quarantine. `flint store gc` empties it by age'; FLINT_STORE_VERIFY=1 runs the same check during builds (a failing entry is quarantined and reported). REVIEW-CHECKLIST GRADE (gate r1 condition 3): the posture spans the store's hit/verify/quarantine/gc surfaces — a design-review checklist, never an emitted fix. COMPOSE both directions: `untrusted-download-verify-then-atomic-install` (B345) is the INSTALL-side twin — pre-request metadata, pre-promote checksum, atomic rename, use-site re-verify — while THIS owns the READ-side per-hit posture of an already-installed store; `vanished-entry-tolerant-eviction-panic-else` (entries_69) is the classify-then-act kin (peer-caused tolerated, self-caused loud — the damaged entry's MISS is the same honest classification). DEDUP (T1 live greps 2026-12-10 at landing HEAD: `quarantine|verify-on-hit|cache poisoning|poisoned|payload verify|counts as a miss` — ZERO owner of the read-side hit-verify posture; sec 'quarantine' greps zero): entries_54's `refusal-quarantines-entry-transient-passes` classifies a refusal VERDICT (transient passes, refusal quarantines) — not a hit-verify before restore; entries_19's `fastest-of-n-dip-drift-retime-cost-table` is poisoned-COST-TABLE calibration (a different medium); entries_109's `pre-accept-rejection-restores-post-accept-failure-quarantines` quarantines on the REQUEST plane (a failed accept's restore/quarantine split, not a cache read); entries_75's `pack-store-gc-decides-by-recovered-index` is the startup-recovery gc axis. REGIME: shared build caches, artifact stores, warm-tier restores, multi-agent scratch stores. ANTI-REGIMES: single-process memoization (no concurrent writer to distrust); append-only content-addressed stores whose keys ARE the digests (the lookup IS the verify — B345's install-side axis already covers them); stores no concurrent process ever writes. Detector: none at landing (the posture spans hit/verify/quarantine/gc — a parse-only pass cannot bind the read path's exclusivity). Fixture: fixtures/b483_sec_fixtures.rs f483_r5a-r5c (verify-on-hit counts as a miss and the damaged bytes never reach the output dir, quarantine-not-delete with the read-path separation pinned, gc-by-age drains stale entries and keeps fresh ones). Plan 451 / Research 485 (gate session a0d03c57 AGREE-r1). Batch 483.".to_string(),
+            buggy_code: r#"// NAIVE: a key hit copies stored bytes straight into the build
+// directory — no digest check, no quarantine. A damaged or tampered
+// entry is restored as confidently as a good one, and the sweep that
+// DOES notice tampering deletes the entry in place, destroying the
+// evidence and any chance of triage.
+use std::path::PathBuf;
+
+// The store keys blobs by digest; this toy fold stands in for SHA-256.
+fn digest(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf29ce484222325u64, |h, b| {
+        (h ^ u64::from(*b)).wrapping_mul(0x100000001b3)
+    })
+}
+
+pub struct NaiveCache {
+    pub root: PathBuf,      // <store>/v1
+    pub build_dir: PathBuf, // target/ — everything restored lands here
+}
+
+impl NaiveCache {
+    fn blob(&self, key: &str) -> PathBuf {
+        self.root.join("blobs").join(key)
+    }
+
+    // A hit: read the stored bytes and write them straight into the
+    // build dir. The recorded digest is never consulted.
+    pub fn restore_on_hit(&self, key: &str) -> Option<Vec<u8>> {
+        let bytes = std::fs::read(self.blob(key)).ok()?;
+        let _ = std::fs::write(self.build_dir.join(key), &bytes);
+        Some(bytes)
+    }
+
+    // The sweep: tampering is noticed and the entry is DELETED in
+    // place — no quarantine, no trace, the next gc has nothing to
+    // explain.
+    pub fn sweep_tampered(&self, key: &str, expected: u64) -> bool {
+        let path = self.blob(key);
+        match std::fs::read(&path) {
+            Ok(bytes) if digest(&bytes) != expected => {
+                let _ = std::fs::remove_file(&path);
+                true
+            }
+            _ => false,
+        }
+    }
+}
+"#.to_string(),
+            fixed_code: r#"// FIXED: the read-side integrity posture — a hit verifies BEFORE it
+// restores; a damaged entry counts as a MISS (the unit recomputes,
+// never restores); damaged entries MOVE to quarantine (never deleted
+// in place); the build reader's only entry reads blobs/<key> and can
+// never resolve into quarantine; gc drains quarantine by age. The
+// digest here is a toy fold — the real store keys blobs by SHA-256;
+// the LAW is verify-before-restore, not the hash.
+use std::fs;
+use std::path::PathBuf;
+use std::time::{Duration, SystemTime};
+
+fn digest(bytes: &[u8]) -> u64 {
+    bytes
+        .iter()
+        .fold(0xcbf29ce484222325u64, |h, b| {
+            (h ^ u64::from(*b)).wrapping_mul(0x100000001b3)
+        })
+}
+
+pub enum Restore {
+    Verified(Vec<u8>),
+    Miss,
+    DamagedQuarantined(String),
+}
+
+pub struct Store {
+    pub root: PathBuf,      // <store>/v1 — blobs/ and quarantine/ live here
+    pub build_dir: PathBuf, // target/ — the ONLY destination a restore writes
+}
+
+impl Store {
+    fn blob(&self, key: &str) -> PathBuf {
+        self.root.join("blobs").join(key)
+    }
+
+    // A hit: check EVERYTHING restored before anything reaches the
+    // build dir. A missing or truncated file is also a miss, never an
+    // error.
+    pub fn hit(&self, key: &str, expected: u64) -> Restore {
+        let bytes = match fs::read(self.blob(key)) {
+            Ok(b) => b,
+            Err(_) => return Restore::Miss,
+        };
+        if digest(&bytes) != expected {
+            // Damaged: MOVE to quarantine, never delete — the evidence
+            // survives for triage, the store stops serving it.
+            let q = self.root.join("quarantine").join(key);
+            let _ = fs::rename(self.blob(key), &q);
+            Restore::DamagedQuarantined(q.display().to_string())
+        } else {
+            Restore::Verified(bytes)
+        }
+    }
+
+    // The ONLY writer into the build dir, reached only on the Verified
+    // arm — quarantined bytes never get here; a miss recomputes.
+    pub fn restore(&self, key: &str, hit: Restore) -> Result<(), String> {
+        match hit {
+            Restore::Verified(bytes) => fs::write(self.build_dir.join(key), &bytes)
+                .map_err(|e| format!("cannot restore {key}: {e}")),
+            Restore::Miss => Err(format!("{key}: miss — recompute")),
+            Restore::DamagedQuarantined(where_) => Err(format!(
+                "{key}: miss — damaged entry quarantined at {where_}; recompute"
+            )),
+        }
+    }
+
+    // The build reader's ONLY entry into the store: blobs/<key> and
+    // nothing else — no resolution step can land it in quarantine/.
+    pub fn build_read(&self, key: &str) -> Option<Vec<u8>> {
+        fs::read(self.blob(key)).ok()
+    }
+
+    // gc: quarantine empties by age; fresh entries stay for triage.
+    pub fn gc_quarantine(&self, max_age: Duration, now: SystemTime) -> usize {
+        let dir = self.root.join("quarantine");
+        let mut drained = 0;
+        let Ok(entries) = fs::read_dir(&dir) else { return 0 };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let stale = fs::metadata(&path)
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|mtime| now.duration_since(mtime).ok())
+                .is_some_and(|age| age > max_age);
+            if stale && fs::remove_file(&path).is_ok() {
+                drained += 1;
+            }
+        }
+        drained
+    }
+}
+"#.to_string(),
+            family: SecFamily::InputValidation,
+        },
+
     ]
 }
 
@@ -6415,8 +6747,8 @@ mod tests {
         ];
         assert_eq!(
             all.len(),
-            126, // ← Batch 482 +1 (the histogram-bucket-bounds-monotonic-unvalidated constructor-validation rule, Plan 461 / Research 495); prior count-NEUTRAL at Batch 474 T2 (the f15b thin rider face on nested-archive-unbounded-depth — a face never moves a count) ← Batch 474 +1 (R2 deletion-fence-cache-commit-gate, InputValidation suggest-only — the delete-ack three-site fence: ticket-at-admit / stamp-at-delete / check-at-commit under each store's own lock + the tombstone read-fence + the monotonic floor, perence @ 72e5739f, Plan 452 / Research 486) ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
-            "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459, +1 B460, +1 B474, +1 B482 (the client_rust constructor-validation rule, Plan 461 / Research 495) = 126"
+            128, // ← Batch 483 +2 (R2 load-path-per-component-trust-walk + R5 cache-hit-verifies-payload-quarantine-never-read, InputValidation suggest-only review-checklist grade, Ataraxy-Labs/flint @ e68e3673, Plan 451 / Research 485) ← Batch 482 +1 (the histogram-bucket-bounds-monotonic-unvalidated constructor-validation rule, Plan 461 / Research 495); prior count-NEUTRAL at Batch 474 T2 (the f15b thin rider face on nested-archive-unbounded-depth — a face never moves a count) ← Batch 474 +1 (R2 deletion-fence-cache-commit-gate, InputValidation suggest-only — the delete-ack three-site fence: ticket-at-admit / stamp-at-delete / check-at-commit under each store's own lock + the tombstone read-fence + the monotonic floor, perence @ 72e5739f, Plan 452 / Research 486) ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
+            "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459, +1 B460, +1 B474, +1 B482 (the client_rust constructor-validation rule, Plan 461 / Research 495), +2 B483 (the flint load-trust walk + the cache-hit-verify posture, Plan 451 / Research 485) = 128"
         );
         for (id, family) in ids {
             let r = all
