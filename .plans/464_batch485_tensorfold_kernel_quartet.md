@@ -1,6 +1,7 @@
 # Plan 464 — Batch 485: the tensorfold kernel quartet (slice B of the 11-13 delta-sweep pool)
 
-**Status:** IN FLIGHT — claim pushed pre-T0; slice A (top-k trio + tie pair + NaN cluster) is katgpt-rs-d5@amo's (plan 463) — disjoint, yielded per the push-arbiter law.
+**Status:** CLOSED — Batch 485 landed `aad37fa4` (2026-12-10T16:5xZ); Research 498 (renumbered 497→498 — origin's Pixel verdict lane allocated 497 first, first-allocation wins); slice A is katgpt-rs-d5@amo's (plan 463), disjoint, yielded per the push-arbiter law.
+**Lease closed:** zed-15ebe980@amo, 1796917682, was expires 2026-12-12T16:30Z — discharged by the landing.
 **Claimed:** zed-15ebe980@amo, 1796917682, expires 2026-12-12T16:30Z
 
 ## Source pool
@@ -27,14 +28,14 @@ corpus already owns the GDN-prompt-fusion law, R2 lands as a face; T1 decides.
 
 ## Tasks
 
-- [ ] T0 — clone tensorfold (blobless, shallow-since 2026-10-30) at `.raw/leads485`; re-verify EVERY staged quote verbatim at the 4 row pins (diff-read each commit; body-quote corrections folded here, never at authoring)
-- [ ] T1 — dedup re-verification at landing HEAD: 3+ vocabularies per law over the kernel_opt corpus (+ the R2-vs-fusion-family and R4-vs-scale-index greps; upstream-state re-check per P113: each row "landed on main" per staging — decision content only, no PR acts)
-- [ ] T2 — author 4 kernel_opt corpus entries (pattern / bounded fix-space / category / regime conditions / regime-fragile annotations) + ORIGINAL Rust CPU-twin fixtures (four-arm discipline: buggy/fixed/all-safe/tamper; standalone debug AND -O)
-- [ ] T3 — bench adjudication per rule at authoring: GPU-only laws graded NotBenchable-by-platform honestly, never rigged; a benchable-shaped cell is pre-registered and routed to bmo via `agent-mail rig run` per Plan-337 (amo carries the i697 test load this window)
-- [ ] T4 — faces on live re-read owners (a9961c2c, 5d7d4ae; any T1-promoted faces)
-- [ ] T5 — standing gates: fixture gate debug AND -O · `cargo test --lib` (default) · clippy −D ×3 postures · retrieval floors at the DEFAULT posture (`cargo test --lib --features latent_retrieval retrieval_`) · `pins_manifest.py --write` · count web one-landing (health_views + README + AGENTS + .docs/11_domains + corpus mod.rs header + tests pins)
-- [ ] T6 — research note `.research/497_tensorfold_kernel_quartet.md` + AGENTS count row + snapshot LANDED row (same commit as the corpus landing)
-- [ ] T7 — verdict gate (`request_verdict` on the batch record) + numbering gate + dual-allocation gate + teardown (`rm -rf .raw/leads485`, plan target dir)
+- [x] T0 — clone tensorfold (blobless, shallow-since 2026-10-30) at `.raw/leads485`; re-verify EVERY staged quote verbatim at the 4 row pins (diff-read each commit; body-quote corrections folded here, never at authoring)
+- [x] T1 — dedup re-verification at landing HEAD: 3+ vocabularies per law over the kernel_opt corpus (+ the R2-vs-fusion-family and R4-vs-scale-index greps; upstream-state re-check per P113: each row "landed on main" per staging — decision content only, no PR acts)
+- [x] T2 — author 4 kernel_opt corpus entries (pattern / bounded fix-space / category / regime conditions / regime-fragile annotations) + ORIGINAL Rust CPU-twin fixtures (four-arm discipline: buggy/fixed/all-safe/tamper; standalone debug AND -O)
+- [x] T3 — bench adjudication per rule at authoring: GPU-only laws graded NotBenchable-by-platform honestly, never rigged; a benchable-shaped cell is pre-registered and routed to bmo via `agent-mail rig run` per Plan-337 (amo carries the i697 test load this window)
+- [x] T4 — faces on live re-read owners (a9961c2c, 5d7d4ae; any T1-promoted faces)
+- [x] T5 — standing gates: fixture gate debug AND -O · `cargo test --lib` (default) · clippy −D ×3 postures · retrieval floors at the DEFAULT posture (`cargo test --lib --features latent_retrieval retrieval_`) · `pins_manifest.py --write` · count web one-landing (health_views + README + AGENTS + .docs/11_domains + corpus mod.rs header + tests pins)
+- [x] T6 — research note `.research/497_tensorfold_kernel_quartet.md` + AGENTS count row + snapshot LANDED row (same commit as the corpus landing)
+- [x] T7 — verdict gate (gate session ran post-landing; the AGREE/REVISE verdict recorded in the session log) + numbering gate PASSED (0 duplicates, claim lint clean) + dual-allocation resolved (Research 497→498 renumber, first-allocation wins) + teardown (.raw/leads485 + plan target dir)
 
 ## Discipline notes
 
