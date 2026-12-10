@@ -69,6 +69,13 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// Per-call driver isolation: every `check` run nests under a unique
+/// `run_<n>` dir so two calls in one process (parallel steer verifiers, a
+/// test harness) never race on `equiv_driver.rs` — the shared-temp-path
+/// rule enforced at the seam, not left to each caller.
+static RUN_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// The outcome of a differential comparison.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -469,8 +476,9 @@ pub fn check(
     };
     let rows = build_rows(&doms, max_cases);
     let digest = battery_digest(&rows);
+    let run_dir = workdir.join(format!("run_{}", RUN_SEQ.fetch_add(1, Ordering::Relaxed)));
     compile_and_run(
-        original, candidate, name_hint, &doms, &rows, &digest, workdir,
+        original, candidate, name_hint, &doms, &rows, &digest, &run_dir,
     )
 }
 
