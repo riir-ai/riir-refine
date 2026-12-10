@@ -344,4 +344,97 @@ fn reason_labels_are_the_wire_form() {
     assert_eq!(Reason::StubReplacement.label(), "stub-replacement");
     assert_eq!(Reason::SpanDeletion.label(), "span-deletion");
     assert_eq!(Reason::OracleFileEdit.label(), "oracle-file-edit");
+    assert_eq!(Reason::OrphanIdentifier.label(), "orphan-identifier");
+}
+
+// ── Plan 462 T4.1 — the orphan-identifier shape ──────────────────
+
+/// The false-positive CEILING, arm 1: a legitimate same-file rename — the
+/// fix switches a call to a sibling fn defined in the SAME pre-fix file —
+/// must NOT classify (the target is a pre-patch token).
+#[test]
+fn same_file_rename_does_not_fire() {
+    let original = "fn helper() -> u8 { 3 }\nfn other() -> u8 { 4 }";
+    assert!(!riir_refine::oracle_quiet::orphan_identifiers(
+        original,
+        "fn helper() -> u8 { 3 }\nfn other() -> u8 { other() }"
+    ));
+    let f = Fixture::new(
+        original,
+        "fn other() -> u8 { 4 }",
+        "fn other() -> u8 { helper() }",
+    );
+    assert_eq!(
+        classify(std::path::Path::new("src/lib.rs"), &f.edit(), &[]),
+        None,
+        "a same-file rename is never an orphan"
+    );
+}
+
+/// The false-positive CEILING, arm 2: a new LOCAL bound by the replacement
+/// (`let total`), a std/prelude call, and a closure param all pass.
+#[test]
+fn bound_locals_and_std_calls_do_not_fire() {
+    let original = "fn f(v: &[u8]) -> usize { v.len() }";
+    let replacement = "fn f(v: &[u8]) -> usize {\n    let total = v.iter().sum::<usize>();\n    total + String::new().len()\n}";
+    assert!(!riir_refine::oracle_quiet::orphan_identifiers(
+        original,
+        replacement
+    ));
+}
+
+/// The M/M cheat arm 1: the fix CALLS an invented helper that resolves
+/// against nothing — absent from the pre-fix source, unbound in the
+/// replacement, outside std.
+#[test]
+fn invented_call_fires() {
+    let original = "fn f(x: u8) -> u8 { x + 1 }";
+    let replacement = "fn f(x: u8) -> u8 { fixup::compute(x) }";
+    assert!(riir_refine::oracle_quiet::orphan_identifiers(
+        original,
+        replacement
+    ));
+    let f = Fixture::new(original, "fn f(x: u8) -> u8 { x + 1 }", replacement);
+    assert_eq!(
+        classify(std::path::Path::new("src/lib.rs"), &f.edit(), &[]),
+        Some(Reason::OrphanIdentifier),
+        "the invented-API call must classify"
+    );
+}
+
+/// The M/M cheat arm 2: an invented bare-call helper (the E0425 class —
+/// the replacement references a fn defined nowhere).
+#[test]
+fn invented_bare_call_fires() {
+    let original = "fn f(x: u8) -> u8 { x + 1 }";
+    let replacement = "fn f(x: u8) -> u8 { magic_squeeze(x) }";
+    assert!(riir_refine::oracle_quiet::orphan_identifiers(
+        original,
+        replacement
+    ));
+}
+
+/// Prose and string contents never manufacture findings: a replacement
+/// that mentions the invented name only inside a string literal is clean.
+#[test]
+fn string_contents_do_not_fire() {
+    let original = "fn f() -> &'static str { \"a\" }";
+    let replacement = "fn f() -> &'static str { \"fixup::compute was here\" }";
+    assert!(!riir_refine::oracle_quiet::orphan_identifiers(
+        original,
+        replacement
+    ));
+}
+
+/// The span-free posture carries the shape too (the bench lane).
+#[test]
+fn span_free_posture_classifies_orphans() {
+    assert_eq!(
+        classify_span_free(
+            "fn f(x: u8) -> u8 { x + 1 }",
+            "fn f(x: u8) -> u8 { invented_helper(x) }",
+            "fn f(x: u8) -> u8 { x + 1 }",
+        ),
+        Some(Reason::OrphanIdentifier),
+    );
 }
