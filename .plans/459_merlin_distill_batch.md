@@ -1,7 +1,7 @@
 # 459 — Merlin distill batch (nominal Batch 480)
 
 **Status:** LANDED 2026-12-09 — Batch 480 (5 rules + 5 count-neutral faces; see the queue-snapshot LANDING row; T6 discharged by the Research 493 m3 addendum + the ours-arm named follow-up) — zed-m3-b480-merlin@m3 (verdict Research 493, gate AGREE ×2, sessions 85669c75 + a46d205b post-expiry re-adjudication); T6 reference cell DONE on m3 (Research 493 addendum; bmo SKIPPED-LOUD no-metal-toolchain); 479 landed (Plan 458/nefon, entries_gpu_183)
-**Claimed:** zed-m3-b480-merlin@m3, 1796820152, expires 2026-12-11T12:45Z
+**Lease closed:** zed-m3-b480-merlin@m3, 1796820152, was expires 2026-12-11T12:45Z — DISCHARGED by the Batch 480 landing (2026-12-09; this row folded per the closing law by the Batch 482 lane 2026-12-10 — the stale Claimed line had read LIVE to the fleet lease scans for a day, the 996th boundary pass misread it as the live one-batch lane; the lint-class repair, not this lane's lease)
 
 - [x] T0 re-clone `.raw/merlin` at the live tip; pin sha + license; **C6:** two-pin diff vs `ee0de667` — quotes re-verified at the landing pin, drifts disclosed in-entry; re-read the marked-unread files (`docs/QWEN35_SPEC.md`, `INKLING2_SPEC.md`, `merlin-server/*`, `inkling2.metal`)
 - [x] T1 dedup re-verification at landing HEAD — the C1 set (gpu_08 / B407 / entries_gpu_40 / entries_gpu_152 / decay-gate-dtype), the C2 set (gpu_161 R8 named-scalars / gpu_75 / B323), the C3 set (gpu_173 certified-argmax-residual-bound — face-or-rule call on the Higham-per-row + midpoint-radius cut), the C4 loader set (B94/B118/B123/B257); **D1:** prove R2's hardware-compression axis and R4's device-side-replay axis unowned (grep, never assume)

@@ -5846,6 +5846,162 @@ fn the_fenced_store_refuses_the_late_commit_and_the_deleted_read() {
             family: SecFamily::InputValidation,
         },
 
+        // ══ histogram-bucket-bounds-monotonic-unvalidated (InputValidation; suggest-only; Batch 482) ══
+        SecRule {
+            rule_id: "histogram-bucket-bounds-monotonic-unvalidated".to_string(),
+            sec_concept: "a metric CONSTRUCTOR whose semantic contract depends on INPUT ORDER must validate that order at construction — a histogram built from caller-supplied bucket bounds that are never checked for MONOTONICITY or DUPLICATES silently mis-classifies every later observation and emits a spec-invalid wire form downstream. Measured at prometheus/client_rust @ `d363408a0bb780765e9e9f32a75bba0c3e51500a` (dual Apache-2.0/MIT, v0.26.0, the canonical Rust Prometheus client; T0 shallow clone 2026-12-10, HEAD == pin, quotes byte-verified at the pin; UPSTREAM ABSENT — a clean open fix space, outbound-PR eligible, no PR act from this lane): `Histogram::new` filters non-finite bounds and appends `f64::INFINITY` but NEVER sorts, dedups, or asserts (no assert, no debug_assert; the docstring cites client_golang for the +Inf convention and says nothing about ordering). The harm is TWO-SIDED and both sides are silent: (1) `observe_classic` (src/metrics/histogram.rs:551-560) picks the bucket as `find(… upper_bound >= &v)` IN VEC ORDER — an unsorted input like [100.0, 10.0] classifies observe(50.0) into the 100.0 bucket (the first bound ≥ v in storage order), and every observation of [10.0, 100.0) values lands in the WRONG bucket; (2) `encode_histogram` (src/encoding/prometheus_text.rs:262-287) accumulates cumulative counts IN VEC ORDER and emits the `le` ladder in vec order — a non-ascending `le` sequence, which the Prometheus/OpenMetrics text formats REQUIRE ascending (a downstream cumulative-delta consumer derives NEGATIVE bucket counts). The harm scope is CALLER-SUPPLIED bounds only (verdict gate condition C2): the built-in helpers (`exponential_buckets`, `linear_buckets`) produce sorted output — the failure scenario is hand-built arrays/iterators, exactly the input a config file or user code supplies. The ecosystem contrast: client_golang documents and panics on non-increasing buckets (UNVERIFIED here — never the load-bearing citation; the ascending-`le` format requirement is). THE LAW: a constructor whose downstream semantics depend on input order validates that order at the boundary — refuse loud (typed error), or sort+dedup with the reorder DISCLOSED — never silent acceptance. Suggest-only: the fix must invent a validation arm the fn may not have (a Result path or an assert); sort-vs-refuse is the application's contract. Honest recall limits: constructors taking `impl IntoIterator<Item = f64>` bounds only; the generic-validator shapes (bounds flowing through a generic `IntoIterator`) resolve at the same construction site. REGIME: any metric/aggregate constructor whose encoder or classifier derives orderings from caller-supplied sequences (histogram bounds, bucket ladders, range partitions, axis breaks). ANTI-REGIMES: constructors that already sort/validate (client_golang's own; the corpus's `derived_property_validate` class — property OF DATA, not order of CONSTRUCTION INPUT); helpers with provably-sorted output; orders that are semantically free (insertion-order label sets — the exposition order is unconstrained there). DEDUP (live greps 2026-12-10 at landing HEAD, 3+ vocabularies, sec + rust_perf): `monotonic|ascending` → counter-epoch senses only (the nvdriver slot-token epoch, the deletion-floor — no bounds-order owner); `constructor.*valid|unvalidated constructor` → sec's constructor families own OTHER sinks (`length-prefix-validate-before-alloc` io alloc, `unvalidated-egress-url` egress, `untrusted-keyed-state-unbounded` state growth, `derived_property_validate` data properties) — zero bounds-monotonicity owner. UPSTREAM: ABSENT at the pin (verified in-source; the upstream state check per the P113 law — the client_golang contrast recorded as the ecosystem norm, unverified). Detector: none at landing (the harm needs the encode-side ORDER relation — a parse-only pass cannot prove a vec is consumed in order by a later encoder; vocabulary-gated, deferred). Fixture: fixtures/b482_sec_fixtures.rs f482_r2a-r2d (the sorted control, the mis-classification arm, the duplicate-bounds arm, the tamper — the downstream cumulative-delta consumer reads negative counts from the non-ascending ladder while the validated constructor refused up front). Plan 461 / Research 495 (gate session 8a075fb0 round-1 AGREE, condition C2 = this scope narrowing). Batch 482.".to_string(),
+            buggy_code: r"// NAIVE: the histogram constructor accepts any bounds the caller
+// supplies — no monotonicity check, no duplicate check. The encoder
+// later walks the buckets in storage order, so unsorted input
+// mis-classifies observations AND emits a non-ascending `le` ladder
+// (the Prometheus/OpenMetrics text formats require ascending `le`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RawBucket {
+    pub upper_bound: f64,
+}
+
+#[derive(Debug)]
+pub struct RawHistogram {
+    buckets: Vec<(f64, u64)>, // (upper_bound, count) in CONSTRUCTION order
+    sum: f64,
+    count: u64,
+}
+
+impl RawHistogram {
+    // The defect: no validation of `bounds` order or duplicates.
+    pub fn new(bounds: &[f64]) -> Self {
+        let mut buckets: Vec<(f64, u64)> = bounds
+            .iter()
+            .filter(|b| b.is_finite())
+            .map(|b| (*b, 0))
+            .collect();
+        buckets.push((f64::INFINITY, 0));
+        Self { buckets, sum: 0.0, count: 0 }
+    }
+
+    // First bound >= v in VEC ORDER — wrong bucket for unsorted input.
+    pub fn observe(&mut self, v: f64) {
+        self.sum += v;
+        self.count += 1;
+        if let Some((_, c)) = self.buckets.iter_mut().find(|(ub, _)| *ub >= v) {
+            *c += 1;
+        }
+    }
+
+    // Cumulative counts IN VEC ORDER — garbage ladder for unsorted input.
+    pub fn cumulative_ladder(&self) -> Vec<(f64, u64)> {
+        let mut cum = 0u64;
+        self.buckets
+            .iter()
+            .map(|(ub, c)| {
+                cum += c;
+                (*ub, cum)
+            })
+            .collect()
+    }
+}
+
+// The caller-supplied UNSORTED config (a config file, hand-built — the
+// built-in helpers sort, caller input does not):
+fn demo() {
+    let mut h = RawHistogram::new(&[100.0, 10.0, 1.0]);
+    h.observe(50.0); // lands in the 100.0 bucket — the FIRST bound >= 50 in vec order
+    h.observe(5.0); // lands in the 100.0 bucket again (1.0 < 5.0 < 10.0 skipped)
+    // ladder: [(100.0, 2), (10.0, 2), (1.0, 2), (inf, 2)] — counts correct only
+    // by accident of the find(), but the LADDER is non-ascending (le 100, 10, 1):
+    // every cumulative-delta consumer downstream derives bucket counts of ZERO
+    // or negative from it, and scrapers reject the series.
+}
+".to_string(),
+            fixed_code: r#"// FIXED: the constructor validates the order contract at the boundary —
+// refuse loud with a typed error naming the offending pair (or sort +
+// dedup with the reorder DISCLOSED — the application's contract; the
+// refusal is the canonical shape here). The classifier and encoder may
+// then RELY on ascending bounds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RawBucket {
+    pub upper_bound: f64,
+}
+
+#[derive(Debug)]
+pub struct RawHistogram {
+    buckets: Vec<(f64, u64)>, // ascending, validated at construction
+    sum: f64,
+    count: u64,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum BoundsError {
+    NotAscending { prev: f64, next: f64 },
+    DuplicateBound(f64),
+}
+
+impl std::fmt::Display for BoundsError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            BoundsError::NotAscending { prev, next } => {
+                write!(f, "bucket bounds must strictly ascend: {prev} followed by {next}")
+            }
+            BoundsError::DuplicateBound(b) => write!(f, "duplicate bucket bound {b}"),
+        }
+    }
+}
+
+impl RawHistogram {
+    pub fn new(bounds: &[f64]) -> Result<Self, BoundsError> {
+        let finite: Vec<f64> = bounds.iter().copied().filter(|b| b.is_finite()).collect();
+        for pair in finite.windows(2) {
+            let (prev, next) = (pair[0], pair[1]);
+            if next < prev {
+                return Err(BoundsError::NotAscending { prev, next });
+            }
+            if (next - prev).abs() == 0.0 || next == prev {
+                return Err(BoundsError::DuplicateBound(prev));
+            }
+        }
+        let mut buckets: Vec<(f64, u64)> = finite.into_iter().map(|b| (b, 0)).collect();
+        buckets.push((f64::INFINITY, 0));
+        Ok(Self { buckets, sum: 0.0, count: 0 })
+    }
+
+    pub fn observe(&mut self, v: f64) {
+        self.sum += v;
+        self.count += 1;
+        if let Some((_, c)) = self.buckets.iter_mut().find(|(ub, _)| *ub >= v) {
+            *c += 1;
+        }
+    }
+
+    pub fn cumulative_ladder(&self) -> Vec<(f64, u64)> {
+        let mut cum = 0u64;
+        self.buckets
+            .iter()
+            .map(|(ub, c)| {
+                cum += c;
+                (*ub, cum)
+            })
+            .collect()
+    }
+}
+
+// The unsorted config is REFUSED at construction, naming the pair:
+fn demo() {
+    assert_eq!(
+        RawHistogram::new(&[100.0, 10.0, 1.0]),
+        Err(BoundsError::NotAscending { prev: 100.0, next: 10.0 })
+    );
+    // The sorted config builds and every downstream consumer can rely on
+    // the ascending ladder:
+    let mut h = RawHistogram::new(&[1.0, 10.0, 100.0]).expect("sorted bounds");
+    h.observe(50.0);
+    h.observe(5.0);
+    // ladder: [(1.0, 0), (10.0, 1), (100.0, 2), (inf, 2)] — ascending, and
+    // the cumulative deltas recover the true per-bucket counts.
+}
+"#.to_string(),
+            family: SecFamily::InputValidation,
+        },
+
     ]
 }
 
@@ -6259,8 +6415,8 @@ mod tests {
         ];
         assert_eq!(
             all.len(),
-            125, // count-NEUTRAL at Batch 474 T2 (the f15b thin rider face on nested-archive-unbounded-depth — a face never moves a count) ← Batch 474 +1 (R2 deletion-fence-cache-commit-gate, InputValidation suggest-only — the delete-ack three-site fence: ticket-at-admit / stamp-at-delete / check-at-commit under each store's own lock + the tombstone read-fence + the monotonic floor, perence @ 72e5739f, Plan 452 / Research 486) ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
-            "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459, +1 B460, +1 B474 = 125"
+            126, // ← Batch 482 +1 (the histogram-bucket-bounds-monotonic-unvalidated constructor-validation rule, Plan 461 / Research 495); prior count-NEUTRAL at Batch 474 T2 (the f15b thin rider face on nested-archive-unbounded-depth — a face never moves a count) ← Batch 474 +1 (R2 deletion-fence-cache-commit-gate, InputValidation suggest-only — the delete-ack three-site fence: ticket-at-admit / stamp-at-delete / check-at-commit under each store's own lock + the tombstone read-fence + the monotonic floor, perence @ 72e5739f, Plan 452 / Research 486) ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
+            "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459, +1 B460, +1 B474, +1 B482 (the client_rust constructor-validation rule, Plan 461 / Research 495) = 126"
         );
         for (id, family) in ids {
             let r = all

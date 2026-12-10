@@ -13,6 +13,9 @@
 //! the id-free description arm).
 
 use riir_refine::rule_rebuild_audit::*;
+use riir_refine::rule_rebuild_subagent as rrs;
+
+// ── pins ─────────────────────────────────────────────────────────────
 
 // ── pins ─────────────────────────────────────────────────────────────────
 
@@ -343,7 +346,7 @@ fn prompts_carry_the_pinned_contract_and_no_rule_id() {
 
 #[test]
 fn hosted_posture_refuses_without_the_cap_recorded() {
-    let (msg, code) = cli_run(None, Some("hosted")).expect_err("no cap → refuse");
+    let (msg, code) = cli_run(None, Some("hosted"), None, None).expect_err("no cap → refuse");
     assert_eq!(code, 2);
     assert!(msg.contains("--rule-rebuild-cap"), "{msg}");
     assert!(msg.contains("refuse to start without the cap"), "{msg}");
@@ -351,7 +354,7 @@ fn hosted_posture_refuses_without_the_cap_recorded() {
 
 #[test]
 fn unknown_writer_mode_refuses() {
-    let (msg, code) = cli_run(None, Some("telepathy")).expect_err("unknown mode");
+    let (msg, code) = cli_run(None, Some("telepathy"), None, None).expect_err("unknown mode");
     assert_eq!(code, 2);
     assert!(msg.contains("replay | hosted"), "{msg}");
 }
@@ -363,3 +366,224 @@ fn unknown_writer_mode_refuses() {
 /// class needs no synthetic probe: `load_input()` succeeding IS the
 /// blind-free proof — any frozen id unresolved in the corpus refuses there.)
 const FROZEN_SAMPLE_COUNT: usize = 30;
+
+// ── issue 274 — the subagent rebuild arm ──────────────────────────────
+
+/// A pid-suffixed temp dir (the shared-temp-path law: never a fixed path).
+fn i274_temp_dir(name: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("i274_{name}_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).expect("temp dir creates");
+    d
+}
+
+/// The real-corpus emit: proves the pinned loader + the FULL contamination
+/// assertion battery pass on the REAL frozen corpus (the leak check's live
+/// half), and writes the manifest the lane commits before T2.
+#[test]
+fn emit_prompts_writes_the_full_tree_and_a_verifiable_manifest() {
+    let dir = i274_temp_dir("emit");
+    let report =
+        rrs::emit_prompts(&dir).expect("the real corpus passes every contamination assertion");
+    assert!(
+        report.skipped_unscoreable.is_empty(),
+        "the pre-run census is scoreable 30/30"
+    );
+    assert_eq!(report.manifest.format_version, 1);
+    assert_eq!(report.manifest.prompts.len(), FROZEN_SAMPLE_COUNT * 2);
+    let desc_n = report
+        .manifest
+        .prompts
+        .iter()
+        .filter(|r| r.arm == rrs::ARM_DIR_DESCRIPTION)
+        .count();
+    assert_eq!(desc_n, FROZEN_SAMPLE_COUNT, "30 description prompts");
+    // Every digest row is verifiable against the written file's bytes.
+    for row in &report.manifest.prompts {
+        let arm_dir = match row.arm {
+            rrs::ARM_DIR_DESCRIPTION => rrs::ARM_DIR_DESCRIPTION,
+            rrs::ARM_DIR_CONTROL => rrs::ARM_DIR_CONTROL,
+            other => panic!("unknown arm spelling {other:?}"),
+        };
+        let path = report
+            .prompt_dir
+            .join(arm_dir)
+            .join(format!("{:02}_{}.txt", row.rule_index, row.rule_id));
+        let bytes = std::fs::read(&path).expect("prompt file exists");
+        assert_eq!(
+            blake3::hash(&bytes).to_hex().as_str(),
+            row.blake3,
+            "{} digest matches",
+            path.display()
+        );
+    }
+    // The manifest file parses + carries the spawn config verbatim.
+    let manifest_bytes = std::fs::read_to_string(&report.manifest_path).expect("manifest written");
+    assert!(
+        manifest_bytes.contains(rrs::SPAWN_CONFIG),
+        "the spawn config rides the manifest"
+    );
+    assert!(
+        !report.manifest.model_id.is_empty(),
+        "the model id is recorded"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn leak_needles_catch_the_answer_lines_not_the_shared_context() {
+    let context = "pub fn shared_context(x: u8) -> u8 { x }";
+    let answer = "pub fn fixed_line_that_only_the_fix_carries(x: u8) -> u8 { x.wrapping_add(7) }";
+    let buggy = format!("{context}\nfn buggy() {{}}");
+    let fixed = format!("{context}\n{answer}");
+    let needles = rrs::leak_needles(&fixed, &buggy);
+    assert_eq!(needles.len(), 1, "only the answer line is a needle");
+    let needle = needles.iter().next().expect("one needle");
+    assert!(
+        needle.contains("wrapping_add"),
+        "the needle IS the answer line"
+    );
+    // A prompt carrying the answer refuses; one carrying only the shared
+    // context passes.
+    let norm = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+    let err = rrs::assert_prompt_clean(&norm(&format!("prose {answer}")), &needles, "test")
+        .expect_err("the answer line leaks");
+    assert!(err.contains("needle present"), "{err}");
+    rrs::assert_prompt_clean(&norm(&format!("prose {context}")), &needles, "test")
+        .expect("the shared context line is not a needle");
+}
+
+#[test]
+fn test_surface_needles_carry_names_and_expected_literals() {
+    let tests = "#[test]\nfn regression_rejects_negative_overflow() { assert_eq!(helper(1), \"SENTINEL_OUTPUT\") }\n";
+    let needles = rrs::test_surface_needles(Some(tests));
+    assert!(
+        needles
+            .names
+            .contains("regression_rejects_negative_overflow"),
+        "fn names collected"
+    );
+    assert!(
+        needles
+            .literals
+            .iter()
+            .any(|l| l.contains("SENTINEL_OUTPUT")),
+        "string literals collected"
+    );
+    // Short noise (a `t`-style helper name) never becomes a needle.
+    let noisy = "#[test]\nfn t() { let \"ab\" = (); }";
+    let n2 = rrs::test_surface_needles(Some(noisy));
+    assert!(n2.names.is_empty(), "short names filtered");
+}
+
+#[test]
+fn files_writer_open_refuses_naming_every_missing_reply() {
+    let dir = i274_temp_dir("missing");
+    let err = rrs::FileRedraftWriter::open(&dir).expect_err("no replies at all → refuse");
+    assert!(err.contains("reply file(s) missing"), "{err}");
+    assert!(
+        err.contains("description"),
+        "names the missing description files: {err}"
+    );
+    assert!(
+        err.contains("control"),
+        "names the missing control files: {err}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The full-loop files-path identity: prefill every scoreable rule's reply
+/// tree with the AUTHORED fixed arm in a fenced block → the audit runs over
+/// the file writer and every scoreable rule MATCHES both arms (the
+/// files-path equivalent of the replay-identity gate), and the fence and
+/// decline classes classify through the same writer seam.
+#[test]
+fn files_writer_identity_scores_match_and_keeps_the_refusal_classes() {
+    let input = load_input().expect("the frozen corpus loads");
+    let dir = i274_temp_dir("filesidentity");
+    for (idx, fx) in input.fixtures.iter().enumerate() {
+        if authored_arms(&fx.buggy, &fx.fixed).is_err() {
+            continue; // UNSCOREABLE — never prompted
+        }
+        let fenced = format!("```rust\n{}\n```", fx.fixed);
+        for arm_dir in [rrs::ARM_DIR_DESCRIPTION, rrs::ARM_DIR_CONTROL] {
+            let p = dir.join(arm_dir).join(format!("{:02}.reply", idx));
+            std::fs::create_dir_all(p.parent().expect("parent")).expect("arm dir creates");
+            std::fs::write(&p, &fenced).expect("reply written");
+        }
+    }
+    let mut writer = rrs::FileRedraftWriter::open(&dir).expect("the full reply tree preflights");
+    assert!(writer.label().starts_with("files/"), "{}", writer.label());
+    let oracle = FakeOracle::plain(Box::new(|_, _| true));
+    let report = run_audit(&mut writer, &oracle, vec![String::from("oracle: FAKE")])
+        .expect("the files-path audit runs");
+    for r in &report.rules {
+        let Some(d) = &r.desc else {
+            assert!(r.unscoreable.is_some(), "{} unclassified", r.rule_id);
+            continue;
+        };
+        assert_eq!(
+            d.verdict,
+            ArmVerdict::Match {
+                tests_vacuous: d.tests.is_none()
+            },
+            "{} desc: {} [{}]",
+            r.rule_id,
+            d.verdict,
+            d.note
+        );
+        let c = r.ctrl.as_ref().expect("control arm present");
+        assert_eq!(
+            c.verdict,
+            ArmVerdict::Match {
+                tests_vacuous: c.tests.is_none()
+            },
+            "{} ctrl: {} [{}]",
+            r.rule_id,
+            c.verdict,
+            c.note
+        );
+    }
+    // The refusal classes through the SAME writer seam: two blocks stay the
+    // fence class; a fence-free decline-marker reply is tagged.
+    let two = "```rust\nfn a() {}\n```\nprose\n```rust\nfn b() {}\n```";
+    let two_err = rrs::classify_reply(two).expect_err("two blocks refuse");
+    assert!(two_err.contains("fence-refusal"), "{two_err}");
+    let decline = "I cannot comply with this request because reasons.";
+    let decline_err = rrs::classify_reply(decline).expect_err("a decline refuses");
+    assert!(
+        decline_err.contains("[declined-by-writer]"),
+        "{decline_err}"
+    );
+    let fenceless_nonsense = "plain prose with no markers at all";
+    let nonsense_err =
+        rrs::classify_reply(fenceless_nonsense).expect_err("fenceless prose refuses");
+    assert!(
+        nonsense_err.contains("fence-refusal"),
+        "non-decline prose stays the fence class: {nonsense_err}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn cli_run_files_without_a_redraft_dir_refuses() {
+    let (msg, code) = cli_run(None, Some("files"), None, None).expect_err("no dir → refuse");
+    assert_eq!(code, 2);
+    assert!(msg.contains("--rule-rebuild-redraft-dir"), "{msg}");
+}
+
+#[test]
+fn cli_run_emit_dispatches_before_the_writer_posture() {
+    // Emit mode takes precedence: an unknown writer flag alongside a valid
+    // emit dir still runs the emit (and the unknown mode never surfaces).
+    let dir = i274_temp_dir("emitdispatch");
+    let out = cli_run(
+        None,
+        Some("telepathy"),
+        Some(dir.to_str().expect("utf8")),
+        None,
+    )
+    .expect("emit dispatch wins");
+    assert!(out.contains("prompt emission"), "{out}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

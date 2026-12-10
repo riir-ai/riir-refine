@@ -32,7 +32,10 @@ pub(super) fn entries() -> Vec<PerfRule> {
             category: "complexity".to_string(),
             buggy_code: "fn contains(sorted: &[u32], target: u32) -> bool {\n    sorted.iter().any(|&x| x == target)\n}".to_string(),
             fixed_code: "fn contains(sorted: &[u32], target: u32) -> bool {\n    sorted.binary_search(&target).is_ok()\n}".to_string(),
-            context_notes: None,
+            context_notes: Some(
+                "RIDER (Batch 482 / Plan 461 / Research 495 — prometheus/client_rust @ `d363408a0bb780765e9e9f32a75bba0c3e51500a` dual Apache-2.0/MIT, count-neutral, quotes byte-verified at the pin — the SIZE-REGIME boundary confirmed at the canonical metrics client, both poles in ONE source: the NATIVE histogram path is already binary — `bucket_index` partitions the const bounds table with `partition_point` and `increment_bucket` uses `binary_search_by_key` (src/metrics/histogram.rs:614/:1164-1180, their own landed decisions) — while the CLASSIC path's bucket scan is a linear `find(upper_bound >= &v)` (:551-560), deliberately kept because the walk is bounded by the USER-CHOSEN bucket count and the entries_144-R1 disclosure pins the vllm instance at ≤22 bounds where linear wins — the small-B regime NotBenchable-by-size decision content (the honest class marker this face carries); the ≥100 regime THIS rule's bench owns is where conversion pays. The two-sided kill is recorded in Research 495's drops: no scan-conversion rule from this source — the small-B regime is disclosed in-corpus, the large-B regime owned here. Compose, never merge. Batch 482 rider."
+                .to_string(),
+            ),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(bsearch_sorted_slice_bench_spec()),
         },
@@ -232,7 +235,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
                  precomputed splat, never re-derives it per pixel — the \
                  same hoist-the-invariant math out of the loop shape, at \
                  the build-vs-per-pixel boundary instead of \
-                 build-vs-per-call."
+                 build-vs-per-call. RIDER (Batch 482 / Plan 461 / Research 495 — prometheus/client_rust @ `d363408a0bb780765e9e9f32a75bba0c3e51500a` dual Apache-2.0/MIT, count-neutral, quotes byte-verified at the pin — the CONST-TABLE + BIT-MANIPULATION positive instance on the native-histogram axis: the positive-schema bucket bounds live as `NATIVE_HISTOGRAM_BOUNDS: [[f64; N]; 9]` — a const-generated table of per-schema bounds looked up at `bucket_index` with `partition_point` (src/metrics/histogram.rs:1160-1180) instead of computing per observation — and the exponent split is a hand-rolled `frexp` over `f64::to_bits` (:1185-1209: the exponent bits read directly, subnormals handled via `leading_zeros`, no libm call) — the build-once-lookup-per-use law at the metrics-client grain, the bit-manipulation half the numerics-family pole beside it. Compose, never merge. Batch 482 rider."
                  .to_string(),
             ),
             #[cfg(feature = "rust_perf_bench")]

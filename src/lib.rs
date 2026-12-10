@@ -752,6 +752,12 @@ pub mod half_split;
 #[cfg(feature = "rule_rebuild_audit")]
 pub mod rule_rebuild_audit;
 
+// Issue 274: the subagent rebuild arm — the fresh-agent-session protocol's
+// prompt emission (the committed prompt manifest) + the file-ingest writer.
+// Report-only; never counts as arming 242's seat-bound T1; no credential.
+#[cfg(feature = "rule_rebuild_audit")]
+pub mod rule_rebuild_subagent;
+
 // Issue 232 T3 (Research 495): the multiplicity-gated arming predicate —
 // L1's ordering law: arms fire only past a locally measured knee
 // (encounter-mass median, integer-exact), sigmoid over the unit's own

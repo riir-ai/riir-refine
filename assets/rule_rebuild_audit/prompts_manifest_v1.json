@@ -1,0 +1,429 @@
+{
+  "format_version": 1,
+  "model_id": "GLM/glm-5.3-flash",
+  "spawn_config": "zero-repo-access: no tools, neutral working directory, no project instructions (AGENTS.md/project context absent); the spawn message is the prompt bytes plus: answer from this message alone — no file reads, no search, no tool use; the raw reply is persisted verbatim before any extraction; evidence of repo reads or tool use voids the run",
+  "descriptions_canonical_digest": "de09306af862b4e400765b0c855c22c66ea397faeccc7c1c3d7ff8821495cc20",
+  "descriptions_composed_at_head": "972a59596f9b",
+  "prompts": [
+    {
+      "arm": "description",
+      "rule_index": 0,
+      "rule_id": "doc_lazy_continuation",
+      "domain": "clippy_lints",
+      "blake3": "96d99c9c389bdf7fd3d4eaecaa62301b1b51dda4ee35ced8a5671d6a9578cf31"
+    },
+    {
+      "arm": "control",
+      "rule_index": 0,
+      "rule_id": "doc_lazy_continuation",
+      "domain": "clippy_lints",
+      "blake3": "0a07166b4a410dcd7c4a8dd626b5724ad34e58bc5d45286c1ca71260983f9747"
+    },
+    {
+      "arm": "description",
+      "rule_index": 1,
+      "rule_id": "needless_bool",
+      "domain": "clippy_lints",
+      "blake3": "36e53e958a87ff1a4d9f77cd3e8caefc436ffe4208167cd0577c2d1efca4524d"
+    },
+    {
+      "arm": "control",
+      "rule_index": 1,
+      "rule_id": "needless_bool",
+      "domain": "clippy_lints",
+      "blake3": "2ebea9bb884ed99e7de2bdf020a92870245c9d3661f9892e9510d9a7a16fa9da"
+    },
+    {
+      "arm": "description",
+      "rule_index": 2,
+      "rule_id": "filter_next",
+      "domain": "clippy_lints",
+      "blake3": "4780bf42df40c130d620302dd449b8a179cb98753f4ed370edd38d94c85c1fca"
+    },
+    {
+      "arm": "control",
+      "rule_index": 2,
+      "rule_id": "filter_next",
+      "domain": "clippy_lints",
+      "blake3": "a6c587a9eb988b3518fd249fb49714c2b7810cae22b9db6ea4b25d2173b058d0"
+    },
+    {
+      "arm": "description",
+      "rule_index": 3,
+      "rule_id": "unnecessary_lazy_evaluations",
+      "domain": "clippy_lints",
+      "blake3": "c3f3f1e2bd11909095b8f8229498462868dcea9d791b0efea796405b70d1a832"
+    },
+    {
+      "arm": "control",
+      "rule_index": 3,
+      "rule_id": "unnecessary_lazy_evaluations",
+      "domain": "clippy_lints",
+      "blake3": "cafcd90ddaa279aaf4bbeade8b991db7a0e22d93f0356d564e5b989d4c84a255"
+    },
+    {
+      "arm": "description",
+      "rule_index": 4,
+      "rule_id": "cast_lossless",
+      "domain": "clippy_lints",
+      "blake3": "e7f5dddcced75d89be63b6886963498319a57c67afeb150fa6ea613916a13fb6"
+    },
+    {
+      "arm": "control",
+      "rule_index": 4,
+      "rule_id": "cast_lossless",
+      "domain": "clippy_lints",
+      "blake3": "9f0886b863a90ab98770c5a5e2cb97806eeb430e453fd158232487106079bad9"
+    },
+    {
+      "arm": "description",
+      "rule_index": 5,
+      "rule_id": "needless_range_loop",
+      "domain": "clippy_lints",
+      "blake3": "f5567cd9c9d5872fcca8255480fa1beb398c56385570c2a9e1efef926bb68f31"
+    },
+    {
+      "arm": "control",
+      "rule_index": 5,
+      "rule_id": "needless_range_loop",
+      "domain": "clippy_lints",
+      "blake3": "2758a352add1e77b51aa16c83aef0f84ceec289039e13296fc244a35f2d8282e"
+    },
+    {
+      "arm": "description",
+      "rule_index": 6,
+      "rule_id": "unnecessary_map_or",
+      "domain": "clippy_lints",
+      "blake3": "0143a28cf03b836b5a38c073bf2d54ae9312c8870bc50ab2bd138d3b59ef4a9d"
+    },
+    {
+      "arm": "control",
+      "rule_index": 6,
+      "rule_id": "unnecessary_map_or",
+      "domain": "clippy_lints",
+      "blake3": "fea6aa8448ce76a0884bb05da6752eb9f932c40afd24e0b8db7810bc6f2e74fb"
+    },
+    {
+      "arm": "description",
+      "rule_index": 7,
+      "rule_id": "map_or_identity",
+      "domain": "clippy_lints",
+      "blake3": "b92126a148f6aec3d7ff9c1cb8b459c60f87e3b8e217042e62f443c3a0581b7b"
+    },
+    {
+      "arm": "control",
+      "rule_index": 7,
+      "rule_id": "map_or_identity",
+      "domain": "clippy_lints",
+      "blake3": "464bc6b4b3d0d9cbc09fcd9d8555bef06ea7203bd6a899164aef1198fcada031"
+    },
+    {
+      "arm": "description",
+      "rule_index": 8,
+      "rule_id": "match_bool",
+      "domain": "clippy_lints",
+      "blake3": "eb6031f9998507baa45db5684da7d2befd1bfb271133714cd2f5088bbea093ce"
+    },
+    {
+      "arm": "control",
+      "rule_index": 8,
+      "rule_id": "match_bool",
+      "domain": "clippy_lints",
+      "blake3": "461280527d08257b16629df76480b05c76d43d871a0e4498403ffb567cd3d078"
+    },
+    {
+      "arm": "description",
+      "rule_index": 9,
+      "rule_id": "manual_repeat_n",
+      "domain": "clippy_lints",
+      "blake3": "2db3f9d1d8659b7f0a1b09452feb24de20e0b5e66a1133b458326410bff3d4c3"
+    },
+    {
+      "arm": "control",
+      "rule_index": 9,
+      "rule_id": "manual_repeat_n",
+      "domain": "clippy_lints",
+      "blake3": "03844e54f54ae1e5f043182b8cb205bba4ffa7ca4e0bc819fb52aa6895801c21"
+    },
+    {
+      "arm": "description",
+      "rule_index": 10,
+      "rule_id": "eager-pointer-collect-lazy-fetch",
+      "domain": "rust_perf",
+      "blake3": "fcaebb36d87f8fc5ffe9432e23a5f5b29a26acd882d45ebcc15eeb269fb76837"
+    },
+    {
+      "arm": "control",
+      "rule_index": 10,
+      "rule_id": "eager-pointer-collect-lazy-fetch",
+      "domain": "rust_perf",
+      "blake3": "dbedc65e3470a2740df19d3c3952ffe8f19936828387d7f1dc124813ae1260a1"
+    },
+    {
+      "arm": "description",
+      "rule_index": 11,
+      "rule_id": "watchdog-deadline-moves-on-command-progress",
+      "domain": "rust_perf",
+      "blake3": "ab82092039948c978ed782f8834868816837117e2cd6a41eaa5850a348b2b76e"
+    },
+    {
+      "arm": "control",
+      "rule_index": 11,
+      "rule_id": "watchdog-deadline-moves-on-command-progress",
+      "domain": "rust_perf",
+      "blake3": "1609142662321ea1f64615e5d329fc7249291ae186dd0aab62171a60f715db90"
+    },
+    {
+      "arm": "description",
+      "rule_index": 12,
+      "rule_id": "bufread-scan-in-buffer-scratch-fragment",
+      "domain": "rust_perf",
+      "blake3": "301ff20184fe94e8469db8fac10b32e11b378f2d3b83b2d82dda7414ebbaf0f2"
+    },
+    {
+      "arm": "control",
+      "rule_index": 12,
+      "rule_id": "bufread-scan-in-buffer-scratch-fragment",
+      "domain": "rust_perf",
+      "blake3": "590fc53aca11dad05f47f14d4d2ee9960896073e1dbb4a5f825aefd62399ba22"
+    },
+    {
+      "arm": "description",
+      "rule_index": 13,
+      "rule_id": "saturating-f2i-cast-proven-range-to-int-unchecked",
+      "domain": "rust_perf",
+      "blake3": "b02eaba25c877c95fd0181a2461ad8d95602d85b97f90220b1a13b737eff7955"
+    },
+    {
+      "arm": "control",
+      "rule_index": 13,
+      "rule_id": "saturating-f2i-cast-proven-range-to-int-unchecked",
+      "domain": "rust_perf",
+      "blake3": "42405e8e4752064aecfe8c955aef295b6ed9f688e694fd81371c33b2e06b6c5e"
+    },
+    {
+      "arm": "description",
+      "rule_index": 14,
+      "rule_id": "batch-reserve-monotonic-counters-offload-bulk",
+      "domain": "rust_perf",
+      "blake3": "bb806b6c2e7ac6c9cbcb49968bb2a8b03e59a5b036e9457c118e0556e2e3f642"
+    },
+    {
+      "arm": "control",
+      "rule_index": 14,
+      "rule_id": "batch-reserve-monotonic-counters-offload-bulk",
+      "domain": "rust_perf",
+      "blake3": "e4234db9334906282cdee13f15e5ee9bdf114fe8f282af9c1685eb85ce804daa"
+    },
+    {
+      "arm": "description",
+      "rule_index": 15,
+      "rule_id": "byte-flag-table-masked-run-scan",
+      "domain": "rust_perf",
+      "blake3": "c3b3259ee2e4fd680ec47b6beccb771717935891afe48ecb4f95a67b0482f573"
+    },
+    {
+      "arm": "control",
+      "rule_index": 15,
+      "rule_id": "byte-flag-table-masked-run-scan",
+      "domain": "rust_perf",
+      "blake3": "eedaa2f06c83bdbf888814c89511909b5be3de12752e96af396f671cfe3c791e"
+    },
+    {
+      "arm": "description",
+      "rule_index": 16,
+      "rule_id": "retain-inplace",
+      "domain": "rust_perf",
+      "blake3": "b126014052fe9b25bc85f0378359cd171bda9036b43b27768be22f1e159890f9"
+    },
+    {
+      "arm": "control",
+      "rule_index": 16,
+      "rule_id": "retain-inplace",
+      "domain": "rust_perf",
+      "blake3": "e14e1f17ca2575c143f32b74e118004c38acb9a0840347330d12e7b8756d7da2"
+    },
+    {
+      "arm": "description",
+      "rule_index": 17,
+      "rule_id": "work-removed-build-is-not-a-valid-lower-bound",
+      "domain": "rust_perf",
+      "blake3": "3ef2f7791d8f7b49962e181e63bcd02296496f5c0b8e9b360f0133f33101850b"
+    },
+    {
+      "arm": "control",
+      "rule_index": 17,
+      "rule_id": "work-removed-build-is-not-a-valid-lower-bound",
+      "domain": "rust_perf",
+      "blake3": "e16d02ac2d04f3b944af2b7ddac60ef150bfd00608e7a219835735a715fb7ec9"
+    },
+    {
+      "arm": "description",
+      "rule_index": 18,
+      "rule_id": "regex-hoist-lazylock",
+      "domain": "rust_perf",
+      "blake3": "b8fcadcb3dbd48fb53a0595387f22953a1e492ae96d6cf37f7ad85683ee36405"
+    },
+    {
+      "arm": "control",
+      "rule_index": 18,
+      "rule_id": "regex-hoist-lazylock",
+      "domain": "rust_perf",
+      "blake3": "d84d6691fbf77b58d32963bb21920b5691af6738039bf0ecd1e9c9cf7a838e21"
+    },
+    {
+      "arm": "description",
+      "rule_index": 19,
+      "rule_id": "smallvec-stack",
+      "domain": "rust_perf",
+      "blake3": "d1ce274a976bbe89a265374a0a1cd676ddea7ff13fcc57ea085df784e90b06bf"
+    },
+    {
+      "arm": "control",
+      "rule_index": 19,
+      "rule_id": "smallvec-stack",
+      "domain": "rust_perf",
+      "blake3": "028af8c7d3739dcf5361a495a4fe2584323968b7bbb14ad4255d38d0ba307a52"
+    },
+    {
+      "arm": "description",
+      "rule_index": 20,
+      "rule_id": "boot-identity-hash-read-once",
+      "domain": "kernel_opt",
+      "blake3": "48803f5fc4924f0dd0673f8f2923e6561f09eeac346a9bf4cda2a38cbc8853b4"
+    },
+    {
+      "arm": "control",
+      "rule_index": 20,
+      "rule_id": "boot-identity-hash-read-once",
+      "domain": "kernel_opt",
+      "blake3": "91797df8ec2c14a1284642e4c44538a774087537a8ce725f8f5e199d1b11bddd"
+    },
+    {
+      "arm": "description",
+      "rule_index": 21,
+      "rule_id": "same-input-gemv-segments-single-launch",
+      "domain": "kernel_opt",
+      "blake3": "824736c9412acfe3aebb1d9a74927749bc4eaf95d1d95f70fb0422fd6e0d7119"
+    },
+    {
+      "arm": "control",
+      "rule_index": 21,
+      "rule_id": "same-input-gemv-segments-single-launch",
+      "domain": "kernel_opt",
+      "blake3": "bd00b587b8d39294ebb52c6519b73e7e24dfe8c3cec60bb3dc0af1fc54afcf23"
+    },
+    {
+      "arm": "description",
+      "rule_index": 22,
+      "rule_id": "walk-terminating-fill-for-unused-buffer-capacity",
+      "domain": "kernel_opt",
+      "blake3": "261ad0e8767b5185cd95770d8c6c26f096ee1233aaee4e7d29167ab9e9cb6d62"
+    },
+    {
+      "arm": "control",
+      "rule_index": 22,
+      "rule_id": "walk-terminating-fill-for-unused-buffer-capacity",
+      "domain": "kernel_opt",
+      "blake3": "f7bebdb422d68e3175ee0447e4e6ca786898e1ef46a1f7d6b69218ac37cfde2e"
+    },
+    {
+      "arm": "description",
+      "rule_index": 23,
+      "rule_id": "tile-coo-sparse-tile-aligned-format",
+      "domain": "kernel_opt",
+      "blake3": "54d4a9676301e4c700884690b884306d558efdb57ecffd22d9c537ab902739b0"
+    },
+    {
+      "arm": "control",
+      "rule_index": 23,
+      "rule_id": "tile-coo-sparse-tile-aligned-format",
+      "domain": "kernel_opt",
+      "blake3": "d6228d01d8855645cf8d381f9715e51bbd7e1424a7b051b124541f1765bec922"
+    },
+    {
+      "arm": "description",
+      "rule_index": 24,
+      "rule_id": "enumerable-domain-bit-identity-admission-gate",
+      "domain": "kernel_opt",
+      "blake3": "30ca65f533207e751a02c704e51906207f2f592668d26eae80a08186a4dccaa7"
+    },
+    {
+      "arm": "control",
+      "rule_index": 24,
+      "rule_id": "enumerable-domain-bit-identity-admission-gate",
+      "domain": "kernel_opt",
+      "blake3": "2696365529492c88f54c5f9d800564ac2e3e263ddab66bded0e720cf88fa146d"
+    },
+    {
+      "arm": "description",
+      "rule_index": 25,
+      "rule_id": "verify-fold-gqa-repeats-into-row-axis-tile-fill",
+      "domain": "kernel_opt",
+      "blake3": "d4fd900ae170e7072a7b9594edc459d9d89f88af4b1cdb8c2c59257eac462155"
+    },
+    {
+      "arm": "control",
+      "rule_index": 25,
+      "rule_id": "verify-fold-gqa-repeats-into-row-axis-tile-fill",
+      "domain": "kernel_opt",
+      "blake3": "9f31093bbca0e9670fa26cd7bf5a1f17ccf09dba84a05e5e4c06c81fd2f1e452"
+    },
+    {
+      "arm": "description",
+      "rule_index": 26,
+      "rule_id": "defer-promoted-write-to-first-consumer-dispatch",
+      "domain": "kernel_opt",
+      "blake3": "366fb8ab00b282e7bece1aa73908573bccfa0fd208571284f71b8d029df4941a"
+    },
+    {
+      "arm": "control",
+      "rule_index": 26,
+      "rule_id": "defer-promoted-write-to-first-consumer-dispatch",
+      "domain": "kernel_opt",
+      "blake3": "c72f830f9002966e7c029655d79685e23989a854701867ba89d5795e4f92e2b8"
+    },
+    {
+      "arm": "description",
+      "rule_index": 27,
+      "rule_id": "dtype-branch-dispatch-parity-in-place-precondition",
+      "domain": "kernel_opt",
+      "blake3": "f4dcf92450552d017137c88e8095875eb9858952e60e871628b5acd7425cb7f6"
+    },
+    {
+      "arm": "control",
+      "rule_index": 27,
+      "rule_id": "dtype-branch-dispatch-parity-in-place-precondition",
+      "domain": "kernel_opt",
+      "blake3": "f54d97b4d9f7821e364397fd0977648a0bb6dd66ea40010fa4356e3ce2b64ca6"
+    },
+    {
+      "arm": "description",
+      "rule_index": 28,
+      "rule_id": "moe-group-selection-fused-into-topk",
+      "domain": "kernel_opt",
+      "blake3": "03907e6a342eddd650f39757c11e5cc2ce0efe5cf75f4cdd0c3cf2bb52f039f9"
+    },
+    {
+      "arm": "control",
+      "rule_index": 28,
+      "rule_id": "moe-group-selection-fused-into-topk",
+      "domain": "kernel_opt",
+      "blake3": "2075337afd8e9f1801b6e8143258bcefdbc8d5e787b1dd5d9fe2a71f0f948c36"
+    },
+    {
+      "arm": "description",
+      "rule_index": 29,
+      "rule_id": "block-scaled-mma-scale-register-owns-its-rows",
+      "domain": "kernel_opt",
+      "blake3": "5569416f0fc80e7e8eeb7166360354ddc199a0d9631e1b3fc6c584757f332195"
+    },
+    {
+      "arm": "control",
+      "rule_index": 29,
+      "rule_id": "block-scaled-mma-scale-register-owns-its-rows",
+      "domain": "kernel_opt",
+      "blake3": "3146c8add092583f7c915c9f573f9277a421afa1cbcf206e9a01a6b09cc0b86c"
+    }
+  ]
+}

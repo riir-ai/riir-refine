@@ -1,6 +1,19 @@
 # Prometheus client_rust — the metrics family's reference CLIENT (Research 495 distill)
 
-**Status:** DISTILLED — pending owner decision (verdict gate session `8a075fb0-a02b-4206-ad46-caf3e7dae354`, round 1 AGREE, 3 conditions folded; nominal Batch 482 staged as Plan 461; session zed-cdf01790@m3, epoch 1796885019; claim pushed pre-inspection, the push is the arbiter)
+**Status:** RECORD — Batch 482 landed 2026-12-10 (commit `f564fd1f`, zed-cdf01790@m3; the landing addendum below records the fold outcome; the ranked table above is the VERDICT-stage snapshot). Verdict gate session `8a075fb0-a02b-4206-ad46-caf3e7dae354`, round 1 AGREE, 3 conditions folded; session zed-cdf01790@m3, epoch 1796885019; claim pushed pre-inspection, the push is the arbiter)
+
+## Landing addendum (2026-12-10, Batch 482 — plan 461 executed, commit f564fd1f)
+
+**Yield: 2 rules + 5 faces** (rust_perf 594→595 + sec 125→126) — exactly the verdict estimate, both rules + all five faces landed. The T0 re-clone found the tip UNMOVED (`d363408a` exact, no drift re-pin owed); every load-bearing quote re-verified 10/10, with ONE line-cite correction folded (the encode_histogram cumulative loop is prometheus_text.rs:262-287, not the verdict-stage :529-545 which was the test section — the B474-style cite-correction disclosure). En-route catches (the fixture gate working):
+
+- R1's `bench_spec: None` needed the `#[cfg(feature = "rust_perf_bench")]` gate (the E0560 compile caught the ungated field — the PerfRule field is feature-gated); fixed pre-landing.
+- R2's buggy/fixed code models used top-level statements — the `every_fixture_parses` syn gate rejected them; both wrapped in `fn demo()` pre-landing.
+- The sec buggy raw string carried a needless `#` (clippy needless_raw_string_hashes at the -D sec posture); de-hashed.
+- The entries_01 bsearch-sorted-slice FACE converted `context_notes: None → Some` (its FIRST notes) — the annotated pin moved 549→551 and the unannotated pin 45→44 (the B446-F6 class, both pins updated with the disclosure).
+- The B481-lane's missing corpus mod.rs header row (the header still read "590/Batch 478" through B481's +4) repaired in-passing — the chain now reads 482(+1) → 481(+4) → 478(+3).
+- The verdict-gate C3 face-owner re-greps: all five owners confirmed LIVE (entries_144-R1 / entries_02 bufwriter-batched / entries_85 hex-encode-lut / entries_01 bsearch-sorted-slice + precompute-table); no face demoted.
+
+Gates: lib 4127/0 · sec-posture 4634/0 · latent_retrieval 4291/0 · clippy -D ×3 postures clean · fixtures b482_perf 5/5 + b482_sec 4/4 standalone debug AND -O · retrieval floors HELD no re-pin · pins_manifest --write · count web one-landing (the kernel-side witness 594→595 ridden). Score-bench/freeze/release-binary NOT owed (zero clippy_lints delta, corpus-only — the B368 disclosure). `.raw/client_rust` removed; df unchanged 323 GiB. NOTHING INVENTED — every quote at the pin.
 
 ## Source
 
