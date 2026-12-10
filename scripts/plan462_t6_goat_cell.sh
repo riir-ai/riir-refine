@@ -123,8 +123,7 @@ grep -E 'test result' "$ART/g1_failure_matrix.log" | tee "$ART/g1b_result.txt"
 
 # ---------- the two scratch target trees (identical start state) -------------
 for run in landed base; do
-  git clone -q "$PIN462_TARGET_URL" "$LANE/tree-$run" || exit 5
-  git -C "$LANE/tree-$run" checkout -q FETCH_HEAD || exit 5
+  git clone -q --branch pin "$PIN462_TARGET_URL" "$LANE/tree-$run" || exit 5
   git -C "$LANE/tree-$run" rev-parse HEAD | grep -q "$PIN462_TARGET_SHA" || { echo "FATAL: tree-$run HEAD != the pinned sha" >&2; exit 5; }
 done
 
