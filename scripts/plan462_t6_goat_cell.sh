@@ -13,7 +13,10 @@
 #   PIN462_REFINE_SHA  PIN462_BASE_SHA  PIN462_TARGET_URL  PIN462_TARGET_SHA
 
 set -u
-PIN462_REFINE_SHA=${PIN462_REFINE_SHA:-f8dd1e2d5}
+# d536c34cd = the T6.1 pins commit; src/ is byte-identical to the T5 landing
+# f8dd1e2d5 (everything after is docs/plan/script only) — and the tree must
+# carry this script + the pins to run.
+PIN462_REFINE_SHA=${PIN462_REFINE_SHA:-d536c34cd}
 PIN462_BASE_SHA=${PIN462_BASE_SHA:-739835f57ead13a4bee58618eabd22ea346cae83}
 PIN462_TARGET_URL=${PIN462_TARGET_URL:-https://github.com/XAMPPRocky/octocrab}
 PIN462_TARGET_SHA=${PIN462_TARGET_SHA:-34346515cc7bff30f102a72f2664569a4fc6a7a7}
