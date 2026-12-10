@@ -85,6 +85,13 @@ pub enum RevertKind {
     /// `rustc_errors` no-progress criterion fired): the drafted fix was
     /// defective and the gate caught it — W-class.
     CompileGate,
+    /// Plan 462 T2.2: the behavioral leg proved the fix computes differently
+    /// over the refuter's battery — it compiled but computed something else.
+    /// W-class like [`RevertKind::CompileGate`] (a defective fix the gate
+    /// caught); a DISTINCT kind so the divergence evidence stays attributable
+    /// downstream (the T5.1 intake rows group by it, never pooled with
+    /// compile reverts).
+    Behavior,
     /// The verify infrastructure rejected without evaluating the fix (file
     /// I/O): the fix was plausibly good — an unnecessary, gate-side revert —
     /// C-class.

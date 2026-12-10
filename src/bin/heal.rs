@@ -19484,6 +19484,23 @@ fn main() {
                 (reverted_lines, whole)
             })
             .collect();
+        // Plan 462 T2: the behavioral-revert sites + their counterexamples —
+        // the reverted-edit loop classifies them BESIDE (never as)
+        // compile-gate reverts (the T4.2 ordering law), and the T5.1 intake
+        // lane reads the counterexample for the misses-queue row.
+        let behav_reverted: std::collections::HashMap<(PathBuf, usize), &_> = report
+            .reverted
+            .iter()
+            .filter(|r| r.behavioral)
+            .map(|r| ((r.path.clone(), r.line), r))
+            .collect();
+        // The kept-equivalent sites feed the adoption-window behavioral
+        // stamp (T2.3) — that is their only consumer, so the binding rides
+        // the same feature gate (an adoption_gate-off build compiles the
+        // stamp set to nothing).
+        #[cfg(feature = "adoption_gate")]
+        let behav_kept: std::collections::HashSet<(PathBuf, usize)> =
+            report.behav_kept_equivalent.iter().cloned().collect();
         // Issue 252: the blueprint strata from the SAME per-edit revert
         // state `kept` is computed from — attempted = written, reverted =
         // span-reverted line or whole-file revert (v1 counted only KEPT
@@ -19583,6 +19600,11 @@ fn main() {
                 );
             }
         }
+
+        // Plan 462 T2.4 — the behavioral leg's P104-SIBLING audit (scored /
+        // divergent-reverted / unscored / scored-fraction). Silent when the
+        // leg was disarmed or scored nothing — the G3 identity.
+        eprint!("{}", riir_refine::fix_verify::render_behav_audit(&report));
 
         // ── the post-heal cfg audit (2026-09-10 intake, two recorded
         // casualties: the E0631 point-free closure behind `score_bench`
@@ -19927,7 +19949,7 @@ fn main() {
                             .then(|| seat_build_by_path.get(&b.path))
                             .flatten()
                             .map(String::as_str);
-                        w.record(&e.rule_id, false, &e.replacement, seat_build, None);
+                        w.record(&e.rule_id, false, &e.replacement, seat_build, None, None);
                     }
                 }
                 continue;
@@ -20032,6 +20054,9 @@ fn main() {
                             &e.replacement,
                             seat_build,
                             oq_reason.map(riir_refine::oracle_quiet::Reason::label),
+                            behav_kept
+                                .contains(&(b.path.clone(), e.final_line))
+                                .then_some("equivalent"),
                         );
                     }
                 }
@@ -20041,13 +20066,19 @@ fn main() {
                 .iter()
                 .filter(|e| reverted_lines.contains(&e.final_line))
             {
+                // Plan 462 T2: a behavioral revert is W-class like a compile
+                // revert, but a DISTINCT kind — the fix compiled and computed
+                // differently, never "the compiler rejected it".
+                let revert_kind = if behav_reverted.contains_key(&(b.path.clone(), e.final_line)) {
+                    riir_refine::component::RevertKind::Behavior
+                } else {
+                    riir_refine::component::RevertKind::CompileGate
+                };
                 evolve_rec.record_failure_signal(
                     &e.rule_id,
                     &e.restore,
                     &e.replacement,
-                    &riir_refine::component::FailureSignal::reverted(
-                        riir_refine::component::RevertKind::CompileGate,
-                    ),
+                    &riir_refine::component::FailureSignal::reverted(revert_kind),
                 );
                 #[cfg(feature = "latent_retrieval")]
                 record_traj_fail(
@@ -20066,7 +20097,17 @@ fn main() {
                         .then(|| seat_build_by_path.get(&b.path))
                         .flatten()
                         .map(String::as_str);
-                    w.record(&e.rule_id, false, &e.replacement, seat_build, None);
+                    let behav_stamp = behav_reverted
+                        .get(&(b.path.clone(), e.final_line))
+                        .map(|_| "divergent");
+                    w.record(
+                        &e.rule_id,
+                        false,
+                        &e.replacement,
+                        seat_build,
+                        None,
+                        behav_stamp,
+                    );
                 }
             }
             println!(

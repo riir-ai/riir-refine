@@ -808,6 +808,16 @@ compile_oracle = []
 # .benchmarks/121 — identical kept/reverted sets, checks = off − skipped).
 fix_verify = ["compile_oracle", "latent_retrieval", "scoped_recheck"]
 
+# Plan 462 T2: the kept-edit behavioral leg — differential crash-parity for
+# fixes that COMPILE but compute differently. Implies fix_verify (the leg
+# lives in the verify loop's clean-break arm; a Divergent verdict reverts
+# the edit and the RevertRecord carries the counterexample). PROMOTE-ONLY
+# env `RIIR_REFINE_BEHAV_VERIFY` arms it per run (exact 1/true/on; unset
+# keeps every boot byte-identical). NOT in the release set until the GOAT
+# (T6) passes + a real-consumer cell runs. Budget:
+# RIIR_REFINE_BEHAV_MAX_PER_RUN (default 64 scored fns, loud disclosed skip).
+behav_verify = ["fix_verify"]
+
 # Issue 171 T0b: package-scoped re-checks in the `--fix --verify` loop — a
 # round skips re-checking a package that was clean last round and that no
 # revert reached (its own files nor any transitive dependency, resolved via
@@ -2508,6 +2518,19 @@ required-features = ["evolve_novelty"]
 [[test]]
 name = "fix_verify_failure_matrix"
 required-features = ["fix_verify"]
+
+# Plan 462 T2.6 — the behavioral leg's failure-matrix arms, same posture as
+# the compile-gate matrix above (fake cargo + drop-removed fixtures). Its
+# OWN test binary on purpose: the arms own the RIIR_REFINE_BEHAV_VERIFY /
+# _MAX_PER_RUN env latch, env is process-wide, and the sibling matrix's
+# parallel arms must never see the leg armed mid-run. The whole-file
+# `#![cfg(feature = "fix_verify")]` protects the COUNT; this row protects
+# the READER (the behav_verify arms are additionally cfg-gated per file
+# build — behav_verify implies fix_verify, so this row's feature set
+# compiles them all).
+[[test]]
+name = "fix_verify_behav_matrix"
+required-features = ["behav_verify"]
 
 # Issue 259 T3 — the derived required-features verify posture: the fake-cargo
 # arms assert the exact cargo argv (the derived `--features`, the fallback

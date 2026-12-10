@@ -115,6 +115,15 @@ pub struct OutcomeRow {
     /// v1 rows decode as `None` (serde default).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub oracle_quiet: Option<String>,
+    /// Plan 462 T2.3 — the behavioral leg's verdict beside the compile
+    /// gate: `"equivalent"` (kept on an `Equivalent` behavioral read),
+    /// `"divergent"` (reverted on a `Divergent` read), `None` = the leg was
+    /// disarmed or the edit was unscored. REPORT-ONLY metadata: it never
+    /// moves the digest (the outcome identity is (tag, payload)) nor the
+    /// gate verdicts — the per-rule divergence readout (T5.3) READS it.
+    /// Rows written before the leg decode as `None` (serde default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub behav: Option<String>,
 }
 
 /// Why a demote/readmit/swap consult answered the way it did. `Abstain`
@@ -316,7 +325,10 @@ impl AdoptionWindow {
     /// `record_traj` posture): the in-memory gate still scored the event.
     /// `oracle_quiet` is the issue-257 shape flag (the reason's wire
     /// label) when the classifier named this fix oracle-quiet — carried on
-    /// the row beside the digest, never folded into it.
+    /// the row beside the digest, never folded into it. `behav` is the
+    /// Plan 462 behavioral verdict (`"equivalent"` / `"divergent"`) when
+    /// the leg scored the edit — the same report-only metadata contract.
+    #[allow(clippy::too_many_arguments)] // the stamp set is the wire shape
     pub fn record(
         &mut self,
         tag: &str,
@@ -324,6 +336,7 @@ impl AdoptionWindow {
         payload: &str,
         build: Option<&str>,
         oracle_quiet: Option<&str>,
+        behav: Option<&str>,
     ) {
         let digest = outcome_digest(tag, payload);
         if !self.gate.ingest(accepted, digest) {
@@ -341,6 +354,7 @@ impl AdoptionWindow {
             digest_hex: hex_of(bytes),
             build: build.map(str::to_string),
             oracle_quiet: oracle_quiet.map(str::to_string),
+            behav: behav.map(str::to_string),
         };
         if let Err(e) = self.append_row(&row) {
             if !self.warned_append {
