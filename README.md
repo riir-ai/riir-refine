@@ -117,7 +117,10 @@ L2 pruner      syn parse check — a fix that does not parse is declined
 L3 search      Pareto-front candidate search (ruliology, default-on)
 gate           compile-gated apply (fix_verify): baseline check → apply →
                re-check → auto-revert what breaks; rustfmt-clean-at-HEAD
-               files are re-formatted, drifted files are left untouched
+               files are re-formatted, drifted files are left untouched;
+               opt-in behav_verify additionally re-runs kept edits through
+               a differential behavior battery and reverts any that compute
+               differently (bench 182: stays opt-in — floor miss recorded)
 self-evolve    fix trajectories + Elo-rated rules + the frozen score bench
 ```
 

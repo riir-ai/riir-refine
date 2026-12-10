@@ -1230,10 +1230,17 @@ pub fn render_behav_audit(report: &VerifyReport) -> String {
         return String::new();
     }
     let kept = report.behav_scored;
-    let fraction = if kept == 0 {
-        "n/a".to_string()
-    } else {
-        format!("{}%", (kept * 100) / (kept + report.behav_unscored).max(1))
+    // The floor's numerator is the share of attempts that reached a REAL
+    // verdict (Equivalent/Divergent) — `behav_unscored` counts attempts that
+    // failed resolution or the driver, and it is a SUBSET of `behav_scored`,
+    // so scored/(scored+unscored) counted the same edit on both sides (the
+    // Bench-NNN cell: 1 attempt, no-comparable-fn → a 0%-resolved run
+    // printed "50%"). verdicted = attempts − unscored.
+    let verdicted = kept.saturating_sub(report.behav_unscored);
+    let fraction = match (verdicted * 100).checked_div(kept) {
+        Some(pct) => format!("{pct}%"),
+        // kept == 0 means the leg attempted nothing resolvable — no fraction.
+        None => "n/a".to_string(),
     };
     let mut out = format!(
         "behav audit: scored {} (equivalent-kept {}, divergent-reverted {}) · unscored {} · scored-fraction {fraction}",

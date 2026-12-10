@@ -259,6 +259,35 @@ fn behavioral_leg_matrix() {
         assert!(audit.contains("driver wall"), "{audit}");
     }
 
+    // ── Arm 6b: the scored-fraction false-green hole (the Bench-NNN cell's
+    // exact shape) — 1 attempt whose fn resolution failed must read 0%,
+    // never 50%: unscored is a SUBSET of scored, so the old
+    // scored/(scored+unscored) formula counted the same edit on both sides
+    // and a fully-unresolved run printed a pass-shaped fraction ──
+    std::env::set_var("RIIR_REFINE_BEHAV_VERIFY", "1");
+    {
+        use riir_refine::fix_verify::VerifyReport;
+        let report = VerifyReport {
+            behav_scored: 1,
+            behav_unscored: 1,
+            behav_unscored_reasons: std::iter::once(("no-comparable-fn".to_string(), 1)).collect(),
+            ..VerifyReport::default()
+        };
+        let audit = riir_refine::fix_verify::render_behav_audit(&report);
+        assert!(
+            audit.contains("scored-fraction 0%"),
+            "a fully-unresolved run reads 0% (the G2.5 floor MISS is visible), got: {audit}"
+        );
+        // and a mixed population: 4 attempts, 1 resolution failure → 75%
+        let report = VerifyReport {
+            behav_scored: 4,
+            behav_unscored: 1,
+            ..VerifyReport::default()
+        };
+        let audit = riir_refine::fix_verify::render_behav_audit(&report);
+        assert!(audit.contains("scored-fraction 75%"), "{audit}");
+    }
+
     // ── Arm 7 (T5.1 G5): the intake flywheel — one row per (rule, site,
     // battery), idempotent per site, two sites = two rows ────────────────
     {
