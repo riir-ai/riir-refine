@@ -1,6 +1,8 @@
 # Plan 465 — Batch 486: Pixel-port measured-GOAT distill (Accelerate GEMM rule + 2 faces)
 
-**Status:** STAGED 2026-12-11 — unclaimed; Research 497.
+**Status:** STAGED 2026-12-11 — claimed (Batch 486, T0); Research 497.
+
+**Claimed:** katgpt-rs-64@amo, 1796926828, expires 2026-12-12T18:20:28+00:00
 
 - [ ] T0: claim-lease line + push.
   - Re-derive the rust_perf count (596 at 4b202106).
