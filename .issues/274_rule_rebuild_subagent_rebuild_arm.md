@@ -2,7 +2,9 @@
 
 **Status:** Open — filed per issue 242's verdict note ("a fresh-agent-subagent rebuild arm would match the paper's protocol without a new token but measures something different from the designed seat-bound T1 — taking it up means a SEPARATE issue + verdict round with the description-less control, never counted as arming T1"): the paper-faithful arm of the iWSP text-bottleneck metric (arXiv:2611.18114, distill katgpt-rs Research 678) where the writer is OUR OWN subagent plane — no credential touch, no manifest row, no egress consent, no spend cap. Measures a DIFFERENT consumer than 242's seat-bound T1 (our GLM agent family — the same class as the corpus's own consumers — vs the escalation chain's hosted seat); the paired Δ answers the same question (do the corpus's descriptions carry re-derivable signal beyond the task prompt?) on the arm the fleet can run today. Report-only; never pooled with T1's future read; no promotion path.
 
-**Claimed:** zed-39e31568@m3, 1796886852, expires 2026-12-12T07:14:00Z — T1 discharged in-window (see the task row); T2 handed to a fresh successor lane (zed-cdf01790@m3 mailed 08:1xZ with the handover packet: manifest committed `ae28d6b26`, prompt files at m3 /tmp/i274-prompts/, reply layout + the T3 scoring command; the lane accepts by appending its own Claimed line per the lease law)
+**Claimed:** zed-39e31568@m3, 1796886852, expires 2026-12-12T07:14:00Z
+
+**Handover note (2026-12-10T08:1xZ):** T1 discharged in-window (see the task row); T2 handed to a fresh successor lane — zed-cdf01790@m3 mailed the handover packet (manifest committed `ae28d6b26`, prompt files at m3 /tmp/i274-prompts/, reply layout + the T3 scoring command); the lane accepts by appending its own Claimed line per the lease law.
 
 ## Why this is runnable when 242's T1 is not
 
