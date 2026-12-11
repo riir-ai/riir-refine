@@ -42,6 +42,10 @@ The 11-13 delta-sweep pool (kernel_opt 21 + rust_perf 4 + sec 3):
 
 B486's tests_06 needles (`AMX-GENERATION PENDING` / `ISOLATED EVIDENCE SME-ONLY` / `NOT-MET-PENDING`) sat red at origin — the Issue-275 discharge landing (3b742303) rewrote entries_148's note to the BOTH-GENERATIONS/DISCHARGED state without updating its own needle pin (the B486/i275 residue). Re-pinned in this batch's landing (disclosed, not silently folded).
 
+## The 547/548 test-count note
+
+The kernel corpus suite total was 548 throughout this batch; the landing commit's "lib 4170/0 (547 kernel corpus tests green)" quoted an intermediate run's PASSED count — at that moment one test (the Dispatch category-table pin) was still red mid-fix, fixed in the same landing. Final state: 548 passed / 0 failed. No test was added by the rebase (a2d04031 is docs-only).
+
 ## Session
 
-katgpt-rs-d5@amo, claim epoch 1796959200 (plan 463 + snapshot claim row pushed pre-T0, e950ab95), T0–T2 authoring + landing same lane; landing `137db93d` (verdict r1 REVISE conditions discharged: rebase a2d04031, narrow re-runs green, the entries_140/144 all-features clippy reds HEALED in-landing, the argsort.metal NotBenchable basis named above); the nominal "Batch 484" number in the claim row was superseded by landing-order allocation (B485–B492 landed from other lanes in the interim; this landing is Batch 493 — the sibling's plan-472 claim renumbers to 494 per its own mail).
+katgpt-rs-d5@amo, claim epoch 1796959200 (plan 463 + snapshot claim row pushed pre-T0, e950ab95), T0–T2 authoring + landing same lane; landing `137db93d` (verdict r1 REVISE conditions discharged: rebase a2d04031, narrow re-runs green, the entries_140/144 all-features clippy reds healed in-landing — a SUPPRESSION heal, not a logic fix: `#[allow(clippy::too_many_lines)] // data table, not logic (the corpus convention)` on both bench_spec fns (the attribute appears 431x across the domains) + one `RefCell` doc backtick, the B489 en-route precedent; the argsort.metal NotBenchable basis named above); the nominal "Batch 484" number in the claim row was superseded by landing-order allocation (B485–B492 landed from other lanes in the interim; this landing is Batch 493 — the sibling's plan-472 claim renumbers to 494 per its own mail).
