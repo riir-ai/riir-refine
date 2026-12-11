@@ -1,9 +1,10 @@
 # Plan 469: Tsuki pure-Rust RLVR host-orchestration transcription batch (nominal Batch 490)
 
 **Research:** [502_tsuki_pure_rust_rlvr_distill.md](../.research/502_tsuki_pure_rust_rlvr_distill.md)
-**Status:** IN FLIGHT — Phase 0 + 0b + T1.1 DONE 2026-12-11 (T0b reads landed with corrections: anti-loop = FACE on entries_84, F1 corroborated, D2's three store corrections + D4's entries_115 attribution corrected in Research 502 same-commit; dedup re-run at HEAD 59364826 clean — R1/R2/R3/R5 stand, faces = R4 + F1 + anti-loop); next: T1.2/T1.3 then Phase 2 authoring; lease `zed@m3` exp 2026-12-13T00:00Z
+**Status:** LANDED 2026-12-11 — Batch 490 pushed `20bd322b2` onto origin/develop (rebased over Batch 491's `9a62e023`; entries_150→151 renumber per the first-allocation law, every citing site moved same-commit; rust_perf 601→604, kernel_opt 1191→1192; gates re-measured on the rebased tree: lib 4169/0 default + 4333/0 latent_retrieval, clippy -D all-targets 0 both postures, fmt gate PASS, pins_manifest AGREE, dual_allocation 0/0/0; T6.1 stays deferred until riir-train 735's gradcheck closes). Phase 5 records + teardown land in the docs commit.
 **Source:** github.com/raspy135/Tsuki @ `30ff7feae401f88439d5949af16921a6f3725ff6` (MIT, tip 2026-12-10) — shallow clone removed at the verdict commit, re-clone at T0
 **Claimed:** zed@m3 (Tsuki distill lane), 1797005319, expires 2026-12-13T00:00:00+00:00
+**Lease closed:** zed@m3 (Tsuki distill lane), 1797005319, expires 2026-12-13T00:00:00+00:00 — closed at landing 2026-12-11 (push `20bd322b2` the arbiter, epoch 1797026379)
 
 ## Task
 
@@ -23,31 +24,31 @@
 ### Phase 1 — dedup re-verification at landing HEAD
 
 - [x] T1.1 Re-run every candidate's vocabulary greps at 3+ variants at landing HEAD (`woodbury|null.?space`, `sketch.?basis|sufficient.?stat`, `unembed|sparse.?pullback`, `frozen.?route|route.?lineariz`, `env_clear|minimal.?env`, `loo|leave.?one.?out`); read every hit; compose-cites adjudicated in-rule. — **DONE 2026-12-11 at HEAD 59364826 (post-batch-489): woodbury|null.?space → entries_gpu_06 only (the Newton-Schulz null-space iteration — different mechanism, cited in-rule); sketch.?basis|sufficient.?stat → 0; unembed|sparse.?pullback → 0; frozen.?route → b412 fixture's `frozen.route(4)` method call only (not the concept) → 0 owners; env_clear|minimal.?env → 0 owners (F1's face axis confirmed unowned, B373's env-STRIP complementary); loo|leave.?one.?out → the known LOO owners (entries_48 rebuild-per-query pole + the memory-honesty family; batch 489 landed NO LOO rows) → R5 stands as rule-with-mandatory-cites + pre-registered face-fallback. Record-only atom greps: char.?boundary 0 owners, canonical.?json 0, crontab 0, reverse.?block|newest.?first → entries_115 header prose only (read, not an owner).**
-- [ ] T1.2 R5's precision arm (verdict round 2 addition): author the fixture check that the Gram-subtraction LOO result matches the rebuild-per-query recompute (the t48 shape) within a stated tolerance — the arm is the rule's own falsifier for ill-conditioned full Grams.
-- [ ] T1.3 R4 face-or-rule final call: promote to a rule ONLY if a fixture in OUR tree reproduces a measured BF16-merge fidelity cliff; else the face stands on entries_gpu_04.
+- [x] T1.2 R5's precision arm (verdict round 2 addition): author the fixture check that the Gram-subtraction LOO result matches the rebuild-per-query recompute (the t48 shape) within a stated tolerance — the arm is the rule's own falsifier for ill-conditioned full Grams. — **DONE 2026-12-11: f490_r5b IS the precision arm (Gram-subtraction LOO vs the rebuild-per-query recompute at the t48 shape, stated tolerance); the ill-conditioned-Gram falsifier arm rides the same fixture (typed rebuild fallback).**
+- [x] T1.3 R4 face-or-rule final call: promote to a rule ONLY if a fixture in OUR tree reproduces a measured BF16-merge fidelity cliff; else the face stands on entries_gpu_04. — **DONE 2026-12-11: R4 stayed a FACE per its pre-registered clause — no BF16-merge fidelity cliff reproduced in our tree; the face stands on entries_gpu_04's side-branch family, promotion re-opens only on a reproduced cliff (verdict round-2).**
 
 ### Phase 2 — authoring
 
-- [ ] T2.1 `entries` slice (rust_perf): R1 `fixed-shape-sufficient-statistics-over-stored-stream` (B− LEAD, NotBenchable-by-domain, bench_spec None) + R2 `sparse-top-k-pullback-over-dense-vocab-transpose` (benchable-shaped with the TWO-baseline cell — full dense transpose AND gather+small-GEMM; pre-registered fold to C+ if the sparse form only wins against the full transpose) + R5 `loo-ridge-critic-gram-subtraction` (C+, mandatory t48 rebuild-per-query + Sherman-Morrison in-tree cites, face-fallback if the form is covered).
-- [ ] T2.2 kernel_opt slice: R3 `frozen-reference-routing-for-training-side-probes` (B−/C+, gpu_18 serve-side cousin cited in-rule, the training-side probe axis distinct).
-- [ ] T2.3 Faces: R4 f32-side-branch-eval-fidelity on entries_gpu_04's side-branch family + F1 env-cleared-minimal-env spawn on B373 (strip-vs-clear axis) + F2 temp-dir positive instance (record, never a rule) + the anti-loop face-or-drop from T0b.3.
-- [ ] T2.4 D1/D2/D3/D4 stay lane-intel rows in Research 502 — never corpus entries (no Rust fix-space / corroboration class).
+- [x] T2.1 `entries` slice (rust_perf): R1 `fixed-shape-sufficient-statistics-over-stored-stream` (B− LEAD, NotBenchable-by-domain, bench_spec None) + R2 `sparse-top-k-pullback-over-dense-vocab-transpose` (benchable-shaped with the TWO-baseline cell — full dense transpose AND gather+small-GEMM; pre-registered fold to C+ if the sparse form only wins against the full transpose) + R5 `loo-ridge-critic-gram-subtraction` (C+, mandatory t48 rebuild-per-query + Sherman-Morrison in-tree cites, face-fallback if the form is covered). — **DONE 2026-12-11: entries_151.rs, fn b490_tsuki_rules (RENUMBERED 150→151 — Batch 491 landed first and allocated entries_150; the first-allocation law); all three rules as specced; R2 carries the two-baseline fold clause.**
+- [x] T2.2 kernel_opt slice: R3 `frozen-reference-routing-for-training-side-probes` (B−/C+, gpu_18 serve-side cousin cited in-rule, the training-side probe axis distinct). — **DONE 2026-12-11: entries_gpu_186.rs.**
+- [x] T2.3 Faces: R4 f32-side-branch-eval-fidelity on entries_gpu_04's side-branch family + F1 env-cleared-minimal-env spawn on B373 (strip-vs-clear axis) + F2 temp-dir positive instance (record, never a rule) + the anti-loop face-or-drop from T0b.3. — **DONE 2026-12-11: R4 face on gpu_04 + F1 face on sec B373 + anti-loop face on entries_84; F2 stays a record row (never landed).**
+- [x] T2.4 D1/D2/D3/D4 stay lane-intel rows in Research 502 — never corpus entries (no Rust fix-space / corroboration class). — **DONE (verified at landing: zero D-slice entries).**
 
 ### Phase 3 — fixtures
 
-- [ ] T3.1 Standalone-compiled AND executed BEFORE entry, debug AND -O, four-arm discipline per rule (buggy/fixed/all-safe/tampered); R2's cell carries the two-baseline harness + the 1e-4 top-64-support KL tolerance arm; R5's fixture carries the T1.2 precision arm; R3's fixture arms frozen-vs-live route probe divergence (systematic drift vs avalanche jitter, the source's `--route-ab` contrast).
+- [x] T3.1 Standalone-compiled AND executed BEFORE entry, debug AND -O, four-arm discipline per rule (buggy/fixed/all-safe/tampered); R2's cell carries the two-baseline harness + the 1e-4 top-64-support KL tolerance arm; R5's fixture carries the T1.2 precision arm; R3's fixture arms frozen-vs-live route probe divergence (systematic drift vs avalanche jitter, the source's `--route-ab` contrast). — **DONE 2026-12-11: b490_perf 12/12 + b490 4/4, standalone-compiled AND executed at debug AND -O (12 authoring defects caught en route).**
 
 ### Phase 4 — gates
 
-- [ ] T4.1 Domain lib tests + default lib + no-default; clippy −D ×3 postures; retrieval floors BOTH lanes held (no re-pin unless a new annotated class moves them); fmt (touched files only, bare rustfmt).
-- [ ] T4.2 `pins_manifest --write` in the same commit as the corpus change (never run-to-pass); count web one-landing (AGENTS + README + .docs/11_domains heads + health_views + the corpus-length witnesses + the kernel-side rust_perf witness).
-- [ ] T4.3 GOAT cells: run ONLY if the T0 consumer census justifies (R2/R5 are the benchable-shaped rows; the cell = the two-baseline form at the real vocab shape with bench_preflight PROVENANCE); else bench_spec None asserted for every rule (the Batch-136 annotation posture) and T4.3 closes with the assertion.
+- [x] T4.1 Domain lib tests + default lib + no-default; clippy −D ×3 postures; retrieval floors BOTH lanes held (no re-pin unless a new annotated class moves them); fmt (touched files only, bare rustfmt). — **DONE (rebased tree, 2026-12-11): lib 4169/0 default + 4333/0 latent_retrieval; clippy -D all-targets 0 (default + no-default); floors held no re-pin; fmt gate PASS.**
+- [x] T4.2 `pins_manifest --write` in the same commit as the corpus change (never run-to-pass); count web one-landing (AGENTS + README + .docs/11_domains heads + health_views + the corpus-length witnesses + the kernel-side rust_perf witness). — **DONE: perf 604 (benchable 168 + notbenchable 436) / kernel 1192 + the full count web (headers ×2, KERNEL_CATEGORIES D-slice, router total, Dispatch 304→305, tests_02 annotated 557→560 ×3, tests_04/05 at 604 ×5, kernel cross-witness 601→604, health_views 2134→2138, README/AGENTS/.docs).**
+- [x] T4.3 GOAT cells: run ONLY if the T0 consumer census justifies (R2/R5 are the benchable-shaped rows; the cell = the two-baseline form at the real vocab shape with bench_preflight PROVENANCE); else bench_spec None asserted for every rule (the Batch-136 annotation posture) and T4.3 closes with the assertion. — **DONE: bench_spec None asserted for all three rules (R2 suggestion-only NotBenchable until a consumer cell runs per its own clause; R5 C+ consumer-thin) — no GOAT cell owed, T4.3 closed with the assertion.**
 
 ### Phase 5 — records + landing
 
-- [ ] T5.1 Research 502 status → RECORD; plan boxes closed; queue-snapshot LANDING row (nominal Batch 490); this plan's status line updated before commit.
-- [ ] T5.2 `dual_allocation_gate.py` re-run post-fetch pre-push (0/0/0 expected).
-- [ ] T5.3 Teardown: `.raw/Tsuki` removed (if re-cloned), /tmp fixture scratch removed, the isolated `CARGO_TARGET_DIR` removed — counted in the landing Summary with `df -h /` avail.
+- [x] T5.1 Research 502 status → RECORD; plan boxes closed; queue-snapshot LANDING row (nominal Batch 490); this plan's status line updated before commit. — **DONE 2026-12-11 (the docs commit).**
+- [x] T5.2 `dual_allocation_gate.py` re-run post-fetch pre-push (0/0/0 expected). — **DONE 2026-12-11: 0/0/0 at the landing push (post-push re-verify also 0/0/0).**
+- [x] T5.3 Teardown: `.raw/Tsuki` removed (if re-cloned), /tmp fixture scratch removed, the isolated `CARGO_TARGET_DIR` removed — counted in the landing Summary with `df -h /` avail. — **DONE 2026-12-11: .raw/Tsuki (2.8 MB) + /tmp/{b490f_dbg,b490f_opt,b490k_dbg,b490k_opt} (~4.5 MB) removed; no isolated CARGO_TARGET_DIR this session (default target dir); df avail 314 GiB before and after (the ~7.3 MB delta is below df's GiB resolution).**
 
 ### Phase 6 — lane follow-up (separate lane, blocked)
 

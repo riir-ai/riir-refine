@@ -1,6 +1,6 @@
 # Distill Verdict — raspy135/Tsuki (pure-Rust O(1)-VRAM continual RL & self-distillation engine)
 
-**Status:** DISTILLED — pending owner decision
+**Status:** RECORD — LANDED 2026-12-11 as Batch 490 (push `20bd322b2`, rebased over Batch 491's `9a62e023`; entries_150→151 renumber per the first-allocation law — Batch 491 allocated entries_150 first; rust_perf 601→604 [entries_151: R1/R2/R5], kernel_opt 1191→1192 [entries_gpu_186: R3]; faces R4/F1/anti-loop count-neutral; fixtures b490_perf 12/12 + b490 4/4; plan 469 closed, T6.1 riir-train A/B issue deferred until 735's gradcheck closes, epoch 1797026379)
 **Source:** github.com/raspy135/Tsuki @ `30ff7feae401f88439d5949af16921a6f3725ff6` (tip 2026-12-10, "docs(readme): tighten VRAM units"; 21 commits total, 49★, 6 forks), MIT in `Cargo.toml` (`license = "MIT"`). Shallow clone `.raw/Tsuki` 2026-12-11, REMOVED at the recording commit; re-clone + re-pin at T0 per Plan 469.
 **Inspection:** 2026-12-11, zed@m3 distill lane. Full tree read: `src/` (16 .rs, ~14.9k LOC) + `docs/DESIGN.md` (145 lines, the math spec) + `Cargo.toml` + structure of `tsuki/` (the legacy Python mirror — excluded) + `tasks/` + `examples/try_1night/`.
 **Verdict gate:** delegated-owner negotiation session `d3ff61e3-9723-432c-be73-c476d18b16a1` — round 1 REVISE (6 corrections: lease attribution, the 735 gradcheck gate, R5 dedup pass, R4 face-default, R2 honest baseline, numbering re-read), round 2 AGREE (one non-blocking T1 addition folded). This note is the corrected record; the session id is the verdict of record.
