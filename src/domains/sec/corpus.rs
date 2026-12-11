@@ -6334,8 +6334,196 @@ impl Store {
             family: SecFamily::InputValidation,
         },
 
+        // ══ excluded-sumexp-complement-cancellation (Numerics; suggest-only; Batch 487) ══
+        SecRule {
+            rule_id: "excluded-sumexp-complement-cancellation".to_string(),
+            sec_concept: "a FEATURE whose quantity of interest is the COMPLEMENT MASS \
+(everything but the max — a spec-decode acceptance estimator's log-odds feature, an \
+outlier score, a margin report) must compute the EXCLUDED sum directly; forming the \
+full sum and subtracting the max's own e^(m-m) = 1 term afterwards is catastrophic \
+cancellation — the complement mass is the whole quantity of interest, and it is gone \
+as soon as it falls below an fp32 ulp of 1.0 (~6e-8), which a confident drafter \
+reaches routinely. SOURCE (vllm-project/vllm @ 61968a50d578ba9078dcf036eaf16d688d10cc46, \
+Apache-2.0, #65229, quotes byte-verified at the pin 2026-12-11, HEAD == pin): \
+python vllm/v1/worker/gpu/spec_decode/acceptance_estimator.py `_max_and_excl_sumexp` \
+docstring verbatim: 'Forming the full sum and subtracting the max's own e^(m-m) = 1 \
+term afterwards is catastrophic cancellation: the complement mass is the whole \
+quantity of interest, and it is gone as soon as it falls below an fp32 ulp of 1.0 \
+(~6e-8), which a confident drafter reaches routinely.' THE TIE LAW (the direct form's \
+second half, verbatim): 'Excluding by value zeroes every entry tied for the max, so \
+add back all but one: the others are distinct tokens and belong to the complement.' \
+THE PADDING ARM (verified at the pin, not in the staged row): 'An all--inf block \
+(vocab padding) ties with itself throughout, leaving a spurious BLOCK_SIZE - 1 above; \
+it holds no tokens, so it contributes none.' — the source arm is per-BLOCK inside a \
+chunked reduction; in the single-pass ROW form (the fixture's shape) the same \
+condition is a TYPED ABSTAIN (None), never +inf — maximal confidence on an empty \
+row is the exact inversion the tie arm warns against. THE UPSTREAM FAILURE-MODE \
+PROSE (the test battery, verified): dropping all k tied maxima 'reports a complement \
+of 0 -- a one-hot row -- clamping the feature to +MAX_LOG_ODDS, i.e. maximal \
+confidence for a maximally ambiguous row, the exact inversion of the truth.' ⛔ \
+KINSHIP (compose, never merge — the cancellation genus, THREE directions): \
+`softmax-onehot-collapse` + `neg-ln-softmax-prob` (Issue 185, arXiv:2610.31642) own \
+the LOSS/GRADIENT side — `p_t - 1` after softmax and `-p[t].ln()` over a rounded \
+row — whose repair is the same excluded-LSE technique; the naive estimator form here \
+is `total - 1.0` on the PRE-normalize sum, a shape THEIR detectors never see; \
+`kl-penalty-exp-minus-d-cancellation` (B366) is the expm1 cousin (e^d - d - 1); the \
+two CLIFF SPELLINGS are the same physics from opposite sides and both are carried: \
+Issue 185's margin cliff 24·ln2 ≈ 16.6 is where p rounds to 1.0 in the softmax form \
+— THIS law's 'below an fp32 ulp of 1.0 (~6e-8)' is the same 2^-24 read from the sum \
+side. NEW decision content no corpus rule owns: the TIE law (add back all but one — \
+k-1 of k tied maxima belong to the complement), the PADDING arm (all--inf \
+contributes none / abstains), and the estimator-side regime (the complement IS the \
+reported quantity). REGIME: any complement/mass/off-max feature over logits — \
+acceptance estimators, rejection samplers, confidence features, anomaly scores. \
+ANTI-REGIMES: a full softmax FORWARD whose every consumer reads normalized \
+probabilities (nothing cancels — the full sum is the denominator, never \
+subtracted); f64 accumulators whose quantity of interest never approaches an ulp of \
+1.0. Suggest-only: the feature's accumulator width, the tie reporting, and the \
+abstain-vs-sentinel choice are the application's contract. Detector: none at \
+landing (vocabulary-gated deferral — a sum accumulation feeding a `- 1.0` \
+complement read; no proposer shipped with this batch). Fixture: \
+`fixtures/b487_sec_fixtures.rs` f487_r1a-r1d (the naive form reads INFINITY — \
+maximal confidence — on a tail mass of 1e-12, the direct form reads -ln(1e-12) \
+exactly, the 3-way tie drops exactly one and keeps k-1 in the complement, the \
+all--inf padding ABSTAINS). Plan 466 / Batch 487 (the 11-13 delta-sweep pool sec \
+slice; the staged row's 'sum-of-expvents' vocabulary corrected to the source's \
+`sumexp` at T0; verdict r1 REVISE folded — the detector claim dropped, the padding \
+arm re-spelled as the abstain).".to_string(),
+            buggy_code: "// NAIVE: the acceptance feature is -log of the complement mass (everything\n// but the max). Forming the full sum and subtracting the max's own unit\n// term cancels the complement away once it drops below an fp32 ulp of 1.0.\npub fn feature(logs: &[f32]) -> f32 {\n    let max = logs.iter().copied().fold(f32::NEG_INFINITY, f32::max);\n    let mut total = 0.0_f32;\n    for &z in logs {\n        total += (z - max).exp();\n    }\n    let complement = total - 1.0; // the max's own e^(m-m) term is 1.0\n    if complement <= 0.0 {\n        return f32::INFINITY; // a confident row reads maximal confidence\n    }\n    -complement.ln()\n}\n".to_string(),
+            fixed_code: "// The EXCLUDED sum is computed directly, and excluding by VALUE zeroes\n// every entry tied for the max — add back all but one. A row that holds\n// NO tokens (all --inf padding) is a TYPED ABSTAIN (None): +inf would\n// read maximal confidence on empty input — the exact inversion the tie\n// arm warns against. (The source's arm is per-block inside a chunked\n// reduction; the row form is the row-equals-block case.)\npub fn feature(logs: &[f32]) -> Option<f32> {\n    let max = logs.iter().copied().fold(f32::NEG_INFINITY, f32::max);\n    if max == f32::NEG_INFINITY {\n        return None; // an all--inf padded block contributes none\n    }\n    let mut ties = 0_u32;\n    let mut excl = 0.0_f32;\n    for &z in logs {\n        if z == max {\n            ties += 1;\n        } else {\n            excl += (z - max).exp();\n        }\n    }\n    let complement = excl + (ties - 1) as f32; // add back all but one tie\n    Some(-complement.ln())\n}\n".to_string(),
+            family: SecFamily::Numerics,
+        },
+
+        // ══ unix-socket-owner-only-three-layer (InputValidation; suggest-only; Batch 487) ══
+        SecRule {
+            rule_id: "unix-socket-owner-only-three-layer".to_string(),
+            sec_concept: "a LOCAL UNIX SOCKET is owner-only in THREE layers, and \
+socket permissions are a SECOND layer, never a substitute for the peer check: \
+(1) refuse an EXISTING path — bind, never replace (an existing socket file is \
+another server's or an attacker-planted one; removing and rebinding steals its \
+identity); (2) refuse a PARENT DIRECTORY writable-by-others unless sticky — \
+the exact mode gate `mode & 0o022 != 0 and mode & S.ISVTX == 0 → refuse`; \
+(3) verify EACH PEER's uid (SO_PEERCRED on Linux, getpeereid on macOS) and close \
+other-user connections — 'A Unix peer reads as loopback; its user is checked, \
+as not every OS enforces the mode.' SOURCE (ashhart/TensorFold @ \
+4be8a2658bb2157be343668685d5f372a176c768, Apache-2.0 [T0 license correction: \
+Apache-2.0 since 0.6.0, e3ac0eaad — earlier fleet records said MIT], quotes \
+byte-verified at the pin 2026-12-11): zig/src/server/listener.zig openUnix — \
+the parent gate :53-55 ('if (@as(u32, @intCast(st.mode)) & 0o022 != 0 and \
+@as(u32, @intCast(st.mode)) & c.S.ISVTX == 0) return error.ParentWritableByOthers;'), \
+the bind refusal .ADDRINUSE => error.PathExists (a path already there is \
+refused, never replaced), the mode-before-listen ordering :62-63 ('Set before \
+listen: no one can connect while the socket still has the default mode.' — the \
+chmod 0600 sits BETWEEN bind and listen, closing the default-mode connect \
+window), the peer gate :96-102 (`if (peerUid(fd) == platform.c.geteuid())` \
+else close + 'refused a Unix socket connection from another user'), peerUid \
+:147-160 ('SO_PEERCRED on Linux, getpeereid on macOS; null when unknown'). \
+TWO LOAD-BEARING ATOMS verified at the pin beyond the staged row: the \
+CUSTODY law on teardown — close unlinks the path ONLY while it is still that \
+file (a dev+ino comparison: `fileId(path)` recorded at bind, re-stat'd at \
+close, unlink only on equality — a replaced path is never unlinked); the CLI \
+law — --unix-socket refuses the --host/--port flags by name ('argument \
+--unix-socket: not allowed with --host') and the serve line NAMES the socket \
+('serving … on Unix socket <path>, /v1') so an operator can see which \
+transport is live. The peerUid == null refusal is FAIL-CLOSED (unknown uid \
+closes, never admits). THE STD-EXPRESSIBILITY NOTE (verdict r1): Rust std has NO `umask()` setter and \
+`UnixListener::bind` is bind+listen in ONE call — the source's explicit \
+chmod-BETWEEN-bind-and-listen needs raw libc (socket/bind/fchmod/listen) and is \
+NOT expressible in std; the std-expressible arm is the 0700 runtime PARENT the \
+server itself creates (the socket path is unreachable to others from birth), \
+with the peer check still binding — the fixture carries that arm and says so, \
+never pretending std reproduces the ordering. ⛔ COMPOSE \
+both directions: `secret-file-create-without-0600` owns the FILE-mode layer \
+alone (the same 0600 shape — HERE the mode is layer 2 of 3 and explicitly NOT \
+sufficient: 'not every OS enforces the mode'); \
+`browser-reachable-service-host-origin-rebinding-gate` (B329) owns INBOUND \
+TCP host/origin gating — the unix-socket peer-uid layer is its local-IPC twin; \
+`conditional-reuseaddr-after-liveness-probe` (B337) owns TAKEOVER detection on \
+TCP — the refuse-existing-path layer is the unix-side refusal of the same \
+identity-theft window; `agent-child-unsandboxed-account-authority` (B393) is \
+the child-fence axis (confinement), not accept-time authz. The 12-02 pool's \
+`bind-scope-dialed-address-not-every-interface` (B459) owns the TCP bind-SCOPE \
+axis; THIS owns the unix-socket ownership chain (the DFS discovery \
+peercred/getpeereid greps were ZERO at the 11-13 sweep and re-grepped zero at \
+this landing HEAD). REGIME: local IPC servers — model/daemon sockets, \
+agent-control endpoints, container-adjacent local APIs, build-tool control \
+sockets. ANTI-REGIMES: abstract-namespace sockets (no filesystem path — \
+layers 1-2 do not apply; the peer check still does); datagram sockets where \
+the platform's peercred shape differs; sockets in a 0700 runtime dir whose \
+parent chain the server itself created (layer 2 is satisfied by construction, \
+the peer check still binds). Suggest-only: the uid source (geteuid vs an \
+explicit owner) and the refusal-vs-continue policy are the application's. \
+Detector: none at landing (the three layers span bind-time fs state and \
+accept-time kernel queries a parse-only pass cannot bind; no proposer shipped \
+with this batch). Fixture: `fixtures/b487_sec_fixtures.rs` f487_r2a-r2d (the \
+naive remove-and-rebind steals the path, the writable-parent refusal with the \
+sticky carve, the foreign-uid peer closed with the unknown-uid fail-closed \
+arm, the dev+ino custody unlink). Plan 466 / Batch 487 (verdict r1 REVISE \
+folded — the OnceLock deref repaired, the bind/listen gap stated honestly).".to_string(),
+            buggy_code: "use std::io::{Read, Write};\nuse std::os::unix::net::UnixListener;\n\n/// NAIVE: \"it is a local unix socket, everyone local is trusted.\" The\n/// path is replaced if present, the parent directory is never\n/// inspected, and any local process — any user — may connect and\n/// drive the endpoint.\npub fn serve(path: &str) -> std::io::Result<()> {\n    let _ = std::fs::remove_file(path); // clear any stale socket — identity theft\n    let listener = UnixListener::bind(path)?;\n    for stream in listener.incoming() {\n        let mut s = stream?;\n        let mut req = String::new();\n        s.read_to_string(&mut req)?;\n        s.write_all(b\"ok\\n\")?;\n    }\n    Ok(())\n}\n".to_string(),
+            fixed_code: "use std::io::{ErrorKind, Read, Write};\nuse std::os::unix::net::UnixListener;\n\n/// Modeled owner (std has no geteuid — the real service reads it via\n/// libc `geteuid(3)`); the modeled peer uid arrives as a parameter.\nconst MODEL_EUID: u32 = 1000;\n\n/// Owner-only local IPC in three layers: refuse an existing path,\n/// refuse a parent writable-by-others unless sticky, verify each\n/// peer's uid. STD-EXPRESSIBILITY (the honest note): Rust std has no\n/// `umask()` setter and `bind` is bind+listen in one call, so the\n/// source's chmod-BETWEEN-bind-and-listen is NOT expressible in std —\n/// the std-expressible arm is the 0700 runtime PARENT (layer 2 plus\n/// creation rights: the socket file lands 0700-dir-protected from\n/// birth); the exact bind→fchmod→listen ordering needs raw libc\n/// (socket/bind/fchmod/listen). The peer check (layer 3) still binds\n/// regardless — it is the layer that never trusts the mode.\npub fn serve(parent_dir: &std::path::Path, name: &str, peer_uid: Option<u32>) -> std::io::Result<()> {\n    // layer 2 + the std mode arm: the parent SHOULD BE our 0700\n    // runtime dir (created by this service at startup) — the check\n    // below enforces only the source's writable/sticky gate; a stricter\n    // lane adds the 0700 + owner checks — others cannot even reach\n    // the socket path, and anything a user dropped in the dir is\n    // unreachable. The sticky/writable gate below is the check for a\n    // parent the server did NOT create.\n    {\n        use std::os::unix::fs::PermissionsExt;\n        let mode = std::fs::metadata(parent_dir)?.permissions().mode();\n        if mode & 0o022 != 0 && mode & 0o1000 == 0 {\n            return Err(std::io::Error::new(\n                ErrorKind::PermissionDenied,\n                \"parent writable by others and not sticky\",\n            ));\n        }\n    }\n    let path = parent_dir.join(name);\n    // layer 1: an existing path is refused, never replaced\n    let listener = match UnixListener::bind(&path) {\n        Ok(l) => l,\n        Err(e) if e.kind() == ErrorKind::AddrInUse => {\n            return Err(std::io::Error::new(ErrorKind::AlreadyExists, \"socket path exists\"));\n        }\n        Err(e) => return Err(e),\n    };\n    for stream in listener.incoming() {\n        let mut s = stream?;\n        // layer 3: other-user and UNKNOWN peers both close — fail closed\n        match peer_uid {\n            Some(uid) if uid == MODEL_EUID => {}\n            _ => continue,\n        }\n        let mut req = String::new();\n        s.read_to_string(&mut req)?;\n        s.write_all(b\"ok\\n\")?;\n    }\n    Ok(())\n}\n".to_string(),
+            family: SecFamily::InputValidation,
+        },
+
+        // ══ warned-decode-second-fill-sentinel-agreement (InputValidation; suggest-only; Batch 487) ══
+        SecRule {
+            rule_id: "warned-decode-second-fill-sentinel-agreement".to_string(),
+            sec_concept: "a DECODER that reports a fatal error as a WARNING when a \
+warning came first must not have its warned output trusted: it can return success \
+over rows it never wrote, and a caller reading a pre-fill pattern cannot tell \
+partial output from real output. THE LAW: pre-fill the output buffer with a KNOWN \
+pattern (zeros); on a warned decode, decode AGAIN into a second buffer filled with \
+a DIFFERENT pattern (0xFF) and REFUSE unless the two passes agree byte-for-byte; \
+clean decodes keep their bytes — no sentinel pass. SOURCE (ashhart/TensorFold @ \
+a0da83b48a4b9198e31b5401276e736fd106deea, Apache-2.0 [T0 license correction: \
+Apache-2.0 since 0.6.0, e3ac0eaad], commit message verbatim, quotes verified at \
+the pin 2026-12-11): 'TurboJPEG reports a fatal error as a warning when a warning \
+came first, so a decode could return success over rows libjpeg never wrote. \
+Decode over zeros and, on a warned decode, again over 0xFF: refuse unless both \
+agree. Clean decodes keep their bytes.' The mechanism at the pin \
+(zig/src/core/picture/jpeg.zig decodeWithLimits → wroteAll): `@memset(out, 0x00)` \
+BEFORE the decode (the sentinel needs a known fill — this half is LOAD-BEARING, \
+never optional), `if (rc != 0 and error != err_warning) return error.Invalid` \
+(unchanged), the warned arm calls `wroteAll` — a second buffer `@memset(again, \
+0xFF)`, a second decode, then THE ORDER (pinned, verdict r1): a FATAL twin \
+refuses outright, and the BYTE COMPARISON decides everything else — a warning \
+twin does NOT refuse on its own; unwritten rows read their fills (0 vs 255), so \
+ANY byte position the first decode failed to write makes the buffers disagree, \
+and agreement proves every byte was written by both passes. ⛔ ADJUDICATION \
+vs the verify-before-promote family: `untrusted-download-verify-then-atomic-install` \
+(B345) verifies DOWNLOADED BYTES against a manifest digest BEFORE promotion — a \
+provenance check on the artifact; THIS verifies a DECODE's COMPLETENESS by \
+double-fill agreement — a self-consistency check on the decoder's own output \
+(the artifact can be perfectly authentic and still decode partially; the digest \
+cannot see unwritten rows). `untrusted-archive-extract-paths` owns the extracted \
+PATH axis; `execution-artifact-trust-ladder` owns the EXECUTION axis — neither \
+owns partial-write detection. `null-sentinel-companion-conjunction` and the \
+poison-sentinel line own VALUE sentinels read back by the caller — THIS is a \
+FILL-pattern differential, never read by the caller, consumed by the second \
+pass. REGIME: any decoder whose failure taxonomy degrades fatal-to-warning on \
+write-partial paths — image codecs (JPEG/TurboJPEG class), chunked binary \
+readers that log-then-continue, streaming decoders whose last chunk can fail \
+after a warning, video frame decoders. ANTI-REGIMES: decoders whose warned \
+path is atomic (writes only on success — the fill cannot leak); decoders whose \
+contract DEFINES warned output as acceptable (the consumer wants partial \
+frames — disclosed degradation); cheap pure-compute decoders where a second \
+pass doubles cost with no I/O half. Suggest-only: the sentinel patterns and \
+the refuse-vs-retry-without-warning policy are the application's. Detector: \
+none at landing (a decode/parse call whose warning-classified error feeds a \
+success return over a pre-allocated buffer — vocabulary-gated deferral; no \
+proposer shipped with this batch). Fixture: `fixtures/b487_sec_fixtures.rs` \
+f487_r3a-r3d (the partial write leaks the fill and the second pass catches it, \
+clean decode skips the sentinel, the twin's own fatal refuses outright, the \
+no-prefill naive form cannot detect anything). Plan 466 / Batch 487 (verdict \
+r1 REVISE folded — the wroteAll order now pinned in the rule text).".to_string(),
+            buggy_code: "mod decoder {\n    #[derive(Debug)]\n    pub struct E;\n    impl E {\n        pub fn is_warning(&self) -> bool {\n            false\n        }\n    }\n    pub fn decompress(_data: &[u8], _pix: &mut [u8]) -> Result<(), E> {\n        Ok(())\n    }\n}\n\n/// NAIVE: a warned decode is accepted as-is. The codec reports a fatal\n/// error as a warning when a warning came first, so this returns success\n/// over rows the decoder never wrote — and the caller cannot tell.\npub fn decode(data: &[u8], w: usize, h: usize, pix: &mut [u8]) -> Result<(), String> {\n    let _ = (w, h);\n    // pix arrives with whatever the caller had in it — no known fill.\n    match decoder::decompress(data, pix) {\n        Ok(()) => Ok(()),\n        Err(e) if e.is_warning() => Ok(()), // the partial write sails through\n        Err(e) => Err(format!(\"{e:?}\")),\n    }\n}\n".to_string(),
+            fixed_code: "mod decoder {\n    #[derive(Debug)]\n    pub struct E;\n    impl E {\n        pub fn is_warning(&self) -> bool {\n            false\n        }\n    }\n    pub fn decompress(_data: &[u8], _pix: &mut [u8]) -> Result<(), E> {\n        Ok(())\n    }\n}\n\n/// A warned decode is refused unless a second pass over a DIFFERENT\n/// fill agrees byte-for-byte. The zeros pre-fill is load-bearing: the\n/// sentinel needs a known pattern, and unwritten rows read as the fill.\n/// The twin MAY ALSO WARN (the codec's warned behavior is the same on\n/// both fills): only a FATAL twin refuses outright — the byte comparison\n/// decides everything else (the source's wroteAll order).\npub fn decode(data: &[u8], w: usize, h: usize, pix: &mut [u8]) -> Result<(), String> {\n    let _ = (w, h);\n    pix.fill(0x00); // the sentinel fill — never optional\n    match decoder::decompress(data, pix) {\n        Ok(()) => Ok(()), // clean decodes keep their bytes, no sentinel pass\n        Err(e) if e.is_warning() => {\n            let mut again = vec![0xFF_u8; pix.len()]; // the different fill\n            match decoder::decompress(data, &mut again) {\n                Err(e2) if !e2.is_warning() => Err(format!(\"{e2:?}\")),\n                _ if again != *pix => Err(String::from(\n                    \"warned decode disagrees with its 0xFF twin: rows never written\",\n                )),\n                _ => Ok(()), // both passes wrote every byte\n            }\n        }\n        Err(e) => Err(format!(\"{e:?}\")),\n    }\n}\n".to_string(),
+            family: SecFamily::InputValidation,
+        },
+
     ]
 }
+
 
 #[cfg(test)]
 mod tests {
@@ -6747,8 +6935,8 @@ mod tests {
         ];
         assert_eq!(
             all.len(),
-            128, // ← Batch 483 +2 (R2 load-path-per-component-trust-walk + R5 cache-hit-verifies-payload-quarantine-never-read, InputValidation suggest-only review-checklist grade, Ataraxy-Labs/flint @ e68e3673, Plan 451 / Research 485) ← Batch 482 +1 (the histogram-bucket-bounds-monotonic-unvalidated constructor-validation rule, Plan 461 / Research 495); prior count-NEUTRAL at Batch 474 T2 (the f15b thin rider face on nested-archive-unbounded-depth — a face never moves a count) ← Batch 474 +1 (R2 deletion-fence-cache-commit-gate, InputValidation suggest-only — the delete-ack three-site fence: ticket-at-admit / stamp-at-delete / check-at-commit under each store's own lock + the tombstone read-fence + the monotonic floor, perence @ 72e5739f, Plan 452 / Research 486) ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
-            "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459, +1 B460, +1 B474, +1 B482 (the client_rust constructor-validation rule, Plan 461 / Research 495), +2 B483 (the flint load-trust walk + the cache-hit-verify posture, Plan 451 / Research 485) = 128"
+            131, // ← Batch 487 +3 (R1 excluded-sumexp-complement-cancellation Numerics + R2 unix-socket-owner-only-three-layer + R3 warned-decode-second-fill-sentinel-agreement InputValidation, all suggest-only — the 11-13 delta-sweep pool sec slice, vllm @ 61968a50 + tensorfold @ 4be8a265/a0da83b4, Plan 466) ← Batch 483 +2 (R2 load-path-per-component-trust-walk + R5 cache-hit-verifies-payload-quarantine-never-read, InputValidation suggest-only review-checklist grade, Ataraxy-Labs/flint @ e68e3673, Plan 451 / Research 485) ← Batch 482 +1 (the histogram-bucket-bounds-monotonic-unvalidated constructor-validation rule, Plan 461 / Research 495); prior count-NEUTRAL at Batch 474 T2 (the f15b thin rider face on nested-archive-unbounded-depth — a face never moves a count) ← Batch 474 +1 (R2 deletion-fence-cache-commit-gate, InputValidation suggest-only — the delete-ack three-site fence: ticket-at-admit / stamp-at-delete / check-at-commit under each store's own lock + the tombstone read-fence + the monotonic floor, perence @ 72e5739f, Plan 452 / Research 486) ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
+            "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459, +1 B460, +1 B474, +1 B482 (the client_rust constructor-validation rule, Plan 461 / Research 495), +2 B483 (the flint load-trust walk + the cache-hit-verify posture, Plan 451 / Research 485), +3 B487 (the 11-13 pool sec slice: the excluded-sumexp cancellation law + the unix-socket three-layer owner gate + the warned-decode double-fill sentinel, Plan 466) = 131"
         );
         for (id, family) in ids {
             let r = all
