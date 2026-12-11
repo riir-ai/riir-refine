@@ -495,6 +495,22 @@ pub const FRONTIER_LANDINGS: &[FrontierLanding] = &[
         code: "E0382",
         strategy: "e0382-use-before-move",
     },
+    FrontierLanding {
+        // Issue 270 T-A: the E0425 single-candidate rename playbook (the
+        // feature-combination law via text_scan).
+        commit: "35dc47e9",
+        unix_secs: 1_796_806_769,
+        code: "E0425",
+        strategy: "e0425-similar-name-rename",
+    },
+    FrontierLanding {
+        // Issue 270 T-B: the delete-dead-expect playbook for the
+        // crate-denied `unfulfilled_lint_expectations` diagnostics.
+        commit: "35dc47e9",
+        unix_secs: 1_796_806_769,
+        code: "unfulfilled_lint_expectations",
+        strategy: "lint-expect-unfulfilled-remove",
+    },
 ];
 
 /// Which authoring era a playbook strategy belongs to. `Unrecorded` is a

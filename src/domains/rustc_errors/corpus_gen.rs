@@ -40,8 +40,15 @@ pub enum Territory {
 /// drift from the premise probe).
 #[must_use]
 pub fn territory_of(code: &str) -> Territory {
+    // Issue 270: rustc's E0425 rename suggestions are `MaybeIncorrect`
+    // (cargo fix declines them — captured 2026-12-11, 1.99.0) and
+    // `unfulfilled_lint_expectations` ships no machine-applicable child at
+    // all — the Tier-1 verdict C3 T0 + the regeneration. Both join the
+    // three borrowck codes as net-new playbook coverage.
     match code {
-        "E0597" | "E0499" | "E0502" => Territory::Uncontested,
+        "E0597" | "E0499" | "E0502" | "E0425" | "unfulfilled_lint_expectations" => {
+            Territory::Uncontested
+        }
         _ => Territory::Contested,
     }
 }
@@ -83,6 +90,8 @@ pub fn generate_corpus() -> Vec<GeneratedCase> {
     e0382_drop_clone(&mut out);
     e0507_drop_clone(&mut out);
     e0373_drop_move(&mut out);
+    e0425_typo_families(&mut out);
+    unfulfilled_expect_families(&mut out);
     out
 }
 
@@ -1012,6 +1021,206 @@ fn e0373_drop_move(out: &mut Vec<GeneratedCase>) {
     }
 }
 
+// ── E0425: the typo strata (issue 270 T-A, uncontested) ────────────────
+
+/// Five definition kinds × four typo styles = 20 rename cases. Every typo
+/// style is capture-verified on 1.99.0 to carry rustc's single
+/// `MaybeIncorrect` rename suggestion (transposition, dropped char, doubled
+/// last char, doubled first char — `/tmp` capture 2026-12-11, recorded in
+/// .issues/270; the doubled-first style replaced the first-char case swap,
+/// whose spelling for `value` IS the struct kind's own name — the no-op
+/// mutation the corpus integrity test exists to catch). Each seed is
+/// cfg-free (the playbook's feature-combination law proposes only on
+/// ungated definitions — the casualty shapes live in the playbook's own
+/// proof-tests, not the fix corpus).
+fn e0425_typo_families(out: &mut Vec<GeneratedCase>) {
+    const NAMES: [&str; 5] = ["count", "fetch", "limit", "value", "retry"];
+    let typos = |name: &str| -> [String; 4] {
+        // transposition of the last two chars; dropped last char; doubled
+        // last char; doubled first char. All capture-verified to fire
+        // rustc's similar-name suggestion at `MaybeIncorrect`.
+        let last = name.len() - 1;
+        let mut chars: Vec<char> = name.chars().collect();
+        let n = chars.len();
+        chars.swap(n - 2, n - 1);
+        let transpose = chars.iter().collect::<String>();
+        let dropped = name[..last].to_string();
+        let doubled = format!("{}{}", name, &name[last..]);
+        let doubled_first = name
+            .chars()
+            .next()
+            .map_or_else(|| name.to_string(), |f| format!("{f}{name}"));
+        [transpose, dropped, doubled, doubled_first]
+    };
+    let gt = |expect: &str, v: usize| {
+        gt_module(&format!(
+            "assert_eq!({expect});",
+            expect = expect.replace("{}", &v.to_string())
+        ))
+    };
+    for (kind, name) in NAMES.iter().enumerate() {
+        let upper = name.to_ascii_uppercase();
+        let struct_name: String = {
+            let mut c = name.chars();
+            let f = c.next().unwrap_or('x').to_ascii_uppercase();
+            f.to_string() + c.as_str()
+        };
+        for (t, typo) in typos(name).into_iter().enumerate() {
+            let (seed, broken) = match kind {
+                // local binding: `let name = 3;` typo'd at the read.
+                0 => (
+                    format!(
+                        "pub fn probe() -> i32 {{\n    let {name} = 3;\n    {name}\n}}\n{}",
+                        gt("super::probe(), {}", 3)
+                    ),
+                    format!(
+                        "pub fn probe() -> i32 {{\n    let {name} = 3;\n    {typo}\n}}\n{}",
+                        gt("super::probe(), {}", 3)
+                    ),
+                ),
+                // free fn called by name.
+                1 => (
+                    format!(
+                        "pub fn {name}() -> i32 {{ {t} + 4 }}\npub fn probe() -> i32 {{ {name}() }}\n{}",
+                        gt("super::probe(), {}", t + 4)
+                    ),
+                    format!(
+                        "pub fn {name}() -> i32 {{ {t} + 4 }}\npub fn probe() -> i32 {{ {typo}() }}\n{}",
+                        gt("super::probe(), {}", t + 4)
+                    ),
+                ),
+                // const read by name.
+                2 => (
+                    format!(
+                        "pub const {upper}: i32 = {t} + 5;\npub fn probe() -> i32 {{ {upper} }}\n{}",
+                        gt("super::probe(), {}", t + 5)
+                    ),
+                    format!(
+                        "pub const {upper}: i32 = {t} + 5;\npub fn probe() -> i32 {{ {typo} }}\n{}",
+                        gt("super::probe(), {}", t + 5)
+                    ),
+                ),
+                // struct literal by name (field access in the GT keeps the
+                // assert derive-free).
+                3 => (
+                    format!(
+                        "pub struct {struct_name} {{ pub n: i32 }}\npub fn probe() -> i32 {{ {struct_name} {{ n: {t} + 6 }}.n }}\n{}",
+                        gt("super::probe(), {}", t + 6)
+                    ),
+                    format!(
+                        "pub struct {struct_name} {{ pub n: i32 }}\npub fn probe() -> i32 {{ {typo} {{ n: {t} + 6 }}.n }}\n{}",
+                        gt("super::probe(), {}", t + 6)
+                    ),
+                ),
+                // static read by name.
+                _ => (
+                    format!(
+                        "pub static {upper}_VAL: i32 = {t} + 7;\npub fn probe() -> i32 {{ {upper}_VAL }}\n{}",
+                        gt("super::probe(), {}", t + 7)
+                    ),
+                    format!(
+                        "pub static {upper}_VAL: i32 = {t} + 7;\npub fn probe() -> i32 {{ {typo}_VAL }}\n{}",
+                        gt("super::probe(), {}", t + 7)
+                    ),
+                ),
+            };
+            push_case(
+                out,
+                format!(
+                    "gen_e0425_typo_{KIND}_{t:02}_{name}",
+                    KIND = ["local", "fn", "const", "struct", "static"][kind]
+                ),
+                "E0425",
+                MutatorKind::TypoIdent,
+                seed,
+                broken,
+            );
+        }
+    }
+}
+
+// ── unfulfilled_lint_expectations: the delete-dead-expect strata (issue
+// ── 270 T-B, uncontested) — 4 shapes × 5 = 20 cases. Every seed opens
+// ── with the in-source deny (the ONLY way the plain-check oracle sees
+// ── the promoted error), and every expect sits on an item whose lint
+// ── never fires, so the expectation is unfulfilled in the broken form
+// ── and its deletion compiles clean.
+fn unfulfilled_expect_families(out: &mut Vec<GeneratedCase>) {
+    for i in 0usize..5 {
+        let v = i + 10;
+        // (1) single dead_code on a used fn.
+        let seed = format!(
+            "#![deny(unfulfilled_lint_expectations)]\n\npub fn used_helper() -> i32 {{ {v} }}\npub fn probe() -> i32 {{ used_helper() }}\n{}",
+            gt_module("assert_eq!(super::probe(), {v});")
+        );
+        let broken = format!(
+            "#![deny(unfulfilled_lint_expectations)]\n\n#[expect(dead_code)]\npub fn used_helper() -> i32 {{ {v} }}\npub fn probe() -> i32 {{ used_helper() }}\n{}",
+            gt_module("assert_eq!(super::probe(), {v});")
+        );
+        push_case(
+            out,
+            format!("gen_ulfe_single_{i:02}"),
+            "unfulfilled_lint_expectations",
+            MutatorKind::AddUnfulfilledExpect,
+            seed,
+            broken,
+        );
+        // (2) multi-lint, BOTH unfulfilled (mutated binding + used fn).
+        let seed = format!(
+            "#![deny(unfulfilled_lint_expectations)]\n\npub fn used_pair() -> i32 {{\n    let mut q = {v};\n    q += 1;\n    q\n}}\npub fn probe() -> i32 {{ used_pair() }}\n{}",
+            gt_module("assert_eq!(super::probe(), {v} + 1);")
+        );
+        let broken = format!(
+            "#![deny(unfulfilled_lint_expectations)]\n\n#[expect(dead_code, unused_mut)]\npub fn used_pair() -> i32 {{\n    let mut q = {v};\n    q += 1;\n    q\n}}\npub fn probe() -> i32 {{ used_pair() }}\n{}",
+            gt_module("assert_eq!(super::probe(), {v} + 1);")
+        );
+        push_case(
+            out,
+            format!("gen_ulfe_multi_both_{i:02}"),
+            "unfulfilled_lint_expectations",
+            MutatorKind::AddUnfulfilledExpect,
+            seed,
+            broken,
+        );
+        // (3) multi-lint, ONE fulfilled (unused_mut fires on the never-
+        // mutated binding, so only dead_code is unfulfilled — the
+        // playbook must remove ONLY the dead_code segment).
+        let seed = format!(
+            "#![deny(unfulfilled_lint_expectations)]\n\npub fn used_half() -> i32 {{\n    let q = {v};\n    q\n}}\npub fn probe() -> i32 {{ used_half() }}\n{}",
+            gt_module("assert_eq!(super::probe(), {v});")
+        );
+        let broken = format!(
+            "#![deny(unfulfilled_lint_expectations)]\n\n#[expect(dead_code, unused_mut)]\npub fn used_half() -> i32 {{\n    let q = {v};\n    q\n}}\npub fn probe() -> i32 {{ used_half() }}\n{}",
+            gt_module("assert_eq!(super::probe(), {v});")
+        );
+        push_case(
+            out,
+            format!("gen_ulfe_multi_one_{i:02}"),
+            "unfulfilled_lint_expectations",
+            MutatorKind::AddUnfulfilledExpect,
+            seed,
+            broken,
+        );
+        // (4) tool-lint path form, never firing under plain check.
+        let seed = format!(
+            "#![deny(unfulfilled_lint_expectations)]\n\npub fn used_tool() -> i32 {{ {v} }}\npub fn probe() -> i32 {{ used_tool() }}\n{}",
+            gt_module("assert_eq!(super::probe(), {v});")
+        );
+        let broken = format!(
+            "#![deny(unfulfilled_lint_expectations)]\n\n#[expect(clippy::needless_return)]\npub fn used_tool() -> i32 {{ {v} }}\npub fn probe() -> i32 {{ used_tool() }}\n{}",
+            gt_module("assert_eq!(super::probe(), {v});")
+        );
+        push_case(
+            out,
+            format!("gen_ulfe_tool_{i:02}"),
+            "unfulfilled_lint_expectations",
+            MutatorKind::AddUnfulfilledExpect,
+            seed,
+            broken,
+        );
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1055,9 +1264,19 @@ mod tests {
             *counts.entry(c.expect_code).or_default() += 1;
         }
         // Every family the plan probes is carried at N>=10 so per-code
-        // rates cannot hinge on one or two seeds.
+        // rates cannot hinge on one or two seeds. Issue 270 joins E0425
+        // and `unfulfilled_lint_expectations` at the same floor.
         for code in [
-            "E0597", "E0499", "E0502", "E0505", "E0596", "E0382", "E0507", "E0373",
+            "E0597",
+            "E0499",
+            "E0502",
+            "E0505",
+            "E0596",
+            "E0382",
+            "E0507",
+            "E0373",
+            "E0425",
+            "unfulfilled_lint_expectations",
         ] {
             assert!(
                 counts.get(code).copied().unwrap_or(0) >= 10,

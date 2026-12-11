@@ -1,7 +1,7 @@
 //! `unfulfilled_lint_expectations` — the delete-the-dead-expect playbook
 //! (issue 270 T-B; the Tier-1 batch verdict C3 routed the code here, NOT
 //! the P21 rustc-lint allowlist: the T0 capture + the 2026-12-11
-//! regeneration both measure NO MachineApplicable child — the primary
+//! regeneration both measure NO `MachineApplicable` child — the primary
 //! span's `suggested_replacement` is null and the children are prose).
 //!
 //! Reachability law: the fix-compile oracle is plain `cargo check
@@ -105,10 +105,10 @@ impl CompileProposer for LintExpectUnfulfilled {
         };
         let lint_abs_start = line_off + lint_start;
         let lint_abs_end = line_off + lint_end;
-        let Some(lint_text) = source.get(lint_abs_start..lint_abs_end) else {
+        let Some(lint_slice) = source.get(lint_abs_start..lint_abs_end) else {
             return Vec::new();
         };
-        if !is_lint_path(lint_text) {
+        if !is_lint_path(lint_slice) {
             return Vec::new();
         }
         // Locate the plain `#[expect(...)]` attribute enclosing the lint
@@ -127,11 +127,10 @@ impl CompileProposer for LintExpectUnfulfilled {
             return Vec::new();
         }
         // Split the attr's segments and find the named lint.
-        let segments = match split_segments(source, attr.open_paren + 1, attr.close_paren) {
-            Some(segs) => segs,
-            None => return Vec::new(),
+        let Some(segments) = split_segments(source, attr.open_paren + 1, attr.close_paren) else {
+            return Vec::new();
         };
-        let Some(seg) = segments.iter().find(|s| s.text == lint_text) else {
+        let Some(seg) = segments.iter().find(|s| s.text == lint_slice) else {
             return Vec::new();
         };
         let (del_start, del_end) = if segments.len() == 1 {
@@ -403,7 +402,7 @@ fn is_lint_path(s: &str) -> bool {
     if s.is_empty() {
         return false;
     }
-    s.split("::").all(|p| crate::text_scan::is_plain_ident(p))
+    s.split("::").all(crate::text_scan::is_plain_ident)
 }
 
 #[cfg(test)]
@@ -559,15 +558,10 @@ mod tests {
             LintExpectUnfulfilled.propose(&diag, Path::new("src/lib.rs"), &gated),
             []
         );
-        // Flip arm: the identical item minus the cfg proposes.
-        let ungated = format!(
-            "{DENY}\n#[expect(unused_mut)]\npub fn f() -> i32 {{\n    let mut y = 2;\n    y\n}}\n"
-        );
-        // NOTE: under the ungated source the lint WOULD fire (y never
-        // mutated), so no unfulfilled diagnostic exists there — the flip
-        // arm proves the REFUSAL comes from the cfg scan, not the shape:
-        // an ungated source whose lint stays silent (a mutated binding)
-        // proposes.
+        // Flip arm: an ungated source whose lint stays silent (a mutated
+        // binding) proposes — proving the refusal came from the cfg scan,
+        // not the shape. (The ungated NEVER-mutated twin fires unused_mut,
+        // so no unfulfilled diagnostic exists there at all.)
         let ungated_silent = format!(
             "{DENY}\n#[expect(unused_mut)]\npub fn f() -> i32 {{\n    let mut y = 2;\n    y += 1;\n    y\n}}\n"
         );

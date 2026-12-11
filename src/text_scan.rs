@@ -8,7 +8,7 @@
 //! them is the point: the two lanes must never disagree about what
 //! "conservative" means.
 //!
-//! Parse-light discipline (the unused_mut gate's doctrine, verbatim in
+//! Parse-light discipline (the `unused_mut` gate's doctrine, verbatim in
 //! spirit): textual, no `syn`, no disk, no cargo. Unbalanced braces inside
 //! string literals can mis-place a body bound — the failure modes are a
 //! refusal (`None`) or a WIDER region (over-refusal), never a silent pass.
@@ -114,7 +114,6 @@ pub fn enclosing_fn_body(src: &str, pos: usize) -> Option<(usize, usize, usize)>
                         }
                         break;
                     }
-                    return None; // the fn body closed before pos
                 }
                 _ => {}
             }

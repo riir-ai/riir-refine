@@ -70,6 +70,14 @@ pub enum MutatorKind {
     /// statement (the seed reads before the move; the broken form uses
     /// after it — Plan 432's non-`Clone` saddle stratum).
     SwapMoveUse,
+    /// Rename a use site to a typo of its correct name (issue 270 T-A:
+    /// the E0425 single-candidate rename stratum).
+    TypoIdent,
+    /// Insert an unfulfilled `#[expect(...)]` on an item whose lint never
+    /// fires (issue 270 T-B: the delete-dead-expect stratum — the seed
+    /// carries the in-source `#![deny(unfulfilled_lint_expectations)]`
+    /// so the plain-check oracle sees the promoted error).
+    AddUnfulfilledExpect,
 }
 
 impl MutatorKind {
@@ -84,6 +92,8 @@ impl MutatorKind {
             Self::FlattenScope => "flatten-scope",
             Self::NarrowScope => "narrow-scope",
             Self::SwapMoveUse => "swap-move-use",
+            Self::TypoIdent => "typo-ident",
+            Self::AddUnfulfilledExpect => "add-unfulfilled-expect",
         }
     }
 }

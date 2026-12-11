@@ -31,7 +31,7 @@
 //! [`crate::text_scan`] doctrine — conservative, errs toward refusal):
 //!
 //! - The candidate's definition is located first — the oracle's own
-//!   labeled span (`similarly named function \`food\` defined here`,
+//!   labeled span ("similarly named function `food` defined here",
 //!   byte-range = the name inside the definition) when rustc provides it
 //!   (item candidates), a bounded decl/binding scan otherwise (local
 //!   candidates, which carry no label span).
@@ -138,7 +138,7 @@ impl CompileProposer for E0425SimilarName {
                 None
             }
         });
-        if !self.definition_resolves_everywhere(replacement, is_local, bs, source, oracle_def) {
+        if !definition_resolves_everywhere(replacement, is_local, bs, source, oracle_def) {
             return Vec::new();
         }
         vec![cand(
@@ -152,46 +152,41 @@ impl CompileProposer for E0425SimilarName {
     }
 }
 
-impl E0425SimilarName {
-    /// `true` when the candidate's definition is provably ungated. The
-    /// local path scans the use's enclosing fn (a cfg ANYWHERE in the body
-    /// refuses); the item path prefers the oracle's definition-label span,
-    /// falling back to a bounded whole-file decl scan (multiple matches
-    /// refuse).
-    fn definition_resolves_everywhere(
-        &self,
-        name: &str,
-        is_local: bool,
-        use_at: usize,
-        source: &str,
-        oracle_def: Option<usize>,
-    ) -> bool {
-        if is_local {
-            let Some((fn_kw, _body_start, body_end)) =
-                crate::text_scan::enclosing_fn_body(source, use_at)
-            else {
-                return false;
-            };
-            if crate::text_scan::region_has_cfg(source, fn_kw, body_end) {
-                return false;
-            }
-            return binding_declared_in(name, source, fn_kw, body_end);
+/// `true` when the candidate's definition is provably ungated. The
+/// local path scans the use's enclosing fn (a cfg ANYWHERE in the body
+/// refuses); the item path prefers the oracle's definition-label span,
+/// falling back to a bounded whole-file decl scan (multiple matches
+/// refuse).
+fn definition_resolves_everywhere(
+    name: &str,
+    is_local: bool,
+    use_at: usize,
+    source: &str,
+    oracle_def: Option<usize>,
+) -> bool {
+    if is_local {
+        let Some((fn_kw, _body_start, body_end)) =
+            crate::text_scan::enclosing_fn_body(source, use_at)
+        else {
+            return false;
+        };
+        if crate::text_scan::region_has_cfg(source, fn_kw, body_end) {
+            return false;
         }
-        // Item path: the oracle's definition offset when present — its
-        // attribute run must carry no cfg (the captured casualty shape
-        // a6). Without it, the bounded decl scan locates the definition;
-        // multiple matches refuse.
-        match oracle_def {
-            Some(def_at) => !crate::text_scan::attrs_above_contain_cfg(source, def_at),
-            None => {
-                let matches = decl_offsets(name, source);
-                if matches.len() != 1 {
-                    return false;
-                }
-                !crate::text_scan::attrs_above_contain_cfg(source, matches[0])
-            }
-        }
+        return binding_declared_in(name, source, fn_kw, body_end);
     }
+    // Item path: the oracle's definition offset when present — its
+    // attribute run must carry no cfg (the captured casualty shape
+    // a6). Without it, the bounded decl scan locates the definition;
+    // multiple matches refuse.
+    let Some(def_at) = oracle_def else {
+        let matches = decl_offsets(name, source);
+        if matches.len() != 1 {
+            return false;
+        }
+        return !crate::text_scan::attrs_above_contain_cfg(source, matches[0]);
+    };
+    !crate::text_scan::attrs_above_contain_cfg(source, def_at)
 }
 
 /// `true` when `name` is declared as a plausible binding within
@@ -208,10 +203,10 @@ fn binding_declared_in(name: &str, src: &str, start: usize, end: usize) -> bool 
         src[..pos]
             .chars()
             .next_back()
-            .map_or(true, |c| !(c.is_alphanumeric() || c == '_'))
+            .is_none_or(|c| !(c.is_alphanumeric() || c == '_'))
     };
     let after_ok = |pos: usize| {
-        src.get(pos..pos + 1).map_or(true, |c| {
+        src.get(pos..pos + 1).is_none_or(|c| {
             let ch = c.chars().next();
             !ch.is_some_and(|x| x.is_alphanumeric() || x == '_')
         })
