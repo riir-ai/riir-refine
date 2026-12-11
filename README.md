@@ -332,3 +332,16 @@ and the release notes carry a `corpus:` line. The Cloudflare ops plane
 ## License
 
 MIT OR Apache-2.0
+
+## Citation
+
+If you use riir-refine in your work, cite it:
+
+```bibtex
+@misc{riir-refine-2026,
+    author={RIIR AI},
+    title={{riir-refine}},
+    year={2026},
+    howpublished={\url{https://github.com/riir-ai/riir-refine}},
+}
+```
