@@ -447,6 +447,32 @@ fn command_service_url() -> String {
     }
 }
 
+/// riir-refine Issue 276 (sprint!462 T3, owner call 2026-12-11): the
+/// identity gate at the ACCOUNT-plane command entries — `login` + every
+/// account-signing surface refuses a non-riir.ai service host BEFORE any
+/// network call, prompt, or account load (dapps never share an identity;
+/// the measured incident: the env override pointed login at sealmax and the
+/// shared key registered a passkey there). Deliberately NOT inside
+/// [`command_service_url`]: the ambient tails (burn sync, mining push,
+/// fixstat) are never-exit-code lanes, and the owner-key surfaces (admin,
+/// tuna get/send, genesis) are the T3 exemption — the owner administers
+/// instances. The classifier + escape live in
+/// [`riir_refine::identity_gate`].
+fn ensure_identity_host(cmd: &str) {
+    #[cfg(feature = "kat_service")]
+    {
+        let url = command_service_url();
+        if let Err(line) = riir_refine::identity_gate::classify(&url) {
+            eprintln!("cargo refine {cmd}: REFUSED — {line}");
+            std::process::exit(2);
+        }
+    }
+    #[cfg(not(feature = "kat_service"))]
+    {
+        let _ = cmd;
+    }
+}
+
 /// riir-dapps Plan 059 C0: the ledger instance id every network-bound (v2)
 /// signer binds — read from the service attestation (`GET /`), cached per
 /// process per host inside riir-kat (shared with every transport's money
@@ -1219,6 +1245,11 @@ fn print_login_outcome(outcome: &riir_refine::kat_account::LoginOutcome, prefix:
 fn run_kat_login(import_key: Option<&Path>, provider: Option<&str>, totp_code: Option<&str>) {
     use riir_refine::kat_account::KatAccount;
 
+    // Issue 276: the identity gate FIRST — before the join prompt and both
+    // arms (the provider flow dials early; the measured sealmax incident
+    // entered here).
+    ensure_identity_host("kat login");
+
     // refine 179 item 4: the provider lane is its own flow (the device
     // flow + the local row + the server bind) — it composes the substrate
     // login itself, so the two entry arms are exclusive.
@@ -1283,6 +1314,7 @@ fn run_kat_keys(words: &[String]) {
         eprintln!("account keys: {msg}");
         std::process::exit(1);
     };
+    ensure_identity_host("account keys"); // Issue 276: the bind class gates first
     let url = command_service_url();
     let mut account = KatAccount::load(&KatAccount::default_dir())
         .unwrap_or_else(|e| fail(format!("no account — run `cargo refine login` first ({e})")));
@@ -2369,6 +2401,9 @@ fn run_kat_account(paths: &[PathBuf], show_history: bool) {
     use riir_refine::kat_meter::ChargeState;
 
     let dir = KatAccount::default_dir();
+    // Issue 276: the identity gate before the account load — a foreign-host
+    // refusal must not depend on, or leak, the local record's state.
+    ensure_identity_host("kat account");
     #[allow(unused_mut)]
     let mut account = match KatAccount::load(&dir) {
         Ok(a) => a,
@@ -4402,6 +4437,7 @@ fn run_kat_sync() {
 fn run_kat_claim(sig: Option<&str>) {
     use riir_refine::kat_lease_client::{CLAIM_VERSION, ClaimRequest, queue_claim};
 
+    ensure_identity_host("claim"); // Issue 276: the claim mints against the account
     let Some(sig) = sig else {
         eprintln!("claim: --tx <signature> is required (the Solana transaction signature)");
         std::process::exit(2);
@@ -4479,6 +4515,7 @@ fn run_kat_claim(sig: Option<&str>) {
 fn run_kat_stake(usd: Option<&str>, info: bool, restake: Option<&str>, redeem: bool) {
     use riir_refine::kat_stake_client as stake;
 
+    ensure_identity_host("stake"); // Issue 276: the wallet plane gates first
     let dir = riir_refine::kat_account::KatAccount::default_dir();
     let mut account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
@@ -4664,6 +4701,7 @@ fn run_stake_info(account_id: &str, root: &std::path::Path, now_unix: u64) {
 /// the proposal).
 #[cfg(feature = "kat_service")]
 fn run_kat_unstake() {
+    ensure_identity_host("unstake"); // Issue 276: the wallet plane gates first
     let dir = riir_refine::kat_account::KatAccount::default_dir();
     let mut account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
@@ -4728,6 +4766,7 @@ fn run_kat_unstake() {
 fn run_kat_vote(proposal: Option<u64>, yes: bool, no: bool) {
     use riir_refine::kat_vote_client as vote;
 
+    ensure_identity_host("vote"); // Issue 276: the governance surface signs with the account key
     let dir = riir_refine::kat_account::KatAccount::default_dir();
     let mut account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
@@ -4862,6 +4901,7 @@ fn run_kat_migrate(
         .map(str::to_owned)
         .unwrap_or_else(|| riir_refine::kat_migrate_client::DEFAULT_MIGRATE_REPO_BASE.to_owned());
     let root = resolve_heal_root(&[]);
+    ensure_identity_host("migrate"); // Issue 276: the rotation files against the account
 
     // ── the census mode (report-only; kat_service, no transport) ──
     if census_mode {
@@ -5146,6 +5186,7 @@ fn run_migrate_normal(
     github_token_flag: Option<String>,
     totp_code: Option<&str>,
 ) {
+    ensure_identity_host("migrate"); // Issue 276: the device-flow bind gates before anything interactive
     use riir_kat::kat_recovery_client::{CLIENT_ID_ENV, HttpRecoveryTransport, ssh_picker};
     use riir_refine::kat_migrate_normal::{
         LoginProof, NormalMigrateDeps, NormalMigrateInput, ProviderLeg, UreqKeysBodySource,
@@ -5399,6 +5440,7 @@ fn run_kat_claim_v1(words: &[String]) {
         eprintln!("claim-v1: {msg}");
         std::process::exit(1);
     };
+    ensure_identity_host("claim-v1"); // Issue 276: the authorship bind gates first
     let flag = |name: &str| -> Option<String> {
         words
             .iter()
@@ -5479,6 +5521,7 @@ fn run_kat_totp(mode: Option<&str>, code: Option<&str>) {
         eprintln!("totp: no mode — `enroll [--code <c>]` | `disarm --code <c>`");
         std::process::exit(2);
     };
+    ensure_identity_host("totp"); // Issue 276: the factor plane gates first
     let url = command_service_url();
     let mut account = match riir_refine::kat_account::KatAccount::load(
         &riir_refine::kat_account::KatAccount::default_dir(),
@@ -5784,6 +5827,7 @@ fn fetch_service_history() -> riir_refine::kat_protocol_account::ServiceHistory 
 /// visible at a glance.
 #[cfg(feature = "kat_transport")]
 fn run_kat_balance() {
+    ensure_identity_host("kat"); // Issue 276: the wallet read stays in the family
     let h = fetch_service_history();
     let host = command_service_url()
         .trim_start_matches("https://")
@@ -5827,6 +5871,7 @@ fn tuna_none_line(granted: bool) -> &'static str {
 /// expiry — never a silent zero (the additive-wire rule).
 #[cfg(feature = "kat_transport")]
 fn run_kat_tuna() {
+    ensure_identity_host("tuna"); // Issue 276: the wallet read stays in the family
     let h = fetch_service_history();
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -5910,6 +5955,7 @@ fn run_kat_topup_void(seq: u64) {
     #[cfg(feature = "kat_transport")]
     use riir_refine::kat_pay_client as topup;
 
+    ensure_identity_host("topup --void"); // Issue 276: the checkout lane gates first
     let dir = riir_refine::kat_account::KatAccount::default_dir();
     let account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
@@ -5971,6 +6017,7 @@ fn run_kat_topup_show(seq: u64, qr: Option<bool>) {
     #[cfg(feature = "kat_transport")]
     use riir_refine::kat_pay_client as topup;
 
+    ensure_identity_host("topup --show"); // Issue 276: the checkout lane gates first
     let dir = riir_refine::kat_account::KatAccount::default_dir();
     let account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
@@ -6061,6 +6108,7 @@ fn run_kat_topup(ask: BuyAsk, qr: Option<bool>, pick_latest: bool) {
     #[cfg(feature = "kat_transport")]
     use riir_refine::kat_pay_client as topup;
 
+    ensure_identity_host("topup"); // Issue 276: the checkout binds the account
     let dir = riir_refine::kat_account::KatAccount::default_dir();
     let account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
@@ -6419,6 +6467,7 @@ fn args_tty_stdin() -> bool {
 fn run_kat_pay(amount: Option<&str>, label: Option<&str>, qr: bool, wait: u64) {
     use riir_refine::kat_payreq_client as payreq;
 
+    ensure_identity_host("pay"); // Issue 276: the pay request signs with the account key
     let dir = riir_refine::kat_account::KatAccount::default_dir();
     let account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
@@ -6540,6 +6589,7 @@ fn run_kat_pay(amount: Option<&str>, label: Option<&str>, qr: bool, wait: u64) {
 /// hang. The render says where the credit shows up instead.
 #[cfg(feature = "kat_service")]
 fn run_kat_faucet(qr: bool) {
+    ensure_identity_host("faucet"); // Issue 276: the faucet request signs with the account key
     let dir = riir_refine::kat_account::KatAccount::default_dir();
     let account = match riir_refine::kat_account::KatAccount::load(&dir) {
         Ok(a) => a,
@@ -7075,6 +7125,10 @@ fn run_kat_replay() {
         println!("replay: disabled by RIIR_REFINE_REPLAY=0");
         return;
     }
+
+    // Issue 276: the earn lane signs with the account key — the identity
+    // gate before the login load.
+    ensure_identity_host("replay");
 
     // 2. Login — load-only (the wetrun precedent for signing commands).
     let dir = riir_refine::kat_account::KatAccount::default_dir();

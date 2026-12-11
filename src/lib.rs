@@ -574,6 +574,14 @@ pub mod kat_stats_consent;
 // for wire compat); `DEFAULT_SERVICE_URL` never moves (the QR-goldens law).
 pub mod kat_join;
 
+// riir-refine Issue 276 (sprint!462 T3, owner call): the riir.ai identity
+// gate — `login` + every account-signing path refuses a non-riir.ai service
+// host before any network call (dapps never share an identity; the measured
+// sealmax passkey incident). Ungated: a pure host classifier over the
+// katplane host helpers, compiled in every build; the CLI entries invoke it
+// where the kat plane exists.
+pub mod identity_gate;
+
 // riir-dapps Plan 050 S1.11 (the devnet→mainnet corpus PR lane's client
 // half): the refine-integrated PR builder + submitter — the S1.0
 // auto-rebase, the golden-pinned wire mirror (three-way: dapps lib +

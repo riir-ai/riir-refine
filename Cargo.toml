@@ -2220,6 +2220,19 @@ required-features = ["kat_transport", "latent_retrieval", "rust_perf", "clippy_l
 name = "cargo_convention_cli"
 required-features = ["kat_service", "latent_retrieval", "rust_perf", "clippy_lints"]
 
+# Issue 276 (sprint!462 T3, owner call): the riir.ai identity gate at the
+# REAL binary's process boundary — account-plane commands (login both arms,
+# account, totp) refuse a foreign hosted URL with exit 2 BEFORE any account
+# load or network call; the admin owner plane proves its T3 exemption (no
+# gate on its path); the escape env opens a staging host loudly. The gate
+# acts only under `kat_service` (which kat_transport implies — the posture
+# these CLI arms compile at, the kat_soft_gate_cli shape: the bin's own
+# required-features must be satisfied for CARGO_BIN_EXE_cargo-refine to
+# exist). The arms are offline (hermetic home, no dial on any refusal path).
+[[test]]
+name = "kat_identity_gate_cli"
+required-features = ["kat_transport", "latent_retrieval", "rust_perf", "clippy_lints"]
+
 # Plan 117: the `--refill` dev/test faucet refill through the REAL binary
 # (no-account refusal; live mock → faucet opened + bearer crank + balance
 # confirmed + the 075 gate's ack input REFRESHED; the gate refusal names
