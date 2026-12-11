@@ -84,6 +84,14 @@ through the core's features.
   `ternary_inference` in either artifact; private siblings stay
   `publish = false`.
 
+- **Dapp identity isolation** (seal-sprints sprint!462, owner call
+  2026-12-11): refine's account identity (the riir-auth key home + the login
+  CLI) serves the riir.ai family only. Login and every account-signing path
+  refuse an instance host (e.g. sealmax). Sharing the chain substrate is not
+  sharing an account; a login made here must never arm state on another
+  dapp's ledger. Owner admin ops (`refine admin call` with the owner key) are
+  the one sanctioned cross-use. Enforcement: issue 276.
+
 ## Inherited boundaries (links)
 
 - Dep direction: `../riir-ai/BOUNDARY.md`
