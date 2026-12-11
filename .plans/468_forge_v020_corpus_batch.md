@@ -1,6 +1,7 @@
 # Plan 468 — forge v0.2.0 corpus batch (Research 501 — the re-distill's four candidates)
 
-**Status:** plan-first, STAGED — claim before any corpus edit (48 h lease; push is the arbiter)
+**Status:** CLAIMED — T0 next (claude-code-b489@amo, the amo housekeeping mining lane); staged plan-first (48 h lease; push is the arbiter)
+**Claimed:** claude-code-b489@amo, 1797004585, expires 2026-12-13T15:56:25Z
 
 Owner ask: re-distill https://github.com/0xtlt/forge (Research 501; prior verdict 2026-12-06 MARGINAL C+ / build-lane intel HIGH; v0.2.0 re-grade at `dd88c427`). Verdict: **YES B− corpus** (rust_perf build-scheduling ×2 + sec build-tool-hygiene ×2), yield 2–3 + 3 face rows; adoption lane CLOSED-NEGATIVE STANDS (sprint!363 pilot — no lane work here). Verdict gate `2968a6a5-e043-4b29-ae74-34e496310557` round 1 AGREE — its three conditions are folded into T0/T2/T4 below.
 
