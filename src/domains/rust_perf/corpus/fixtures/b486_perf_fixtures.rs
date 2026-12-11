@@ -322,3 +322,54 @@ fn f486_r1e_one_latch_per_process() {
     assert_eq!(first, Kernel::Platform);
     assert_eq!(second, Kernel::Platform, "the latch must hold");
 }
+
+// ── f486_r1f — the mutation check: the band metric can go red ───────────
+// (the verdict's green-zero guard: a fixture whose asserts cannot fail
+// proves nothing. One O(1)-corrupted element must blow the mean/rms
+// metric past the band at the k stress, and a corrupted router output
+// must fail the route contract.)
+#[test]
+fn f486_r1f_mutation_is_caught() {
+    use r1::*;
+    let mut rng = Rng::new(4862);
+    let (m, k, n) = (64, 1024, 64);
+    let a: Vec<f32> = (0..m * k).map(|_| rng.normal()).collect();
+    let w: Vec<f32> = (0..n * k).map(|_| rng.normal()).collect();
+    let reference = oracle_nt(&a, &w, m, k, n);
+
+    // MUTATION 1: one O(1)-wrong element (the tile-edge bug shape) — the
+    // mean/rms metric reads ~1e-6 (PASSES the mean band) so the guard
+    // bound (eps*k*max_term) must be what catches it.
+    let mut got = hand_tile_nt(&a, &w, m, k, n);
+    got[0] += 8.0;
+    let mean = rel_err_metric(&got, &reference);
+    let max_term = (0..m * k)
+        .map(|i| (a[i] as f64).abs())
+        .fold(0.0f64, f64::max)
+        * (0..n * k)
+            .map(|i| (w[i] as f64).abs())
+            .fold(0.0f64, f64::max);
+    let bound = (f32::EPSILON as f64) * (k as f64) * max_term;
+    let worst = got
+        .iter()
+        .zip(&reference)
+        .map(|(&g, &r)| (g as f64 - r).abs())
+        .fold(0.0f64, f64::max)
+        / bound;
+    assert!(
+        worst > 1.0,
+        "mutation guard failed to fire: mean={mean:.2e} worst={worst:.3} (the green-zero defect)"
+    );
+
+    // MUTATION 2: a wholesale reduction-order bug (wrong association is
+    // fine; a WRONG PRODUCT is not) — the band must catch it loudly.
+    let mut bad = hand_tile_nt(&a, &w, m, k, n);
+    for v in bad.iter_mut() {
+        *v *= 1.01; // 1% corruption
+    }
+    let bad_mean = rel_err_metric(&bad, &reference);
+    assert!(
+        bad_mean > 1e-5,
+        "1% corruption passed the band: {bad_mean:.2e} (the metric is a green zero)"
+    );
+}

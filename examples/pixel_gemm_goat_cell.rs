@@ -468,6 +468,22 @@ fn nn_ref_f64(a: &[f32], b: &[f32], m: usize, k: usize, n: usize) -> Vec<f64> {
     c
 }
 
+/// The worst-element guard (the verdict round-1 addition): max absolute
+/// error normalized by the eps·k·max|term| accumulation bound — the f32
+/// sequential-accumulation worst case, the SAME bound both arms. The
+/// mean-form metric alone cannot see one O(1)-wrong element in a large
+/// output (tile-edge / remainder-row bugs fail exactly that shape); this
+/// column pins them. `max_term` = max |a[i]|·|w[j]| product magnitude over
+/// the shape (computed once per shape by the caller).
+fn worst_element_guard(got: &[f32], reference: &[f64], k: usize, max_term: f64) -> f64 {
+    let bound = (f32::EPSILON as f64) * (k as f64) * max_term.max(1e-30);
+    got.iter()
+        .zip(reference)
+        .map(|(&g, &r)| (g as f64 - r).abs())
+        .fold(0.0f64, f64::max)
+        / bound
+}
+
 fn rel_err_metric(got: &[f32], reference: &[f64]) -> f64 {
     // Mean absolute error normalized by the reference RMS — the standard GEMM
     // validation metric. The pre-registered "max rel-err" form is arm-
@@ -584,25 +600,39 @@ const PAIRS: usize = 9;
 const BAR_RATIO: f64 = 1.5;
 const BAR_MIN_SHAPES: usize = 3;
 const G1_TOL: f64 = 5e-5;
+const WORST_GUARD_TOL: f64 = 1.0;
 
-fn run_shape_nt(
-    m: usize,
-    k: usize,
-    n: usize,
-    rng: &mut Rng,
-) -> Option<(f64, f64, f64, f64, f64, f64)> {
+/// (tile_ms, cblas_ms, ratio, rel_tile, rel_cblas, worst_tile, worst_cblas, checksum)
+type ShapeResult = (f64, f64, f64, f64, f64, f64, f64, f64);
+
+fn run_shape_nt(m: usize, k: usize, n: usize, rng: &mut Rng) -> Option<ShapeResult> {
     let a: Vec<f32> = (0..m * k).map(|_| rng.normal()).collect();
     let w: Vec<f32> = (0..n * k).map(|_| rng.normal()).collect();
     let mut ct = vec![0.0f32; m * n];
     let mut cc = vec![0.0f32; m * n];
 
     // G1 first (one pass each, before timing warms anything)
+    let max_term = (0..m * k)
+        .map(|i| (a[i] as f64).abs())
+        .fold(0.0f64, f64::max)
+        * (0..n * k)
+            .map(|i| (w[i] as f64).abs())
+            .fold(0.0f64, f64::max);
+    let reference = nt_ref_f64(&a, &w, m, k, n);
     gemm_nt_tile(&a, &w, m, k, n, &mut ct);
-    let rel_tile = rel_err_metric(&ct, &nt_ref_f64(&a, &w, m, k, n));
+    let rel_tile = rel_err_metric(&ct, &reference);
+    let worst_tile = worst_element_guard(&ct, &reference, k, max_term);
     gemm_nt_cblas(&a, &w, m, k, n, &mut cc);
-    let rel_cblas = rel_err_metric(&cc, &nt_ref_f64(&a, &w, m, k, n));
+    let rel_cblas = rel_err_metric(&cc, &reference);
+    let worst_cblas = worst_element_guard(&cc, &reference, k, max_term);
     if rel_tile > G1_TOL || rel_cblas > G1_TOL {
         eprintln!("G1-FAIL nt ({m},{k},{n}) tile={rel_tile:.2e} cblas={rel_cblas:.2e}");
+        return None;
+    }
+    if worst_tile > WORST_GUARD_TOL || worst_cblas > WORST_GUARD_TOL {
+        eprintln!(
+            "WORST-GUARD-FAIL nt ({m},{k},{n}) tile={worst_tile:.3} cblas={worst_cblas:.3} (bound eps*k*max_term)"
+        );
         return None;
     }
 
@@ -619,21 +649,52 @@ fn run_shape_nt(
     );
     let mt = median(&mut at.tile);
     let mc = median(&mut at.cblas);
-    Some((mt, mc, mt / mc, rel_tile, rel_cblas, checksum(&ct)))
+    Some((
+        mt,
+        mc,
+        mt / mc,
+        rel_tile,
+        rel_cblas,
+        worst_tile,
+        worst_cblas,
+        checksum(&ct),
+    ))
 }
 
-fn run_shape_nn(m: usize, k: usize, n: usize, rng: &mut Rng) -> Option<(f64, f64, f64, f64, f64)> {
+/// (tile_ms, cblas_ms, ratio, rel_tile, rel_cblas, worst_tile, worst_cblas) —
+/// the nn runner drops the checksum slot the nt runner carries.
+fn run_shape_nn(
+    m: usize,
+    k: usize,
+    n: usize,
+    rng: &mut Rng,
+) -> Option<(f64, f64, f64, f64, f64, f64, f64)> {
     let a: Vec<f32> = (0..m * k).map(|_| rng.normal()).collect();
     let b: Vec<f32> = (0..k * n).map(|_| rng.normal()).collect();
     let mut ct = vec![0.0f32; m * n];
     let mut cc = vec![0.0f32; m * n];
 
+    let max_term = (0..m * k)
+        .map(|i| (a[i] as f64).abs())
+        .fold(0.0f64, f64::max)
+        * (0..k * n)
+            .map(|i| (b[i] as f64).abs())
+            .fold(0.0f64, f64::max);
+    let reference = nn_ref_f64(&a, &b, m, k, n);
     gemm_nn_tile(&a, &b, m, k, n, &mut ct);
-    let rel_tile = rel_err_metric(&ct, &nn_ref_f64(&a, &b, m, k, n));
+    let rel_tile = rel_err_metric(&ct, &reference);
+    let worst_tile = worst_element_guard(&ct, &reference, k, max_term);
     gemm_nn_cblas(&a, &b, m, k, n, &mut cc);
-    let rel_cblas = rel_err_metric(&cc, &nn_ref_f64(&a, &b, m, k, n));
+    let rel_cblas = rel_err_metric(&cc, &reference);
+    let worst_cblas = worst_element_guard(&cc, &reference, k, max_term);
     if rel_tile > G1_TOL || rel_cblas > G1_TOL {
         eprintln!("G1-FAIL nn ({m},{k},{n}) tile={rel_tile:.2e} cblas={rel_cblas:.2e}");
+        return None;
+    }
+    if worst_tile > WORST_GUARD_TOL || worst_cblas > WORST_GUARD_TOL {
+        eprintln!(
+            "WORST-GUARD-FAIL nn ({m},{k},{n}) tile={worst_tile:.3} cblas={worst_cblas:.3} (bound eps*k*max_term)"
+        );
         return None;
     }
     let mut at = time_pair(
@@ -649,7 +710,15 @@ fn run_shape_nn(m: usize, k: usize, n: usize, rng: &mut Rng) -> Option<(f64, f64
     );
     let mt = median(&mut at.tile);
     let mc = median(&mut at.cblas);
-    Some((mt, mc, mt / mc, rel_tile, rel_cblas))
+    Some((
+        mt,
+        mc,
+        mt / mc,
+        rel_tile,
+        rel_cblas,
+        worst_tile,
+        worst_cblas,
+    ))
 }
 
 /// Report-only: cblas under 2-thread caller sharding, half the rows per thread
@@ -714,19 +783,21 @@ fn main() {
         let mut pixel_rows: Vec<&str> = Vec::new();
         for &(m, k, n) in &PIXEL_SHAPES_NT {
             match run_shape_nt(m, k, n, &mut rng) {
-                Some((mt, mc, ratio, rt, rc, cs)) => {
+                Some((mt, mc, ratio, rt, rc, wt, wc, cs)) => {
                     let ok = ratio >= BAR_RATIO;
                     if ok {
                         pass += 1;
                     }
                     println!(
-                        "ROW nt ({m},{k},{n}) tile_ms={:.3} cblas_ms={:.3} ratio={:.3} cblas_is={:.2}x rel_tile={:.2e} rel_cblas={:.2e} checksum={:.6e} {}",
+                        "ROW nt ({m},{k},{n}) tile_ms={:.3} cblas_ms={:.3} ratio={:.3} cblas_is={:.2}x rel_tile={:.2e} rel_cblas={:.2e} worst_tile={:.3} worst_cblas={:.3} checksum={:.6e} {}",
                         mt * 1e3,
                         mc * 1e3,
                         ratio,
                         1.0 / ratio,
                         rt,
                         rc,
+                        wt,
+                        wc,
                         cs,
                         if ok { "PASS" } else { "MISS" }
                     );
@@ -742,19 +813,21 @@ fn main() {
         {
             let (m, k, n) = PIXEL_SHAPE_NN;
             match run_shape_nn(m, k, n, &mut rng) {
-                Some((mt, mc, ratio, rt, rc)) => {
+                Some((mt, mc, ratio, rt, rc, wt, wc)) => {
                     let ok = ratio >= BAR_RATIO;
                     if ok {
                         pass += 1;
                     }
                     println!(
-                        "ROW nn ({m},{k},{n}) tile_ms={:.3} cblas_ms={:.3} ratio={:.3} cblas_is={:.2}x rel_tile={:.2e} rel_cblas={:.2e} {}",
+                        "ROW nn ({m},{k},{n}) tile_ms={:.3} cblas_ms={:.3} ratio={:.3} cblas_is={:.2}x rel_tile={:.2e} rel_cblas={:.2e} worst_tile={:.3} worst_cblas={:.3} {}",
                         mt * 1e3,
                         mc * 1e3,
                         ratio,
                         1.0 / ratio,
                         rt,
                         rc,
+                        wt,
+                        wc,
                         if ok { "PASS" } else { "MISS" }
                     );
                     pixel_rows.push(if ok { "P" } else { "M" });
@@ -768,7 +841,7 @@ fn main() {
 
         // ── square scale probes (report-only; not the bar) ──
         for &(m, k, n) in &SQUARE_PROBES {
-            if let Some((mt, mc, ratio, rt, rc, _cs)) = run_shape_nt(m, k, n, &mut rng) {
+            if let Some((mt, mc, ratio, rt, rc, _wt, _wc, _cs)) = run_shape_nt(m, k, n, &mut rng) {
                 println!(
                     "PROBE nt ({m},{k},{n}) tile_ms={:.3} cblas_ms={:.3} ratio={:.3} rel_tile={:.2e} rel_cblas={:.2e}",
                     mt * 1e3,
@@ -789,7 +862,9 @@ fn main() {
         for &(m, k, n) in &GEMV_PROBES {
             if n == 1 {
                 // both arms degenerate to a dot product; run as nt
-                if let Some((mt, mc, ratio, rt, rc, _cs)) = run_shape_nt(m, k, n, &mut rng) {
+                if let Some((mt, mc, ratio, rt, rc, _wt, _wc, _cs)) =
+                    run_shape_nt(m, k, n, &mut rng)
+                {
                     println!(
                         "PROBE gemv ({m},{k},{n}) tile_ms={:.3} cblas_ms={:.3} ratio={:.3} rel_tile={:.2e} rel_cblas={:.2e}",
                         mt * 1e3,

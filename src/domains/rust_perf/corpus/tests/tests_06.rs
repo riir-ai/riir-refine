@@ -6867,6 +6867,9 @@ fn batch486_rules_present_and_parse() {
         "0ef1d452a",
         "0f328698e",
         "AMX-GENERATION PENDING",
+        "ISOLATED EVIDENCE SME-ONLY",
+        "NOT-MET-PENDING",
+        "worst-element guard",
         "Batch 486 / Plan 465 / Research 497",
     ] {
         assert!(
