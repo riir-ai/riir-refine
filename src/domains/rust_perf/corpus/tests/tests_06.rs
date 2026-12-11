@@ -7005,7 +7005,10 @@ fn batch491_rules_present_and_parse() {
         assert_eq!(rule.category, cat, "{id}");
         let notes = rule.context_notes.as_deref().unwrap_or_default();
         for needle in needles {
-            assert!(notes.contains(needle), "batch-491 {id} missing needle: {needle}");
+            assert!(
+                notes.contains(needle),
+                "batch-491 {id} missing needle: {needle}"
+            );
         }
         assert!(
             syn::parse_file(&rule.buggy_code).is_ok() && syn::parse_file(&rule.fixed_code).is_ok(),
@@ -7013,9 +7016,18 @@ fn batch491_rules_present_and_parse() {
         );
     }
     for (id, marker) in [
-        ("singleflight-identical-work-per-content-key", "FACE (Batch 491"),
-        ("untrusted-download-verify-then-atomic-install", "FACE (Batch 491"),
-        ("wall-clock-ungated-shared-ci-noise-floor", "FACE (Batch 491"),
+        (
+            "singleflight-identical-work-per-content-key",
+            "FACE (Batch 491",
+        ),
+        (
+            "untrusted-download-verify-then-atomic-install",
+            "FACE (Batch 491",
+        ),
+        (
+            "wall-clock-ungated-shared-ci-noise-floor",
+            "FACE (Batch 491",
+        ),
     ] {
         let rule = corpus
             .entries
@@ -7023,9 +7035,86 @@ fn batch491_rules_present_and_parse() {
             .find(|e| e.rule_id == id)
             .unwrap_or_else(|| panic!("face host {id} in corpus"));
         assert!(
-            rule.context_notes.as_deref().unwrap_or_default().contains(marker),
+            rule.context_notes
+                .as_deref()
+                .unwrap_or_default()
+                .contains(marker),
             "face host {id} carries the Batch 491 face"
         );
     }
     assert!(corpus.entries.len() >= 601);
+}
+
+#[test]
+fn batch490_rules_present_and_pinned() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    let cases: [(&str, &[&str]); 3] = [
+        (
+            "fixed-shape-sufficient-statistics-over-stored-stream",
+            &[
+                "NotBenchable-by-domain",
+                "30ff7feae401f88439d5949af16921a6f3725ff6",
+                "regardless of model depth",
+                "(G+λI)C^T = R^T",
+                "full-history consumers",
+                "entries_gpu_06",
+                "f490_r1a-r1d",
+                "Batch 490 / Plan 469 / Research 502",
+                "RENUMBERED 150→151",
+            ],
+        ),
+        (
+            "sparse-top-k-pullback-over-dense-vocab-transpose",
+            &[
+                "BENCHABLE-shaped with the pre-registered fold clause",
+                "NotBenchable until a consumer cell runs",
+                "30ff7feae401f88439d5949af16921a6f3725ff6",
+                "3,000x faster than dense 200K-vocab transpose",
+                "SOURCE-REPORTED",
+                "top-k ∪ {target}",
+                "f490_r2a-r2d",
+                "Batch 490 / Plan 469 / Research 502",
+            ],
+        ),
+        (
+            "loo-ridge-critic-gram-subtraction",
+            &[
+                "NotBenchable-by-domain",
+                "30ff7feae401f88439d5949af16921a6f3725ff6",
+                "ZERO self-reward leakage",
+                "rebuild-per-query",
+                "t48_gp_acquisition_ab.rs",
+                "Sherman-Morrison",
+                "THE PRECISION FALSIFIER",
+                "f490_r5a-r5d",
+                "Batch 490 / Plan 469 / Research 502",
+            ],
+        ),
+    ];
+    for (id, needles) in cases {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == id)
+            .unwrap_or_else(|| panic!("b490 rule {id} in corpus"));
+        let notes = rule.context_notes.as_deref().unwrap_or_default();
+        for needle in needles {
+            assert!(
+                notes.contains(needle),
+                "batch-490 {id} missing needle: {needle}"
+            );
+        }
+        assert!(
+            syn::parse_file(&rule.buggy_code).is_ok() && syn::parse_file(&rule.fixed_code).is_ok(),
+            "batch-490 {id} buggy/fixed must both parse"
+        );
+    }
+    // the count witness: the corpus moved 601 -> 604 at this batch
+    // (Batch 491 landed 599 -> 601 first; my 3 Tsuki rules ride on top)
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "rust_perf corpus count must still read the manifest pin"
+    );
+    assert!(corpus.entries.len() >= 604);
 }
