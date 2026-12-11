@@ -1,6 +1,6 @@
 # Issue 275 — the isolated AMX-generation GEMM cell (Plan 465 T1's second leg)
 
-**Status:** OPEN — routed; owner-box-gated (see Trigger).
+**Status:** OPEN — routed + CARRIED BOSS-SIDE (boss@amo, 2026-12-11T05:26Z: claimable-pending-owner; the m3-window sanction is the owner's call, m3-quiet detection + dispatch fires it when sanctioned; no lease filed by the boss, the unit stays unclaimed-pending-owner); owner-box-gated (see Trigger).
 
 **Claimable:** after a sanctioned m3 window exists — the venue is the owner's laptop; until then the claim line stays ABSENT (an empty claim is not a license). Do NOT self-claim without the window.
 
