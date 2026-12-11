@@ -233,7 +233,15 @@ identically to a refusal; the tri-state arm — Unknown distinct; the confirmed 
 refuse arm — a real negative never touches Unknown paths; the consumer arm — Unknown \
 fails closed AND is surfaced). Batch 422 / Plan 417 / Research 451 (trufflehog @ \
 23255461, AGPL-3.0, transcription-only — the fixture is an original synthesis, \
-standalone-compiled AND executed)."
+standalone-compiled AND executed). POSITIVE-INSTANCE FACE (Batch 489, Plan 468 / Research 501, count-neutral — \
+0xtlt/forge @ dd88c427c389355f21372f0a737e8c94f149fd22, MIT OR Apache-2.0, #1016 0d3d91a7 \
+verified at the pin): a build cache's health probe whose OWN negative arm decides it — `forge \
+store s3 check` HEADs a synthetic missing key to confirm S3 answers 404 (not 403) for absent cache \
+objects; a 2xx means the probe key EXISTS, so HEAD cannot tell a miss from a hit — the commit \
+verbatim 'the command printed `missing-key      ok (HTTP 200)` and exited 0', fixed to warn \
+'the probe key exists, so cache misses cannot be told from hits' and exit 1 (front.rs \
+:5668-5673). The probe's indeterminate answer is surfaced and fails closed — never folded into \
+the confirmed arm."
                 .to_string(),
             buggy_code: "/// NAIVE: the verifier's tri-state folded to bool — an API outage \n/// lands in the same arm as a real negative and silently clears the gate.\npub fn key_is_valid(key: &str) -> bool {\n    match probe_live_api(key) {\n        ProbeReply::Valid => true,\n        ProbeReply::Invalid => false,\n        ProbeReply::ApiError => false, // the outage IS the verdict — folded\n    }\n}\n\nenum ProbeReply { Valid, Invalid, ApiError }\n\nfn probe_live_api(_: &str) -> ProbeReply {\n    ProbeReply::ApiError // today the probe is down\n}\n\npub fn admit(key: &str) -> bool {\n    key_is_valid(key) // the outage cleared admission silently\n}\n".to_string(),
             fixed_code: "/// FIXED: Unknown is its own value; the consumer fails closed AND \n/// LOUD — surfaced, counted, never folded into Refused.\npub fn key_verdict(key: &str, surfaced: &mut Vec<String>) -> Verdict {\n    match probe_live_api(key) {\n        ProbeReply::Valid => Verdict::Confirmed,\n        ProbeReply::Invalid => Verdict::Refused,\n        ProbeReply::ApiError => {\n            surfaced.push(format!(\"probe outage on {key}; admission refused as UNKNOWN\"));\n            Verdict::Unknown\n        }\n    }\n}\n\n#[derive(Debug, PartialEq)]\npub enum Verdict { Confirmed, Refused, Unknown }\n\nenum ProbeReply { Valid, Invalid, ApiError }\n\nfn probe_live_api(_: &str) -> ProbeReply {\n    ProbeReply::ApiError // today the probe is down\n}\n\npub fn admit(key: &str, surfaced: &mut Vec<String>) -> bool {\n    key_verdict(key, surfaced) == Verdict::Confirmed // ONLY Confirmed admits\n}\n".to_string(),

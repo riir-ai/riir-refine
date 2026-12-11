@@ -6883,11 +6883,77 @@ fn batch486_rules_present_and_parse() {
     assert!(rule.fixed_code.contains("fn "));
     assert!(rule.fixed_code.contains("Accelerate"));
     assert!(rule.fixed_code.contains("target_os = \"macos\""));
-    // the count witness: the corpus moved 596 -> 597 at this batch
+    // the count witness: the corpus moved 596 -> 597 at this batch (the
+    // live count reads the manifest; later batches only grow it — B489
+    // relaxed the literal to a floor so the pin has ONE home)
     assert_eq!(
         corpus.entries.len(),
         crate::pins_manifest::count("rust_perf", "rules"),
         "rust_perf corpus count must still read the manifest pin"
     );
-    assert_eq!(corpus.entries.len(), 597);
+    assert!(corpus.entries.len() >= 597);
+}
+
+// ── Batch 489 — the forge v0.2.0 corpus batch (Plan 468 / Research 501)
+#[test]
+fn batch489_rules_present_and_parse() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    let cases: [(&str, &[&str]); 2] = [
+        (
+            "scheduler-memory-gate-smooth-falloff-above-critical-floor",
+            &[
+                "NotBenchable-by-domain",
+                "dd88c427c389355f21372f0a737e8c94f149fd22",
+                "14/7/4/2/1",
+                "14/4/1/1/1",
+                "Forward-progress guarantee",
+                "GATE CONDITION 3 HONORED",
+                "prefault-admission-keyed-to-ram-headroom",
+                "memory-headroom-cgroup-honest-not-host-counter",
+                "caller-exclusive-lock-asserted-never-taken",
+                "f489_r1a-r1e",
+                "Batch 489 / Plan 468 / Research 501",
+            ],
+        ),
+        (
+            "power-source-build-budget-machine-shared",
+            &[
+                "NotBenchable-by-domain",
+                "dd88c427c389355f21372f0a737e8c94f149fd22",
+                "half the P-cores",
+                "RESERVED_CORES = 4",
+                "every `forge` build shares",
+                "jobserver",
+                "thermal-hysteresis-band-pacing-chunk-placement",
+                "f489_r2a-r2c",
+                "Batch 489 / Plan 468 / Research 501",
+            ],
+        ),
+    ];
+    for (id, needles) in cases {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == id)
+            .unwrap_or_else(|| panic!("b489 rule {id} in corpus"));
+        assert_eq!(rule.category, "concurrency", "{id}");
+        let notes = rule.context_notes.as_deref().unwrap_or_default();
+        for needle in needles {
+            assert!(
+                notes.contains(needle),
+                "batch-489 {id} missing needle: {needle}"
+            );
+        }
+        assert!(
+            syn::parse_file(&rule.buggy_code).is_ok() && syn::parse_file(&rule.fixed_code).is_ok(),
+            "batch-489 {id} buggy/fixed must both parse"
+        );
+    }
+    // the count witness: the corpus moved 597 -> 599 at this batch
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "rust_perf corpus count must still read the manifest pin"
+    );
+    assert!(corpus.entries.len() >= 599);
 }

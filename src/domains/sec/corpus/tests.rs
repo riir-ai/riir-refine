@@ -405,8 +405,8 @@ fn batch422_rules_present_families_and_provenance() {
     ];
     assert_eq!(
         all.len(),
-        133, // ← Batch 488 +2 (R1 upstream-path-value-validate-encode-before-request + R2 middleware-shared-state-constructed-once, both InputValidation suggest-only — the cratesio-mcp distill, joshrotenberg/cratesio-mcp @ 025b7bdf dual MIT OR Apache-2.0, Plan 467 / Research 500; the two detectors upstream_path + middleware_state land with the corpus; +5 count-neutral faces: the client-ip bucketing refinements + the B342 authority-position partition face + the keyed-state cardinality pair (semver cache-key vocabulary + the eviction counter-example) + the rust_perf typed-truncation face + the epoch-guarded cached-envelope annotation) ← Batch 487 +3 (R1 excluded-sumexp-complement-cancellation Numerics + R2 unix-socket-owner-only-three-layer + R3 warned-decode-second-fill-sentinel-agreement InputValidation, all suggest-only — the 11-13 delta-sweep pool sec slice, vllm @ 61968a50 + tensorfold @ 4be8a265/a0da83b4, Plan 466) ← Batch 483 +2 (R2 load-path-per-component-trust-walk + R5 cache-hit-verifies-payload-quarantine-never-read, InputValidation suggest-only review-checklist grade, Ataraxy-Labs/flint @ e68e3673, Plan 451 / Research 485) ← Batch 482 +1 (the histogram-bucket-bounds-monotonic-unvalidated constructor-validation rule, Plan 461 / Research 495); prior count-NEUTRAL at Batch 474 T2 (the f15b thin rider face on nested-archive-unbounded-depth — a face never moves a count) ← Batch 474 +1 (R2 deletion-fence-cache-commit-gate, InputValidation suggest-only — the delete-ack three-site fence: ticket-at-admit / stamp-at-delete / check-at-commit under each store's own lock + the tombstone read-fence + the monotonic floor, perence @ 72e5739f, Plan 452 / Research 486) ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
-        "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459, +1 B460, +1 B474, +1 B482 (the client_rust constructor-validation rule, Plan 461 / Research 495), +2 B483 (the flint load-trust walk + the cache-hit-verify posture, Plan 451 / Research 485), +3 B487 (the 11-13 pool sec slice, Plan 466), +2 B488 (the cratesio-mcp distill: the upstream-path grammar law + the middleware inert-state law, Plan 467 / Research 500) = 133"
+        135, // ← Batch 489 +2 (shared-scheduler-state-files-private-heal-existing + userns-gid0-identity-map-trust, both InputValidation suggest-only — the forge v0.2.0 corpus batch, 0xtlt/forge @ dd88c427 MIT OR Apache-2.0, Plan 468 / Research 501; +3 count-neutral faces on probe-unknown-tri-state + the two B483 rules); prior ← Batch 488 +2 (R1 upstream-path-value-validate-encode-before-request + R2 middleware-shared-state-constructed-once, both InputValidation suggest-only — the cratesio-mcp distill, joshrotenberg/cratesio-mcp @ 025b7bdf dual MIT OR Apache-2.0, Plan 467 / Research 500; the two detectors upstream_path + middleware_state land with the corpus; +5 count-neutral faces: the client-ip bucketing refinements + the B342 authority-position partition face + the keyed-state cardinality pair (semver cache-key vocabulary + the eviction counter-example) + the rust_perf typed-truncation face + the epoch-guarded cached-envelope annotation) ← Batch 487 +3 (R1 excluded-sumexp-complement-cancellation Numerics + R2 unix-socket-owner-only-three-layer + R3 warned-decode-second-fill-sentinel-agreement InputValidation, all suggest-only — the 11-13 delta-sweep pool sec slice, vllm @ 61968a50 + tensorfold @ 4be8a265/a0da83b4, Plan 466) ← Batch 483 +2 (R2 load-path-per-component-trust-walk + R5 cache-hit-verifies-payload-quarantine-never-read, InputValidation suggest-only review-checklist grade, Ataraxy-Labs/flint @ e68e3673, Plan 451 / Research 485) ← Batch 482 +1 (the histogram-bucket-bounds-monotonic-unvalidated constructor-validation rule, Plan 461 / Research 495); prior count-NEUTRAL at Batch 474 T2 (the f15b thin rider face on nested-archive-unbounded-depth — a face never moves a count) ← Batch 474 +1 (R2 deletion-fence-cache-commit-gate, InputValidation suggest-only — the delete-ack three-site fence: ticket-at-admit / stamp-at-delete / check-at-commit under each store's own lock + the tombstone read-fence + the monotonic floor, perence @ 72e5739f, Plan 452 / Research 486) ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
+        "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459, +1 B460, +1 B474, +1 B482 (the client_rust constructor-validation rule, Plan 461 / Research 495), +2 B483 (the flint load-trust walk + the cache-hit-verify posture, Plan 451 / Research 485), +3 B487 (the 11-13 pool sec slice, Plan 466), +2 B488 (the cratesio-mcp distill: the upstream-path grammar law + the middleware inert-state law, Plan 467 / Research 500), +2 B489 (the forge v0.2.0 corpus batch: the coordination-file flock-DoS + heal law and the userns gid-0 identity-map law, Plan 468 / Research 501) = 135"
     );
     for (id, family) in ids {
         let r = all
@@ -2646,4 +2646,108 @@ fn batch488_rules_present_families_and_provenance() {
             .contains("AUTHORITY-POSITION PARTITION FACE"),
         "the B342 partition disclosure must be present"
     );
+}
+
+/// Batch 489 (the forge v0.2.0 corpus batch, Plan 468 / Research 501,
+/// 0xtlt/forge @ `dd88c427`, dual MIT OR Apache-2.0) — presence, families,
+/// provenance, the fold-gate adjudication, the compose cites, and the three
+/// count-neutral face owners.
+#[test]
+fn batch489_rules_present_families_and_provenance() {
+    let all = entries();
+    let ids: [(&str, &[&str]); 2] = [
+        (
+            "shared-scheduler-state-files-private-heal-existing",
+            &[
+                "readable == lockable",
+                "FOLD-TO-FACE GATE",
+                "NOT FIRED",
+                "load-path-per-component-trust-walk",
+                "sqlite-store-path-nofollow-parent-resolve",
+                "exclusive-mkdir-temp-resource-reservation",
+                "secret-file-create-without-0600",
+                "unix-socket-owner-only-three-layer",
+                "f489_r3a-r3c",
+            ],
+        ),
+        (
+            "userns-gid0-identity-map-trust",
+            &[
+                "0 0 4294967295",
+                "0 1000 1",
+                "0 0 1",
+                "1001 0 1",
+                "Read first",
+                "load-path-per-component-trust-walk",
+                "f489_r4a-r4e",
+            ],
+        ),
+    ];
+    for (id, needles) in ids {
+        let r = all
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-489 rule '{id}' missing from corpus"));
+        assert_eq!(
+            r.family,
+            SecFamily::InputValidation,
+            "batch-489 {id} family"
+        );
+        assert!(
+            r.sec_concept
+                .contains("Batch 489 / Plan 468 / Research 501"),
+            "batch-489 {id} must cite its landing lineage"
+        );
+        assert!(
+            r.sec_concept
+                .contains("dd88c427c389355f21372f0a737e8c94f149fd22"),
+            "batch-489 {id} must cite the forge pin"
+        );
+        assert!(
+            r.sec_concept.contains("tip == pin VERIFIED"),
+            "batch-489 {id} must carry the T0 verification note"
+        );
+        assert!(
+            r.sec_concept.contains("Suggest-only:"),
+            "batch-489 {id} must be suggest-only"
+        );
+        assert!(
+            !crate::domains::sec::proposers::FIXABLE_SEC.contains(&r.rule_id.as_str()),
+            "batch-489 {id} must stay suggest-only (never FIXABLE_SEC)"
+        );
+        for needle in needles {
+            assert!(
+                r.sec_concept.contains(needle),
+                "batch-489 {id} missing needle: {needle}"
+            );
+        }
+        assert!(
+            syn::parse_file(&r.buggy_code).is_ok() && syn::parse_file(&r.fixed_code).is_ok(),
+            "batch-489 {id} buggy/fixed must both parse"
+        );
+    }
+    // The three count-neutral faces ride their owners.
+    for (owner, needle) in [
+        (
+            "probe-unknown-tri-state",
+            "POSITIVE-INSTANCE FACE (Batch 489",
+        ),
+        (
+            "cache-hit-verifies-payload-quarantine-never-read",
+            "SECOND-INSTANCE FACE (Batch 489",
+        ),
+        (
+            "load-path-per-component-trust-walk",
+            "SECOND-INSTANCE FACE (Batch 489",
+        ),
+    ] {
+        let r = all
+            .iter()
+            .find(|r| r.rule_id == owner)
+            .unwrap_or_else(|| panic!("face owner '{owner}' missing"));
+        assert!(
+            r.sec_concept.contains(needle),
+            "the batch-489 face on {owner} must be present"
+        );
+    }
 }

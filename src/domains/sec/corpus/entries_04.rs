@@ -1,4 +1,4 @@
-//! Entries slice 04 of 04 — rules 125–131 of 131 — moved VERBATIM from the
+//! Entries slice 04 of 04 — rules 125–135 of 135 — moved VERBATIM from the
 //! former corpus.rs monolith (2026-12-11 split, scripted by
 //! `scripts/split_sec_corpus.py`). Append new batches to the
 //! LAST slice or open a new one past ~1800 lines.
@@ -386,7 +386,7 @@ fn demo() {
         // ══ load-path-per-component-trust-walk (InputValidation; suggest-only review-checklist grade; Batch 483) ══
         SecRule {
             rule_id: "load-path-per-component-trust-walk".to_string(),
-            sec_concept: "a build tool's LOAD SITES — plugin/backend binaries, exec helpers, config anchors for persistent state — are a defender trust-ANCHOR surface: which paths get loaded for execution/config must be decided by a PER-COMPONENT trust walk that fails closed, never by an exists() check over a joined path (a world-writable intermediate, a sticky directory holding another user's symlink, a hard-linked config, or an uninspectable component all pass a naive resolve, and the tool then loads whatever a local attacker left there — the checked path is what gets loaded, never the asked path). SOURCE (Ataraxy-Labs/flint @ e68e3673b69486d32b3b265d0ca20d8edafbaf18, MIT, quotes verified at the pin 2026-12-10, HEAD == pin): crates/flint-tool/src/front.rs resolve_trusted (:1203-1287) inspects EVERY component of the path and of every link target met on the way — uid == euid or root (:1210), no world-writable unless sticky (:1212), no group-writable unless a trusted group (:1214); a symlink component is trusted ONLY when owned by euid/root ('Even in a sticky directory, another user can create a symlink pointing anywhere', :1259-1262); a 40-link hop cap (:1266); the fail-closed law verbatim (:1158-1159): 'Anything that cannot be inspected is untrusted. Load the returned path, not `path`: no one else can change what it leads to'. The backend gate rides the walk: load refuses unless it passes → fallback to LLVM + flint doctor FAIL, and FLINT_ALLOW_UNTRUSTED_BACKEND=1 is the EXPLICIT override with a warning (:1147, :1537-1539). The config anchor half (docs/security.md at the pin): the persistent store path lives exclusively in $FLINT_HOME/config.toml — repo-local/ancestor .flint/config.toml REFUSED for it (the named threat model: 'serving trojanized compiled outputs without invoking rustc'), a relative FLINT_HOME ignores the config (front.rs :2693), and the trusted-file battery gates the anchor (O_NOFOLLOW, regular file, nlink() == 1, euid owner, mode & 0o022 == 0 — failing any check ignores the file with a warning and falls back), written atomically through a 0600 temp + rename. REVIEW-CHECKLIST GRADE (gate r1 condition 3): the load-site pairing (a resolve feeding an exec/config consumer) is a design posture a parse-only pass cannot verify — the entry is the checklist a reviewer walks, never an emitted fix. REGIME: build tools loading plugins/backends, exec wrappers resolving helpers, config anchors for persistent state. ANTI-REGIMES: user-facing documents (never loaded for execution); paths inside an already-trusted sandbox (the walk is redundant there). DEDUP (T1 live greps 2026-12-10 at landing HEAD, 3+ vocabularies, sec + rust_perf: `per-component|trust walk|resolve_trusted|sticky|symlink owner|euid|0o022|nlink|world-writable|group-writable|trusted file battery|config anchor` — zero owner of the LOAD-trust-walk axis): the only sec 'per-component' hits are static-handler-serves-dotfiles' (B420) per-component DOTFILE-NAME law — name validation, never ownership/writability (adjacent, compose); rust_perf zero, its only nlink hit is entries_132's creator-death `nlink == 0` election law (a different axis); the single 'trusted file' line is a substring of 'untrusted FILE's' (a false positive, named not owned). Compose BOTH directions: `subprocess-argument-injection-pinned-flags` (B373 — the spawn-PIN axis; this is the load-path axis), `sqlite-store-path-nofollow-parent-resolve` (B415 — the parent-canonicalize pole; THIS is the stronger per-component pole), `package-source-redirection` (B423 — attacker-CONTENT detection; this is the defender's trust anchor). The agent-child B393 root-owned-script-dir face is RECORDED-in-plan (Research 439 / plan 404 T2) but its face text is ABSENT from the agent-child rule's in-corpus notes at this HEAD ('root-owned' greps zero) — disclosed as plan-recorded, distinct from this walk axis either way. Detector: none at landing (the walk needs the load-site pairing a parse-only pass cannot bind). Fixture: fixtures/b483_sec_fixtures.rs f483_r2a-r2d (the compliant chain loads the RESOLVED path, the world-writable non-sticky refusal with the override NOT set, the sticky-dir foreign-owned symlink refusal, the 41-hop cap + the uninspectable component — both fail closed). Plan 451 / Research 485 (gate session a0d03c57 AGREE-r1, condition 3 = the grade label). Batch 483.".to_string(),
+            sec_concept: "a build tool's LOAD SITES — plugin/backend binaries, exec helpers, config anchors for persistent state — are a defender trust-ANCHOR surface: which paths get loaded for execution/config must be decided by a PER-COMPONENT trust walk that fails closed, never by an exists() check over a joined path (a world-writable intermediate, a sticky directory holding another user's symlink, a hard-linked config, or an uninspectable component all pass a naive resolve, and the tool then loads whatever a local attacker left there — the checked path is what gets loaded, never the asked path). SOURCE (Ataraxy-Labs/flint @ e68e3673b69486d32b3b265d0ca20d8edafbaf18, MIT, quotes verified at the pin 2026-12-10, HEAD == pin): crates/flint-tool/src/front.rs resolve_trusted (:1203-1287) inspects EVERY component of the path and of every link target met on the way — uid == euid or root (:1210), no world-writable unless sticky (:1212), no group-writable unless a trusted group (:1214); a symlink component is trusted ONLY when owned by euid/root ('Even in a sticky directory, another user can create a symlink pointing anywhere', :1259-1262); a 40-link hop cap (:1266); the fail-closed law verbatim (:1158-1159): 'Anything that cannot be inspected is untrusted. Load the returned path, not `path`: no one else can change what it leads to'. The backend gate rides the walk: load refuses unless it passes → fallback to LLVM + flint doctor FAIL, and FLINT_ALLOW_UNTRUSTED_BACKEND=1 is the EXPLICIT override with a warning (:1147, :1537-1539). The config anchor half (docs/security.md at the pin): the persistent store path lives exclusively in $FLINT_HOME/config.toml — repo-local/ancestor .flint/config.toml REFUSED for it (the named threat model: 'serving trojanized compiled outputs without invoking rustc'), a relative FLINT_HOME ignores the config (front.rs :2693), and the trusted-file battery gates the anchor (O_NOFOLLOW, regular file, nlink() == 1, euid owner, mode & 0o022 == 0 — failing any check ignores the file with a warning and falls back), written atomically through a 0600 temp + rename. REVIEW-CHECKLIST GRADE (gate r1 condition 3): the load-site pairing (a resolve feeding an exec/config consumer) is a design posture a parse-only pass cannot verify — the entry is the checklist a reviewer walks, never an emitted fix. REGIME: build tools loading plugins/backends, exec wrappers resolving helpers, config anchors for persistent state. ANTI-REGIMES: user-facing documents (never loaded for execution); paths inside an already-trusted sandbox (the walk is redundant there). DEDUP (T1 live greps 2026-12-10 at landing HEAD, 3+ vocabularies, sec + rust_perf: `per-component|trust walk|resolve_trusted|sticky|symlink owner|euid|0o022|nlink|world-writable|group-writable|trusted file battery|config anchor` — zero owner of the LOAD-trust-walk axis): the only sec 'per-component' hits are static-handler-serves-dotfiles' (B420) per-component DOTFILE-NAME law — name validation, never ownership/writability (adjacent, compose); rust_perf zero, its only nlink hit is entries_132's creator-death `nlink == 0` election law (a different axis); the single 'trusted file' line is a substring of 'untrusted FILE's' (a false positive, named not owned). Compose BOTH directions: `subprocess-argument-injection-pinned-flags` (B373 — the spawn-PIN axis; this is the load-path axis), `sqlite-store-path-nofollow-parent-resolve` (B415 — the parent-canonicalize pole; THIS is the stronger per-component pole), `package-source-redirection` (B423 — attacker-CONTENT detection; this is the defender's trust anchor). The agent-child B393 root-owned-script-dir face is RECORDED-in-plan (Research 439 / plan 404 T2) but its face text is ABSENT from the agent-child rule's in-corpus notes at this HEAD ('root-owned' greps zero) — disclosed as plan-recorded, distinct from this walk axis either way. Detector: none at landing (the walk needs the load-site pairing a parse-only pass cannot bind). Fixture: fixtures/b483_sec_fixtures.rs f483_r2a-r2d (the compliant chain loads the RESOLVED path, the world-writable non-sticky refusal with the override NOT set, the sticky-dir foreign-owned symlink refusal, the 41-hop cap + the uninspectable component — both fail closed). Plan 451 / Research 485 (gate session a0d03c57 AGREE-r1, condition 3 = the grade label). Batch 483. SECOND-INSTANCE FACE (Batch 489, Plan 468 / Research 501, count-neutral — 0xtlt/forge @ dd88c427c389355f21372f0a737e8c94f149fd22, MIT OR Apache-2.0, verified at the pin): forge's backend-plugin load runs the same per-component walk — crates/forge-tool/src/front.rs `resolve_trusted` (:1748, parameterized by a `trust::Writers` set), the explicit override `FORGE_ALLOW_UNTRUSTED_BACKEND` (:1695) and the refusal/warning pair (:2320-2322 'not loading it (set FORGE_ALLOW_UNTRUSTED_BACKEND=1 to load it anyway)'); the walk's trusted-group predicate there is namespace-GATED (gid 0 only under the identity gid_map) — that refinement is `userns-gid0-identity-map-trust` (Batch 489), which this rule's own `|gid| gid == 0` fixed-code predicate composes with on Linux.".to_string(),
             buggy_code: r#"// NAIVE: the build tool resolves its execution helper (a compiler
 // plugin, a wrapper binary, a config anchor) by joining the name onto
 // a directory and checking only that SOMETHING is there. Every
@@ -564,7 +564,7 @@ fn load_helper(dir: &Path, name: &str, euid: u32) -> Result<PathBuf, String> {
         // ══ cache-hit-verifies-payload-quarantine-never-read (InputValidation; suggest-only review-checklist grade; Batch 483) ══
         SecRule {
             rule_id: "cache-hit-verifies-payload-quarantine-never-read".to_string(),
-            sec_concept: "a shared cache's READ side is an integrity surface of its own: a store HIT restores bytes into a build/output directory, so the hit must verify EVERYTHING it restores before anything reaches that directory — a damaged or tampered entry COUNTS AS A MISS (the unit recomputes, never restores), damaged entries MOVE to a quarantine location (never deleted in place), the build path NEVER reads from quarantine, and gc drains quarantine by age. SOURCE (Ataraxy-Labs/flint docs/security.md @ e68e3673b69486d32b3b265d0ca20d8edafbaf18, MIT, quotes verified at the pin): 'A store hit checks everything it restores before anything reaches `target/`. A damaged or tampered entry counts as a miss, and the unit is compiled again. A missing or truncated file is also a miss, never an error'; verification failures and anything that does not belong in the layout (a symlink, a stray file) 'moves to `<store>/v1/quarantine`'; 'Builds never read from the quarantine. `flint store gc` empties it by age'; FLINT_STORE_VERIFY=1 runs the same check during builds (a failing entry is quarantined and reported). REVIEW-CHECKLIST GRADE (gate r1 condition 3): the posture spans the store's hit/verify/quarantine/gc surfaces — a design-review checklist, never an emitted fix. COMPOSE both directions: `untrusted-download-verify-then-atomic-install` (B345) is the INSTALL-side twin — pre-request metadata, pre-promote checksum, atomic rename, use-site re-verify — while THIS owns the READ-side per-hit posture of an already-installed store; `vanished-entry-tolerant-eviction-panic-else` (entries_69) is the classify-then-act kin (peer-caused tolerated, self-caused loud — the damaged entry's MISS is the same honest classification). DEDUP (T1 live greps 2026-12-10 at landing HEAD: `quarantine|verify-on-hit|cache poisoning|poisoned|payload verify|counts as a miss` — ZERO owner of the read-side hit-verify posture; sec 'quarantine' greps zero): entries_54's `refusal-quarantines-entry-transient-passes` classifies a refusal VERDICT (transient passes, refusal quarantines) — not a hit-verify before restore; entries_19's `fastest-of-n-dip-drift-retime-cost-table` is poisoned-COST-TABLE calibration (a different medium); entries_109's `pre-accept-rejection-restores-post-accept-failure-quarantines` quarantines on the REQUEST plane (a failed accept's restore/quarantine split, not a cache read); entries_75's `pack-store-gc-decides-by-recovered-index` is the startup-recovery gc axis. REGIME: shared build caches, artifact stores, warm-tier restores, multi-agent scratch stores. ANTI-REGIMES: single-process memoization (no concurrent writer to distrust); append-only content-addressed stores whose keys ARE the digests (the lookup IS the verify — B345's install-side axis already covers them); stores no concurrent process ever writes. Detector: none at landing (the posture spans hit/verify/quarantine/gc — a parse-only pass cannot bind the read path's exclusivity). Fixture: fixtures/b483_sec_fixtures.rs f483_r5a-r5c (verify-on-hit counts as a miss and the damaged bytes never reach the output dir, quarantine-not-delete with the read-path separation pinned, gc-by-age drains stale entries and keeps fresh ones). Plan 451 / Research 485 (gate session a0d03c57 AGREE-r1). Batch 483.".to_string(),
+            sec_concept: "a shared cache's READ side is an integrity surface of its own: a store HIT restores bytes into a build/output directory, so the hit must verify EVERYTHING it restores before anything reaches that directory — a damaged or tampered entry COUNTS AS A MISS (the unit recomputes, never restores), damaged entries MOVE to a quarantine location (never deleted in place), the build path NEVER reads from quarantine, and gc drains quarantine by age. SOURCE (Ataraxy-Labs/flint docs/security.md @ e68e3673b69486d32b3b265d0ca20d8edafbaf18, MIT, quotes verified at the pin): 'A store hit checks everything it restores before anything reaches `target/`. A damaged or tampered entry counts as a miss, and the unit is compiled again. A missing or truncated file is also a miss, never an error'; verification failures and anything that does not belong in the layout (a symlink, a stray file) 'moves to `<store>/v1/quarantine`'; 'Builds never read from the quarantine. `flint store gc` empties it by age'; FLINT_STORE_VERIFY=1 runs the same check during builds (a failing entry is quarantined and reported). REVIEW-CHECKLIST GRADE (gate r1 condition 3): the posture spans the store's hit/verify/quarantine/gc surfaces — a design-review checklist, never an emitted fix. COMPOSE both directions: `untrusted-download-verify-then-atomic-install` (B345) is the INSTALL-side twin — pre-request metadata, pre-promote checksum, atomic rename, use-site re-verify — while THIS owns the READ-side per-hit posture of an already-installed store; `vanished-entry-tolerant-eviction-panic-else` (entries_69) is the classify-then-act kin (peer-caused tolerated, self-caused loud — the damaged entry's MISS is the same honest classification). DEDUP (T1 live greps 2026-12-10 at landing HEAD: `quarantine|verify-on-hit|cache poisoning|poisoned|payload verify|counts as a miss` — ZERO owner of the read-side hit-verify posture; sec 'quarantine' greps zero): entries_54's `refusal-quarantines-entry-transient-passes` classifies a refusal VERDICT (transient passes, refusal quarantines) — not a hit-verify before restore; entries_19's `fastest-of-n-dip-drift-retime-cost-table` is poisoned-COST-TABLE calibration (a different medium); entries_109's `pre-accept-rejection-restores-post-accept-failure-quarantines` quarantines on the REQUEST plane (a failed accept's restore/quarantine split, not a cache read); entries_75's `pack-store-gc-decides-by-recovered-index` is the startup-recovery gc axis. REGIME: shared build caches, artifact stores, warm-tier restores, multi-agent scratch stores. ANTI-REGIMES: single-process memoization (no concurrent writer to distrust); append-only content-addressed stores whose keys ARE the digests (the lookup IS the verify — B345's install-side axis already covers them); stores no concurrent process ever writes. Detector: none at landing (the posture spans hit/verify/quarantine/gc — a parse-only pass cannot bind the read path's exclusivity). Fixture: fixtures/b483_sec_fixtures.rs f483_r5a-r5c (verify-on-hit counts as a miss and the damaged bytes never reach the output dir, quarantine-not-delete with the read-path separation pinned, gc-by-age drains stale entries and keeps fresh ones). Plan 451 / Research 485 (gate session a0d03c57 AGREE-r1). Batch 483. SECOND-INSTANCE FACE (Batch 489, Plan 468 / Research 501, count-neutral — 0xtlt/forge @ dd88c427c389355f21372f0a737e8c94f149fd22, MIT OR Apache-2.0, the same build-tool class as flint, verified at the pin): crates/forge-tool/src/store.rs module doc (:22-27) 'every blob is named by the BLAKE3 digest of its content and every manifest records the digest and size of each output, so all reads are verified before anything reaches a target directory. `forge store verify` audits a whole store and moves damaged or tampered entries to `<store>/v2/quarantine`; with `FORGE_STORE_VERIFY=1` a build does the same for any entry that fails verification on read' + `copy_and_verify` (:1133-1135) 'Streams `from` into `to` while computing BLAKE3 in a single pass, verifying both exact length and digest before returning' — verify-on-hit + quarantine-not-delete, the restore copy and the verify fused into one pass.".to_string(),
             buggy_code: r#"// NAIVE: a key hit copies stored bytes straight into the build
 // directory — no digest check, no quarantine. A damaged or tampered
 // entry is restored as confidently as a good one, and the sweep that
@@ -1012,6 +1012,208 @@ constructor; the tamper's half-shared config). Plan 467 / Research 500 (verdict 
 `b1b350e1` round-1 AGREE — raised from C+ to B− at the gate). Batch 488.".to_string(),
             buggy_code: "use std::sync::{Arc, Mutex};\n\npub struct Limiter {\n    tokens: f64,\n}\n\nimpl Limiter {\n    fn new(capacity: f64) -> Self {\n        Self { tokens: capacity }\n    }\n    fn try_take(&mut self) -> bool {\n        if self.tokens >= 1.0 {\n            self.tokens -= 1.0;\n            true\n        } else {\n            false\n        }\n    }\n}\n\npub struct Svc<L> {\n    inner: L,\n}\n\n/// THE DEFECT: the limiter is built inside `layer()`, which the\n/// transport calls once per request — every request gets a fresh,\n/// full bucket and the limit never applies.\n#[derive(Clone)]\npub struct ThrottleLayer;\n\nimpl<L> ThrottleLayer {\n    pub fn layer(&self, inner: L) -> Svc<L> {\n        let limiter = Limiter::new(10.0); // fresh allowance per request\n        let _ = Arc::new(Mutex::new(limiter)); // dropped with the service\n        Svc { inner }\n    }\n}\n".to_string(),
             fixed_code: "use std::sync::{Arc, Mutex};\n\npub struct Limiter {\n    tokens: f64,\n}\n\nimpl Limiter {\n    fn new(capacity: f64) -> Self {\n        Self { tokens: capacity }\n    }\n    fn try_take(&mut self) -> bool {\n        if self.tokens >= 1.0 {\n            self.tokens -= 1.0;\n            true\n        } else {\n            false\n        }\n    }\n}\n\npub struct Svc<L> {\n    inner: L,\n    limiter: Arc<Mutex<Limiter>>,\n}\n\n/// The SHARED shape: the limiter is built ONCE at boot, held by the\n/// layer struct, and `layer()` only clones the Arc — every request\n/// draws from the same bucket, so the limit actually applies.\n#[derive(Clone)]\npub struct ThrottleLayer {\n    limiter: Arc<Mutex<Limiter>>,\n}\n\nimpl ThrottleLayer {\n    // Boot-time construction (the once-only constructor).\n    pub fn new(capacity: f64) -> Self {\n        Self {\n            limiter: Arc::new(Mutex::new(Limiter::new(capacity))),\n        }\n    }\n\n    pub fn layer<L>(&self, inner: L) -> Svc<L> {\n        Svc {\n            inner,\n            limiter: Arc::clone(&self.limiter), // the only thing layer() does\n        }\n    }\n}\n".to_string(),
+            family: SecFamily::InputValidation,
+        },
+
+        // ══ shared-scheduler-state-files-private-heal-existing (InputValidation; suggest-only; Batch 489) ══
+        SecRule {
+            rule_id: "shared-scheduler-state-files-private-heal-existing".to_string(),
+            sec_concept: "a tool's COORDINATION state on a shared machine — lock/slot files, \
+the waiting/owner markers, the memory table, the per-build directories under the user's tool home — \
+must be private FROM BIRTH (files 0600, directories 0700, the mode riding the create call) because \
+an advisory lock needs only an OPEN file descriptor: a 0644 slot file is READABLE by every account, \
+so any other account can open it read-only and `flock` it, and the user's builds then wait for a \
+slot no process of theirs holds — a cross-account DoS on availability, not a confidentiality leak \
+(readable == lockable). And because earlier versions already created those paths world-readable, \
+the fix also HEALS the existing state: the tool's OWN state directory, when it is this user's and \
+others can enter it, is tightened to 0700 in place, opened without following a link — while the \
+user's home above it keeps whatever mode the user chose. SOURCE (0xtlt/forge @ \
+dd88c427c389355f21372f0a737e8c94f149fd22, MIT OR Apache-2.0, full-depth re-clone 2026-12-11, tip == \
+pin VERIFIED, quotes re-verified at the pin): #1145 (e13675dd, 2026-12-11) 'fix(security): private \
+$FORGE_HOME and scheduler state' — the threat verbatim: 'every lock or state file (slots, waiting, \
+builds.lock, owner, mem.lock, mem.mark, mem-state.tsv, mem-active/*, rss-weights.*) 0600. Another \
+account could open a 0644 slot file and flock it, so builds waited for a slot no process of the user \
+held. An existing $FORGE_HOME keeps its mode; an existing scheduler/ of the user's that others can \
+enter is made 0700.' crates/forge-tool/src/scheduler.rs `open` (:69, the 0600 OpenOptionsExt::mode \
+on the create), `write_private` (:79), `create_root` (:93) whose doc (:87-92) carries the heal law \
+'The scheduler's own directory, which earlier versions created `0755`, is made `0700` again when it \
+is the user's: its files were created readable by everybody, and whoever can open a slot file can \
+lock it' — the heal opens the dir O_DIRECTORY|O_NOFOLLOW, checks uid == geteuid and mode & 0o077 != 0, \
+then fchmods 0700 (the follow-up commit 'tighten root via fchmod'); per-build dirs via \
+DirBuilderExt::mode(0o700); $FORGE_HOME/cache + index-cache created private 'so the home is 0700 \
+whichever writer creates it first'. ⭐ FOLD-TO-FACE GATE (verdict-gate condition 1) ADJUDICATED — \
+NOT FIRED: the rule's own axes are the coordination-file AVAILABILITY threat (the foreign flock) and \
+the HEAL of existing permissive state; the fixture carries all three arms standalone (mode-at-creation; \
+the foreign read-only fd taking the exclusive lock and the owner's try-lock reporting WouldBlock — a \
+real flock on the real fs; the heal of the own 0755 dir with the home untouched, the foreign-uid \
+decision, the planted-link non-follow). The WRITE MECHANICS are cited, never re-owned: the 0600-temp \
++ rename atomic write and the O_NOFOLLOW config open → `load-path-per-component-trust-walk` (B483); the \
+parent-resolve no-follow pole → `sqlite-store-path-nofollow-parent-resolve` (B415); the \
+exclusive-temp / close-before-rename discipline → the B414 face on rust_perf entries_56 \
+`exclusive-mkdir-temp-resource-reservation`. COMPOSE BOTH DIRECTIONS (T1 dedup re-run at landing \
+HEAD, 3+ vocabularies — `flock|lock file|slot file|0644|readable ... lock|another account`, \
+`heal|tighten|chmod existing|0o077`, `0600|0700|OpenOptionsExt::mode|DirBuilderExt` — zero owner of \
+the lockable-coordination-file or heal-existing axes): `secret-file-create-without-0600` owns the \
+CONFIDENTIALITY of credential-named files (its vocabulary is secret/token/password; a slot lock \
+holds no secret and its detector stays silent on it) — THIS is the same 0600 shape on the \
+AVAILABILITY axis for files that hold no secret at all; `unix-socket-owner-only-three-layer` (B487) \
+owns the socket ownership chain (refuse-existing + parent gate + peer uid) — a sibling local-IPC \
+surface; `caller-exclusive-lock-asserted-never-taken` (rust_perf entries_96) is lock CUSTODY within \
+one owner, not who may take the lock. REGIME: build tools, package managers, daemons and job pools \
+that coordinate through lock/marker files under a per-user home on multi-user machines (shared \
+servers, CI hosts with several service accounts, lab boxes). ANTI-REGIMES: single-account sandboxes \
+/ containers with one uid (no other account to take the lock); locks DELIBERATELY shared across \
+accounts (a group-owned system spool — the mode is then the policy, and the group is the trust \
+decision); locks held on fds the tool opens BEFORE dropping privileges. Suggest-only: which files are \
+coordination state, and whether to heal or refuse a permissive existing directory, are the tool's \
+decisions. Detector: none at landing (the coordination-role of a file is not parse-only-provable — \
+the create site alone cannot tell a slot lock from a log). Fixture: fixtures/b489_sec_fixtures.rs \
+f489_r3a-r3c. Batch 489 / Plan 468 / Research 501 (verdict gate 2968a6a5 round-1 AGREE, condition 1 \
+the fold gate — adjudicated rule).".to_string(),
+            buggy_code: r#"use std::fs::{self, File, OpenOptions};
+use std::path::Path;
+
+// Slot locks under the tool's home: created by the umask (0644 typical),
+// readable by every account on the machine — and flock needs only a read fd.
+pub fn open_slot(dir: &Path, n: usize) -> std::io::Result<File> {
+    fs::create_dir_all(dir)?;
+    OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(dir.join(format!("slot-{n}.lock")))
+}
+"#.to_string(),
+            fixed_code: r#"use std::fs::{self, File, OpenOptions};
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
+use std::path::Path;
+
+// Private from birth: the mode rides the create call (a umask can only
+// clear bits), so no other account can even open a slot to lock it.
+pub fn open_slot(dir: &Path, n: usize, euid: u32) -> std::io::Result<File> {
+    fs::DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
+    heal_own_dir(dir, euid)?;
+    OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .mode(0o600)
+        .open(dir.join(format!("slot-{n}.lock")))
+}
+
+// Heal what an older version left behind: the tool's OWN state dir, only
+// when it is this user's and others can enter it — never through a link,
+// never the user's home above it.
+fn heal_own_dir(dir: &Path, euid: u32) -> std::io::Result<()> {
+    let md = fs::symlink_metadata(dir)?;
+    if !md.file_type().is_symlink() && md.uid() == euid && md.mode() & 0o077 != 0 {
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
+}
+"#.to_string(),
+            family: SecFamily::InputValidation,
+        },
+
+        // ══ userns-gid0-identity-map-trust (InputValidation; suggest-only; Batch 489) ══
+        SecRule {
+            rule_id: "userns-gid0-identity-map-trust".to_string(),
+            sec_concept: "a trust check that accepts writes by ROOT'S GROUP (`gid == 0`) — the \
+group-writable clause of a load-path / config / plugin trust walk — is only sound in the INITIAL \
+user namespace: inside a Linux user namespace (bubblewrap, Flatpak, toolbox, rootless containers) \
+the group numbered 0 is whatever the namespace's gid_map takes from its PARENT — the user's own \
+group under `unshare -Ur` (`0 1000 1`), the parent's 0 under a NESTED namespace (`0 0 1` — which a \
+'does 0 map to 0' half-check mistakes for the host's root group), the parent's 0 relocated under \
+Podman keep-id (`1001 0 1`) — and other users may be in that group. So trust gid 0 for writes ONLY \
+when `/proc/self/gid_map` is EXACTLY the identity map (one range `0 0 4294967295`); any other map, \
+an absent file or an unreadable/malformed one → no group is trusted for writes, gid 0 included \
+(fail closed). The map must be read FIRST, before any early return of the trust computation, so no \
+path returns a group set the namespace has not cleared. SOURCE (0xtlt/forge @ \
+dd88c427c389355f21372f0a737e8c94f149fd22, MIT OR Apache-2.0, full-depth re-clone 2026-12-11, tip == \
+pin VERIFIED, quotes re-verified at the pin): #1149 (b40a68ff, 2026-12-11) 'trust: trust gid 0 on \
+Linux only when /proc/self/gid_map is the identity map (fixes nested user namespaces)' ('Supersedes \
+#809, #962, #678'; the in-window precursor #720 2026-12-09 'trust private groups and user-namespace \
+parents on Linux' is the same law's first half — read at T0, carried here, never a separate row). \
+crates/forge-tool/src/trust.rs `identity` (:419-423) 'Is `map` (`/proc/self/uid_map` or `gid_map`) \
+the initial user namespace's, every id itself? Not if it cannot be read.' + `strict_in` (:425-439) \
+doc 'root's group may write only in the initial namespace, the one whose map is the identity. In any \
+other the id numbered 0 is the group the map takes from the parent namespace: this user's own group \
+under `unshare -Ur` (`0 1000 1`), and the parent's id 0, no longer root's, under `unshare -Ur \
+unshare -Ur` (`0 0 1`) or Podman's `keep-id` (`1001 0 1`). Other users may be in that group. So no \
+group may write there, nor when the map cannot be read.' + the read-first ordering (:140-141) 'Read \
+first: every return below, the early ones included, must trust no group outside the initial user \
+namespace.'; docs/security.md Backend trust: 'whenever `/proc/self/gid_map` is not the initial user \
+namespace's identity map (`0 0 4294967295`), or cannot be read, no group is trusted for writes, gid 0 \
+included.' COMPOSE BOTH DIRECTIONS (T1 dedup re-run at landing HEAD, 3+ vocabularies — \
+`gid_map|uid_map|user namespace|userns|unshare`, `gid 0|gid == 0|root's group|wheel`, \
+`overflowuid|keep-id|bubblewrap|rootless` — zero owner; the only `unshare` hits are unrelated \
+'unshared' prose): THIS REFINES the trusted-group predicate of `load-path-per-component-trust-walk` \
+(B483) — that rule's fixed walk passes `&|gid| gid == 0` as its trusted-group predicate, sound on \
+macOS and in the initial namespace, unsound inside a user namespace; the walk stays B483's, the \
+predicate's namespace gate is THIS rule (forge's backend-plugin trust check is B483's second instance, \
+recorded there). `secret-file-create-without-0600` / `shared-scheduler-state-files-private-heal-existing` \
+(this batch) are the WRITE side's modes — THIS is the READ side's trust in what others may have \
+written. REGIME: Linux tools that decide whether to load/execute/trust a file by its owner and \
+group-write bits (plugin/backend loaders, config anchors, private-tmp parents, store roots) and run \
+inside sandboxes or rootless containers as often as on the host. ANTI-REGIMES: macOS / BSD (no user \
+namespaces — gid 0 is root's group on every path; the check is identity by construction); tools that \
+already refuse ALL group-writable components (nothing to gate); a trust decision delegated to the \
+kernel (O_NOFOLLOW-only opens, fs-verity) that never reads group bits. Suggest-only: whether a \
+non-identity namespace refuses or degrades (forge refuses group writes and keeps owner checks) is \
+the tool's policy. Detector: none at landing (a `gid == 0` comparison is not parse-only-attributable \
+to a trust decision). Fixture: fixtures/b489_sec_fixtures.rs f489_r4a-r4e. Batch 489 / Plan 468 / \
+Research 501 (verdict gate 2968a6a5 round-1 AGREE).".to_string(),
+            buggy_code: r"// The trust walk's group clause: root's group may write a component.
+// Sound in the initial namespace — inside a user namespace gid 0 is
+// whatever group the namespace's gid_map took from its parent.
+pub fn trusted_group(gid: u32) -> bool {
+    gid == 0
+}
+
+pub fn component_trusted(mode: u32, gid: u32) -> bool {
+    let sticky = mode & 0o1000 != 0;
+    if mode & 0o002 != 0 && !sticky {
+        return false;
+    }
+    !(mode & 0o020 != 0 && !sticky && !trusted_group(gid))
+}
+".to_string(),
+            fixed_code: r#"use std::fs;
+
+/// The initial user namespace's map: ONE range, every id itself.
+/// Unreadable or malformed is not the identity (fail closed).
+fn identity(map: Option<&str>) -> bool {
+    let Some(map) = map else { return false };
+    let ranges: Option<Vec<[u64; 3]>> = map
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| {
+            let v: Option<Vec<u64>> = l.split_whitespace().map(|f| f.parse().ok()).collect();
+            v.and_then(|v| <[u64; 3]>::try_from(v).ok())
+        })
+        .collect();
+    ranges.is_some_and(|r| r == [[0, 0, u64::from(u32::MAX)]])
+}
+
+/// Read the map FIRST — every later return must already be gated by it.
+pub fn trusted_groups() -> Vec<u32> {
+    let gid_map = fs::read_to_string("/proc/self/gid_map").ok();
+    if cfg!(target_os = "linux") && !identity(gid_map.as_deref()) {
+        return Vec::new(); // no group may write, gid 0 included
+    }
+    vec![0]
+}
+
+pub fn component_trusted(mode: u32, gid: u32, trusted: &[u32]) -> bool {
+    let sticky = mode & 0o1000 != 0;
+    if mode & 0o002 != 0 && !sticky {
+        return false;
+    }
+    !(mode & 0o020 != 0 && !sticky && !trusted.contains(&gid))
+}
+"#.to_string(),
             family: SecFamily::InputValidation,
         },
 
