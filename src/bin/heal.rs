@@ -457,7 +457,11 @@ fn command_service_url() -> String {
 /// fixstat) are never-exit-code lanes, and the owner-key surfaces (admin,
 /// tuna get/send, genesis) are the T3 exemption — the owner administers
 /// instances. The classifier + escape live in
-/// [`riir_refine::identity_gate`].
+/// [`riir_refine::identity_gate`]. (The fn is `kat_service`-gated: every
+/// caller is — login/account/wallet/governance all sit behind `kat_service`
+/// or `kat_transport`, which implies it — so a `points`-only build carries
+/// neither the fn nor a dead-code warning, Issue 277.)
+#[cfg(feature = "kat_service")]
 fn ensure_identity_host(cmd: &str) {
     #[cfg(feature = "kat_service")]
     {
@@ -1797,6 +1801,21 @@ fn learn_root(account: &mut riir_refine::kat_account::KatAccount, url: &str) {
 #[cfg(feature = "kat_transport")]
 fn dialed_ledger_hex(url: &str) -> Option<String> {
     kat_ledger_id(url).map(|id| id.iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// No-transport twins (Issue 277): `kat_service` does NOT imply
+/// `kat_transport` (only the reverse), but the `kat_service`-only commands
+/// (`stake`/`unstake`/`vote`/`wetrun`) call these helpers before their
+/// own posture arms. The twins carry the EXACT degraded semantics the
+/// composers already handle for a failed read — no root write (v1 writes
+/// nothing anyway), an unknown dialed ledger (`None`, the same shape a
+/// transient read failure produces) — so every degraded path keeps its
+/// byte-identical behavior and the combination compiles.
+#[cfg(all(feature = "kat_service", not(feature = "kat_transport")))]
+fn learn_root(_account: &mut riir_refine::kat_account::KatAccount, _url: &str) {}
+#[cfg(all(feature = "kat_service", not(feature = "kat_transport")))]
+fn dialed_ledger_hex(_url: &str) -> Option<String> {
+    None
 }
 
 /// The authenticator code width the KAT service verifies (8 digits,
