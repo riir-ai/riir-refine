@@ -2508,6 +2508,7 @@ fn batch474_rules_present_families_and_provenance() {
 /// presence, families, provenance, the executable B342 partition, and
 /// the face owners.
 #[test]
+#[allow(clippy::too_many_lines)]
 fn batch488_rules_present_families_and_provenance() {
     let all = entries();
     let ids = [

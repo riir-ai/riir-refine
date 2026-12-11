@@ -453,7 +453,7 @@ fn scan_sinks(
                 scan_sinks_item(source, item, url_params, url_locals, local_auth, on_hit);
             }
             Stmt::Expr(e, _) => {
-                scan_sinks_expr(source, e, url_params, url_locals, local_auth, on_hit)
+                scan_sinks_expr(source, e, url_params, url_locals, local_auth, on_hit);
             }
             Stmt::Macro(_) => {}
         }
