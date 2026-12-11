@@ -3,7 +3,7 @@
 **Status:** LANDED 2026-12-11T21:5xZ — Batch 491 complete: 2 rules (entries_150) + 3 count-neutral faces (entries_83-R2 / entries_70-B345 / entries_79); rust_perf 599 → 601; fixtures b491_perf 9/9 standalone debug AND -O; all gates green; see the snapshot landing row
 **Research:** 501_forge_v020_redistill.md (Landing row — the 5 window POOL rows, filed UNCLAIMED by Batch 489)
 **Source:** github.com/0xtlt/forge — batch pin `e4b785bd` (tip 2026-12-11 20:55Z, dual MIT OR Apache-2.0) — see T0 drift disclosure below
-**Claimed:** zed-6f55f5d1@m3, 1797023421, expires 2026-12-13T21:10:21Z
+**Lease closed:** zed-6f55f5d1@m3, 1797023421, was expires 2026-12-13T21:10:21Z — discharged by the Batch 491 landing (folded 2026-12-12 by the Batch 493 lane zed-111d3784@m3 in-passing after the holder thread overflowed; the plan-459 lint-class repair)
 
 ## Task
 
