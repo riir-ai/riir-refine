@@ -173,6 +173,7 @@ pub mod tier_guard;
 pub mod tty_pick;
 
 // ── Domain modules (feature-gated) ─────────────────────────────────────
+pub mod text_scan;
 pub mod domains;
 
 // The corpus pins manifest (plan 329 P1): the committed count manifest the

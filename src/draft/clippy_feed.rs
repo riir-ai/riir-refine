@@ -666,6 +666,10 @@ pub fn oracle_edits(
 }
 
 // ── the unused_mut feature-casualty gate (Tier-1 batch, verdict C2) ──
+//
+// The bounded text guards (`enclosing_fn_body`, cfg scans, `is_plain_ident`)
+// moved to `crate::text_scan` — the shared home they now share with the
+// rustc_errors playbooks' feature-combination law (issue 270).
 
 /// Refuse the `unused_mut` "remove this `mut`" suggestion when the
 /// deletion is a feature casualty: the binding may be mutated ONLY inside
@@ -722,7 +726,8 @@ fn unused_mut_casualty_refusal(src: &str, edit_start: usize) -> bool {
         return true;
     }
     let decl_let = before.len() - 3;
-    let Some((fn_kw, body_start, body_end)) = enclosing_fn_body(src, decl_let) else {
+    let Some((fn_kw, body_start, body_end)) = crate::text_scan::enclosing_fn_body(src, decl_let)
+    else {
         return true;
     };
     // An attribute directly above the decl or the enclosing fn naming the
@@ -739,53 +744,8 @@ fn unused_mut_casualty_refusal(src: &str, edit_start: usize) -> bool {
     binding_has_unsafe_occurrence(body, ident, edit_start + 3 + ws - body_start)
 }
 
-/// The nearest `fn` keyword above `pos` whose brace body contains it:
-/// returns `(fn_keyword_offset, body_start, body_end)` with the body the
-/// brace interior. Unbalanced braces inside string literals can mis-place
-/// the body bounds — the failure modes are a refusal (`None`) or a WIDER
-/// region (over-refusal), never a silent pass.
-fn enclosing_fn_body(src: &str, pos: usize) -> Option<(usize, usize, usize)> {
-    let mut upper = pos;
-    while upper > 0 {
-        let rel = src[..upper].rfind("fn ")?;
-        let boundary_ok = rel == 0
-            || src[..rel]
-                .chars()
-                .next_back()
-                .is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
-        upper = rel;
-        if !boundary_ok {
-            continue;
-        }
-        let Some(open_rel) = src[rel..].find('{') else {
-            continue;
-        };
-        let open = rel + open_rel;
-        if open >= pos {
-            continue; // a fn declared after the decl — not the enclosing one
-        }
-        let bytes = src.as_bytes();
-        let mut depth = 0usize;
-        let mut i = open;
-        while i < bytes.len() {
-            match bytes[i] {
-                b'{' => depth += 1,
-                b'}' => {
-                    depth -= 1;
-                    if depth == 0 {
-                        if pos < i {
-                            return Some((rel, open + 1, i));
-                        }
-                        break;
-                    }
-                }
-                _ => {}
-            }
-            i += 1;
-        }
-    }
-    None
-}
+// (`enclosing_fn_body` moved verbatim to [`crate::text_scan::enclosing_fn_body`]
+// — issue 270 dedupe; the doc-comment contract rides there now.)
 
 /// Walk the contiguous attribute (and doc-comment) lines directly above a
 /// keyword position; `true` when any names `unused_mut`.
