@@ -4,6 +4,8 @@
 
 **Claimable:** per the amended Trigger below — through `scripts/i275_amx_cell_launcher.sh` on m3, with a fresh `**Claimed:**` lease filed BEFORE the run. Do NOT self-claim without the window (the launcher refuses without AC/quiet/lease).
 
+**Claimed:** zed-c55ef8d7@m3, 1797027840, expires 2026-12-14T22:40Z
+
 - [ ] Run the T1 GOAT cell's AMX-generation leg: `examples/pixel_gemm_goat_cell.rs` (riir-refine develop, sha ≥ the worst-element-guard commit) on an M1–M3 box (the fleet's m3, Apple M3-class = the AMX generation), exclusive-quiet posture, BOTH VECLIB postures (`VECLIB_MAXIMUM_THREADS=1` process + default-thread process), box-state preflight PROVENANCE quoted.
 - [ ] Bar (pre-registered, unchanged): tile_time/cblas_time ≥ 1.5× on ≥ 3/4 of the pixel shapes ((512,64,192) nt, (512,64,256) nt, (512,256,64) nn, (512,64,323) nt). G1: mean-abs/rms ≤ 1e-5 vs an f64 oracle PLUS the worst-element guard (max-abs / eps·k·max-term ≤ 1.0), both arms.
 - [ ] Record the result in riir-refine `.plans/465_batch486_pixel_port_accelerate_gemm_distill.md` (the T1 row's AMX pending item) + the rule `entries_148` `apple-matrix-unit-via-platform-blas-over-hand-neon-gemm` context_notes (the bar flips from ISOLATED-EVIDENCE-SME-ONLY / NOT-MET-PENDING-on-AMX to both-generations-discharged on a PASS); the T1-fold clause (fold to a count-neutral face on entries_110) stays armed for a miss.
