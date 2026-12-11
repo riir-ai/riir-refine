@@ -6957,3 +6957,75 @@ fn batch489_rules_present_and_parse() {
     );
     assert!(corpus.entries.len() >= 599);
 }
+
+// ── Batch 491 — the forge window-pool batch (Plan 470 / Research 501's
+// window rows): the two rules carry their source needles and parse; the
+// three faces are count-neutral on their owners.
+#[test]
+fn batch491_rules_present_and_parse() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    let cases: [(&str, &str, &[&str]); 2] = [
+        (
+            "hardlink-share-claim-serialized-and-ctime-tolerant",
+            "io",
+            &[
+                "NotBenchable-by-domain",
+                "e4b785bd",
+                "08b530a0",
+                "legitimately advance st_ctime",
+                "falls back to copying",
+                "unlinked it right between open and try_lock",
+                "restore-via-cow-clone-not-copy",
+                "f491_r1a-r1e",
+                "Plan 470 / Research 501",
+            ],
+        ),
+        (
+            "gc-evicts-reconstructable-first-by-reconstruction-availability",
+            "caching",
+            &[
+                "NotBenchable-by-domain",
+                "e4b785bd",
+                "9f63cb54",
+                "linked from the libraries still stored",
+                "least recently used first",
+                "prefix-eviction-value-cost-per-page",
+                "two-class-eviction-unleased-before-leased",
+                "f491_r2a-r2c",
+                "Plan 470 / Research 501",
+            ],
+        ),
+    ];
+    for (id, cat, needles) in cases {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == id)
+            .unwrap_or_else(|| panic!("b491 rule {id} in corpus"));
+        assert_eq!(rule.category, cat, "{id}");
+        let notes = rule.context_notes.as_deref().unwrap_or_default();
+        for needle in needles {
+            assert!(notes.contains(needle), "batch-491 {id} missing needle: {needle}");
+        }
+        assert!(
+            syn::parse_file(&rule.buggy_code).is_ok() && syn::parse_file(&rule.fixed_code).is_ok(),
+            "batch-491 {id} buggy/fixed must both parse"
+        );
+    }
+    for (id, marker) in [
+        ("singleflight-identical-work-per-content-key", "FACE (Batch 491"),
+        ("untrusted-download-verify-then-atomic-install", "FACE (Batch 491"),
+        ("wall-clock-ungated-shared-ci-noise-floor", "FACE (Batch 491"),
+    ] {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == id)
+            .unwrap_or_else(|| panic!("face host {id} in corpus"));
+        assert!(
+            rule.context_notes.as_deref().unwrap_or_default().contains(marker),
+            "face host {id} carries the Batch 491 face"
+        );
+    }
+    assert!(corpus.entries.len() >= 601);
+}
