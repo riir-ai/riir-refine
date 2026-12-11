@@ -61,9 +61,13 @@ ac_ok() {
 }
 
 # Heavy owner processes. $1 = space-separated pids to exempt (our own tree).
+# "Heavy" is load-bearing (measured 2026-12-12: the permanent fleet daemons
+# fleet-web + agent-mail live under ~/.cargo/bin/, so the bare path-substring
+# match refused every launch at 0.0% CPU) — a match only counts when the
+# process is actually burning CPU (>= 0.5%); an idle namesake is not contention.
 owner_procs() { # prints "pid%cpu cmd" lines, exemptions applied
   ps aux | awk -v exempt=" $1 " '
-    /cargo|rustc|xcodebuild|Xcode|Unity|blender/ && !/awk/ && !/'"$SELF_NAME"'/ {
+    /cargo|rustc|xcodebuild|Xcode|Unity|blender/ && !/awk/ && !/'"$SELF_NAME"'/ && ($3+0) >= 0.5 {
       if (index(exempt, " " $2 " ") == 0) print $2" "$3"% "$11
     }'
 }
