@@ -1,6 +1,7 @@
 # Plan 376 — Batch 362: the ANE conversion/host-placement family (liquidcodec-ane + beshkenadze corroboration)
 
 **Status:** OPEN — REDIRECTED 2026-11-14 (owner call): the six candidates are LANDED as the SEED of the new `ane` retrieval domain (Plan 377, `src/domains/ane/` — suggestion-only, in-corpus fixture arms, pins manifest 6); this plan's REMAINING scope is the measured-cell hardening — the regime conditions in the landed seed cite source quotes; Plan 633's cells (riir-infer) harden them into OUR measurements, and those cells ride back into the domain corpus as fixture/regime updates under THIS plan (not a kernel_opt batch — the domain home moved). Filed 2026-11-14 from Research 409 (verdict YES B− / lane-intel HIGH).
+**Claimed:** zed-i376-hardening@amo, 1797022403, expires 2026-12-13T21:00:00+00:00
 **Redirect fold 2026-12-08 (amo idle lane):** the authoring checkboxes T0–T10 below are the PRE-redirect batch-execution plan — superseded by the Plan-377 seed landing (the six rules landed there with in-corpus fixture arms + the pins manifest; Research 409 flipped DISTILLED→LANDED via that landing). They stay unticked as disclosed redirect residue — no re-execution implied, and the T2–T6 fixture specs below are NOT the landed fixtures (Plan 377's own arms are). The live scope is ONLY the measured-cell hardening lane named above (rides riir-infer Plan 633's cells, under this plan's home).
 
 ## Pre-batch gates
