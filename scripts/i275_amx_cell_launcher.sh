@@ -24,14 +24,16 @@
 #   scripts/i275_amx_cell_launcher.sh                 # the gated run
 #   scripts/i275_amx_cell_launcher.sh --self-test     # the refusal-arm demonstration
 #
-# Env knobs (defaults pinned; the FORCE_* arms exist for the self-test only):
+# Env knobs (defaults pinned):
 #   I275_MAX_LOAD      launch load-1m ceiling        (default 6.0, bench_preflight-class)
 #   I275_TRIP_LOAD     watcher load trip             (default 12.0)
 #   I275_CELL_SECS     per-posture deadline          (default 2400 = 40m; --est 25m on record)
 #   I275_WATCH_SECS    watcher poll interval         (default 30)
 #   I275_OUT           durable out-dir               (default ~/riir-bench/i275_amx)
 #   I275_REPO          riir-refine checkout          (default: this script's repo)
-#   I275_FORCE_NO_AC / I275_FORCE_LOAD / I275_FORCE_OWNER_PROC — self-test arms.
+# RECORDING RULE (verdict round 2): a result is recordable ONLY from a run with
+# default knobs (no raised ceilings) and its PROVENANCE line quoted. The
+# I275_FORCE_* arms exist for --self-test only and are ignored by the real gate.
 #
 # Exit codes: 0 = both postures completed (bar verdicts are data; the record
 # lane adjudicates); 2 = LAUNCH REFUSED (posture gate — never a run, never a
@@ -54,7 +56,7 @@ die_refuse() { say "REFUSE: $*"; exit 2; }
 load1() { uptime | sed 's/.*load averages*: //' | cut -d' ' -f1; }
 
 ac_ok() {
-  [ "${I275_FORCE_NO_AC:-0}" = "1" ] && return 1
+  [ "${I275_SELFTEST:-0}" = "1" ] && [ "${I275_FORCE_NO_AC:-0}" = "1" ] && return 1
   pmset -g batt 2>/dev/null | grep -q "AC Power"
 }
 
@@ -80,18 +82,22 @@ launch_gate() {
 
   ac_ok || die_refuse "no AC power (pmset reads on-battery; the posture gate requires AC)"
   l=$(load1)
-  [ "${I275_FORCE_LOAD:-0}" != "0" ] && l=$I275_FORCE_LOAD
+  # FORCE arms answer to --self-test only (verdict round 2: I275_FORCE_LOAD=0.1
+  # must never lower a real run's load reading).
+  [ "${I275_SELFTEST:-0}" = "1" ] && [ "${I275_FORCE_LOAD:-0}" != "0" ] && l=$I275_FORCE_LOAD
   awk -v l="$l" -v max="$MAX_LOAD" 'BEGIN { exit !(l+0 <= max+0) }' \
     || die_refuse "load $l > ceiling $MAX_LOAD (quiet window required)"
 
   exempt=$(self_pids)
   op=$(owner_procs "$exempt" | head -3)
-  [ "${I275_FORCE_OWNER_PROC:-0}" = "1" ] && op="forced-self-test-arm"
+  [ "${I275_SELFTEST:-0}" = "1" ] && [ "${I275_FORCE_OWNER_PROC:-0}" = "1" ] && op="forced-self-test-arm"
   [ -n "$op" ] && die_refuse "owner heavy process running: $op"
 
   [ -f "$ISSUE" ] || die_refuse "issue file missing: $ISSUE"
+  # Presence check, not a lease VALIDATOR (verdict round 2 note): expiry/holder
+  # stay condition 5's lane duty — the lease is bookkeeping, not a safety gate.
   grep -q '^\*\*Claimed' "$ISSUE" \
-    || die_refuse "no live **Claimed:** lease on Issue 275 (condition 5: file it, own line, expiry token last, push BEFORE the run)"
+    || die_refuse "no **Claimed:** lease line on Issue 275 (condition 5: file it, own line, expiry token last, push BEFORE the run; expiry/holder are the lane's duty to keep live)"
   grep '^\*\*Claimed' "$ISSUE" | head -1 | while IFS= read -r line; do
     say "lease on record: $line"
   done
@@ -110,7 +116,9 @@ start_watcher() { # $1 = cell pgid file, $2 = exempt pids, $3 = poison flag file
     done
     if [ ! -f "$3" ]; then
       pgid=$(cat "$1" 2>/dev/null)
-      [ -n "$pgid" ] && kill -TERM -"$pgid" 2>/dev/null
+      # Plain pid TERM (verdict round 2: the stored value is the cell's pid, not
+      # a pgid in a non-interactive shell — the group form was a silent no-op).
+      [ -n "$pgid" ] && kill -TERM "$pgid" 2>/dev/null
       echo "trip at $(date -u +%FT%TZ) load=$(load1) ac=$(ac_ok && echo ok || echo DOWN)" > "$3"
     fi
   ) &
@@ -210,12 +218,16 @@ self_test() {
   arm "over-load"          2 env I275_FORCE_LOAD=99  I275_REPO="$REPO" "$SCRIPT_DIR/$SELF_NAME.sh" gate_probe
   arm "owner-heavy-proc"   2 env I275_FORCE_OWNER_PROC=1 I275_REPO="$REPO" "$SCRIPT_DIR/$SELF_NAME.sh" gate_probe
 
-  # Lease arm: real-file check. Stash any live claim, expect the refusal, restore.
+  # Lease arm: real-file check with an interrupt-safe trap (verdict round 2:
+  # a Ctrl-C mid-arm must not leave the issue stripped). Stash any live claim,
+  # expect the refusal, restore via the trap + explicit mv.
   if grep -q '^\*\*Claimed' "$ISSUE"; then
     cp "$ISSUE" "$ISSUE.i275-selftest-bak"
+    trap 'mv "$ISSUE.i275-selftest-bak" "$ISSUE" 2>/dev/null' INT TERM EXIT
     grep -v '\*\*Claimed' "$ISSUE" > "$ISSUE.tmp" && mv "$ISSUE.tmp" "$ISSUE"
     arm "lease-absent"       2 env I275_REPO="$REPO" "$SCRIPT_DIR/$SELF_NAME.sh" gate_probe
-    mv "$ISSUE.i275-selftest-bak" "$ISSUE"
+    mv "$ISSUE.i275-selftest-bak" "$ISSUE" 2>/dev/null
+    trap - INT TERM EXIT
     say "lease file restored byte-identical"
   else
     arm "lease-absent"       2 env I275_REPO="$REPO" "$SCRIPT_DIR/$SELF_NAME.sh" gate_probe
@@ -234,8 +246,8 @@ self_test() {
 
 # Probe subcommands (never documented surface — the self-test's entry points).
 case "${1:-}" in
-  gate_probe) launch_gate; say "gate passed"; exit 0 ;;
-  run_probe)  shift 0; launch_gate
+  gate_probe) I275_SELFTEST=1 launch_gate; say "gate passed"; exit 0 ;;
+  run_probe)  shift 0; I275_SELFTEST=1 launch_gate
               BIN="$REPO/target/release/examples/pixel_gemm_goat_cell"
               [ -x "$BIN" ] || die_refuse "cell binary missing at $BIN"
               exit 0 ;;
