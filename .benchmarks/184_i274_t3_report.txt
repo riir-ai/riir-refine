@@ -1,0 +1,72 @@
+cargo-refine 0.6.0
+rule rebuild audit — issue 242 (the iWSP text-bottleneck fidelity metric)
+descriptions: canonical digest de09306af862b4e400765b0c855c22c66ea397faeccc7c1c3d7ff8821495cc20 (composed at 972a59596f9b) · sample v1 freeze a5ad3f9f… · 30 rules (10/10/10 clippy_lints/rust_perf/kernel_opt)
+writer: files//tmp/i274-redraft
+writer: files//tmp/i274-redraft (issue 274's subagent rebuild arm — the fresh-agent-session protocol)
+oracle: rustc --edition 2021 --test
+UNSCOREABLE: none · scoreable 30/30
+
+per-rule (S=strict A=alpha C=compiled T=tests(pass/fail/vac) ST=self-tests):
+  clippy_lints doc_lazy_continuation	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=1 A=1 C=1 T=vac ST=- → MATCH(tests=vacuous)
+  clippy_lints needless_bool	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=1 A=1 C=1 T=vac ST=- → MATCH(tests=vacuous)
+  clippy_lints filter_next	desc: S=0 A=0 C=0 T=vac ST=- → NO MATCH [nced code blocks — the single-block contract refuses (the fence-refusal class)] | ctrl: S=1 A=1 C=1 T=vac ST=- → MATCH(tests=vacuous)
+  clippy_lints unnecessary_lazy_evaluations	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=1 A=1 C=1 T=vac ST=- → MATCH(tests=vacuous)
+  clippy_lints cast_lossless	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=1 A=1 C=1 T=vac ST=- → MATCH(tests=vacuous)
+  clippy_lints needless_range_loop	desc: S=0 A=0 C=0 T=vac ST=- → NO MATCH [vious error
+
+For more information about this error, try `rustc --explain E0614`.] | ctrl: S=1 A=1 C=1 T=vac ST=- → MATCH(tests=vacuous)
+  clippy_lints unnecessary_map_or	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=1 A=1 C=1 T=vac ST=- → MATCH(tests=vacuous)
+  clippy_lints map_or_identity	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=1 A=1 C=1 T=vac ST=- → MATCH(tests=vacuous)
+  clippy_lints match_bool	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=1 A=1 C=1 T=vac ST=- → MATCH(tests=vacuous)
+  clippy_lints manual_repeat_n	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape
+  rust_perf eager-pointer-collect-lazy-fetch	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=1 A=1 C=1 T=vac ST=- → MATCH(tests=vacuous)
+  rust_perf watchdog-deadline-moves-on-command-progress	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-signature [ E0308, E0599.
+For more information about an error, try `rustc --explain E0308`.] | ctrl: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-signature [assert ! (wd . expired (220.0)) ; }
+  |
+
+error: aborting due to 1 previous error]
+  rust_perf bufread-scan-in-buffer-scratch-fragment	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape
+  rust_perf saturating-f2i-cast-proven-range-to-int-unchecked	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape
+  rust_perf batch-reserve-monotonic-counters-offload-bulk	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-signature [ E0599, E0609.
+For more information about an error, try `rustc --explain E0308`.] | ctrl: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-signature [ E0599, E0609.
+For more information about an error, try `rustc --explain E0277`.]
+  rust_perf byte-flag-table-masked-run-scan	desc: S=0 A=0 C=1 T=fail ST=- → NO MATCH [authored tests fail against the redraft] | ctrl: S=0 A=0 C=1 T=pass ST=- → UNDECIDED-shape
+  rust_perf retain-inplace	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape
+  rust_perf work-removed-build-is-not-a-valid-lower-bound	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape
+  rust_perf regex-hoist-lazylock	desc: S=0 A=0 C=0 T=vac ST=- → NO MATCH [vious error
+
+For more information about this error, try `rustc --explain E0432`.] | ctrl: S=0 A=0 C=0 T=vac ST=- → NO MATCH [vious error
+
+For more information about this error, try `rustc --explain E0432`.]
+  rust_perf smallvec-stack	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape
+  kernel_opt boot-identity-hash-read-once	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=0 A=0 C=0 T=vac ST=- → NO MATCH [vious error
+
+For more information about this error, try `rustc --explain E0308`.]
+  kernel_opt same-input-gemv-segments-single-launch	desc: S=0 A=0 C=0 T=vac ST=- → NO MATCH [ious errors
+
+For more information about this error, try `rustc --explain E0599`.] | ctrl: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape
+  kernel_opt walk-terminating-fill-for-unused-buffer-capacity	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-signature [ E0308, E0609.
+For more information about an error, try `rustc --explain E0308`.] | ctrl: S=0 A=0 C=1 T=pass ST=- → UNDECIDED-shape
+  kernel_opt tile-coo-sparse-tile-aligned-format	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape
+  kernel_opt enumerable-domain-bit-identity-admission-gate	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape
+  kernel_opt verify-fold-gqa-repeats-into-row-axis-tile-fill	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape
+  kernel_opt defer-promoted-write-to-first-consumer-dispatch	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=0 A=0 C=0 T=vac ST=- → NO MATCH [ E0425, E0433.
+For more information about an error, try `rustc --explain E0425`.]
+  kernel_opt dtype-branch-dispatch-parity-in-place-precondition	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-signature [ E0308, E0599.
+For more information about an error, try `rustc --explain E0308`.] | ctrl: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-signature [ E0308, E0599.
+For more information about an error, try `rustc --explain E0308`.]
+  kernel_opt moe-group-selection-fused-into-topk	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-signature [vious error
+
+For more information about this error, try `rustc --explain E0308`.] | ctrl: S=0 A=0 C=1 T=fail ST=- → NO MATCH [authored tests fail against the redraft]
+  kernel_opt block-scaled-mma-scale-register-owns-its-rows	desc: S=0 A=0 C=1 T=vac ST=- → UNDECIDED-shape | ctrl: S=0 A=0 C=0 T=vac ST=- → NO MATCH [ E0425, E0433.
+For more information about an error, try `rustc --explain E0107`.]
+
+per-domain fix-match (scoreable n):
+  clippy_lints: desc 0 (0.0%) · ctrl 9 (90.0%) · Δ -90.0 pts (n=10)
+  rust_perf: desc 0 (0.0%) · ctrl 1 (10.0%) · Δ -10.0 pts (n=10)
+  kernel_opt: desc 0 (0.0%) · ctrl 0 (0.0%) · Δ +0.0 pts (n=10)
+OVERALL: desc 0 (0.0%) · ctrl 10 (33.3%) · Δ -33.3 pts (scoreable n=30; UNSCOREABLE excluded: 0)
+undecided-shape: desc 20 · ctrl 12 | undecided-signature: desc 5 · ctrl 3 | fence-refusals: desc 1 · ctrl 0 | declines: desc 0 · ctrl 0
+vacuous tests (MATCH rests on the alpha/strict columns alone): desc 0 · ctrl 10
+KILL BAR FIRED (Δ -33.3 < 10 pts) — the descriptions carry no re-derivable signal beyond the task prompts; the audit closes negative (record it, retire the instrument).
+report-only — no promotion path, no corpus mutation (issue 242 T1; the descriptions freeze law holds: any description change lands only as a new digest version)
