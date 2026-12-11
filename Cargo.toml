@@ -2231,7 +2231,13 @@ required-features = ["kat_service", "latent_retrieval", "rust_perf", "clippy_lin
 # exist). The arms are offline (hermetic home, no dial on any refusal path).
 [[test]]
 name = "kat_identity_gate_cli"
-required-features = ["kat_transport", "latent_retrieval", "rust_perf", "clippy_lints"]
+# Issue 277 fmt-drain lane: `admin` rides the row — the admin-exemption test
+# needs the REAL admin lane (feature `admin`, DEFAULT-OFF, never in the
+# release set) to fail on its own terms (the bearer-env refusal names
+# "admin call"); at the no-admin posture the command is compiled out and
+# the proof is impossible (the P43 build-only audit never executes the
+# body).
+required-features = ["kat_transport", "latent_retrieval", "rust_perf", "clippy_lints", "admin"]
 
 # Plan 117: the `--refill` dev/test faucet refill through the REAL binary
 # (no-account refusal; live mock → faucet opened + bearer crank + balance

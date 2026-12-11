@@ -173,8 +173,8 @@ pub mod tier_guard;
 pub mod tty_pick;
 
 // ── Domain modules (feature-gated) ─────────────────────────────────────
-pub mod text_scan;
 pub mod domains;
+pub mod text_scan;
 
 // The corpus pins manifest (plan 329 P1): the committed count manifest the
 // corpus count asserts read — test-only, the derivation dump rides it.

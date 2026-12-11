@@ -292,9 +292,12 @@ mod harness {
     }
 }
 
-
 fn fmt(v: f64) -> String {
-    if v >= 10.0 { format!("{v:.1}") } else { format!("{v:.3}") }
+    if v >= 10.0 {
+        format!("{v:.1}")
+    } else {
+        format!("{v:.3}")
+    }
 }
 
 fn main() {
@@ -320,9 +323,15 @@ fn main() {
         }
     }
     // the known-answer anchors
-    assert_eq!(arms::crc_bitwise(arms::POLY_IEEE, b"123456789"), 0xCBF4_3926);
+    assert_eq!(
+        arms::crc_bitwise(arms::POLY_IEEE, b"123456789"),
+        0xCBF4_3926
+    );
     assert_eq!(arms::crc_nibble(arms::POLY_IEEE, b"123456789"), 0xCBF4_3926);
-    assert_eq!(arms::crc_table256(arms::POLY_IEEE, b"123456789"), 0xCBF4_3926);
+    assert_eq!(
+        arms::crc_table256(arms::POLY_IEEE, b"123456789"),
+        0xCBF4_3926
+    );
     assert_eq!(
         crc32fast::hash(b"123456789"),
         0xCBF4_3926,
@@ -335,17 +344,29 @@ fn main() {
         let chunk = 8 * 1024 * 1024; // per-round work budget, all arms equal
         let rounds = 15;
         // Pair 1: bitwise vs nibble (the rule's claim)
-        let (bw, nb) = harness::interleave(rounds, chunk, &data,
+        let (bw, nb) = harness::interleave(
+            rounds,
+            chunk,
+            &data,
             |d| arms::crc_bitwise(arms::POLY_IEEE, d),
-            |d| arms::crc_nibble(arms::POLY_IEEE, d));
+            |d| arms::crc_nibble(arms::POLY_IEEE, d),
+        );
         // Pair 2: byte-table vs bitwise
-        let (bt, _bw2) = harness::interleave(rounds, chunk, &data,
+        let (bt, _bw2) = harness::interleave(
+            rounds,
+            chunk,
+            &data,
             |d| arms::crc_table256(arms::POLY_IEEE, d),
-            |d| arms::crc_bitwise(arms::POLY_IEEE, d));
+            |d| arms::crc_bitwise(arms::POLY_IEEE, d),
+        );
         // Pair 3: crc32fast vs bitwise
-        let (cf, _bw3) = harness::interleave(rounds, chunk, &data,
+        let (cf, _bw3) = harness::interleave(
+            rounds,
+            chunk,
+            &data,
             |d| crc32fast::hash(d),
-            |d| arms::crc_bitwise(arms::POLY_IEEE, d));
+            |d| arms::crc_bitwise(arms::POLY_IEEE, d),
+        );
         // digest cross-check (the arms must agree on the timed data too)
         let d0 = arms::crc_bitwise(arms::POLY_IEEE, &data);
         assert_eq!(arms::crc_nibble(arms::POLY_IEEE, &data), d0);
@@ -353,11 +374,17 @@ fn main() {
         assert_eq!(crc32fast::hash(&data), d0);
         println!(
             "n={n:>6}  bitwise={:>8} ns/B  nibble={:>8} ({:>5}x)  byte256={:>8} ({:>5}x)  crc32fast={:>8} ({:>5}x)",
-            fmt(bw), fmt(nb), format!("{:.2}", bw / nb),
-            fmt(bt), format!("{:.2}", bw / bt),
-            fmt(cf), format!("{:.2}", bw / cf),
+            fmt(bw),
+            fmt(nb),
+            format!("{:.2}", bw / nb),
+            fmt(bt),
+            format!("{:.2}", bw / bt),
+            fmt(cf),
+            format!("{:.2}", bw / cf),
         );
     }
     println!("VERDICT: read the ratios — nibble win-or-tie vs bitwise required at every n;");
-    println!("the crc32fast margin is DISCLOSED, never the claim. Fold-to-C+ if any table arm loses.");
+    println!(
+        "the crc32fast margin is DISCLOSED, never the claim. Fold-to-C+ if any table arm loses."
+    );
 }

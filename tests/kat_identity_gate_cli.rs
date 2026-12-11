@@ -70,7 +70,11 @@ fn run(dir: &Path, extra_env: &[(&str, &str)], args: &[&str]) -> (Option<i32>, S
 }
 
 fn assert_identity_refusal(code: Option<i32>, text: &str) {
-    assert_eq!(code, Some(2), "the identity refusal exits 2. output:\n{text}");
+    assert_eq!(
+        code,
+        Some(2),
+        "the identity refusal exits 2. output:\n{text}"
+    );
     // T2: the reason verbatim — dapps never share an identity.
     assert!(
         text.contains("signs in to riir.ai only"),
@@ -173,7 +177,10 @@ fn the_dev_escape_opens_a_staging_host_and_passes_the_gate() {
     // refusal, and with no dial (the account load exits first).
     let (code, text) = run(
         &dir,
-        &[("RIIR_REFINE_KAT_IDENTITY_HOSTS_ALLOW", "mainnet.sealmax.online")],
+        &[(
+            "RIIR_REFINE_KAT_IDENTITY_HOSTS_ALLOW",
+            "mainnet.sealmax.online",
+        )],
         &["kat", "account"],
     );
     assert!(

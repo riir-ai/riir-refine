@@ -311,8 +311,6 @@ pub fn build_sec_seed_corpus() -> Corpus<SecDomain> {
     Corpus::new(entries())
 }
 
-
-
 #[allow(clippy::too_many_lines)] // the corpus IS the data
 fn entries() -> Vec<SecRule> {
     let mut entries = entries_01::entries();
