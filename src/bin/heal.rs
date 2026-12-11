@@ -1851,68 +1851,28 @@ fn google_desktop_client_id() -> String {
         .unwrap_or_else(|| DEFAULT_GOOGLE_DESKTOP_CLIENT_ID.to_string())
 }
 
-/// Arm the authenticator factor inline when the account has none (riir-dapps
-/// Plan 063 interim — the auth-v2 bind refuses an unarmed account). A
-/// codeless enroll answers `PendingUri` only on an UNARMED account (an armed
-/// one refuses `totp_required`), so the probe doubles as the armed check.
-/// Returns `true` when this call armed the factor (the caller then waits for
-/// the NEXT step — the confirm consumed the current one). Interactive only;
-/// a non-terminal run returns `false` and the bind's own refusal speaks.
-#[cfg(feature = "kat_transport")]
-fn arm_factor_inline(
-    url: &str,
-    key: &ed25519_dalek::SigningKey,
-    ledger_id: Option<[u8; 32]>,
-) -> bool {
-    use riir_kat::kat_totp_client::{HttpTotpTransport, TotpEnrollOutcome, enroll_flow};
-    use std::io::IsTerminal as _;
-    if !std::io::stdin().is_terminal() {
-        return false;
-    }
-    let transport = HttpTotpTransport::new(url, 15);
-    let now = || {
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs())
-    };
-    let uri = match enroll_flow(&transport, key, None, ledger_id, now()) {
-        Ok(TotpEnrollOutcome::PendingUri { otpauth_uri }) => otpauth_uri,
-        // Armed already (refused `totp_required`) or any other answer: the
-        // bind's own gate reports it.
-        _ => return false,
-    };
-    eprintln!(
-        "kat login: this account needs an authenticator before it can bind.\n\
-         Scan with Apple Passwords / 1Password / Authy (8-digit SHA-256 codes; shown ONCE):\n"
-    );
-    eprintln!(
-        "{}",
-        riir_kat::kat_lease_client::render_qr_ascii_small(&uri)
-    );
-    eprintln!("  {uri}\n");
-    for _ in 0..3 {
-        let Some(code) = prompt_factor("kat login: the 8-digit code it shows now (hidden): ")
-        else {
-            return false;
-        };
-        match enroll_flow(&transport, key, Some(&code), ledger_id, now()) {
-            Ok(TotpEnrollOutcome::Armed) => {
-                eprintln!("kat login: authenticator ARMED.");
-                return true;
-            }
-            Ok(TotpEnrollOutcome::PendingUri { .. }) => {}
-            Err(e) => eprintln!("kat login: that code did not confirm ({e:?}) — try the next one"),
-        }
-    }
-    false
-}
-
+/// Arm the authenticator factor inline when the account has none — REMOVED
+/// (riir-dapps Plan 063 S4, the simpler-login close-out): the passkey
+/// ceremony is the login's factor path (Google AND GitHub now), and an
+/// account that wants an authenticator arms it explicitly with
+/// `cargo refine totp enroll`. An unavailable passkey path (an old worker,
+/// or a phase-1 service without the GitHub provider) leaves the bind's
+/// own `totp_required` refusal to speak, and the refusal's remedy names
+/// the enroll command.
+///
 /// riir-dapps Plan 063 ceremony steps 3–7: mint the session secret, open
 /// the signed factor session on the pending identity, redirect the HELD
 /// consent tab to the passkey page, and wait for the page's return to the
 /// same loopback. `Some(secret)` = an approved session the bind redeems;
-/// `None` = the service predates the passkey route (the caller takes the
-/// authenticator path). Every other failure exits — the ceremony refused.
+/// `None` = the service predates the passkey route or does not offer this
+/// provider through the ceremony (the caller takes the authenticator
+/// path). Every other failure exits — the ceremony refused.
+///
+/// `tab` is the Google flow's HELD consent tab; the GitHub flow passes
+/// `None` — there is no provider redirect onto the loopback, so the CLI
+/// opens the passkey tab itself AFTER the session opens (an old worker
+/// never opens a browser) via [`open_in_browser`] +
+/// [`LoopbackCapture::hold_any`].
 #[cfg(feature = "kat_transport")]
 #[allow(clippy::too_many_arguments)]
 fn passkey_bind_factor(
@@ -1923,15 +1883,28 @@ fn passkey_bind_factor(
     provider: &str,
     numeric_id: u64,
     totp_code: Option<&str>,
-    tab: riir_kat::kat_recovery_client::HeldBrowser,
+    mut tab: Option<riir_kat::kat_recovery_client::HeldBrowser>,
     capture: &riir_kat::kat_recovery_client::LoopbackCapture,
 ) -> Option<[u8; 32]> {
     use riir_kat::kat_recovery_client::{
-        RecoveryFailure, factor_session_flow, factor_session_route_absent, passkey_page_url,
+        RecoveryFailure, factor_session_flow, factor_session_route_absent, open_in_browser,
+        passkey_page_url,
+    };
+    // Finish a held tab with a short page — the provider word is honest
+    // about which consent landed.
+    let finish_tab = |tab: &mut Option<riir_kat::kat_recovery_client::HeldBrowser>, msg: &str| {
+        if let Some(t) = tab.take() {
+            t.finish(msg);
+        }
+    };
+    let provider_word = match provider {
+        "google" => "Google",
+        "github" => "GitHub",
+        other => other,
     };
     let mut secret = [0u8; 32];
     if let Err(e) = getrandom::getrandom(&mut secret) {
-        tab.finish("Sign-in stopped — see the terminal.");
+        finish_tab(&mut tab, "Sign-in stopped — see the terminal.");
         eprintln!("kat login: the CSPRNG refused ({e})");
         std::process::exit(1);
     }
@@ -1969,11 +1942,35 @@ fn passkey_bind_factor(
     let session = match opened {
         Ok(s) => s,
         Err(f) if factor_session_route_absent(&f) => {
-            tab.finish("Google sign-in received — return to the terminal; this tab can close.");
+            finish_tab(
+                &mut tab,
+                &format!(
+                    "{provider_word} sign-in received — return to the terminal; this tab can close."
+                ),
+            );
+            return None;
+        }
+        // S5: the deployment does not offer THIS provider through the
+        // ceremony (a phase-1 worker: Google only). The body was
+        // well-formed — fall back to the authenticator lane, never fail
+        // the login.
+        Err(RecoveryFailure::Refused(r))
+            if r.code() == Some(riir_kat::kat_recovery_client::CODE_PROVIDER_UNSUPPORTED) =>
+        {
+            finish_tab(
+                &mut tab,
+                &format!(
+                    "{provider_word} sign-in received — return to the terminal; this tab can close."
+                ),
+            );
+            eprintln!(
+                "kat login: the passkey ceremony is not offered for {provider} on this service — \
+                 continuing on the authenticator lane"
+            );
             return None;
         }
         Err(f) => {
-            tab.finish("Sign-in stopped — see the terminal.");
+            finish_tab(&mut tab, "Sign-in stopped — see the terminal.");
             let why = match f {
                 RecoveryFailure::Refused(r) => r.body.as_ref().map_or_else(
                     || format!("HTTP {}", r.status.unwrap_or(0)),
@@ -1983,6 +1980,31 @@ fn passkey_bind_factor(
             };
             eprintln!("kat login: the passkey session did not open: {why}");
             std::process::exit(1);
+        }
+    };
+    // The GitHub arm: the session EXISTS now, so a failing browser open
+    // never strands a tab on a ceremony that cannot run. The tab holds
+    // unanswered until the redirect below. The hold is a bounded SLICE of
+    // the session TTL (round-3 F5): a full-TTL hold would leave no
+    // ceremony time for a slow tab.
+    const TAB_HOLD_SECS: u64 = 120;
+    let tab = match tab.take() {
+        Some(t) => t,
+        None => {
+            let local = format!("http://127.0.0.1:{}", capture.port());
+            if let Err(e) = open_in_browser(&local) {
+                eprintln!("kat login: open {local} in your browser to confirm the passkey ({e})");
+            }
+            match capture.hold_any(std::time::Duration::from_secs(TAB_HOLD_SECS)) {
+                Ok(t) => t,
+                Err(e) => {
+                    eprintln!(
+                        "kat login: the passkey tab did not open in time ({e}) — the login \
+                         stopped; run it again"
+                    );
+                    std::process::exit(1);
+                }
+            }
         }
     };
     tab.redirect(&passkey_page_url(url, &session.session_hex));
@@ -2178,28 +2200,31 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
     // 30 s code typed before the consent step is stale by the time the
     // bind verifies it (the server accepts the current + previous step
     // only). On a terminal the late prompt always wins; `--totp-code` is
-    // the non-interactive form (scripts, CI).
-    // Plan 063 interim: a gen-2 account with NO factor cannot bind (the
-    // auth-v2 gate) — arm the authenticator INLINE (QR on the terminal,
-    // one confirm code) instead of sending a new user to a second command.
+    // the non-interactive form (scripts, CI). Plan 063 S4: the prompt
+    // assumes an ALREADY-armed authenticator — arming is `cargo refine
+    // totp enroll`, never inline here.
     learn_root(&mut kat, &url);
-    // riir-dapps Plan 063: the Google path approves the bind with a PASSKEY
-    // (Touch ID in the held browser tab). An old service without the route
-    // falls back to the authenticator path below.
-    let factor_secret = held.and_then(|(tab, capture)| {
-        passkey_bind_factor(
-            &transport, &signing, ledger_id, &url, provider, numeric_id, totp_code, tab, &capture,
-        )
-    });
+    // riir-dapps Plan 063: the passkey path approves the bind (Touch ID in
+    // a browser tab). Google's tab is the HELD consent tab; GitHub has no
+    // provider redirect onto the loopback, so `passkey_bind_factor` opens
+    // the tab itself once the session exists (S5). An old worker or a
+    // phase-1 service returns None and the authenticator lane below runs
+    // (S4: the inline TOTP ARM is gone — `cargo refine totp enroll` is the
+    // only way to arm an authenticator now).
+    let (held_tab, capture) = match held.take() {
+        Some((tab, capture)) => (Some(tab), capture),
+        None => match LoopbackCapture::bind() {
+            Ok(c) => (None, c),
+            Err(e) => fail("binding the passkey loopback: ", &e),
+        },
+    };
+    let factor_secret = passkey_bind_factor(
+        &transport, &signing, ledger_id, &url, provider, numeric_id, totp_code, held_tab, &capture,
+    );
     let late_code = if factor_secret.is_some() {
         None
     } else {
-        let newly_armed = totp_code.is_none() && arm_factor_inline(&url, &signing, ledger_id);
-        prompt_factor(if newly_armed {
-            "kat login: authenticator armed — wait for the NEXT code, then type it for the bind (hidden): "
-        } else {
-            "kat login: authenticator code for the bind (hidden): "
-        })
+        prompt_factor("kat login: authenticator code for the bind (hidden): ")
     };
     if late_code.is_some() && totp_code.is_some() {
         eprintln!(
@@ -2281,14 +2306,17 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
                 Some(riir_kat::kat_protocol_totp::CODE_TOTP_REQUIRED) => {
                     // The server's own reason first: `totp_required` covers
                     // both "no/malformed code" and "this account has no armed
-                    // factor", and only the text tells them apart.
+                    // factor", and only the text tells them apart. Plan 063
+                    // S4: the login no longer arms an authenticator inline —
+                    // an unarmed account's remedy is the enroll command.
                     eprintln!(
                         "kat login: the server refused the factor: {}",
                         r.body.as_ref().map_or("(no body)", |b| b.text.as_str())
                     );
                     eprintln!(
-                        "kat login: rerun on a terminal and type the CURRENT code when asked \
-                         (or `--totp-code <code>` non-interactively)"
+                        "kat login: if the account has an authenticator, rerun on a terminal and \
+                         type the CURRENT code when asked (or `--totp-code <code>`); if it has \
+                         none, arm one first with `cargo refine totp enroll`, then rerun"
                     );
                 }
                 Some(riir_kat::kat_protocol_recovery::CODE_GITHUB_BOUND) => {
