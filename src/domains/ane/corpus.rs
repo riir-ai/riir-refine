@@ -126,7 +126,18 @@ fn decode(window: &[f32]) -> Vec<f32> {
                  TWO-SOURCE convergence: {BESH} does the same with caches as explicit in/out \
                  (\"no MLState\"). KINSHIP: pad-tail-to-fixed-tile (gpu_08) owns tail-padding — THIS \
                  owns whole-graph windowing replacing the stateful path; cite both. Regime: CoreML/ANE \
-                 streaming hosts. {ANNOTATION}. Sources: {LC_ANE}; {BESH}."
+                 streaming hosts. {ANNOTATION}. Sources: {LC_ANE}; {BESH}. FACE (plan-376 hardening, \
+                 riir-infer bench 1220 T5 rows — the chunk CADENCE at this shape): our streaming \
+                 ASR pipeline ran chunked with two fixed shapes ([1,128,49] first / [1,128,65] \
+                 step) exactly as this rule prescribes, and the measured lesson is SEQUENTIAL, \
+                 never intra-stream overlapped: a producer/consumer SPSC pipe (encoder chunk N+1 \
+                 under chunk N's decode tail) read 27.18x/30.30x = 0.552x/0.669x of the best-CPU \
+                 ceiling — under the 0.74x preregistered bar — because the decode tail's joint \
+                 calls share the ANE with the next chunk's encoder and encoder RTFx drops -13%/-15% \
+                 under overlap (measured overlap fraction 24.5%/29.2%); CLOSED NEGATIVE, the pipe \
+                 not adopted. The stateless-window property itself held (CER integrity 10.76 vs \
+                 10.75 sequential) — what failed is co-SCHEDULING, not windowing: the fixed-window \
+                 host stays sequential across its own chunks."
             )),
         },
         // ── R2 (B) — the overflow pole of the pow2 prescale family ──────────
@@ -229,7 +240,28 @@ enum ComputeUnits {
                  the GPU (~2% ANE)\"; \".cpuAndNeuralEngine keeps 100% cost-weighted ANE residency\"; \
                  \"int32 mask ops drop to CPU as one negligible island\" — placement islands are \
                  acceptable. Zero prior corpus owners for compute-unit placement. {ANNOTATION}. \
-                 Source: {BESH}."
+                 Source: {BESH}. MEASURED (riir-infer bench 1220, the plan-633 ASR stage record — \
+                 our own placement census on M5 Ultra, not the source's claim): at \
+                 cpuAndNeuralEngine the encoder+joint graphs place 100%/100% COST-WEIGHTED on ANE \
+                 (placed-op share 97.78/97.79% — the 36-op int-mask island carries ~zero cost \
+                 weight) at every batch b1/b28/b56/b112, while dec_step (a 2-layer one-step LSTM) \
+                 stays 0% CPU-resident — a SECOND legitimate island class (recurrent-op, beside the \
+                 int-mask one): islands are fine when cost-weighted ~zero, and the census that \
+                 proves it is the SYNC `MLComputePlan.load_from_path(compute_units=cpuAndNeuralEngine)` \
+                 returning `MLComputePlanCost` (the async-None instrument finding superseded). \
+                 PLACEMENT != SPEED: the same record's G2 FAILED at 0.57x/0.67x of the best CPU \
+                 cell — a graph can place perfectly and still lose the lane; measure RTFx vs the \
+                 best CPU cell before adopting (the roofline harness `AnePeaks::m5` is the \
+                 calibration row). RESIDENCY (the T4 rows): a graph recompiled from `.mlpackage` \
+                 costs ~6,600 ms EVERY load; from a stable compiled plan 49 ms (135x; joints \
+                 64-82 -> 4.5-6.7 ms) — pin the placement AND the compiled-plan cache, never \
+                 re-derive at boot; the host model (21 s, 6.1 GB) is the true cold cost, the graphs \
+                 reload in ~0.15 s total from a stable `.mlmodelc` path. CO-RESIDENCY (the T2 \
+                 rows): the ANE lane is ADDITIVE to a CPU-1T lane at this load class (concurrent \
+                 over serial 1.875x/1.383x system; per-lane deltas within ±3.1%; CER delta 0.00 on \
+                 all four lanes x both scorer contracts) — placement policy and co-scheduling \
+                 policy are independent decisions; co-schedule freely at light load and re-measure \
+                 at heavy."
             )),
         },
         // ── R4 (B−) — graph shape decides lowering ───────────────────────────
@@ -337,7 +369,16 @@ fn overlap_add_fp32_cpu(frames: &[f32]) -> Vec<f32> {
                 "Regime: precision-critical DSP at graph edges. Source quote: \"the STFT head runs \
                  outside the package (CPU, fp32)\" — complex exp / iFFT / overlap-add tail stays CPU \
                  fp32 for precision while the learned stack runs ANE. {ANNOTATION}. Source: {LC_ANE} \
-                 L6 + the tail."
+                 L6 + the tail. FACE (plan-376 hardening, our own pipeline — riir-infer bench 1220): \
+                 the split posture is what made parity PROVABLE — mel front-end + greedy decode tail \
+                 outside the ANE graphs, the learned encoder/joint inside: encoder parity 100% token \
+                 identity x3 real clips (12-39 steps, real-buffer chunks, caches threaded \
+                 end-to-end; ANE fp16 encoded frames max-abs <= 0.134 / rel-RMS <= 3.8% vs torch \
+                 fp32 — close floats, identical tokens), decoder+joint 100% token identity + \
+                 exact_match x3 clips (drift g <= 0.007 on a 0.27 scale; per-step argmax agreement \
+                 100%; max_symbols None — the model cfg carries NO cap, a recipe-level =2 is not \
+                 the model's). Parity lanes compare PER-STEP quantities; the cumulative `y_sequence` \
+                 comparison is a recorded artifact class (bench 1220)."
             )),
         },
         // ── R6 (B−) — palette depth retention gate ───────────────────────────
@@ -394,7 +435,27 @@ fn palette_quantize(_w: &[f32], bits: u8) -> Vec<u8> {
                  lever, not disk savings: int4 2.37x faster, sparse 1.55-1.64x (the M1 blog \
                  measurements). The retention-gate decision already consumes this axis via the \
                  cost model; the face names the MECHANISM so a palette-depth choice never reads \
-                 compression as a storage-only trade. Compose, never a second owner."
+                 compression as a storage-only trade. Compose, never a second owner. THIRD \
+                 MEASUREMENT (our own, riir-infer bench 1220 P2.5): coremltools 9 \
+                 `palettize_weights` (kmeans, nbits=8) FAILED the parity leg on a real pipeline — \
+                 1 of 3 clips catastrophic (fleurs 13.08 s at 11.1% identity, early diverge + \
+                 length drift; the other two exact) — so the published \"8-bit palettized \
+                 word-for-word identical\" class does not transfer to this method either; the arm \
+                 was refused before RTFx/CER (the parity gate did its job). The gate now has \
+                 THREE independent owners of \"measure per posture\": FluidAudio 6-bit neutral \
+                 (their method), {BESH} 8-bit identical (their method), ours 8-bit kmeans FAILING \
+                 identity per-clip — and the OURS row sharpens the gate: PER-CLIP, not aggregate \
+                 (the failure was 1 of 3 clips; a pooled identity score would have read 66% \
+                 \"mostly identical\" and passed — the gate reads per-clip worst-case). FACE (the \
+                 fp16 tier binds the same gate): the SAME record's G1 FAILED at the fp16 tier — \
+                 CER delta vs the fp32 reference +1.46 (fleurs) / +7.22 (tvspeech) against the \
+                 +0.5 bar, family-ASYMMETRIC at identical code and two byte-identical passes — \
+                 precision-tier retention is per-family conditional (the lossy-surface law), the \
+                 tier is demoted by the ungate law, and token identity on 3 parity clips did NOT \
+                 predict transcript retention at n=100. FACE (the CPU lane too): int8 dynamic \
+                 quantization (DynamicQuantizeLinear islands) is CPU-NEGATIVE on M5 Ultra MLAS \
+                 (16-18x vs fp's 28-32x — the islands cost more than int8 saves); liquidcodec's \
+                 \"int8 ~ neutral\" does not transfer to the CPU SIMD lane either."
             )),
         },
         // ── Batch 449 (Plan 436 / Research 469) — the ANE M2 numerics wave:
@@ -1214,7 +1275,17 @@ impl Tensor {
                  fewer-bigger-calls decision beside the 0.11-0.23 ms per-call gap; a keep-alive \
                  decision must price the cold wake against idle rails-off, not only the per-call \
                  gap (kernel_opt B376's DEC_KA_HOLD_MS face is the GPU-side positive form of \
-                 the same hold-warm lever). Compose, never a second owner.")),
+                 the same hold-warm lever). Compose, never a second owner. FACE (plan-376 \
+                 hardening — riir-infer bench 1220 P0.2 postures, our ASR encoder): the \
+                 per-call cost is FLAT across batch tiers at this shape (Posture A held: pair p50 \
+                 0.4095 ms = 1.215x the model's own runtime_ms 0.3371) and the published \
+                 working-set COLLAPSE (small tiers 3x+ excess per row) never appeared — excess \
+                 0.78x/0.92x/1.03x/1.22x at b1/b28/b56/b112, b112 = 1.8x b1 for 112x the frames \
+                 (dispatch amortization) — so a published tier-collapse shape is a \
+                 batching/amortization artifact until measured on THIS graph: the cliff search \
+                 this rule mandates is per-graph, and on a flat shape the answer is simply \
+                 \"batch as wide as the caller allows\" (per-row efficiency monotone across the \
+                 measured tiers).")),
         },
         // ── A10 (B) — concurrent same-function calls corrupt silently ──────
         AneRule {
