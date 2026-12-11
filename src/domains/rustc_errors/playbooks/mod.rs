@@ -20,22 +20,29 @@
 //! ## Phase status
 //!
 //! Phase 1 shipped the seam; Phase 2 shipped the E0597 family ([`e0597`]);
-//! **Phase 3 ships [`borrowck`]** — the rest of the uncontested territory
+//! **Phase 3 shipped [`borrowck`]** — the rest of the uncontested territory
 //! (E0502, E0499) plus the one measured contested opening (E0505's
 //! aliasing-divergence, where `cargo fix` rewrites the borrow site and we
 //! clone at the move site, matching the known inverse). E0596/E0382/E0507/
 //! E0373 ship NO template by measurement (Bench 041: `cargo fix` scores
-//! 100% matched there — no headroom). **Issue 100 ships [`e0614`]** — the
+//! 100% matched there — no headroom). **Issue 100 shipped [`e0614`]** — the
 //! typeck-stage deref-of-non-pointer, whose fix is the unmasking trade the
-//! driver's lexicographic keep rule exists to rank.
+//! driver's lexicographic keep rule exists to rank. **Issue 270 shipped
+//! [`e0425`]** (the single-candidate rename under the feature-combination
+//! law) **and [`lint_expect`]** (the delete-dead-expect playbook for the
+//! crate-denied `unfulfilled_lint_expectations` diagnostics).
 
 pub mod borrowck;
+pub mod e0425;
 pub mod e0597;
 pub mod e0614;
+pub mod lint_expect;
 
 pub use borrowck::family as borrowck_family;
+pub use e0425::E0425SimilarName;
 pub use e0597::family;
 pub use e0614::E0614DerefAtUse;
+pub use lint_expect::LintExpectUnfulfilled;
 
 use std::path::{Path, PathBuf};
 
@@ -258,9 +265,10 @@ impl Playbooks {
     }
 
     /// The production registry (Phase 2's E0597 family + Phase 3's borrowck
-    /// family — E0502/E0499/E0505 — + Issue 100's E0614 deref-at-use, the
-    /// unmasking half of the lexicographic keep rule). What `--fix-compile`
-    /// runs with.
+    /// family — E0502/E0499/E0505 — + Issue 100's E0614 deref-at-use +
+    /// issue 270's E0425 single-candidate rename and the
+    /// `unfulfilled_lint_expectations` delete-dead-expect playbook). What
+    /// `--fix-compile` runs with.
     #[must_use]
     pub fn production() -> Self {
         let mut pb = self::e0597::family();
@@ -268,6 +276,8 @@ impl Playbooks {
             pb = pb.with(p);
         }
         pb.with(Box::new(E0614DerefAtUse))
+            .with(Box::new(E0425SimilarName))
+            .with(Box::new(LintExpectUnfulfilled))
     }
 
     /// The registered playbooks, as boxed entries (used by

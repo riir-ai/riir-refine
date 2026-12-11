@@ -39,21 +39,24 @@ pub fn region_has_cfg(src: &str, start: usize, end: usize) -> bool {
     region.contains("#[cfg") || region.contains("cfg!(")
 }
 
-/// Do the contiguous attribute lines directly above `item_start` contain a
-/// cfg? Walks backwards line by line while the trimmed line starts with
-/// `#[` (an attribute), checking each for `#[cfg`; stops at the first
-/// non-attribute line (or start of file). The line the item starts on is
-/// NOT included — pass the offset of the item's own first byte.
+/// Does the attribute run directly above the line containing `item_start`
+/// contain a cfg? `item_start` may be mid-line (an offset inside the
+/// item's decl) — the walk starts at the newline BEFORE the item's line,
+/// so only the FULL lines above are examined, walking back while the
+/// trimmed line starts with `#[` (an attribute); stops at the first
+/// non-attribute line (or start of file).
 #[must_use]
 pub fn attrs_above_contain_cfg(src: &str, item_start: usize) -> bool {
     let head = &src[..item_start.min(src.len())];
-    let mut line_end = head.len();
+    // The newline immediately before the item's line — mid-line and
+    // line-start offsets both land here. No newline => the item is on the
+    // first line, nothing above it.
+    let Some(mut line_end) = head.rfind('\n') else {
+        return false;
+    };
     loop {
-        let Some(nl) = head[..line_end].rfind('\n') else {
-            // First line of the file: no attribute above can exist.
-            return false;
-        };
-        let line = head[nl + 1..line_end].trim_start();
+        let line_start = head[..line_end].rfind('\n').map_or(0, |nl| nl + 1);
+        let line = head[line_start..line_end].trim_start();
         if !line.starts_with("#[") {
             // A blank or code line ends the attribute run.
             return false;
@@ -61,7 +64,10 @@ pub fn attrs_above_contain_cfg(src: &str, item_start: usize) -> bool {
         if line.contains("#[cfg") {
             return true;
         }
-        line_end = nl;
+        if line_start == 0 {
+            return false; // top of file — run exhausted
+        }
+        line_end = line_start - 1;
     }
 }
 
@@ -137,11 +143,14 @@ mod tests {
     fn cfg_scan_finds_both_spellings_and_refuses_unestablishable_bounds() {
         let src = "#[cfg(feature = \"f\")]\nfn a() {}\nfn b() { let _ = cfg!(test); }\n";
         assert!(region_has_cfg(src, 0, src.len()));
-        assert!(!region_has_cfg(
+        assert!(region_has_cfg(
             src,
             src.find("fn b").unwrap(),
             src.len() - 1
         ));
+        // A region genuinely free of cfg spellings reads false.
+        let clean = "fn a() {}\n";
+        assert!(!region_has_cfg(clean, 0, clean.len()));
         // Unestablishable bounds (out of range) refuse.
         assert!(region_has_cfg(src, 0, src.len() + 10));
     }
@@ -151,6 +160,11 @@ mod tests {
         let src = "#[cfg(feature = \"f\")]\n#[inline]\nfn gated() {}\n\nfn plain() {}\n";
         let gated_at = src.find("fn gated").unwrap();
         assert!(attrs_above_contain_cfg(src, gated_at));
+        // Mid-line offsets (inside the decl) must still see the cfg ABOVE
+        // the item's line — the captured casualty shape a6.
+        let name_at = src.find("gated()").unwrap();
+        assert!(name_at > gated_at);
+        assert!(attrs_above_contain_cfg(src, name_at));
         // `#[inline]` alone carries no cfg — the run is scanned, the result
         // is false only when no run line mentions cfg.
         let plain_src = "#[inline]\nfn plain2() {}\n";
@@ -160,6 +174,8 @@ mod tests {
         ));
         let plain_at = src.find("fn plain()").unwrap();
         assert!(!attrs_above_contain_cfg(src, plain_at));
+        // First-line item: nothing above.
+        assert!(!attrs_above_contain_cfg("fn top() {}\n", 0));
     }
 
     #[test]
