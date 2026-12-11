@@ -379,6 +379,10 @@ mod sysblas {
     /// C[m,n] = op(A)·op(B), row-major, overwriting C (zeroed first — beta=0
     /// still reads NaN-poisoned C on some BLAS builds; the port relies on the
     /// same fresh-buffer posture).
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "mirrors the cblas_sgemm call shape (the port's own disclosure)"
+    )]
     pub fn sgemm(
         ta: bool,
         tb: bool,

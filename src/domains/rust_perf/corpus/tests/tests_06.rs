@@ -6840,3 +6840,51 @@ fn batch482_rules_and_faces() {
         "batch-482 face E missing from entries_01 precompute-table"
     );
 }
+
+// ── Batch 486 — the Pixel-port measured-GOAT distill (Plan 465 / Research 497)
+#[test]
+fn batch486_rules_present_and_parse() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    let rule = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "apple-matrix-unit-via-platform-blas-over-hand-neon-gemm")
+        .expect("b486 R1 in corpus");
+    assert_eq!(rule.category, "simd");
+    let notes = rule.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "NotBenchable-by-platform",
+        "2.389x",
+        "8.703x",
+        "01a262f5",
+        "VECLIB_MAXIMUM_THREADS=1",
+        "zero-dep",
+        "DETERMINISM-PINNED",
+        "bfmmla-below-fp32-fmla-apple-m5",
+        "weight-tile-consumption-order",
+        "loop-order-innermost-contiguous",
+        "refine-loop-invariant-prefix-elision",
+        "0ef1d452a",
+        "0f328698e",
+        "AMX-GENERATION PENDING",
+        "Batch 486 / Plan 465 / Research 497",
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-486 R1 missing needle: {needle}"
+        );
+    }
+    assert!(rule.name.contains("platform BLAS"));
+    assert!(rule.name.contains("cblas_sgemm"));
+    assert!(rule.buggy_code.contains("fn "));
+    assert!(rule.fixed_code.contains("fn "));
+    assert!(rule.fixed_code.contains("Accelerate"));
+    assert!(rule.fixed_code.contains("target_os = \"macos\""));
+    // the count witness: the corpus moved 596 -> 597 at this batch
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "rust_perf corpus count must still read the manifest pin"
+    );
+    assert_eq!(corpus.entries.len(), 597);
+}

@@ -133,7 +133,27 @@ pub(super) fn entries() -> Vec<PerfRule> {
                  footprint and the size classes are bimodal — the sticky buffer's reuse value \
                  loses to the plan-external ratchet. (The commit's OTHER half — the \
                  size-class-keyed reader cap — lands as its own rule, \
-                 size-class-keyed-reader-cap-bimodal-reads, same batch.) Batch 271 / Plan 275."
+                 size-class-keyed-reader-cap-bimodal-reads, same batch.) Batch 271 / Plan 275. \
+                 BATCH 486 ANTI-REGIME FACE (count-neutral, Plan 465 / \
+                 Research 497 — the macOS pool-wash instance, OUR OWN port): \
+                 the pixel_compare port measured the whole allocation-pool \
+                 lever WASH on macOS (Bench 1313 §Allocator-churn: exact-\
+                 length free-list Pool + Pooled guard; Variant 1 \
+                 zero-on-recycle +0.9 s user; Variant 2 dirty-take + \
+                 self-initializing GEMM tails wall WASH 16.44 vs 16.47 \
+                 median; sys realloc −0.2 s only — the profile's \
+                 8-10% malloc/madvise share is macOS demand-zero pages, \
+                 NOT recoverable time: allocator syscalls already ride \
+                 pre-zeroed pages, so clear-reuse buys nothing there). \
+                 Composes entries_03 vec-macro-zero-fill (the lazily-\
+                 zeroed-pages mechanism — macOS calloc is cheap BECAUSE of \
+                 the same demand-zero geometry) and hardens THIS rule's \
+                 own 0.87x large-N anti-regime with a platform clause: on \
+                 macOS, a large zeroed pool with zero-on-recycle is WORSE, \
+                 dirty-take is a WASH, only sys moves — a profile share is \
+                 not recoverable time; measure the RECYCLE cost, never \
+                 assume the malloc/madvise share transfers from \
+                 Linux-profiled sources. Batch 486 / Plan 465 / Research 497."
                     .to_string(),
             ),
             #[cfg(feature = "rust_perf_bench")]

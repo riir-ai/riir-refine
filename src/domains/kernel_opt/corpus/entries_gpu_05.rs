@@ -742,6 +742,24 @@ pub(super) fn entries() -> Vec<KernelRule> {
             gpu_concept: "In an iterative refinement loop over a sequence (denoise loops, speculative re-ranks, any re-run-until-stable decode), the mutation set is usually a proper subset S (here: only the generation block's tokens are rewritten between iterations). When the attention mask closes the complement against S - block-causal: prompt positions attend only to 0..prompt_len - the complement's per-layer K/V and hidden states are PROVABLY identical across iterations. Compute the prefix's forward artifacts ONCE before the loop, persist them (device-resident KV + hidden slots), and run each iteration's forward over S only, reading the persisted prefix state. Iteration cost drops from O(steps x seq) to O(seq + steps x |S|) in FLOPs, dispatches, AND bus traffic. The invariance is provable from the coupling structure (masking + mutation-set closure), not heuristic - work with a proven-identical result is pure waste. Precondition: the refine set must be closed (SC-style conditioning that feeds prompt embeddings next step breaks it - restrict the conditioning to S). Distinct from append-cache-rewind-overwrite-in-place (B39 - cache extent management for re-execution, still recomputes; this ELIDES the recompute), from lm-head-loss-positions-only (B37 - per-position consumer-set elision; this is the cross-iteration producer-invariance complement), from training-forward-shed-decode-loop-shape (B36 - batches the position axis WITHIN one forward; this hoists across loop ITERATIONS).".to_string(),
             ref_shape: "// naive: each refinement iteration resets the cache and re-forwards EVERYTHING\nfor step in 0..max_steps {\n    self.kv_cache = CpuKVCache::new(n_layer, kv_dim); // reset per step\n    let logits = self.forward_all(&tokens, prompt_len); // prompt + block, all layers\n    for pos in block_start..seq_len {\n        tokens[pos] = sample(logits[pos]); // the ONLY mutation site\n    }\n}\n// prompt K/V are bit-identical every step (mask closes prompt vs block)\n// -> 7/8 of prompt work is pure waste at defaults (8 steps)".to_string(),
             opt_pattern: "// optimized: forward the invariant prefix ONCE, iterate over the refine set only\nlet prefix_state = self.forward_prefix_persist(&tokens[..prompt_len]); // once\nfor step in 0..max_steps {\n    let logits = self.forward_block_against(&tokens[block_start..seq_len], &prefix_state);\n    for pos in block_start..seq_len {\n        tokens[pos] = sample(logits[pos - block_start]);\n    }\n}\n// cost: O(seq) once + O(steps x |S|) instead of O(steps x seq)".to_string(),
+            // FACE (Batch 486, Plan 465 / Research 497, count-neutral — the
+            // teacher-forced KV-seed instance, OUR OWN port): riir-ai
+            // pixel_compare @ 0ef1d452a (pixel_compare.rs:2172/2288/2415,
+            // Bench 1313 §Second-opinion What-changed 2) — the greedy eval
+            // was one FULL re-forward per generated token (13 evals × 7
+            // full 64-row forwards); the fix seeds a KvCache from the
+            // teacher-forced pass's OWN forward and pushes ONE position per
+            // step (decode_step), reading step-0 logits from the pass
+            // already computed. Measured -12% wall AND user with all 130
+            // output rows identical; PIXEL_EVAL=full keeps the upstream
+            // re-forward. THE STEP-0 CLAUSE this face adds to the host
+            // law: the seed pass's own logits rows ARE the first
+            // iteration's outputs — never re-forward to produce them.
+            // NOT bit-equal in principle to the re-forward shape (the
+            // old path's tile-vs-remainder-row arms round differently),
+            // so the port verified every eval row instead of asserting
+            // bit-identity — the same disclosure discipline the host
+            // rule's SC precondition carries.
         },
         // ── softmax-entropy-via-shift-identity — ln(e_t) = logit_t - max,
         // so the entropy sum needs ONE transcendental, not N (B) ──
