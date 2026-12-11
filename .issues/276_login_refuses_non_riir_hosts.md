@@ -1,6 +1,7 @@
 # 276 — `cargo refine login` (and every account-signing CLI path) refuses a non-riir.ai service host — dapps never share an identity
 
 **Status:** OPEN — filed 2026-12-11 (katgpt-rs-b9@m3) from seal-sprints sprint!462 T3 (owner call). Unclaimed — routed to the riir-refine lane.
+**Claimed:** zed-fd1e531e@amo, 1796993423, expires 2026-12-13T12:50:00+00:00
 
 ## Why (owner, 2026-12-11)
 
