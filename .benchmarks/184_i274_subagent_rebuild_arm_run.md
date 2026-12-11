@@ -6,7 +6,7 @@
 
 **Prompt provenance:** all 60 prompt files blake3-verified against the committed manifest `assets/rule_rebuild_audit/prompts_manifest_v1.json` @ `ae28d6b26` before any spawn (60/60 match; manifest = descriptions_canonical_digest `de09306af862b4e400765b0c855c22c66ea397faeccc7c1c3d7ff8821495cc20`, composed at `972a59596f9b`).
 
-**Reply provenance:** per-cell reply BLAKE3 + size in `reply_digests.json` beside this record (60 rows, keyed (arm, rule_index, rule_id)); the pair (prompt digest, reply digest) is the audit trail.
+**Reply provenance:** per-cell reply BLAKE3 + size in `reply_digests.json` beside this record (60 rows, keyed (arm, rule_index, rule_id)); the pair (prompt digest, reply digest) is the audit trail. **The raw reply corpus is committed beside this record** — `184_i274_reply_corpus.tar.xz` (61,784 B, blake3 `2f968055e4193ea320c5e2a70410606ce7814ff4374ee0b18a7b9e324bd324f1`; contains description/ + control/ reply trees + ledger.json + STATE.md + reply_digests.json): the replies are one-shot LLM artifacts — NOT byte-reproducible from the prompts — so the digests alone prove integrity, not content; the tarball makes the record self-contained and the /tmp scratch removable.
 
 ## Cells
 

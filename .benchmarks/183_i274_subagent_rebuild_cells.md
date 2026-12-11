@@ -47,6 +47,6 @@ Notable honest answers (audit data points, persisted as replied): control 28 (`m
 
 ## What this record still owes
 
-- [ ] the T3 AuditReport's per-rule rows + per-domain rates + paired Δ table (from the amo cell)
-- [ ] the verdict against the pre-registered bars above
-- [ ] the issue-274 close-out (T3/T4 rows ticked, lease folded)
+- [x] the T3 AuditReport's per-rule rows + per-domain rates + paired Δ table — **EXECUTED ON M3** (the amo cell bb49f278 was superseded: worktree-setup refusal + the local first attempt held only a shell error); report of record: `.benchmarks/184_i274_t3_report.txt` — scoreable 30/30 · desc 0/30 MATCH · ctrl 10/30 MATCH · Δ −33.3 · UNDECIDED-shape 20/12 · UNDECIDED-signature 5/3 · fence-refusals 1/0
+- [x] the verdict against the pre-registered bars above — **INCONCLUSIVE** (UNDECIDED >20% both arms: desc 86.7% / ctrl 50.0%; the pooled kill line recorded beneath with the structural-convergence diagnosis) — `.benchmarks/184_i274_subagent_rebuild_arm_run.md` §T4
+- [x] the issue-274 close-out (T3/T4 rows ticked, lease folded, issue file removed, HISTORY.md row) — closed at `0cc35cf1`
