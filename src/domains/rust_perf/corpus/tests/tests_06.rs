@@ -6866,8 +6866,8 @@ fn batch486_rules_present_and_parse() {
         "refine-loop-invariant-prefix-elision",
         "0ef1d452a",
         "0f328698e",
-        "ISOLATED EVIDENCE BOTH GENERATIONS",
         "AMX-GENERATION LEG, DISCHARGED",
+        "ISOLATED EVIDENCE BOTH GENERATIONS",
         "worst-element guard",
         "Batch 486 / Plan 465 / Research 497",
     ] {
