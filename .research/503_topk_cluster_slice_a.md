@@ -1,6 +1,6 @@
 # Research 503 — the top-k cluster slice A: the 11-13 delta-sweep pool's lead rows
 
-**Status:** RECORD — Batch 493 landed; the pool's remaining rows are staging-grade for the follow-up slices (B492 took rust_perf, B487 took sec, B485 took the tensorfold quartet, B493 (this) took the top-k cluster; the sibling lane's Batch 494 = the kernel remainder per its plan 472 claim).
+**Status:** RECORD — Batch 493 landed (`137db93d`); the pool's remaining rows are staging-grade for the follow-up slices (B492 took rust_perf, B487 took sec, B485 took the tensorfold quartet, B493 (this) took the top-k cluster; the sibling lane's Batch 494 = the kernel remainder per its plan 472 claim).
 
 ## Sources (T0 at the pins)
 
@@ -44,4 +44,4 @@ B486's tests_06 needles (`AMX-GENERATION PENDING` / `ISOLATED EVIDENCE SME-ONLY`
 
 ## Session
 
-katgpt-rs-d5@amo, claim epoch 1796959200 (plan 463 + snapshot claim row pushed pre-T0, e950ab95), T0–T2 authoring + landing same lane; the nominal "Batch 484" number in the claim row was superseded by landing-order allocation (B485–B492 landed from other lanes in the interim; this landing is Batch 493 — the sibling's plan-472 claim renumbers to 494 per its own mail).
+katgpt-rs-d5@amo, claim epoch 1796959200 (plan 463 + snapshot claim row pushed pre-T0, e950ab95), T0–T2 authoring + landing same lane; landing `137db93d` (verdict r1 REVISE conditions discharged: rebase a2d04031, narrow re-runs green, the entries_140/144 all-features clippy reds HEALED in-landing, the argsort.metal NotBenchable basis named above); the nominal "Batch 484" number in the claim row was superseded by landing-order allocation (B485–B492 landed from other lanes in the interim; this landing is Batch 493 — the sibling's plan-472 claim renumbers to 494 per its own mail).

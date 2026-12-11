@@ -1,6 +1,6 @@
 # Plan 463: Batch 484 — the top-k cluster slice A of the 11-13 delta-sweep pool
 
-**Status:** LANDED — Batch 493 (nominal 484 at claim; landing-order allocation, the sibling's plan-472 claim renumbers to 494 per its own mail); T0–T2 complete (the T1 adjudication dissolved the uzu row to a count-neutral rider — dedup-at-mining bound); T3 graded NotBenchable-by-platform honestly (no cells owed, asserted); the tie/NaN face clusters re-scoped to the follow-up slice (the face hosts are the next lane's material — disclosed in Research 503); lease folded at landing
+**Status:** LANDED — Batch 493, landing commit `137db93d` on origin/develop (nominal 484 at claim; landing-order allocation, the sibling's plan-472 claim renumbers to 494 per its own mail, confirmed by mail 01a26774); T0–T2 complete (the T1 adjudication dissolved the uzu row to a count-neutral rider — dedup-at-mining bound); T3 graded NotBenchable-by-platform honestly (no cells owed, asserted); the tie/NaN face clusters re-scoped to the follow-up slice (the face hosts are the next lane's material — disclosed in Research 503); lease folded at landing
 **Lease closed:** katgpt-rs-d5@amo, 1796959200, landed 2026-12-11T24:xxZ (Batch 493)
 **Pool:** `.distill/001_mining_queue_snapshot.md` §"STAGED LEADS ADDENDUM — 11-13 delta sweep" (zed-d2d18aff-c2@m3, 2026-11-13) — kernel_opt 21 + rust_perf 4 + sec 3; queue re-derivation + lead-row T0 receipt at the snapshot head (zed-t0-prep@amo, 2026-12-10)
 **Nominal batch:** 484 (482 = client_rust landed, 483 = flint landed)
