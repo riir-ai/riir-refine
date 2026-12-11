@@ -1,0 +1,323 @@
+//! The sec seed corpus — Phase 1 (Plan 018, Proposal 004) + Phase 2
+//! (Batch 88, Research 104).
+//!
+//! Six rules survived Phase-1 mine-time falsification (Bench 046's probe
+//! evidence table; 5 of 11 candidates killed). Every Phase-1 rule was
+//! verified against real clippy 1.93.0 BEFORE authoring; every Phase-2 rule
+//! against real clippy 1.97.0 (same protocol: no default or restriction
+//! lint fires on the buggy form with an equivalent fix — the T0.4
+//! boundary).
+//!
+//! | Rule | Family | Proposer | Killed neighbours (evidence) |
+//! |---|---|---|---|
+//! | `ffi-extern-fn-catch-unwind` | Ffi | yes | — (no lint fires) |
+//! | `ptr-deref-null-check-first` | `UnsafeHygiene` | yes | — (no lint fires) |
+//! | `drop-impl-no-panic` | `DropLeak` | yes | `unwrap_used` fires w/o any fix |
+//! | `extern-fn-reference-param-to-pointer` | `Ffi` | no (suggest-only) | `improper_ctypes_definitions` measured SILENT on 1.93 |
+//! | `rc-backedge-field-prefer-weak` | `DropLeak` | no (suggest-only) | — (no lint fires) |
+//! | `slice-from-raw-parts-len-guard` | `UnsafeHygiene` | yes | — (no lint fires) |
+//! | `unsafe-impl-send-sync-unsound-field` | `UnsafeHygiene` | no (suggest-only) | only `undocumented_unsafe_blocks` fires (1.97; wants a comment, not a redesign) |
+//! | `ffi-export-panicking-body` | `Ffi` | no (suggest-only) | only `indexing_slicing` fires w/o fix; Phase-1 catch-unwind owns the UNIT-return shape |
+//! | `weak-hash-to-blake3` | `CryptoHygiene` | no (suggest-only, dep-gated) | — (no lint fires on 1.97; cargo-audit owns vulnerable CRATES, not misuse) |
+//! | `password-hash-argon2` | `CryptoHygiene` | no (suggest-only, dep-gated) | — (silent on 1.97) |
+//! | `constant-time-secret-compare` | `CryptoHygiene` | yes (strict-gated) | — (silent on 1.97) |
+//! | `nan-unsafe-sort-comparator` | `PanicSafety` | yes (strict-gated, P8) | — (silent on 1.97; probe: zero lints fire on the shape) |
+//! | `length-prefix-validate-before-alloc` | `InputValidation` | no (suggest-only) | — (no lint fires on the shape; the fix must INVENT a limit + an error path) |
+//! | `secret-file-create-without-0600` | `InputValidation` | no (suggest-only) | — (no lint fires; the fix is cfg(unix)-shaped — a portable rewrite is judgment-bearing) |
+//! | `unbounded-read-into-vec` | `InputValidation` | no (suggest-only) | — (no lint fires on the shape; the fix must CHOOSE the limit — a protocol decision) |
+//! | `unchecked-wire-arithmetic` | `InputValidation` | no (suggest-only) | `arithmetic_side_effects` SILENT on literal/const operands (`len + 8`, `len + CONST` — measured 1.98 probe, Plan 156 T7 refinement); on variable-operand sites it fires blanket, w/o suggestion or wire-origin scoping — restriction/allow-by-default; `manual_checked_ops` is Div-only at this pin |
+//! | `untrusted-path-join-escape` | `InputValidation` | no (suggest-only) | — (no lint fires on the shape; the refusal path's error type is the fn's choice) |
+//! | `webhook-signature-over-raw-bytes` | `CryptoHygiene` | no (suggest-only) | — (no lint fires; the coverage question is per-scheme, and canonical-signature schemes are deliberate) |
+//! | `unvalidated-egress-url` | `InputValidation` | no (suggest-only) | — (no lint fires; the allowlist is deployment policy, never mechanical) |
+//! | `cors-any-origin-with-credentials` | `InputValidation` | no (suggest-only) | — (no lint fires; legitimate origins are deployment policy) |
+//! | `jwt-insecure-validation-flags` | `CryptoHygiene` | no (suggest-only) | — (no lint fires; debug/tooling decodes skip validation deliberately — review decides) |
+//! | `auth-cookie-without-secure-flags` | `InputValidation` | no (suggest-only) | — (no lint fires; JS-readable/cross-site cookies are deliberate choices) |
+//! | `client-ip-from-untrusted-forwarded-header` | `InputValidation` | no (suggest-only) | — (no lint fires; the trusted-proxy set is deployment policy) |
+//! | `shell-string-command-interpolation` | `InputValidation` | no (suggest-only) | — (no lint fires; the shell-features regime is a design decision) |
+//! | `ipv4-mapped-range-check-unwrap` | `InputValidation` | no (suggest-only) | — (no lint fires; some guards deliberately treat all V6 as external) |
+//! | `abuse-strike-counts-cross-site-requests` | `InputValidation` | no (suggest-only) | — (no lint fires; label-honoring policy is deployment-specific) |
+//! | `packed-field-silent-overflow-wrong-key` | `InputValidation` | no (suggest-only) | — (no lint fires; `cast_possible_truncation` is blanket `as`-cast pedantic with no key scoping and no fix; the mask site is invisible to `unchecked-wire-arithmetic` — `BitAnd` is not in its operator set) |
+//! | `capacity-exceeded-silent-fallback-not-refusal` | `InputValidation` | no (suggest-only) | — (no lint fires; the refusal path's error type is the fn's choice) |
+//! | `sigmoid-minus-one` | `Numerics` | yes (strict-gated, Issue 185 T1) | — (valid code; no lint sees a rounding cliff) |
+//! | `softmax-onehot-collapse` | `Numerics` | no (suggest-only, Issue 185 T2) | — (valid code; the repair restructures the pass) |
+//! | `neg-ln-softmax-prob` | `Numerics` | no (suggest-only, Issue 185 T3) | — (valid code; the row no longer carries the logits) |
+//! | `secret-key-without-zeroize` | `CryptoHygiene` | no (suggest-only, dep-gated) | — (the repair is an API decision — a field-type change every constructor site feels; the dep gate keeps the suggestion buildable) |
+//! | `untrusted-keyed-state-unbounded` | `InputValidation` | no (suggest-only) | — (the cap + the full-table policy are protocol decisions — the eviction-vs-refusal axis changes what an attacker can do to honest tenants) |
+//! | `gateway-type-forces-security-check` | `InputValidation` | no (suggest-only) | — (the ctor flip ripples to every caller — an API-design decision; precision honestly poor, vocabulary-gated, review decides) |
+//! | `untrusted-archive-extract-paths` | `InputValidation` | no (suggest-only) | — (no lint fires on the shape; the screen is the deployment's trust decision — which archive sources are legitimate is policy — and the repair is the crate's own screened accessor) |
+//! | `browser-reachable-service-host-origin-rebinding-gate` | `InputValidation` | no (suggest-only) | — (no lint fires on the shape; the allowlist + the missing-Origin fail-open stance are deployment policy, and WS handshakes are not CORS-gated so no response-header CORS lint can see the class) |
+//! | `custom-header-mutation-gate-unanswered-preflight` | `InputValidation` | no (suggest-only) | — (no lint fires on the shape; the header name is a deployment decision and bearer-auth/CSRF-token/SameSite=Strict APIs deliberately skip the gate — review decides) |
+//! | `ascii-token-unicode-word-boundary-scan-miss` | `SensitiveData` | no (suggest-only) | — (no lint fires; the fix choice among the three Rust spellings (`(?-u:\\b)` / fancy-regex lookarounds / flanking-byte validation) is a dependency + correctness decision, and Unicode boundaries are sometimes deliberate — review decides) |
+//! | `luhn-validate-numeric-pii-candidates-before-redact` | `SensitiveData` | no (suggest-only) | — (no lint fires; the validator scheme + the rescan policy are the detector's design decisions, and a compliance-first over-redaction stance deliberately rejects the rule) |
+//! | `redaction-audit-hit-carries-raw-match` | `SensitiveData` | no (suggest-only) | — (no lint fires; whether previews ship at all and the tier boundaries are compliance decisions, not physics) |
+//! | `externally-authored-edits-by-id-not-counted-index` | `InputValidation` | no (suggest-only) | — (no lint fires on the shape; the addressing scheme is the API designer's choice, and a detector would be vocabulary-gated hard — machine-internal indexing is everywhere) |
+//!
+//! Phase-1 killed candidates (recorded in the batch research note):
+//! `ffi-fnptr-type-unsafe-extern` + `ffi-by-value-no-drop-type`
+//! (`improper_ctypes` fires WITH a fix), `ffi-portable-c-alias` (the alias
+//! map is platform-dependent — not parse-only-provable),
+//! `no-box-leak` + `maybe-uninit-requires-justification` (no bounded fix;
+//! clippy owns the direct-chain uninit form at error level).
+//!
+//! Batch 131 (2026-09-08): the `InputValidation` family opens with two
+//! SUGGEST-ONLY rules (dhishwasher/Girder distill, BSL 1.1 — ORIGINAL
+//! fixtures below, shapes cited at the pin in `.research/153`). Both ship
+//! parse-only DETECTORS with zero-FP negative suites
+//! (`proposers::length_prefix_alloc` / `proposers::secret_file_create`);
+//! `collect_edits` arms and `FIXABLE_SEC` membership are deliberately
+//! absent — these rules emit suggestions, never auto-fixes.
+//!
+//! Batch 140 (2026-09-09): the rustsec/advisory-db distill (CC0; Research
+//! 161 / Plan 120) adds the family's third suggest-only rule — the
+//! unbounded stream-read class (RUSTSEC-2024-0003 / CVE-2019-9514 anchor),
+//! detector in `proposers::unbounded_read`. The DB is cited as CLASS
+//! provenance only; the fixtures are ORIGINAL syntheses.
+//!
+//! Batch 165 (2026-09-20, Plan 156 / Research 193): the family's fourth
+//! suggest-only rule — unchecked arithmetic on wire-byte origins (the
+//! overflow sink). The taint walk is SHARED with
+//! `length-prefix-validate-before-alloc` (`proposers::wire_taint`, one
+//! walker two sinks — Plan 156 T2's sink-distinct adjudication: distinct
+//! defect classes, distinct repairs, and the derived-validated shape's
+//! overflow already happened at the op, so a composition gate would
+//! suppress a true finding). Detector in
+//! `proposers::unchecked_wire_arithmetic`; probe evidence (real clippy
+//! 0.1.98, the pinned 1.98.1) recorded in Plan 156 T1.
+//!
+//! Batch 258 (2026-10-20, Plan 262 / Research 292): the web-trust family
+//! seed from the cloudflare/security-audit-skill distill (@ `c1c8a8c`,
+//! MIT) — THREE suggest-only rules across two existing families
+//! (adjudicated at authoring per the plan; no new family): path-traversal
+//! (`untrusted-path-join-escape`, `InputValidation` — the `components()`
+//! refusal, the riir-deployer `48d63f7` in-house shape), webhook
+//! signature-coverage (`webhook-signature-over-raw-bytes`,
+//! `CryptoHygiene` — distinct-from the compare primitive on the coverage
+//! axis), and egress selection (`unvalidated-egress-url`,
+//! `InputValidation` — sink-distinct from unbounded-read's read-source
+//! face, the Plan 156 T2 shape). PLUS the count-neutral rider on
+//! `unbounded-read-into-vec`: decompression decoders
+//! (`GzDecoder`/`ZlibDecoder`/`BzDecoder`/`XzDecoder`/`ZstdDecoder`) are
+//! transparent to the taint walk (`take` stays a taint break) and the
+//! concept gains the bound-after-every-expansion-stage face. The
+//! `poisoned-lock-fail-open` candidate DROPPED at authoring per the plan
+//! (thin decision content — the guard is one method call). Detector
+//! modules: `proposers::path_join_escape`,
+//! `proposers::webhook_raw_bytes`, `proposers::egress_url`; the probe
+//! evidence (real clippy, pedantic+nursery+suspicious+correctness, zero
+//! lints on the three buggy fixtures) recorded in Plan 262 T7.
+//!
+//! Batch 291 (2026-10-26, Plan 295 / Research 329): the danoszz/penthera
+//! distill (MIT @ `07421f9` — an offline rule-based security agent,
+//! Node/TS; the corrected-transcription first: the source contributes
+//! CLASS knowledge, the fixtures are OUR original Rust). THREE suggest-only
+//! rules across the two existing families: wildcard-CORS + credentials
+//! (`cors-any-origin-with-credentials`, `InputValidation` — `very_permissive()`
+//! fires alone; `any()`/`permissive()` need the `allow_credentials(true)`
+//! marker), JWT decode configured to not verify
+//! (`jwt-insecure-validation-flags`, `CryptoHygiene` — the 9.x
+//! `insecure_disable_signature_validation` surface + its 10.x
+//! `dangerous::insecure_decode` replacement + the `validate_exp = false`
+//! skip, jwt-vocabulary-gated), and auth-named cookies without the
+//! Secure/HttpOnly hardening (`auth-cookie-without-secure-flags`,
+//! `InputValidation` — the name-vocabulary gate, the secret-file-0600
+//! fn-wide-suppression shape). Detector modules:
+//! `proposers::cors_any_creds`, `proposers::jwt_insecure_validation`,
+//! `proposers::auth_cookie_missing_flags`; probe evidence (the boundary
+//! gate protocol — the probe crate pins jsonwebtoken 9 so the 9.x fixture
+//! compiles) recorded in Plan 295. The two defers (the secrets.json AI-key
+//! vocabulary probe for the secret-scan lane; an agent-tooling audit phase
+//! for the katgpt-rs security-audit skill) stay named in Research 329,
+//! unfiled.
+//!
+//! Batch 292 (2026-10-27, Plan 296 / Research 330): the hevnsnt/CVEngine
+//! distill (GPL-3.0 @ `9dd9c441` — a hardened attack-surface scanner;
+//! pure-Python source, the transcription law applies: language is never a
+//! gate). FOUR suggest-only rules, all `InputValidation`, on the two most
+//! universal std surfaces: spoofed client identity
+//! (`client-ip-from-untrusted-forwarded-header` — the header literal +
+//! identity/throttle vocabulary, the trusted marker suppresses fn-wide),
+//! shell-string interpolation (`shell-string-command-interpolation` — the
+//! `sh -c`/`cmd /C` literal + a format!/concat arg; the metacharacter
+//! allowlist ≠ safety, CWE-88), the mapped-address bypass
+//! (`ipv4-mapped-range-check-unwrap` — the V4/V6 match pair without
+//! `to_ipv4_mapped`, range-test vocabulary gated), and the strike-count
+//! asymmetry (`abuse-strike-counts-cross-site-requests` — a strike
+//! increment beside a rejection with no site-label vocabulary; the
+//! honest-drop path recorded in the plan never fired — the fixture
+//! carried a zero-FP negative suite). PLUS the count-neutral USE-TIME
+//! rider on `unvalidated-egress-url` (stored names rot; the sink
+//! re-filters; narrows the rebinding window, never closes it). Detector
+//! modules: `proposers::client_ip_forwarded`,
+//! `proposers::shell_string_command`, `proposers::ipv4_mapped_range`,
+//! `proposers::strike_cross_site`; probe evidence (the boundary-gate
+//! protocol — std-only fixtures, no probe deps added) recorded in Plan
+//! 296 T7.
+//!
+//! Batch 294 (2026-10-27, Plan 298 / Research 332): the wasmtime
+//! RUSTSEC-2026-0380/0379 distill (CC0 — the two CVSS-9.9 sandbox-escape
+//! advisories; the JIT-internal failures generalized to their Rust-shaped
+//! userland classes). TWO suggest-only rules, all `InputValidation`:
+//! the masked-key packing site (`packed-field-silent-overflow-wrong-key`
+//! — a count/ID masked to a 2^k−1 literal then used as a lookup key
+//! `packed-field-silent-overflow-wrong-key` — a count/ID masked to a 2^k−1 literal then used as a lookup key
+//! silently loses the high bits; CVE-2026-115889's 24-bit packed
+//! value-number class; the B258 recorded drop adjudicated in-rule — the
+//! mask site is invisible to `unchecked-wire-arithmetic` (`BitAnd` is not
+//! in its operator set) and `cast_possible_truncation` is blanket
+//! `as`-cast pedantic with no key scoping) and the silent-cap degrade
+//! (`capacity-exceeded-silent-fallback-not-refusal` — the cap-exceeded
+//! branch truncates and falls through; CVE-2026-115893's `br_table` class,
+//! the >65,520-targets REFUSAL half is the lesson; distinct-from
+//! `length-prefix-validate-before-alloc` on the missing-check vs
+//! lying-cap axis). Detector modules:
+//! `proposers::packed_field_wrong_key`,
+//! `proposers::capacity_silent_truncate`; probe evidence (the
+//! boundary-gate protocol — std-only fixtures, no probe deps added)
+//! recorded in Plan 298 T1.
+//!
+//! Batch 325 (2026-11-02, Plan 327 / Research 361): the mozilla/uniffi-rs
+//! FFI-hygiene distill (MPL-2.0 @ `ef9625b68dd51207f55f024a27649e58edb52b09`
+//! — cited as class provenance; the fixtures are ORIGINAL syntheses, never
+//! uniffi source). FOUR suggest-only rules — the sec FFI-hygiene family
+//! (panic containment, ABI hygiene, custody) extended onto the
+//! pyo3/cxx/uniffi-class mixed-language surface. ALL NotBenchable-by-domain
+//! per the dial9 split (correctness/liveness wins at the boundary, never
+//! latency): raw-`Arc` custody across an unsafe boundary
+//! (`arc-refcount-across-raw-boundary`, `DropLeak` — the A− lead; the
+//! borrowed/consume two-regime law, the integer-exact refcount ledger the
+//! test oracle), the callback invoked under a live mutex guard
+//! (`ffi-callback-invoke-outside-lock`, `Ffi` — the cross-FFI ABBA
+//! deadlock class; ADJACENT-DISTINCT from the `entries_08`
+//! `host-lock-across-reentrant-blocking-call` same-lock regime, the
+//! in-rule adjudication note mandatory), the caller-initialized repr(C)
+//! out-param taken as `&mut MaybeUninit` where `&mut ManuallyDrop` is the
+//! honest contract (`out-param-manuallydrop-not-maybeuninit`, `Ffi` — the
+//! set-twice = leak single-writer contract), and the error-REPORTING
+//! handler doing fallible work without its own `catch_unwind`
+//! (`panic-handler-nested-catch-unwind`, `PanicSafety` — the handler path
+//! was unowned; the extern body wrapper + Drop bodies keep their own
+//!Detector modules: `proposers::arc_raw_boundary`,
+//! `proposers::callback_lock_invoke`, `proposers::outparam_init_contract`,
+//! `proposers::panic_handler_guard`. The two stretch candidates are HONEST
+//! NON-CONVERSIONS at this batch: #5 `null-sentinel-companion-conjunction`
+//! (B−) held at its own conjunction-or-demote bar (the conjunction fixture
+//! set needs the authoring budget the four mains consumed — a named lead
+//! for a future FFI batch); #6 `vec-promote-manuallydrop-not-forget` (C+)
+//! thin + perf-neutral (borrowck-prose novelty).
+//!
+//! Batch 327 (2026-11-03, Plan 332 / Research 364): the firezone/sanstun
+//! distill (Apache-2.0 @ `35cb1932948bd0776` — a `sans-IO` `WireGuard`
+//! protocol implementation; cited as class provenance; the fixtures are
+//! ORIGINAL syntheses, never pasted source). THREE suggest-only rules
+//! across the two families: secret lifetime
+//! (`secret-key-without-zeroize`, `CryptoHygiene` — the dep-gated
+//! `constant-time-secret-compare` shape: a secret-vocabulary struct
+//! holding raw key material with no Drop impl and no zeroization wrapper
+//! keeps the bytes alive in freed memory; keys.rs's pervasive
+//! `Zeroizing<[u8; 32]>` wrap and its `zeroized on drop` docs are the
+//! anchor), the resource-exhaustion CARDINALITY face
+//! (`untrusted-keyed-state-unbounded`, `InputValidation` — a peer-keyed
+//! `HashMap` growing via insert with no cap guard; the fix is the source's
+//! own bounded table + fail-closed refusal of NEW keys when full —
+//! eviction would reward the attacker over honest entries;
+//! ratelimiter.rs's `MAX_SOURCES` guard and its
+//! `full_table_refuses_new_sources_until_idle_ones_are_dropped` test are
+//! the anchor), and checkpoint bypass via constructor reachability
+//! (`gateway-type-forces-security-check`, `InputValidation` — a pub ctor
+//! on a message-vocabulary struct beside a same-file gateway fn whose
+//! checks the ctor skips; message.rs's crate-private ctors +
+//! `Interface::receive` as the single parse dispatch are the anchor;
+//! honest poor precision — vocabulary-gated, same-file only, review
+//! decides). Detector modules: `proposers::zeroize_secret`,
+//! `proposers::keyed_state_cap`, `proposers::gateway_ctor`.
+//!
+//! Batch 374 (2026-11-20, Plan 390 / Research 425): the laya
+//! serving-boundary pair (NandhaKishorM/laya @ `416dd9ed20da2d43fc40e23712e9adceefabf634`
+//! — 2 commits past the v0.5.0 tag; Research 425's "0.4.35" label corrected
+//! at T0; Apache-2.0, clone read at the pin, quotes byte-verified; the
+//! fixtures are ORIGINAL syntheses, never pasted source). TWO suggest-only
+//! `InputValidation` rules: the per-request amplification guard
+//! (`request-amplification-guard-before-expensive-path` — a
+//! caller-controlled per-unit count drives a per-unit expensive path; a
+//! typed 413-class refusal raised BEFORE the expensive path, naming field
+//! and cap, with BOTH the per-question and the per-request-total caps;
+//! adjudicated vs `untrusted-keyed-state-unbounded` (growth-over-time) and
+//! `length-prefix-validate-before-alloc` (the alloc face) in-rule both
+//! directions) and the callable-field refusal
+//! (`callable-naming-wire-fields-refused-not-dropped` — a body field whose
+//! NAME binds a server-side executable surface is refused typed naming the
+//! field, never silently dropped: the drop is a false-consent surface;
+//! benign unknown fields still pass — the over-broad refusal is the pinned
+//! tamper). PLUS two count-neutral rider faces on existing hosts: the
+//! port-parity-validation face on `gateway-type-forces-security-check`
+//! (a port re-validates at the seams the SOURCE validated — the port's
+//! public variants are hand-writable even when its types make the check
+//! look unreachable) and the calibration-table-fallback face on
+//! `capacity-exceeded-silent-fallback-not-refusal` ('A fallback prevents a
+//! loading failure; it does not establish calibrated confidence.' — loud
+//! degradation with a retained raw, never a quiet substitute). The batch's
+//! `rust_perf` half (4 rules + 1 in-note face) lands in
+//! `src/domains/rust_perf/corpus/entries_87.rs`, same commit.
+//!
+//! Batch 375 (2026-11-20, Plan 391 / Research 425 round 2): the laya
+//! round-2 — ONE suggest-only `InputValidation` rule from the staged
+//! unread-sweep pool (`per-item-bound-not-batch-max` — a per-row
+//! invariant checked against the batch-wide max legitimises a malformed
+//! row in a mixed-width batch; the refusal names the item + both counts;
+//! adjudicated vs `request-amplification-guard-before-expensive-path`
+//! (cost cap) + `length-prefix-validate-before-alloc` (alloc face) +
+//! `externally-authored-edits-by-id-not-counted-index` (addressing)
+//! in-rule; NandhaKishorM/laya @ `416dd9ed` — still the remote tip;
+//! the ONNX collate twin verified to carry NO target column, the honest
+//! negative second-instance read reported in-rule). The batch's
+//! `rust_perf` half (5 rules + the reporting-round face folded in-notes)
+//! lands in `src/domains/rust_perf/corpus/entries_88.rs`, same commit.
+//!
+//! Batch 373 (2026-11-22, Plan 389 / Research 423): the cargo-atlas
+//! pair — `external-helper-config-pinned-invocation` +
+//! `subprocess-argument-injection-pinned-flags` (+ the F1 rider face
+//! on B342 `read-output-trust-inherits-argument-taint`),
+//! flowerornament/atlas @ `49d9ee41` MIT OR Apache-2.0 — landed OUT OF
+//! BATCH ORDER (374/375/376 landed first; the number was allocated at
+//! claim 2026-11-19, the predecessor lane's lease lapsed unlanded, the
+//! takeover landed it late), 80→82.
+//!
+//! Batch 378 (2026-11-22, Plan 393 / Research 427): the humanfia pair's
+//! sec half — `agent-child-unsandboxed-account-authority` (the
+//! coganchor fence-construction posture: the spawn-shape predicate
+//! {open-input task spec × autonomy grant} vs trusted tooling and
+//! interactive shells, the faces scratch-fail-closed +
+//! remote-status-standin folded in-notes, the family's third source
+//! and first large pure-Rust fence), humanfia/humanize @ `565e1205` +
+//! humanfia/qda @ `dc39a02b` both Apache-2.0, 82→83. The batch's
+//! `rust_perf` half lands in `rust_perf/corpus/entries_92.rs`, same
+//! commit.
+
+use super::SecRule;
+use crate::corpus::Corpus;
+use crate::domains::sec::SecDomain;
+
+mod entries_01;
+mod entries_02;
+mod entries_03;
+mod entries_04;
+
+#[cfg(test)]
+mod tests;
+
+/// Build the sec seed corpus (BLAKE3-committed via `Corpus<D>`).
+#[must_use]
+pub fn build_sec_seed_corpus() -> Corpus<SecDomain> {
+    Corpus::new(entries())
+}
+
+
+
+#[allow(clippy::too_many_lines)] // the corpus IS the data
+fn entries() -> Vec<SecRule> {
+    let mut entries = entries_01::entries();
+    entries.extend(entries_02::entries());
+    entries.extend(entries_03::entries());
+    entries.extend(entries_04::entries());
+    entries
+}
