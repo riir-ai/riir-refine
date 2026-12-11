@@ -32,6 +32,17 @@
 //! already present suppress the rule, and every applied fix rides the
 //! `--fix --verify` compile gate.
 //!
+//! ## Batch 488 (2026-12-11, Plan 467) — the cratesio-mcp partition pair
+//!
+//! Two detectors from the joshrotenberg/cratesio-mcp distill (Research
+//! 500, dual MIT OR Apache-2.0 @ `025b7bdf`), the egress family's
+//! precision half + the middleware-control family's inertness class:
+//!
+//! | Rule | Detector | Why suggest-only |
+//! |---|---|---|
+//! | `upstream-path-value-validate-encode-before-request` | `upstream_path::detect` | the per-slot grammar (crate name / semver / slug) is the application's contract, never mechanical; the B342 authority-position partition is executable both directions — this fires exactly where `egress_url::detect` is now silent (a caller-controlled PATH VALUE on a fixed trusted host, where the host allowlist cannot help); client-method sinks stay the documented honest NO |
+//! | `middleware-shared-state-constructed-once` | `middleware_state::detect` | the repair is an architectural move (where the state lives, which constructor, the pair-as-one-stack); the two-predicate gate (a `layer`/`call` seam + a resilience-family CONSTRUCTION) keeps boot-time constructors (the fix shape) silent |
+//!
 //! ## Batch 131 (2026-09-08) — the suggest-only detector pair
 //!
 //! The `InputValidation` family opens with two rules that ship DETECTORS,
@@ -302,6 +313,7 @@ pub mod kl_penalty_expm1;
 pub mod length_prefix_alloc;
 pub mod logit_clamp_absorption;
 pub mod luhn_before_redact;
+pub mod middleware_state;
 pub mod mutation_header_gate;
 pub mod nan_safe_cmp;
 pub mod open_redirect_gate;
@@ -330,6 +342,7 @@ pub mod subnormal_rescale;
 pub mod unbounded_read;
 pub mod unchecked_wire_arithmetic;
 pub mod untrusted_prompt_content;
+pub mod upstream_path;
 pub mod variance_two_pass;
 pub mod webhook_raw_bytes;
 pub mod wide_reduction_split;

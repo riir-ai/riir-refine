@@ -895,5 +895,125 @@ r1 REVISE folded — the wroteAll order now pinned in the rule text).".to_string
             family: SecFamily::InputValidation,
         },
 
+        // ══ upstream-path-value-validate-encode-before-request (InputValidation; suggest-only; Batch 488) ══
+        SecRule {
+            rule_id: "upstream-path-value-validate-encode-before-request".to_string(),
+            sec_concept: "a CALLER-CONTROLLED VALUE interpolated into a FIXED TRUSTED HOST's URL \
+path re-routes the request WITHIN that host — `..%2f` and `%2e%2e` walk to a different endpoint, \
+`../../../etc/passwd` walks up, a probe becomes a JS-injection carrier — and the host allowlist \
+cannot help, because the host never changes. The repair is per-path-slot validation BEFORE the \
+request so a malicious or malformed argument costs the upstream nothing: a TYPE-SPECIFIC grammar \
+validator per slot (semver the specimen — never one generic escape hatch), refuse `\"\"`/`.`/`..` \
+even percent-encoded, encode the value as ONE segment, typed error with a TRUNCATED echo. SOURCE \
+(joshrotenberg/cratesio-mcp @ `025b7bdf58398845b09ad6774fedf2bccc63f9bb`, dual MIT OR Apache-2.0, \
+v0.7.0, T0 re-clone 2026-12-11, tip == pin VERIFIED, quotes byte-verified at the pin): \
+src/client/validate.rs module header verbatim — 'Crate names, versions and other identifiers arrive \
+from MCP callers and end up in crates.io and docs.rs URLs. Anything that is not a valid crate name or \
+version is rejected here, before a request is made, so a malformed or malicious argument costs the \
+upstream services nothing (#203). Free-form identifiers that have no stricter rule are percent-encoded \
+as a single path segment, so they cannot add segments or escape their route.' — the whole law is the \
+module's own opening paragraph. THE PARTS (all in validate.rs, byte-verified): `MAX_CRATE_NAME_LEN` \
+64 + the per-rule rejections with reasons ('must start with an ASCII letter' / 'may only contain ASCII \
+letters, digits, - and _'); `validate_version` = exact `semver::Version::parse` (requirement strings \
+refused — see the untrusted-keyed-state-unbounded face for the cache-key half); `path_segment(what, \
+v)` refuses the empty string, `.` and `..` BY VALUE ('which a URL parser treats as this segment and \
+the parent segment even when percent-encoded') and percent-encodes every other byte via \
+`encode_segment` (RFC 3986 unreserved + `:` `@` `+` literal); `MAX_ECHO_CHARS` 64 — 'How much of a \
+rejected value an error message repeats' — the truncated echo with the ellipsis; `InvalidInput` \
+per-slot variants (CrateName / Version / DocsRsVersion / SearchQuery / PathSegment) — the TYPED \
+error half. THE PROBES LIST (the test battery `PROBES`, real docs.rs attack-log evidence — kept \
+verbatim as provenance): '../../../etc/passwd', '..%2f..%2f..%2fetc%2fpasswd', \
+'%2e%2e%2f%2e%2e%2f%2e%2e%2fetc%2fpasswd', '....//....//etc/passwd', '~/.ssh/id_rsa', \
+'~/.aws/credentials', 'BEGIN RSA PRIVATE KEY', 'async (page) => { return cap_probe_ok; }', \
+'/etc/passwd', '/proc/self/environ', '/windows/win.ini' — every one refused by the grammar, and \
+`path_segments_reject_dot_segments` pins the encoded-escape refusal. THE VALIDATE-BEFORE-ORDERING: \
+every client method validates at ENTRY (`crates.rs:37 let name = validate_crate_name(name)?` and \
+~30 sites) — the fetch_changelog path composes `{name}/` prefixes only AFTER get_crate validated, \
+so no unvalidated value ever reaches a URL. ⛔ THE B342 ADJUDICATION (both directions, in-rule, \
+the T1 settle is executable): `unvalidated-egress-url` (B342) owns WHO PICKS THE DESTINATION HOST \
+(SSRF; fix = host allowlist); R1 owns a trusted host's CALLER-CONTROLLED PATH SEGMENT, where the \
+host allowlist cannot help (`..%2f` re-routes to a different endpoint ON the trusted host) — \
+compose, never merge. The DETECTOR DOUBLE-FIRE settle (plan 467 T1, `b22f38c3`): \
+`egress_url::is_interpolated_format` is a position-blind token check — ANY `{` placeholder fires — \
+so `reqwest::get(format!(\"https://crates.io/api/v1/crates/{name}\"))` drew B342's host-allowlist \
+advice on a host that is already fixed (wrong advice, a false-positive tax). The landed partition: \
+a placeholder inside the AUTHORITY (`https://{host}/x`) or a URL-vocabulary parameter stays B342's; \
+a placeholder only AFTER a complete literal authority is R1's and B342 stays silent — \
+`egress_url::detect` and `upstream_path::detect` partition the space with no overlap and no gap, \
+pinned by tests in both modules. THE GENERALIZATION (the reviewer's, gate condition): the grammar \
+is PER SLOT — a crate-name slot wants the crates.io alphabet, a version slot wants exact semver, \
+a slug slot wants its own; the rule is the discipline (validate per slot, refuse dot segments, \
+encode one segment, truncate the echo), never one validator's spelling. REGIME: any upstream client \
+whose URL paths carry caller-chosen identifiers (registry clients, REST wrappers, webhook builders, \
+file/CDN fetchers with user keys). ANTI-REGIMES: URLs fully assembled from config/constant paths \
+(nothing caller-controlled in the path); values already grammar-validated at an EARLIER boundary \
+(validate-at-entry — the source's own posture; the fn-wide guard covers it); query-string values \
+(the HTTP client percent-encodes query params — the path is the unencoded surface). Suggest-only: \
+the per-slot grammar is the application's contract, never mechanical. Detector: \
+`proposers::upstream_path` (free-fn egress sinks only — reqwest/ureq crate-prefix calls; \
+client-method sinks stay the documented honest NO parse-only; the detected form is the \
+format!-bound LOCAL, the direct inline format! argument in a vocabulary-less fn is the shared \
+walker's pre-existing admission boundary, an honest NO for both policies, disclosed; the guard \
+markers are PATH-GRAMMAR only — the host-side markers B342 carries are deliberately absent so a \
+host allowlist alone never suppresses). Fixture: `fixtures/b488_sec_fixtures.rs` f488_r1a-r1d \
+(the dot-segment re-route on the trusted host, the percent-encoded arms, the one-segment encode, \
+the truncated typed echo). Plan 467 / Research 500 (verdict session `b1b350e1` round-1 AGREE — \
+the B342 both-directions adjudication was the gate's own catch, folded as the partition). \
+Batch 488.".to_string(),
+            buggy_code: "pub fn crate_page(name: &str) -> Result<String, String> {\n    // The host is fixed and trusted; the caller's value rides the path.\n    let url = format!(\"https://crates.io/api/v1/crates/{name}\");\n    let resp = ureq::get(&url).call().map_err(|e| e.to_string())?;\n    resp.into_string().map_err(|e| e.to_string())\n}\n".to_string(),
+            fixed_code: "pub fn crate_page(name: &str) -> Result<String, String> {\n    // Validate BEFORE the request: a malformed or malicious argument\n    // costs the upstream nothing.\n    let name = validate_crate_name(name)?;\n    let url = format!(\"https://crates.io/api/v1/crates/{name}\");\n    let resp = ureq::get(&url).call().map_err(|e| e.to_string())?;\n    resp.into_string().map_err(|e| e.to_string())\n}\n\nfn validate_crate_name(name: &str) -> Result<&str, String> {\n    // Per-slot grammar: non-empty, an ASCII letter first, then only the\n    // letters the slot declares. \"\" / \".\" / \"..\" and every percent-\n    // encoded escape fail the alphabet check outright.\n    let ok = !name.is_empty()\n        && name.len() <= 64\n        && name.chars().next().is_some_and(|c| c.is_ascii_alphabetic())\n        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');\n    if ok {\n        Ok(name)\n    } else {\n        // The echo is truncated so an adversarial value cannot bloat the error.\n        let mut echo: String = name.chars().take(64).collect();\n        if name.chars().count() > 64 {\n            echo.push('\u{2026}');\n        }\n        Err(format!(\"invalid crate name {echo:?}\"))\n    }\n}\n".to_string(),
+            family: SecFamily::InputValidation,
+        },
+
+        // ══ middleware-shared-state-constructed-once (InputValidation; suggest-only; Batch 488) ══
+        SecRule {
+            rule_id: "middleware-shared-state-constructed-once".to_string(),
+            sec_concept: "a STATEFUL CONTROL (rate limiter / bulkhead / cache / nonce set / strike \
+counter / semaphore) constructed inside a PER-REQUEST path — a tower-style `Layer::layer` impl or a \
+`Service::call` body — silently resets every call, so the control is present, compiling, and INERT: \
+'every request met a full allowance and neither limit ever applied.' The failure mode is not a \
+missing control but a control whose STATE never outlives the request that built it. SOURCE \
+(joshrotenberg/cratesio-mcp @ `025b7bdf58398845b09ad6774fedf2bccc63f9bb`, dual MIT OR Apache-2.0, \
+v0.7.0, T0 re-clone 2026-12-11, tip == pin VERIFIED, quotes byte-verified at the pin): \
+src/middleware.rs:60-67 verbatim — 'Both are built with `build_with_handle`, never `build`. That is \
+the only constructor that stores the limiter and the semaphore in the layer, so `layer()` clones a \
+handle to one shared bucket. `build()` leaves each `layer()` call to construct its own, and \
+tower-mcp's HTTP transport calls `layer()` once per request, so every request met a full allowance \
+and neither limit ever applied (#213).' + :65-67 'The same trap caught the response cache in a \
+different form, and it is why [`ClientThrottleLayer`] keeps its state in the layer too.' + the \
+module-header pairing law :5-7 verbatim — 'a caller that applied [`response_cache`] on its own would \
+ship an unprotected cache, which is the defect this module exists to prevent' (the cache + its \
+correlation-id repair built and emitted TOGETHER as one stack). The TEST-ONLY broken shape survives \
+in-source as `global_limits_unshared` `#[doc(hidden)]` — 'Exists only so the test that pins #213 \
+can build the broken shape. Nothing else should call it.' THE THREE-PART LAW (generalized past \
+tower): (1) STATE LIVES OUTSIDE THE PER-REQUEST PATH — held by the layer struct, `Arc`-cloned in \
+`layer()`, never constructed inside it (ClientThrottleLayer's buckets field: 'The state lives in \
+the layer and only the `Arc` is cloned here'); (2) THE ONCE-ONLY CONSTRUCTOR IS THE SHARED ONE — \
+`build_with_handle` (or the framework's equivalent), never the per-call `build()`; (3) THE PAIR \
+SHIPS AS ONE STACK — the cache + its correlation repair, the limiter + the bulkhead, emitted by \
+one constructor so a half-shared config cannot happen. ⛔ ADJUDICATION (the verdict's gate \
+condition, in-rule): `gateway-type-forces-security-check` owns a check callers can SKIP by \
+constructing message types directly; THIS owns a check that RUNS but whose state resets per call \
+— the control is reached on every request and is still inert. Adjacent, distinct — compose on a \
+gateway that both force-constructs and per-request-builds. REGIME: tower-style middleware stacks \
+whose transports rebuild per request (tower/tonic/axum layers, MCP/JSON-RPC transports, \
+proxy hop stacks); any framework with a per-request layer()/middleware-factory hook. \
+ANTI-REGIMES: frameworks whose layer() genuinely runs once at boot (the construction IS shared — \
+the detector cannot prove call cadence, it proves the shape; review decides); stateless middleware \
+(no per-request state to reset); boot-time constructors (`fn new` / `main` — the fix shape). \
+Suggest-only: the repair is an architectural move (where the state lives, which constructor, what \
+the pair is), never mechanical. Detector: `proposers::middleware_state` (a resilience-family \
+vocabulary AND a construction spelling inside a method named `layer` or `call`; a clone-only \
+layer and a read-only config body fire nothing; `#[cfg(test)]` mods skipped; a construction \
+reached per request through a HELPER fn is not connected parse-only — the cross-fn limit). \
+Fixture: `fixtures/b488_sec_fixtures.rs` f488_r2a-r2c (the per-request allowance resets — two \
+requests each meet a full bucket; the shared-bucket form limits the second; the pair-as-one-stack \
+constructor; the tamper's half-shared config). Plan 467 / Research 500 (verdict session \
+`b1b350e1` round-1 AGREE — raised from C+ to B− at the gate). Batch 488.".to_string(),
+            buggy_code: "use std::sync::{Arc, Mutex};\n\npub struct Limiter {\n    tokens: f64,\n}\n\nimpl Limiter {\n    fn new(capacity: f64) -> Self {\n        Self { tokens: capacity }\n    }\n    fn try_take(&mut self) -> bool {\n        if self.tokens >= 1.0 {\n            self.tokens -= 1.0;\n            true\n        } else {\n            false\n        }\n    }\n}\n\npub struct Svc<L> {\n    inner: L,\n}\n\n/// THE DEFECT: the limiter is built inside `layer()`, which the\n/// transport calls once per request — every request gets a fresh,\n/// full bucket and the limit never applies.\n#[derive(Clone)]\npub struct ThrottleLayer;\n\nimpl<L> ThrottleLayer {\n    pub fn layer(&self, inner: L) -> Svc<L> {\n        let limiter = Limiter::new(10.0); // fresh allowance per request\n        let _ = Arc::new(Mutex::new(limiter)); // dropped with the service\n        Svc { inner }\n    }\n}\n".to_string(),
+            fixed_code: "use std::sync::{Arc, Mutex};\n\npub struct Limiter {\n    tokens: f64,\n}\n\nimpl Limiter {\n    fn new(capacity: f64) -> Self {\n        Self { tokens: capacity }\n    }\n    fn try_take(&mut self) -> bool {\n        if self.tokens >= 1.0 {\n            self.tokens -= 1.0;\n            true\n        } else {\n            false\n        }\n    }\n}\n\npub struct Svc<L> {\n    inner: L,\n    limiter: Arc<Mutex<Limiter>>,\n}\n\n/// The SHARED shape: the limiter is built ONCE at boot, held by the\n/// layer struct, and `layer()` only clones the Arc — every request\n/// draws from the same bucket, so the limit actually applies.\n#[derive(Clone)]\npub struct ThrottleLayer {\n    limiter: Arc<Mutex<Limiter>>,\n}\n\nimpl ThrottleLayer {\n    // Boot-time construction (the once-only constructor).\n    pub fn new(capacity: f64) -> Self {\n        Self {\n            limiter: Arc::new(Mutex::new(Limiter::new(capacity))),\n        }\n    }\n\n    pub fn layer<L>(&self, inner: L) -> Svc<L> {\n        Svc {\n            inner,\n            limiter: Arc::clone(&self.limiter), // the only thing layer() does\n        }\n    }\n}\n".to_string(),
+            family: SecFamily::InputValidation,
+        },
+
     ]
 }

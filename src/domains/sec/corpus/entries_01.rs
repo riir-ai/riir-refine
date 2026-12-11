@@ -424,7 +424,16 @@ understands one address family') + `BlockReason::BlockedAddress { addr, \
 class }` carrying the class in the refusal. The families own URL CHOICE \
 and RESOLUTION PINNING; the typed-with-reasons TABLE is the face text — \
 never a rule (the ranges are deployment policy; the table's value is \
-the REASON per class, the Ipv4Embedded smuggling arm named)."
+the REASON per class, the Ipv4Embedded smuggling arm named). \
+AUTHORITY-POSITION PARTITION FACE (Batch 488, Plan 467 / Research 500, \
+count-neutral — the detector precision repair): a `format!`-built URL whose \
+literal prefix already carries the FULL authority (`https://api.host.com/v1/{x}`) \
+is a FIXED HOST — the host-allowlist advice is wrong there, so `egress_url::detect` \
+now SUPPRESSES it and the shape is `upstream-path-value-validate-encode-before-request`'s \
+lane (the caller-controlled PATH VALUE); a placeholder inside the authority \
+(`https://{host}/x`) or a URL-vocabulary parameter still fires here. The T1 \
+settle (plan 467 `b22f38c3`) measured the double-fire on the specimen before \
+the partition; both directions are pinned executable in the two detector modules."
                 .to_string(),
             buggy_code: "pub fn fetch_report(base: &str, probe: &str) -> Result<String, String> {\n    let url = format!(\"https://{base}/report/{probe}\");\n    let resp = ureq::get(&url).call().map_err(|e| e.to_string())?;\n    resp.into_string().map_err(|e| e.to_string())\n}\n"
                 .to_string(),
@@ -551,7 +560,20 @@ suppresses fn-wide; an xff read with no identity use (logging/debug) stays \
 silent; framework header extractors that never name the literal are honest \
 NOs; cross-fn identity flow undetected. Batch 292 / Plan 296 / Research 330 \
 (hevnsnt/CVEngine @ `9dd9c441`, GPL-3.0 — cited as class provenance; the \
-fixture is an original synthesis)."
+fixture is an original synthesis). BUCKETING-REFINEMENTS FACE (Batch 488, \
+Plan 467 / Research 500, count-neutral — the same law's other instances \
+verified live at joshrotenberg/cratesio-mcp @ `025b7bdf` src/middleware.rs): \
+IPv6 keyed by its /64 PREFIX (`IPV6_KEY_PREFIX_BITS = 64` — 'A single IPv6 \
+client is normally delegated a /64 or larger, so keying on the full address \
+would let one client mint a fresh bucket per request by rotating within its \
+own allocation'); the IPv4-mAPPED unwrap BEFORE masking ('Masking it to a /64 \
+would collapse every such client onto ::/64'); the RIGHTMOST entry of a \
+comma list (`get_all(..).iter().next_back()` + `rsplit(',')` — 'everything to \
+its left is the client's to choose'); the `ip:port` STRIP ('The source port \
+changes per connection, so leaving it in the key would be a fresh bucket per \
+request'); bracketed IPv6 unwrapped; an empty or non-UTF-8 header value \
+treated as ABSENT ('so a client cannot claim an empty bucket distinct from \
+everyone else's')."
                 .to_string(),
             buggy_code: "use std::net::IpAddr;\n\npub fn client_ip(forwarded: Option<&str>, peer: IpAddr) -> IpAddr {\n    forwarded\n        .and_then(|chain| chain.split(',').next())\n        .and_then(|hop| hop.trim().parse::<IpAddr>().ok())\n        .unwrap_or(peer)\n}\n\npub fn throttle_key(forwarded: Option<&str>, peer: IpAddr) -> IpAddr {\n    let ip = client_ip(forwarded, peer);\n    if banned(ip) {\n        panic!(\"rejected\");\n    }\n    ip\n}\n\nfn banned(_ip: IpAddr) -> bool {\n    false\n}\n"
                 .to_string(),
@@ -974,7 +996,26 @@ never a bound, and never a suppression; plural names miss the exact segment (`se
 not `session`) unless another source hits; the vocabulary proves a NAME CLASS — a \
 session-named map over trusted internal ids fires and review decides. Batch 327 / Plan \
 332 / Research 364 (firezone/sanstun @ 35cb1932948bd0776, Apache-2.0 — cited as class \
-provenance; the fixture is an original synthesis)."
+provenance; the fixture is an original synthesis). CARDINALITY FACES (Batch 488, \
+Plan 467 / Research 500, count-neutral — two instances of the same cardinality law \
+verified live at joshrotenberg/cratesio-mcp @ `025b7bdf`): (1) THE KEY-VOCABULARY \
+FACE — a caller-chosen key VOCABULARY can be an unbounded key space even when each \
+key is well-formed: `validate_docsrs_version` doc verbatim — 'docs.rs also accepts \
+semver requirements such as `^1`, but every distinct requirement string is a separate \
+docs-cache key and a separate download of the whole rustdoc JSON, so a caller cycling \
+through `1`, `^1`, `>=1`, `*` and so on would fetch the same large file over and over. \
+`latest` and exact versions keep the set of cacheable keys to the versions a crate has \
+actually published' — the fix is restricting the key set to a CLOSED vocabulary, the \
+cardinality half of this rule at the cache-key axis; (2) THE EVICTION \
+COUNTER-EXAMPLE FACE — the per-client bucket map at its `max_keys` 10,000 cap \
+`make_room` SWEEPS then EVICTS the least-recently-seen idle bucket, which REWARDS \
+the attacker (a flood of fresh keys evicts honest idle tenants); this rule's own \
+shape is fail-closed refusal, never eviction — the counter-example carried as the \
+proof the refusal arm is load-bearing. The mitigation half verified live: a bucket \
+with requests in flight is NEVER dropped ('its guard still holds the key, and \
+releasing into a bucket that had been recreated would decrement a count the request \
+never incremented') — custody-outlives-eviction is the eviction-safe discipline if \
+eviction is ever unavoidable."
                 .to_string(),
             buggy_code: "use std::collections::HashMap;\n\
 \n#[derive(Eq, Hash, PartialEq)]\n\

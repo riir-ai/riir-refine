@@ -405,8 +405,8 @@ fn batch422_rules_present_families_and_provenance() {
     ];
     assert_eq!(
         all.len(),
-        131, // ← Batch 487 +3 (R1 excluded-sumexp-complement-cancellation Numerics + R2 unix-socket-owner-only-three-layer + R3 warned-decode-second-fill-sentinel-agreement InputValidation, all suggest-only — the 11-13 delta-sweep pool sec slice, vllm @ 61968a50 + tensorfold @ 4be8a265/a0da83b4, Plan 466) ← Batch 483 +2 (R2 load-path-per-component-trust-walk + R5 cache-hit-verifies-payload-quarantine-never-read, InputValidation suggest-only review-checklist grade, Ataraxy-Labs/flint @ e68e3673, Plan 451 / Research 485) ← Batch 482 +1 (the histogram-bucket-bounds-monotonic-unvalidated constructor-validation rule, Plan 461 / Research 495); prior count-NEUTRAL at Batch 474 T2 (the f15b thin rider face on nested-archive-unbounded-depth — a face never moves a count) ← Batch 474 +1 (R2 deletion-fence-cache-commit-gate, InputValidation suggest-only — the delete-ack three-site fence: ticket-at-admit / stamp-at-delete / check-at-commit under each store's own lock + the tombstone read-fence + the monotonic floor, perence @ 72e5739f, Plan 452 / Research 486) ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
-        "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459, +1 B460, +1 B474, +1 B482 (the client_rust constructor-validation rule, Plan 461 / Research 495), +2 B483 (the flint load-trust walk + the cache-hit-verify posture, Plan 451 / Research 485), +3 B487 (the 11-13 pool sec slice: the excluded-sumexp cancellation law + the unix-socket three-layer owner gate + the warned-decode double-fill sentinel, Plan 466) = 131"
+        133, // ← Batch 488 +2 (R1 upstream-path-value-validate-encode-before-request + R2 middleware-shared-state-constructed-once, both InputValidation suggest-only — the cratesio-mcp distill, joshrotenberg/cratesio-mcp @ 025b7bdf dual MIT OR Apache-2.0, Plan 467 / Research 500; the two detectors upstream_path + middleware_state land with the corpus; +5 count-neutral faces: the client-ip bucketing refinements + the B342 authority-position partition face + the keyed-state cardinality pair (semver cache-key vocabulary + the eviction counter-example) + the rust_perf typed-truncation face + the epoch-guarded cached-envelope annotation) ← Batch 487 +3 (R1 excluded-sumexp-complement-cancellation Numerics + R2 unix-socket-owner-only-three-layer + R3 warned-decode-second-fill-sentinel-agreement InputValidation, all suggest-only — the 11-13 delta-sweep pool sec slice, vllm @ 61968a50 + tensorfold @ 4be8a265/a0da83b4, Plan 466) ← Batch 483 +2 (R2 load-path-per-component-trust-walk + R5 cache-hit-verifies-payload-quarantine-never-read, InputValidation suggest-only review-checklist grade, Ataraxy-Labs/flint @ e68e3673, Plan 451 / Research 485) ← Batch 482 +1 (the histogram-bucket-bounds-monotonic-unvalidated constructor-validation rule, Plan 461 / Research 495); prior count-NEUTRAL at Batch 474 T2 (the f15b thin rider face on nested-archive-unbounded-depth — a face never moves a count) ← Batch 474 +1 (R2 deletion-fence-cache-commit-gate, InputValidation suggest-only — the delete-ack three-site fence: ticket-at-admit / stamp-at-delete / check-at-commit under each store's own lock + the tombstone read-fence + the monotonic floor, perence @ 72e5739f, Plan 452 / Research 486) ← Batch 460 +1 (R1 marker-compensation-gated-on-verified-strip-pipeline, InputValidation suggest-only — the compensation-for-declared-marker gate, vllm @ 429733c, Plan 444 slice B) ← Batch 459 +2 (R1 keyless-mode-destructive-route-loopback-only + R5 bind-scope-dialed-address-not-every-interface, Plan 443, the 12-02 delta-sweep staged pool slice A — tensorfold @ c824037d + dfbf558b) ← Batch 454 +1 (R1 fts-query-dsl-term-requote, Plan 306 / Research 343, the leviathan transcription) ← Batch 452 +1 (R4 egress-clients-built-at-one-construction-site, Plan 439 / Research 472, the Rivet transcription) ← Batch 447 +1 (R4 unbounded-depth-walker-needs-stack-guard-typed-defer, Plan 385 / Research 418, the codegraph remainder) ← Batch 439 +3 (the nvdriver trio, Plan 433 / Research 466) ← Batch 436: +2 (the llm.asm eBPF-LSM egress-gate pair) ← 113 + 2 Batch 436 = 115 at its landing
+        "the sec corpus count: the one-landing chain — 115 at Batch 436, +3 B439, +1 B447, +1 B452, +1 B454, +2 B459, +1 B460, +1 B474, +1 B482 (the client_rust constructor-validation rule, Plan 461 / Research 495), +2 B483 (the flint load-trust walk + the cache-hit-verify posture, Plan 451 / Research 485), +3 B487 (the 11-13 pool sec slice, Plan 466), +2 B488 (the cratesio-mcp distill: the upstream-path grammar law + the middleware inert-state law, Plan 467 / Research 500) = 133"
     );
     for (id, family) in ids {
         let r = all
@@ -2501,4 +2501,149 @@ fn batch474_rules_present_families_and_provenance() {
             "batch-474 needle {needle:?} missing"
         );
     }
+}
+
+/// Batch 488 (the cratesio-mcp distill, Plan 467 / Research 500,
+/// joshrotenberg/cratesio-mcp @ `025b7bdf`, dual MIT OR Apache-2.0) —
+/// presence, families, provenance, the executable B342 partition, and
+/// the face owners.
+#[test]
+fn batch488_rules_present_families_and_provenance() {
+    let all = entries();
+    let ids = [
+        (
+            "upstream-path-value-validate-encode-before-request",
+            SecFamily::InputValidation,
+        ),
+        (
+            "middleware-shared-state-constructed-once",
+            SecFamily::InputValidation,
+        ),
+    ];
+    for (id, family) in ids {
+        let r = all
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-488 rule '{id}' missing from corpus"));
+        assert_eq!(r.family, family, "batch-488 {id} family");
+        assert!(
+            r.sec_concept.contains("Batch 488"),
+            "batch-488 {id} must cite its landing lineage"
+        );
+        assert!(
+            r.sec_concept
+                .contains("025b7bdf58398845b09ad6774fedf2bccc63f9bb"),
+            "batch-488 {id} must cite the cratesio-mcp pin"
+        );
+        assert!(
+            r.sec_concept.contains("tip == pin VERIFIED"),
+            "batch-488 {id} must carry the T0 verification note"
+        );
+        assert!(
+            r.sec_concept.contains("Suggest-only") || r.sec_concept.contains("Suggest-only:"),
+            "batch-488 {id} must be suggest-only"
+        );
+        assert!(
+            !crate::domains::sec::proposers::FIXABLE_SEC.contains(&r.rule_id.as_str()),
+            "batch-488 {id} must stay suggest-only (never FIXABLE_SEC)"
+        );
+        assert!(
+            syn::parse_file(&r.buggy_code).is_ok() && syn::parse_file(&r.fixed_code).is_ok(),
+            "batch-488 {id} buggy/fixed must both parse"
+        );
+    }
+    // THE EXECUTABLE PARTITION: R1's buggy shape fires `upstream_path`
+    // and is silent in `egress_url` — no double-fire, no gap.
+    let r1 = all
+        .iter()
+        .find(|r| r.rule_id == "upstream-path-value-validate-encode-before-request")
+        .unwrap();
+    let file = syn::parse_file(&r1.buggy_code).expect("buggy parses");
+    let upstream = crate::domains::sec::proposers::upstream_path::detect(&r1.buggy_code, &file);
+    assert_eq!(
+        upstream.len(),
+        1,
+        "R1's buggy fixture must fire upstream_path: {upstream:?}"
+    );
+    assert!(
+        crate::domains::sec::proposers::egress_url::detect(&r1.buggy_code, &file).is_empty(),
+        "R1's buggy fixture must NOT fire egress_url (the fixed-host partition)"
+    );
+    // and the fixed shape is silent in both.
+    let fixed_file = syn::parse_file(&r1.fixed_code).expect("fixed parses");
+    assert!(
+        crate::domains::sec::proposers::upstream_path::detect(&r1.fixed_code, &fixed_file)
+            .is_empty(),
+        "R1's fixed fixture must be silent (the grammar guard)"
+    );
+    // R2's buggy shape fires `middleware_state`.
+    let r2 = all
+        .iter()
+        .find(|r| r.rule_id == "middleware-shared-state-constructed-once")
+        .unwrap();
+    let r2_file = syn::parse_file(&r2.buggy_code).expect("buggy parses");
+    let mw = crate::domains::sec::proposers::middleware_state::detect(&r2.buggy_code, &r2_file);
+    assert_eq!(
+        mw.len(),
+        1,
+        "R2's buggy fixture must fire middleware_state: {mw:?}"
+    );
+    let r2_fixed = syn::parse_file(&r2.fixed_code).expect("fixed parses");
+    assert!(
+        crate::domains::sec::proposers::middleware_state::detect(&r2.fixed_code, &r2_fixed)
+            .is_empty(),
+        "R2's fixed fixture must be silent (boot construction is the fix shape)"
+    );
+    // the partition needles: the B342 adjudication verbatim + the probe
+    // provenance + the middleware pairing law
+    for needle in [
+        "unvalidated-egress-url",
+        "position-blind token check",
+        "no overlap and no gap",
+        "validate_crate_name",
+        "per-slot",
+    ] {
+        assert!(
+            r1.sec_concept.contains(needle),
+            "batch-488 R1 needle {needle:?} missing"
+        );
+    }
+    for needle in [
+        "every request met a full allowance and neither limit ever applied",
+        "build_with_handle",
+        "gateway-type-forces-security-check",
+        "present, compiling, and INERT",
+    ] {
+        assert!(
+            r2.sec_concept.contains(needle),
+            "batch-488 R2 needle {needle:?} missing"
+        );
+    }
+    // the face owners carry their faces (count-neutral)
+    let ip = all
+        .iter()
+        .find(|r| r.rule_id == "client-ip-from-untrusted-forwarded-header")
+        .unwrap();
+    assert!(
+        ip.sec_concept.contains("BUCKETING-REFINEMENTS FACE"),
+        "the client-ip face must be present"
+    );
+    let keyed = all
+        .iter()
+        .find(|r| r.rule_id == "untrusted-keyed-state-unbounded")
+        .unwrap();
+    assert!(
+        keyed.sec_concept.contains("CARDINALITY FACES")
+            && keyed.sec_concept.contains("keep the set of cacheable keys"),
+        "the keyed-state faces must be present"
+    );
+    let b342 = all
+        .iter()
+        .find(|r| r.rule_id == "unvalidated-egress-url")
+        .unwrap();
+    assert!(
+        b342.sec_concept
+            .contains("AUTHORITY-POSITION PARTITION FACE"),
+        "the B342 partition disclosure must be present"
+    );
 }

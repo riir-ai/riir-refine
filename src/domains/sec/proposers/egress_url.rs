@@ -64,6 +64,18 @@
 //!   (response bytes growing a buffer); this owns the URL-CHOICE side of
 //!   the same call (which host the egress aims at) — the Plan 156 T2
 //!   sink-distinct adjudication shape.
+//! - **The authority-position partition (Batch 488, Plan 467 T1 — the
+//!   cratesio-mcp distill's settled double-fire)**: a `format!`-built URL
+//!   whose literal prefix already carries the FULL authority
+//!   (`https://api.host.com/v1/{name}`) is a FIXED HOST — the
+//!   host-allowlist advice does not apply there (the caller cannot aim
+//!   the egress anywhere else), so the finding is SUPPRESSED and the
+//!   shape is `proposers::upstream_path`'s lane (the caller-controlled
+//!   PATH VALUE on a trusted host). A placeholder inside the authority
+//!   (`https://{host}/x`) or a URL-vocabulary parameter still fires
+//!   here — the host is exactly what is dynamic. Both directions are
+//!   pinned executable: `egress_url::detect` and `upstream_path::detect`
+//!   partition the specimen space with no overlap and no gap.
 //! - Batch 258 / Plan 262 / Research 292 (cloudflare/security-audit-skill
 //!   @ `c1c8a8c`, MIT — cited as class provenance; the fixture is an
 //!   original synthesis).
@@ -126,18 +138,42 @@ const URL_TOKENS: &[&str] = &[
 pub fn detect(source: &str, file: &File) -> Vec<EgressUrlFinding> {
     let mut findings = Vec::new();
     for item in &file.items {
-        collect_in_item(source, item, &mut findings);
+        scan_file_item(source, item, GUARD_MARKERS, &mut |hit| {
+            // The authority-position partition (Batch 488): a format!-built
+            // URL with a COMPLETE literal authority is a fixed host — the
+            // host-allowlist advice is wrong there; upstream_path owns it.
+            if hit.format_authority != AuthorityState::Complete {
+                findings.push(EgressUrlFinding {
+                    sink_span: hit.sink_span,
+                    sink_text: hit.sink_text,
+                    url_origin: hit.origin,
+                    advice: ADVICE,
+                });
+            }
+        });
     }
     findings
 }
 
-fn collect_in_item(source: &str, item: &Item, findings: &mut Vec<EgressUrlFinding>) {
+/// The shared sink walk (Batch 488): both egress policies consume this one
+/// walker, parameterized by their own guard-marker lists, so the
+/// partition is executable by construction.
+pub(crate) fn scan_file_item(
+    source: &str,
+    item: &Item,
+    markers: &[&str],
+    on_hit: &mut dyn FnMut(SinkHit),
+) {
+    collect_in_item(source, item, markers, on_hit);
+}
+
+fn collect_in_item(source: &str, item: &Item, markers: &[&str], on_hit: &mut dyn FnMut(SinkHit)) {
     match item {
-        Item::Fn(f) => scan_fn(source, f, findings),
+        Item::Fn(f) => scan_shaped(source, &f.sig, &f.block, markers, on_hit),
         Item::Impl(imp) => {
             for ii in &imp.items {
                 if let syn::ImplItem::Fn(m) = ii {
-                    scan_shaped(source, &m.sig, &m.block, findings);
+                    scan_shaped(source, &m.sig, &m.block, markers, on_hit);
                 }
             }
         }
@@ -149,7 +185,7 @@ fn collect_in_item(source: &str, item: &Item, findings: &mut Vec<EgressUrlFindin
             }
             if let Some((_, items)) = &m.content {
                 for nested in items {
-                    collect_in_item(source, nested, findings);
+                    collect_in_item(source, nested, markers, on_hit);
                 }
             }
         }
@@ -163,15 +199,12 @@ fn is_test_mod(m: &syn::ItemMod) -> bool {
         .any(|a| a.path().is_ident("cfg") && a.meta.to_token_stream().to_string().contains("test"))
 }
 
-fn scan_fn(source: &str, f: &syn::ItemFn, findings: &mut Vec<EgressUrlFinding>) {
-    scan_shaped(source, &f.sig, &f.block, findings);
-}
-
 fn scan_shaped(
     source: &str,
     sig: &syn::Signature,
     block: &syn::Block,
-    findings: &mut Vec<EgressUrlFinding>,
+    markers: &[&str],
+    on_hit: &mut dyn FnMut(SinkHit),
 ) {
     // fn-wide guard gate (token-text scan, space-stripped + lowercased —
     // token streams render with separating spaces and constants are
@@ -181,7 +214,7 @@ fn scan_shaped(
     let fn_text = format!("{sig_ts}{block_ts}")
         .replace(' ', "")
         .to_ascii_lowercase();
-    if GUARD_MARKERS.iter().any(|m| fn_text.contains(m)) {
+    if markers.iter().any(|m| fn_text.contains(m)) {
         return;
     }
 
@@ -199,12 +232,14 @@ fn scan_shaped(
         }
     }
     let mut url_locals: std::collections::HashSet<String> = std::collections::HashSet::new();
-    collect_url_locals(block, &mut url_locals);
+    let mut local_auth: std::collections::HashMap<String, AuthorityState> =
+        std::collections::HashMap::new();
+    collect_url_locals(block, &mut url_locals, &mut local_auth);
     if url_params.is_empty() && url_locals.is_empty() {
         return;
     }
 
-    scan_sinks(source, block, &url_params, &url_locals, findings);
+    scan_sinks(source, block, &url_params, &url_locals, &local_auth, on_hit);
 }
 
 fn has_url_token(name: &str) -> bool {
@@ -213,55 +248,131 @@ fn has_url_token(name: &str) -> bool {
         .any(|t| URL_TOKENS.contains(&t))
 }
 
-/// Locals bound (transparently) from a `format!` WITH a placeholder.
-fn collect_url_locals(block: &syn::Block, out: &mut std::collections::HashSet<String>) {
+/// How much of a `format!`-built URL's AUTHORITY is literal.
+///
+/// Token-text approximation (the same rendering `is_interpolated_format`
+/// reads): the literal prefix up to the FIRST placeholder is scanned for
+/// `scheme://`; the authority is the segment between `://` and the next
+/// `/`. Disclosed limits: escaped braces read as escapes; a placeholder
+/// after the first one never re-opens the authority.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AuthorityState {
+    /// Not a `format!` origin (a parameter or an untracked local): the
+    /// authority is unknowable parse-only — the egress detector fires,
+    /// the upstream-path detector stays silent.
+    Unknown,
+    /// The placeholder reaches the authority (`https://{host}/x`) or no
+    /// scheme is literal — the host itself is dynamic.
+    Interpolated,
+    /// The literal prefix carries the FULL authority
+    /// (`https://api.host.com/v1/{x}`) — a fixed host.
+    Complete,
+}
+
+/// One sink call with its URL origin, emitted by the shared walk so the
+/// two egress policies (`egress_url` + `upstream_path`) can never
+/// disagree about where the sinks are (the Batch 488 DRY walk).
+#[derive(Debug, Clone)]
+pub(crate) struct SinkHit {
+    pub sink_span: Range<usize>,
+    pub sink_text: String,
+    /// The origin label (`format!` or the param/local name).
+    pub origin: String,
+    /// The origin's [`AuthorityState`] (a direct `format!` arg computes
+    /// it; a tracked local looks up its init; a parameter is Unknown).
+    pub format_authority: AuthorityState,
+}
+
+/// The authority state of a `format!` expression (see
+/// [`AuthorityState`] for the partition semantics).
+pub(crate) fn format_authority_state(e: &Expr) -> AuthorityState {
+    let Expr::Macro(mac) = e else {
+        return AuthorityState::Unknown;
+    };
+    if !mac.mac.path.is_ident("format") {
+        return AuthorityState::Unknown;
+    }
+    let text = mac.mac.tokens.to_string();
+    let bytes = text.as_bytes();
+    let Some(i) = bytes.windows(2).position(|w| w[0] == b'{' && w[1] != b'{') else {
+        // No placeholder — `is_interpolated_format` is false, so this
+        // origin is never tracked; treat as Unknown (never a finding).
+        return AuthorityState::Unknown;
+    };
+    let prefix = &text[..i];
+    let Some(s) = prefix.find("://") else {
+        return AuthorityState::Interpolated;
+    };
+    let authority = prefix[s + 3..].split('/').next().unwrap_or("");
+    if authority.is_empty() {
+        AuthorityState::Interpolated
+    } else {
+        AuthorityState::Complete
+    }
+}
+
+/// Locals bound (transparently) from a `format!` WITH a placeholder,
+/// each carrying its init's [`AuthorityState`] for the Batch-488
+/// partition.
+fn collect_url_locals(
+    block: &syn::Block,
+    out: &mut std::collections::HashSet<String>,
+    auth: &mut std::collections::HashMap<String, AuthorityState>,
+) {
     for stmt in &block.stmts {
         match stmt {
             Stmt::Local(l) => {
                 if let Some(init) = &l.init {
                     if is_interpolated_format(&init.expr) {
+                        let state = format_authority_state(&init.expr);
                         let mut pats = Vec::new();
                         collect_pat_idents(&l.pat, &mut pats);
                         for p in pats {
-                            out.insert(p);
+                            out.insert(p.clone());
+                            auth.insert(p, state);
                         }
                     }
                     // Transparent re-binding of a tracked local keeps it.
                     if let Expr::Path(p) = strip_refs(&init.expr) {
                         if p.qself.is_none() && p.path.segments.len() == 1 {
                             let id = p.path.segments[0].ident.to_string();
-                            if out.contains(&id) {
+                            if let Some(state) = auth.get(&id).copied() {
                                 let mut pats = Vec::new();
                                 collect_pat_idents(&l.pat, &mut pats);
                                 for p in pats {
-                                    out.insert(p);
+                                    out.insert(p.clone());
+                                    auth.insert(p, state);
                                 }
                             }
                         }
                     }
                 }
             }
-            Stmt::Item(item) => collect_url_locals_item(item, out),
-            Stmt::Expr(e, _) => collect_url_locals_expr(e, out),
+            Stmt::Item(item) => collect_url_locals_item(item, out, auth),
+            Stmt::Expr(e, _) => collect_url_locals_expr(e, out, auth),
             Stmt::Macro(_) => {}
         }
     }
 }
 
-fn collect_url_locals_item(item: &Item, out: &mut std::collections::HashSet<String>) {
+fn collect_url_locals_item(
+    item: &Item,
+    out: &mut std::collections::HashSet<String>,
+    auth: &mut std::collections::HashMap<String, AuthorityState>,
+) {
     match item {
-        Item::Fn(f) => collect_url_locals(&f.block, out),
+        Item::Fn(f) => collect_url_locals(&f.block, out, auth),
         Item::Impl(imp) => {
             for ii in &imp.items {
                 if let syn::ImplItem::Fn(m) = ii {
-                    collect_url_locals(&m.block, out);
+                    collect_url_locals(&m.block, out, auth);
                 }
             }
         }
         Item::Mod(m) if !is_test_mod(m) => {
             if let Some((_, items)) = &m.content {
                 for nested in items {
-                    collect_url_locals_item(nested, out);
+                    collect_url_locals_item(nested, out, auth);
                 }
             }
         }
@@ -269,25 +380,29 @@ fn collect_url_locals_item(item: &Item, out: &mut std::collections::HashSet<Stri
     }
 }
 
-fn collect_url_locals_expr(e: &Expr, out: &mut std::collections::HashSet<String>) {
+fn collect_url_locals_expr(
+    e: &Expr,
+    out: &mut std::collections::HashSet<String>,
+    auth: &mut std::collections::HashMap<String, AuthorityState>,
+) {
     match e {
-        Expr::Block(b) => collect_url_locals(&b.block, out),
-        Expr::Unsafe(u) => collect_url_locals(&u.block, out),
-        Expr::Loop(l) => collect_url_locals(&l.body, out),
+        Expr::Block(b) => collect_url_locals(&b.block, out, auth),
+        Expr::Unsafe(u) => collect_url_locals(&u.block, out, auth),
+        Expr::Loop(l) => collect_url_locals(&l.body, out, auth),
         Expr::While(w) => {
-            collect_url_locals_expr(&w.cond, out);
-            collect_url_locals(&w.body, out);
+            collect_url_locals_expr(&w.cond, out, auth);
+            collect_url_locals(&w.body, out, auth);
         }
         Expr::If(i) => {
-            collect_url_locals_expr(&i.cond, out);
-            collect_url_locals(&i.then_branch, out);
+            collect_url_locals_expr(&i.cond, out, auth);
+            collect_url_locals(&i.then_branch, out, auth);
             if let Some((_, else_e)) = &i.else_branch {
-                collect_url_locals_expr(else_e, out);
+                collect_url_locals_expr(else_e, out, auth);
             }
         }
         Expr::Match(m) => {
             for arm in &m.arms {
-                collect_url_locals_expr(&arm.body, out);
+                collect_url_locals_expr(&arm.body, out, auth);
             }
         }
         _ => {}
@@ -322,17 +437,24 @@ fn scan_sinks(
     block: &syn::Block,
     url_params: &std::collections::HashSet<String>,
     url_locals: &std::collections::HashSet<String>,
-    findings: &mut Vec<EgressUrlFinding>,
+    local_auth: &std::collections::HashMap<String, AuthorityState>,
+    on_hit: &mut dyn FnMut(SinkHit),
 ) {
     for stmt in &block.stmts {
         match stmt {
             Stmt::Local(l) => {
                 if let Some(init) = &l.init {
-                    scan_sinks_expr(source, &init.expr, url_params, url_locals, findings);
+                    scan_sinks_expr(
+                        source, &init.expr, url_params, url_locals, local_auth, on_hit,
+                    );
                 }
             }
-            Stmt::Item(item) => scan_sinks_item(source, item, url_params, url_locals, findings),
-            Stmt::Expr(e, _) => scan_sinks_expr(source, e, url_params, url_locals, findings),
+            Stmt::Item(item) => {
+                scan_sinks_item(source, item, url_params, url_locals, local_auth, on_hit);
+            }
+            Stmt::Expr(e, _) => {
+                scan_sinks_expr(source, e, url_params, url_locals, local_auth, on_hit)
+            }
             Stmt::Macro(_) => {}
         }
     }
@@ -343,21 +465,22 @@ fn scan_sinks_item(
     item: &Item,
     url_params: &std::collections::HashSet<String>,
     url_locals: &std::collections::HashSet<String>,
-    findings: &mut Vec<EgressUrlFinding>,
+    local_auth: &std::collections::HashMap<String, AuthorityState>,
+    on_hit: &mut dyn FnMut(SinkHit),
 ) {
     match item {
-        Item::Fn(f) => scan_sinks(source, &f.block, url_params, url_locals, findings),
+        Item::Fn(f) => scan_sinks(source, &f.block, url_params, url_locals, local_auth, on_hit),
         Item::Impl(imp) => {
             for ii in &imp.items {
                 if let syn::ImplItem::Fn(m) = ii {
-                    scan_sinks(source, &m.block, url_params, url_locals, findings);
+                    scan_sinks(source, &m.block, url_params, url_locals, local_auth, on_hit);
                 }
             }
         }
         Item::Mod(m) if !is_test_mod(m) => {
             if let Some((_, items)) = &m.content {
                 for nested in items {
-                    scan_sinks_item(source, nested, url_params, url_locals, findings);
+                    scan_sinks_item(source, nested, url_params, url_locals, local_auth, on_hit);
                 }
             }
         }
@@ -370,7 +493,8 @@ fn scan_sinks_expr(
     e: &Expr,
     url_params: &std::collections::HashSet<String>,
     url_locals: &std::collections::HashSet<String>,
-    findings: &mut Vec<EgressUrlFinding>,
+    local_auth: &std::collections::HashMap<String, AuthorityState>,
+    on_hit: &mut dyn FnMut(SinkHit),
 ) {
     if let Expr::Call(c) = e {
         if let Expr::Path(p) = c.func.as_ref() {
@@ -381,11 +505,25 @@ fn scan_sinks_expr(
                         if let Some(origin) = url_origin(a, url_params, url_locals) {
                             let span = e.span().byte_range();
                             if span.end <= source.len() {
-                                findings.push(EgressUrlFinding {
+                                let stripped = strip_refs(a);
+                                let format_authority = match stripped {
+                                    Expr::Macro(_) => format_authority_state(stripped),
+                                    Expr::Path(p)
+                                        if p.qself.is_none() && p.path.segments.len() == 1 =>
+                                    {
+                                        let id = p.path.segments[0].ident.to_string();
+                                        local_auth
+                                            .get(&id)
+                                            .copied()
+                                            .unwrap_or(AuthorityState::Unknown)
+                                    }
+                                    _ => AuthorityState::Unknown,
+                                };
+                                on_hit(SinkHit {
+                                    sink_span: span.clone(),
                                     sink_text: source[span.clone()].to_string(),
-                                    sink_span: span,
-                                    url_origin: origin,
-                                    advice: ADVICE,
+                                    origin,
+                                    format_authority,
                                 });
                             }
                             break; // one report per sink call
@@ -396,7 +534,7 @@ fn scan_sinks_expr(
         }
     }
     walk_children(e, &mut |child| {
-        scan_sinks_expr(source, child, url_params, url_locals, findings);
+        scan_sinks_expr(source, child, url_params, url_locals, local_auth, on_hit);
     });
 }
 
