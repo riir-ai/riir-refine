@@ -2590,3 +2590,14 @@ name = "read_episode_census"
 name = "oracle_quiet_backfill"
 path = "examples/oracle_quiet_backfill.rs"
 required-features = ["latent_retrieval"]
+
+# Issue 270 — the E0425 single-candidate rename + the
+# unfulfilled_lint_expectations delete-dead-expect playbooks' REAL-driver
+# gate: every new corpus case materialized as its own scaffold crate,
+# the isolated CompileDriver loop over it (real cargo check), clean-exit +
+# ground-truth behavior + declared-code integrity. rustc_errors-gated like
+# the domain itself (rustc_errors is DEFAULT-ON, so this row rides plain
+# `cargo test`).
+[[test]]
+name = "rustc_errors_playbooks_i270"
+required-features = ["rustc_errors"]
