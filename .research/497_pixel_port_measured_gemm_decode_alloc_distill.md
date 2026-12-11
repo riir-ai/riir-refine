@@ -25,6 +25,7 @@
   - Pool variants: zero-on-recycle +0.9 s user; dirty-take WASH; sys −0.2 s.
   - Loop-nest blocking: about −1%.
 - **Erratum carry (2026-12-11):** the v1 port had three training-path bugs (Bench 1313 § Erratum). The speed evidence above is unaffected, because the work per step is identical. Bench 1314 (v2, fixed) re-measures on bmo (Apple M5 Ultra, exclusive). That is R1's first SME-generation datapoint: M4+ reaches the matrix unit through SME, M1–M3 through AMX, and the same Accelerate entry point serves both.
+- **SME datapoint (2026-12-11):** riir-ai Bench 1314, bmo M5 Ultra, exclusive, interleaved ×5. NEON → Accelerate end to end is **2.18× wall / 2.21× CPU** (14.04 → 6.44 s; 27.42 → 12.41 s). So the AMX-generation ratio (M3, 2.17× CPU) holds on SME. It is still end-to-end, and Plan 465 T1's isolated cell remains owed.
 - **Dedup** (origin/develop 4b202106, rust_perf 596):
   - accelerate|cblas|sgemm|veclib|AMX|blas → 0 rust_perf hits. The kernel_opt hits are all GPU (gpu_07, gpu_36, popcorn; gpu_178 R5 is face-held). The nearest R1 cousin is entries_110 `bfmmla-below-fp32-fmla-apple-m5`, a choice between NEON instructions that mentions SME only as a coupling note.
   - re-forward|kv cache|prefix recompute → kernel_opt gpu_05 `refine-loop-invariant-prefix-elision` (its ref_shape is a CpuKVCache re-forward) owns F1's class.
