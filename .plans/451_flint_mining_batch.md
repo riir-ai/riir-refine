@@ -1,7 +1,7 @@
 # Plan 451 — flint mining batch (staged)
 
-**Status:** EXECUTING — T0–T8 done (T0 quotes 100% PASS at pin + T1 dedup zero-owner ×3 + the R1 cell WON: nibble 1.55–1.58× / byte-table 2.05–2.16× vs bitwise at n=1K/16K/262K, fold-to-C+ NOT fired, .benchmarks/181 the record + preflight PROVENANCE load≈5.97 AC; lib 4127/0 + sec 4634/0 + latent_retrieval 4291/0 green; clippy −D ×3 clean; fixtures b483 5/5 + b483_sec 7/7 debug AND -O; count web + pins_manifest written). T9 (docs one-landing + commit+push + .raw/flint teardown) in flight.
-**Claimed:** zed-e42e9a05@amo, 1796910852, expires 2026-12-12T14:00:00Z
+**Status:** CLOSED — Batch 483 LANDED `13b51a61` (2026-12-10T15:2xZ; the queue-snapshot LANDING row is the record; T9 discharged — docs one-landing + push + `.raw/flint` teardown done by the landing).
+**Lease closed:** zed-e42e9a05@amo, 1796910852, was expires 2026-12-12T14:00:00Z — discharged by the Batch 483 landing; folded 2026-12-11 by the continuation lane (zed-15ebe980@amo) after the peer lease-scan flagged the stale claim line.
 
 Prior state: STAGED 2026-12-08 (verdict gate r1 `a0d03c57-d3bd-4988-ac03-a307d7e1b3e1` AGREE with 4 conditions, all folded; Research 485 the record; NO batch execution that window — the egui/472 batch lands first; claim with a lease push before authoring)
 
