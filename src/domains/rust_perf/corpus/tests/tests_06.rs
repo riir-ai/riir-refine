@@ -7118,3 +7118,88 @@ fn batch490_rules_present_and_pinned() {
     );
     assert!(corpus.entries.len() >= 604);
 }
+
+#[test]
+fn batch492_rules_present_and_pinned() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    let cases: [(&str, &str, &[&str]); 2] = [
+        (
+            "write-once-state-nontemporal-store-skips-rfo",
+            "io",
+            &[
+                "NotBenchable-by-platform",
+                "saves the RFO read",
+                "reinterpret_cast<std::uintptr_t>(dst) & 63",
+                "Shift by one element",
+                "Issue 940",
+                "weight-stream-non-temporal-loads",
+                "Parallelized over (sequence, v_head, value-column block)",
+                "f492_r1a/r1b",
+                "b4dffa5095ffa673ed1530524a503b168f5b611c",
+                "Batch 492",
+            ],
+        ),
+        (
+            "zero-fill-resize-touches-unused-reserve-pages",
+            "allocation",
+            &[
+                "NotBenchable-by-platform",
+                "makes otherwise unused pages resident",
+                "not make_unique: it would zero the whole reserve",
+                "B407",
+                "vec-macro-zero-fill",
+                "reuse-allocation-clear",
+                "if (meta_size != buf_compute_meta_size)",
+                "f492_r2a/r2b",
+                "4fffab623eb37ca13a220489970b8915d5a5233c",
+                "Batch 492",
+            ],
+        ),
+    ];
+    for (id, cat, needles) in cases {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == id)
+            .unwrap_or_else(|| panic!("b492 rule {id} in corpus"));
+        assert_eq!(rule.category, cat, "{id}");
+        let notes = rule.context_notes.as_deref().unwrap_or_default();
+        for needle in needles {
+            assert!(
+                notes.contains(needle),
+                "batch-492 {id} missing needle: {needle}"
+            );
+        }
+        assert!(
+            syn::parse_file(&rule.buggy_code).is_ok() && syn::parse_file(&rule.fixed_code).is_ok(),
+            "batch-492 {id} buggy/fixed must both parse"
+        );
+    }
+    for (id, marker) in [
+        ("rawvalue-passthrough-defer-parse", "FACE (Batch 492"),
+        (
+            "evict-running-request-tail-first-protect-prefix",
+            "FACE (Batch 492",
+        ),
+    ] {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == id)
+            .unwrap_or_else(|| panic!("face host {id} in corpus"));
+        assert!(
+            rule.context_notes
+                .as_deref()
+                .unwrap_or_default()
+                .contains(marker),
+            "face host {id} carries the Batch 492 face"
+        );
+    }
+    // the count witness: the corpus moved 604 -> 606 at this batch
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "rust_perf corpus count must still read the manifest pin"
+    );
+    assert!(corpus.entries.len() >= 606);
+}
