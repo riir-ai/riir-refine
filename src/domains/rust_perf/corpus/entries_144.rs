@@ -392,6 +392,7 @@ impl ResidencyMetrics {
 /// size: CAS retries on the single sum cell are the NEW contention point —
 /// an erosion there lands the rule two-regime, never silent.
 #[cfg(feature = "rust_perf_bench")]
+#[allow(clippy::too_many_lines)] // data table, not logic (the corpus convention)
 pub fn histogram_atomic_cells_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![1, 2, 4, 8, 16],

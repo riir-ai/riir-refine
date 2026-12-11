@@ -945,8 +945,9 @@ fn side_file_reasons(
 /// SELECTION is the axis, never table-building — and the replay folds
 /// a key table on every miss (the B461 mechanism that turns the
 /// hit-rate split into the time axis). Zero-alloc steady state
-/// (RefCell scratch), one fixed LCG.
+/// (`RefCell` scratch), one fixed LCG.
 #[cfg(feature = "rust_perf_bench")]
+#[allow(clippy::too_many_lines)] // data table, not logic (the corpus convention)
 fn prefix_eviction_value_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![256, 1_024, 4_096],
