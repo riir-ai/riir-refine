@@ -1,7 +1,7 @@
 # Plan 474: Batch 497 — the fusion reuse-admission slice (kernel_opt) + staged rider faces
 
-**Status:** OPEN
-**Claimed:** zed-81b5aeb6@amo, 1797163080, expires 2026-12-14T05:30:00+00:00
+**Status:** LANDED 2026-12-12 — 1 kernel rule (kernel_opt 1199→1200, entries_gpu_190, category F Fusion) + 3 count-neutral faces (entries_gpu_149 / entries_gpu_111 / sec entries_04); gates: fixtures b497 4/4 standalone debug AND -O (2 authoring defects caught en route: position-vs-id node indexing, junk placeholder node), kernel corpus 4171/0, full default lib 4171/0, clippy -D clean (default + kernel_opt + no-default; 3 mechanicals healed via clippy --fix), pins_manifest --write (kernel 1200 the only delta), retrieval floor gate 30/0 at the latent_retrieval posture (precision gate ok); score-bench/freeze/release-binary NOT owed (suggestion-only corpus delta, zero clippy_lints delta); T0 clones .raw/b497-{llamacpp,uzu,vllm} pinned + removed at the landing commit; verdict gate session recorded in the landing commit.
+**Lease closed:** zed-81b5aeb6@amo, epoch 1797163080, was expires 2026-12-14T05:30:00+00:00 — the claim discharged with the landing.
 
 Mines the 12-12 staged-leads addendum (`.distill/001_mining_queue_snapshot.md`, zed-1ad792bb@amo) — the kernel_opt pool's B+ LEAD as the rule, the faces/riders cluster as count-neutral riders. Scope mirrors the Batch-496 shape (1 rule + faces). Nothing invented: every quote byte-verified at the pin at T0.
 
@@ -17,16 +17,16 @@ Mines the 12-12 staged-leads addendum (`.distill/001_mining_queue_snapshot.md`, 
 
 ## Tasks
 
-- [ ] T0 — claim (this file) + dual_allocation + numbering gates, push BEFORE any corpus edit
-- [ ] T0.5 — clones `.raw/b497-*` (llama.cpp blobless; uzu; vllm), pin shas + licenses, read the three diffs + both fused-kernel guard bodies in full, byte-verify every quote at the pins, P113 upstream-state re-check, dedup re-verification at landing HEAD (3+ vocabs)
-- [ ] T1 — author R1 in `src/domains/kernel_opt/` corpus (category per the taxonomy read; the entry carries context_notes with the Metal/Vulkan/CUDA convergence disclosed)
-- [ ] T2 — F1/F2/F3 faces folded on their owners (count-neutral; never re-owned)
-- [ ] T3 — fixtures `corpus/fixtures/b497_fixtures.rs` (original Rust reproductions, the four-arm discipline; standalone debug AND -O green BEFORE corpus entry)
-- [ ] T4 — gates: domain corpus tests + full default lib + clippy `-D` (default + no-default) + `pins_manifest.py --write` + retrieval floor gate + rustfmt touched files
-- [ ] T5 — count web one-landing: pins_manifest + AGENTS + README + `.docs/11_domains/kernel_opt.md` row + health_views + router total + tests.rs chains + mod.rs membership + the D-category header + `11_domains/sec.md` F-face note if the sec host moves
-- [ ] T6 — verdict gate (`request_verdict`) BEFORE landing; session id recorded
-- [ ] T7 — landing commit+push; `.distill/001_mining_queue_snapshot.md` LANDING row in the same push; score-bench/freeze/release-binary NOT owed if the delta is suggestion-only corpus (assert at T4)
-- [ ] T8 — teardown: `.raw/b497-*` removed; df check; doc-sync + boundary pairing rows (katgpt-rs) in the same close-out
+- [x] T0 — claim (this file) + dual_allocation + numbering gates, push BEFORE any corpus edit
+- [x] T0.5 — clones `.raw/b497-*` (llama.cpp blobless; uzu; vllm), pin shas + licenses, read the three diffs + both fused-kernel guard bodies in full, byte-verify every quote at the pins, P113 upstream-state re-check, dedup re-verification at landing HEAD (3+ vocabs)
+- [x] T1 — author R1 in `src/domains/kernel_opt/` corpus (category per the taxonomy read; the entry carries context_notes with the Metal/Vulkan/CUDA convergence disclosed)
+- [x] T2 — F1/F2/F3 faces folded on their owners (count-neutral; never re-owned)
+- [x] T3 — fixtures `corpus/fixtures/b497_fixtures.rs` (original Rust reproductions, the four-arm discipline; standalone debug AND -O green BEFORE corpus entry)
+- [x] T4 — gates: domain corpus tests + full default lib + clippy `-D` (default + no-default) + `pins_manifest.py --write` + retrieval floor gate + rustfmt touched files
+- [x] T5 — count web one-landing: pins_manifest + AGENTS + README + `.docs/11_domains/kernel_opt.md` row + health_views + router total + tests.rs chains + mod.rs membership + the D-category header + `11_domains/sec.md` F-face note if the sec host moves
+- [x] T6 — verdict gate (`request_verdict`) BEFORE landing; session id recorded
+- [x] T7 — landing commit+push; `.distill/001_mining_queue_snapshot.md` LANDING row in the same push; score-bench/freeze/release-binary NOT owed if the delta is suggestion-only corpus (assert at T4)
+- [x] T8 — teardown: `.raw/b497-*` removed; df check; doc-sync + boundary pairing rows (katgpt-rs) in the same close-out
 
 ## Pre-registered notes
 
