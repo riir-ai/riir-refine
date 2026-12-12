@@ -99,6 +99,17 @@ regex = { version = "1", optional = true }
 # in naga 30).
 naga = { version = "30.0.1", optional = true, default-features = false, features = ["wgsl-in"] }
 
+# Issue 279 (the B499 Metal-cell tracked unblock): the R3 top-k merge
+# harness's GPU transport (examples/i279_topk_merge_metal.rs — the k²
+# winners-ahead loop vs the bitonic sort over packed keys, wgpu timestamp
+# queries on the M5-class Metal). OPTIONAL, opt-in `metal_cell_i279` only;
+# the version is pinned to the lock's existing wgpu (resolved via the
+# ternary_inference arm) so the row adds ZERO new packages. The lib never
+# references it — the [[example]] required-features row keeps every
+# ungated lane from compiling it (the P43 law), and the publish surgery's
+# feature-free protocol tier excludes it by feature absence.
+wgpu = { version = "30", optional = true, default-features = false, features = ["std", "wgsl", "metal"] }
+
 # L2 pruner: pure Rust syntax parser (modelless, zero ML).
 # L3 ruliology search: AST delta-size computation via `syn::visit`.
 # `visit` feature gates the AST traversal walker; `full` + `parsing` are
@@ -1220,6 +1231,14 @@ ternary_inference = ["dep:riir-infer-core", "dep:riir-infer-gpu"]
 # G6 10/10 corpus truthfulness, G7 50.0pp improvement (50% → 100%).
 # Opt-out (pure loop): RIIR_REFINE_SELF_EVOLVE=0.
 self_evolve = []
+# Issue 279 (the B499 Metal-cell tracked unblock, R3): the top-k merge
+# Metal cell — winners-ahead quadratic ranking vs bitonic sort over packed
+# total-order keys, timed with GPU timestamp queries, outputs pinned
+# bit-identical against the CPU twins. Opt-in; NOT in default, NOT in the
+# release set. macOS-only at run time (Metal backend; other backends
+# untested — the harness refuses loud off-Metal). The cell's numbers live
+# in .issues/279 (the record of record).
+metal_cell_i279 = ["dep:wgpu"]
 # Issue 136 (reef P1+P3+P5): the structural self-mutation lane's persistent
 # surface — the content-addressed artifact store + the two-head CAS chain
 # file under .refine/structural/. Opt-in so no default build can persist
@@ -2609,6 +2628,17 @@ name = "read_episode_census"
 name = "oracle_quiet_backfill"
 path = "examples/oracle_quiet_backfill.rs"
 required-features = ["latent_retrieval"]
+
+# Issue 279 (the B499 Metal-cell tracked unblock) — the R3 top-k merge
+# Metal cell: the k² winners-ahead ranking loop vs the bitonic descending
+# sort over packed total-order keys (score high half, HALF_MASK-slot low
+# half), one workgroup per merge instance (batch 8 at TG=128, k=64 + a
+# k sweep), wgpu timestamp queries, outputs pinned bit-identical against
+# the CPU twins. Record of record: .issues/279. Run:
+#   cargo run --release --features metal_cell_i279 --example i279_topk_merge_metal
+[[example]]
+name = "i279_topk_merge_metal"
+required-features = ["metal_cell_i279"]
 
 # Issue 270 — the E0425 single-candidate rename + the
 # unfulfilled_lint_expectations delete-dead-expect playbooks' REAL-driver
