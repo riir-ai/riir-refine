@@ -2,6 +2,8 @@
 
 **Status:** open — verdict `YES B+ corpus` (Research 507, verdict gate session `fb2a7428-ef9b-4a08-94de-0eb42ba1a37b` r1 REVISE folded → r2 AGREE). Yield estimate 4–7 rules + 4–6 faces, leaning low-end; the kernel_opt WGSL family is where the count comes from.
 **Claimed:** katgpt-rs-2b@amo (webgpu-virtual-mesh mining lane), 1797078363, expires 2026-12-14T12:26:03+00:00
+**Lease closed:** katgpt-rs-2b@amo, epoch 1797078363, was expires 2026-12-14T12:26:03+00:00 — slice 1 landed `17cfe19f` (the claim discharged by the landing; the lease folded at the verdict AGREE; slice 2 continues under the same lane)
+**Verdict (batch slice 1):** AGREE round 1 — session `1e282e2b-5c88-4e65-93f5-980d296be489`, 2026-12-12 (read-only verification of provenance, count web, dedup, quote samples, fixture shape; "no duplicate rule, no count mismatch and no grading departure"; hygiene follow-ups all executed same-session: the D-header cosmetic duplication FIXED, the .raw clone + /tmp fixtures TORN DOWN, the commit-message "D 310 vs truth 309" wording error CORRECTED here — the measured truth was 310 and the in-code repair says 310; the message is wrong, the code is right, this line is the record). Slice 2 (candidates 7–14) re-opens T2–T4 under the folded lease's successor claim.
 
 
 **Source:** github.com/ericflo/webgpu-virtual-mesh @ `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167` (Apache-2.0). Research note: `.research/507_webgpu_virtual_mesh_distill.md`.
