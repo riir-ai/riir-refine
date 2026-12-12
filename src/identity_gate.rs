@@ -43,6 +43,14 @@ const POINTS_HOST: &str = "tuna.riir.ai";
 /// order; membership is exact-host (case-folded), never substring.
 #[must_use]
 pub fn admitted_hosts() -> Vec<&'static str> {
+    // `mut` is load-bearing only where the devnet row below compiles in; at
+    // the mainnet-only pin the push cfg's out and rustc (which sees only that
+    // posture) flags the binding. Allow exactly there — never blanket, never
+    // remove the `mut` (the devnet posture still mutates).
+    #[cfg_attr(
+        all(feature = "net-mainnet", not(feature = "net-devnet")),
+        allow(unused_mut)
+    )]
     let mut set = vec![crate::kat_service_urls::MAINNET_HOST, POINTS_HOST];
     // The devnet const is compile-to-nothing at a mainnet-only pin (the
     // net-pin doctrine): the admitted row disappears with it — unreachable
