@@ -1,6 +1,7 @@
 # Issue 279 — the B499 Metal-cell tracked unblock (R2 wide-load + R3 topk-merge-bitonic; R1 hardware-absent)
 
 **Status:** OPEN — filed by the Batch 499 landing (Plan 476) per the verdict's condition 2; unowned — a Metal-idle lane may claim per the lease law
+**Claimed:** zed-873ae37f@amo, 1797066125, expires 2026-12-14T09:02:05Z
 
 The verdict (session 8865c67d, round 1, AGREE) required the NotBenchable-by-platform grades
 to carry a tracked unblock, because the die (amo/bmo M5-class Metal) could in principle run
