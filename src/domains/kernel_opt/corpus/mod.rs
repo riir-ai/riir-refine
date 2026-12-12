@@ -1998,6 +1998,7 @@ mod entries_gpu_19;
 mod entries_gpu_190;
 mod entries_gpu_191;
 mod entries_gpu_192;
+mod entries_gpu_193;
 mod entries_gpu_20;
 mod entries_gpu_21;
 mod entries_gpu_22;
@@ -2249,6 +2250,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_190::entries());
     entries.extend(entries_gpu_191::entries());
     entries.extend(entries_gpu_192::entries());
+    entries.extend(entries_gpu_193::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -2364,6 +2366,17 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::MemoryAccess,
         "A: memory access",
         &[
+            // Batch 500 +1 (Plan 477, tensorfold 08d044e4 #7556): the HIP
+            // Flash-Next sparse_lanes LDS law — an operand shared by every
+            // group/wave is NEVER staged per-group (the per-group copy
+            // multiplies the scarce LDS budget by the group count); the
+            // incumbent's qs[G][256] + staged V leave LDS, Q read
+            // wave-uniform via scalar s_load_b128 pointers, V 2-way batched
+            // direct from global, K staged in 64-dim chunks over
+            // 8-byte-aligned uint2 stores, the launch-side 16-byte-
+            // alignment admission, the per-bucket record contract re-pins
+            // 5728/6288 (−78–80% LDS at 0-bit parity, source-reported).
+            "uniform-operand-never-staged-per-group",
             // Batch 485 +2 (Plan 464 / Research 498, the tensorfold kernel
             // quartet — slice B of the 11-13 delta-sweep pool): R3 the
             // unpadded skewed-row LDS tile (per-row-PAIR skew offsets

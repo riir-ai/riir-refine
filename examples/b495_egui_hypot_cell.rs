@@ -39,7 +39,9 @@ fn make_grid(n: usize) -> (Vec<f32>, Vec<f32>) {
     let mut xs = Vec::with_capacity(n);
     let mut ys = Vec::with_capacity(n);
     for _ in 0..n {
-        state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         let a = ((state >> 33) % 2_000_000) as f32 / 1000.0; // 0..=2000
         let b = ((state >> 13) % 2_000_000) as f32 / 1000.0 - 1000.0;
         xs.push(a / 100.0 + 0.01);
@@ -53,7 +55,12 @@ fn make_grid(n: usize) -> (Vec<f32>, Vec<f32>) {
 /// tooling — hence the allow.
 #[allow(dead_code)]
 #[allow(clippy::type_complexity)]
-fn time_arm(f: &dyn Fn(&[f32], &[f32], &mut Vec<f32>), xs: &[f32], ys: &[f32], out: &mut Vec<f32>) -> f64 {
+fn time_arm(
+    f: &dyn Fn(&[f32], &[f32], &mut Vec<f32>),
+    xs: &[f32],
+    ys: &[f32],
+    out: &mut Vec<f32>,
+) -> f64 {
     // warmup
     for _ in 0..3 {
         f(xs, ys, out);
@@ -79,7 +86,9 @@ fn main() {
     //    the full grid — this is the in-cell spot check).
     let mut max_sqrt_ulp = 0u32;
     let mut max_f64_ulp = 0u32;
-    let grid: [f32; 13] = [1e-2, 0.5, 1.0, 2.0, 5.0, 10.0, 100.0, 1000.0, -1.0, -31.6, -316.0, -1000.0, 7.7];
+    let grid: [f32; 13] = [
+        1e-2, 0.5, 1.0, 2.0, 5.0, 10.0, 100.0, 1000.0, -1.0, -31.6, -316.0, -1000.0, 7.7,
+    ];
     for &x in &grid {
         for &y in &grid {
             let reference = (x as f64).hypot(y as f64);
@@ -141,7 +150,11 @@ fn main() {
     let hy = 2e-24f32;
     let hypot_exact = hypot_len(hx, hy);
     let raw = sqrt_len(hx, hy);
-    let gated = if hx.abs() < 1e-19 && hy.abs() < 1e-19 { hx.hypot(hy) } else { sqrt_len(hx, hy) };
+    let gated = if hx.abs() < 1e-19 && hy.abs() < 1e-19 {
+        hx.hypot(hy)
+    } else {
+        sqrt_len(hx, hy)
+    };
     println!(
         "anti-regime census: hypot {hypot_exact:e} stays exact; raw sqrt {raw:e} degrades; gated {gated:e} == hypot ({})",
         gated == hypot_exact
@@ -156,7 +169,15 @@ fn ulp(a: f32, b: f32) -> u32 {
     }
     let ab = a.to_bits();
     let bb = b.to_bits();
-    let sa = if ab & 0x8000_0000 != 0 { 0x8000_0000 - (ab & 0x7FFF_FFFF) } else { ab };
-    let sb = if bb & 0x8000_0000 != 0 { 0x8000_0000 - (bb & 0x7FFF_FFFF) } else { bb };
+    let sa = if ab & 0x8000_0000 != 0 {
+        0x8000_0000 - (ab & 0x7FFF_FFFF)
+    } else {
+        ab
+    };
+    let sb = if bb & 0x8000_0000 != 0 {
+        0x8000_0000 - (bb & 0x7FFF_FFFF)
+    } else {
+        bb
+    };
     sa.abs_diff(sb)
 }

@@ -1021,6 +1021,91 @@ impl Device {
             family: SecFamily::DropLeak,
         },
 
+        // ── failed-gather-disposes-every-acquired-seal (DropLeak; suggest-only) ──
+        SecRule {
+            rule_id: "failed-gather-disposes-every-acquired-seal".to_string(),
+            sec_concept: "a multi-unit acquisition that fails partway must dispose EVERY unit it already acquired, through ONE disposal path per unit: pointer cleared FIRST, the whole struct wiped (keys + plaintext — `secureZero`/zeroize over the entire allocation, not the key field alone), memory returned to the SAME injectable allocator that created it, and BOTH outputs reset (the accepted-slot markers and the unit slots — a disposed-but-still-referenced slot IS the leak); on SUCCESS the units pass to the process-life consumer and are NOT disposed (the quiescence clause — an orderly close would have to stop its readers and writers before disposing them; the dispose-at-success arm is the anti-regime). The RECOVERY half of the leak family (family member #5): B439's `device-live-resource-no-freeing-drop-quiescence-close` is the WHEN-TO-LEAK member (success-path live resources, no freeing Drop — disposal there breaks live readers/writers); THIS is the complementary FAILURE-path half (a failed acquisition disposes everything already taken). THE LAW, verbatim at the pin (ashhart/tensorfold @ `c73c056a` 'cuda ranks: a failed liveness gather wipes and frees every seal it made', Apache-2.0, ancestor of origin/main verified at the 2026-12-12 T0, drift +13; T0 clone `.raw/b500-tensorfold`, every quote byte-verified at the pin; `5215db89` the family context — the keyed `Sealed` line type minted per accepted proof): zig/src/cuda/tp_line.zig:19-38 — '/// The allocator every seal comes from and goes back to (`dispose`).' + `pub const seal_heap = std.heap.page_allocator;` + sealOf (a line's seal under its proof's `session`; null on a group with no key — minted per accepted proof; the family pin's mint site 5215db89:141 `seals[count] = sealOf(secret, &who.session, false) catch {` gains the allocator param in this commit — the injectable `gpa` IS part of the change — and the law's site is c73c056a:156 `seals[count] = sealOf(Ops.gpa, secret, &who.session, false) catch { _ = Ops.close(fd); continue; };`) + '/// The one way a seal ends: its keys and plaintext wiped, its memory back to `gpa`, the pointer cleared.' over `pub fn dispose(gpa: std.mem.Allocator, sealed: *?*Sealed) void { const s = sealed.* orelse return; sealed.* = null; std.crypto.secureZero(u8, std.mem.asBytes(s)); gpa.destroy(s); }` — pointer cleared FIRST, the WHOLE struct secureZero'd (the `Sealed` struct at the family pin 5215db89:12-17 carries the derived key state + plaintext + record state), memory back to the SAME allocator that made it; the gather's failure path is ONE errdefer closing each accepted line once, disposing its seal, and resetting BOTH outputs (tp_line.zig:129-134): '// nothing was published: each accepted line closes once and its seal is disposed, and the outputs are reset' + `errdefer for (lines[0..count], seals[0..count]) |*fd, *s| { _ = Ops.close(fd.*); fd.* = -1; dispose(Ops.gpa, s); };`; on SUCCESS the units pass to the watcher for the process's life — the commit body, verbatim: 'On success the lines and seals are the watcher's for the process's life, as before; an orderly close would have to stop its readers and writers before disposing them. The seal allocator comes through the same table as the socket calls, so a test can watch it.' — `const gpa = seal_heap;` beside close/poll/accept in the comptime Ops call table (:123) is the injection seam the test allocator rides. THE RECORDING-ALLOCATOR WITNESS (tp_line.zig:398-425): the test allocator counts wipe-before-free — `if (std.mem.allEqual(u8, m, 0)) wiped += 1;` BEFORE `freed += 1;` in its free() — so a free-without-wipe is DETECTED, and the in-source tests pin all three postures: each failed start 'closes its accepted line once and wipes and frees its seal' leaving the line -1 and the seal null (live == 0, freed == 1, wiped == 1), a start where both ranks come 'gives the caller two live seals, and dispose frees both wiped' (live == n through the success path), and 'a seal that cannot be made closes its connection and publishes nothing' (freed == 0 — the unmakeable unit is skipped, nothing to dispose). ⛔ ADJUDICATIONS (both directions, re-grepped at landing HEAD across dispose|wipe|secureZero|zeroize / acquired|partial|gather / errdefer): compose B439 `device-live-resource-no-freeing-drop-quiescence-close` (the WHEN-TO-LEAK member — success-path live resources, no freeing Drop; THIS the FAILURE-path half; together the family's success/failure lifecycle pair); the Batch-459 failed-half ORDER face (entries_01 `arc-refcount-across-raw-boundary`'s vllm `be920925` arm — 'when two acquisitions pair into one operation, order them so the FALLIBLE half lands first') is the PREVENTION half — THIS is the RECOVERY half when failure happens anyway (reorder cannot help an accept-then-timeout gather: each accept IS the fallible half, one at a time); the 12-02 staged vllm `be92092` paired-acquisition finding is that same entries_01 arm (staged, landed there — cite, never re-land); `deletion-fence-cache-commit-gate` is a different axis (run-generation admission fencing, not acquisition disposal); `secret-key-without-zeroize` (B327) owns the CryptoHygiene LIFETIME axis (zeroize ON DROP of a secret's own holder) — THIS owns the MULTI-UNIT GATHER path (one disposal path invoked per accepted unit on a shared failure, the outputs reset beside it) — compose on a credential bundle (each member zeroized per the B327 law AND every member disposed on the bundle's failed acquisition); `stalled-transfer-faults-peer-releases-nothing` (B465-family) is adjacent on the release axis (a peer fault releases NOTHING — holding, not disposing; different failure semantics, cited). Zero prior owner of the dispose-every-acquired axis (the wipe/zeroize vocab hits only the B327 lifetime rule; no errdefer/partial-gather owner in the corpus). REGIME: multi-unit acquisitions where a mid-sequence failure must not strand the already-accepted units — rank gathers, connection pools accepted then authenticated, credential bundles minted member-by-member, multi-file claims, batched reservations. ANTI-REGIMES: units handed to a process-life consumer (the quiescence clause — disposal there breaks live readers/writers; B439 owns that pole); single-unit acquisitions (RAII already covers it); units the failure path cannot name (the outputs-reset half is load-bearing — a disposed-but-still-referenced slot is the leak, which is why the SAME errdefer resets `lines[i] = -1` AND `seals[i] = null`). Suggest-only: which acquisitions are multi-unit and who the process-life consumer is are the caller's knowledge. Detector: none at landing (the accept-loop-to-failure-path reach is a control-flow fact a parse-only pass cannot bind; vocabulary-gated, deferred). Fixture: fixtures/b500_sec_fixtures.rs f1-f5 (the late-unit failure — every accepted unit disposed exactly once, wiped == freed, live == 0, outputs reset; the success arm — units stay live, nothing disposed; the unmakeable-unit arm — the failed mint is skipped, earlier units still disposed on failure; the wipe-before-free ordering arm — the planted free-without-wipe mutation caught; the pointer-clear arm — a disposed slot reads null, a double-dispose is a no-op). Plan 477 (tensorfold @ c73c056a + 5215db89, Apache-2.0 — the fixture is an original synthesis, standalone-compiled AND executed). Batch 500.".to_string(),
+            buggy_code: r"// NAIVE: the gather closes its accepted sockets on a late
+// failure but has NO path that frees a seal — the sealed key
+// material strands allocated, and the outputs still name it.
+struct Sealed {
+    session: u64,
+    key_material: [u8; 32], // derived keys + plaintext record state
+}
+
+fn seal_of(session: u64) -> *mut Sealed {
+    // the mint per accepted proof — leaked on every failure path
+    Box::into_raw(Box::new(Sealed { session, key_material: [0xA5; 32] }))
+}
+
+fn gather_naive(script: &[Step]) -> Vec<Line> {
+    let mut accepted: Vec<Line> = Vec::new();
+    for step in script {
+        match step {
+            Step::Accept(s) => accepted.push(Line { fd: *s, seal: seal_of(*s) }),
+            _ => {
+                // THE DEFECT: the late rank never came — the sockets
+                // are closed, but `nothing in the module could free
+                // one` (the commit body): every seal allocated so far
+                // is stranded, keys and plaintext included
+                for l in &accepted {
+                    close(l.fd); // the seal at l.seal is never freed
+                }
+                return Vec::new();
+            }
+        }
+    }
+    accepted
+}
+            ".to_string(),
+            fixed_code: r"// FIXED: ONE disposal path per unit — pointer cleared
+// FIRST, the whole struct wiped, memory back to the same
+// allocator; the failure path closes each accepted line once,
+// disposes its seal, and resets BOTH outputs; success hands the
+// units to the process-life consumer untouched.
+fn dispose(heap: &mut SealHeap, slot: &mut Option<Box<Sealed>>) {
+    let s = match slot.take() {
+        Some(s) => s, // the pointer is cleared BEFORE anything else
+        None => return, // the double-dispose early exit
+    };
+    // secureZero over the WHOLE unit — keys + plaintext, not one field
+    let mut wiped = s.key_material;
+    for b in wiped.iter_mut() {
+        *b = 0;
+    }
+    std::hint::black_box(&wiped);
+    heap.wiped += 1; // the witness counts wipe BEFORE free
+    heap.freed += 1;
+    heap.live -= 1;
+    drop(s); // gpa.destroy — back to the allocator that made it
+}
+
+fn gather(script: &[Step], heap: &mut SealHeap) -> Result<Vec<Line>, GatherFail> {
+    let mut accepted: Vec<Line> = Vec::new();
+    for step in script {
+        match step {
+            Step::Accept(s) => match heap.create(*s) {
+                Some(seal) => accepted.push(Line { fd: *s, seal: Some(seal) }),
+                None => continue, // the unmakeable unit: closed, NOTHING published
+            },
+            _ => return Err(GatherFail::RankNeverCame),
+        }
+    }
+    Ok(accepted) // success: the watcher's for the process's life
+}
+
+// the failure path — ONE errdefer-shaped loop: each accepted line
+// closes once, its seal disposes, both outputs reset
+fn unwind(lines: &mut [i64; 16], seals: &mut [Option<Box<Sealed>>; 16], heap: &mut SealHeap, count: usize) {
+    for i in 0..count {
+        lines[i] = NO_LINE; // `lines[i] = -1`
+        dispose(heap, &mut seals[i]); // `seals[i] = null` beside it
+    }
+}
+            ".to_string(),
+            family: SecFamily::DropLeak,
+        },
+
         // ── wire-decode-bounded-fieldwise-never-caller-pointer (InputValidation; suggest-only) ──
         SecRule {
             rule_id: "wire-decode-bounded-fieldwise-never-caller-pointer".to_string(),
