@@ -5836,21 +5836,48 @@ fn batch470_simd_div255_goat_cells() {
             r.size, r.outcome, r.speedup, r.buggy_allocs, r.fixed_allocs
         );
     }
+    // THE FALSIFIER (cell A), classified by arch per the i281
+    // pre-registration (written BEFORE any x86 read — never a post-hoc
+    // label): on aarch64 the const-div baseline is the native widen
+    // ladder and the fixed shift-add must win or tie EVERY size — any
+    // Slower kills the rule on this arch. On x86_64 pmulhuw IS the
+    // native multiply-high (the record's own anti-regime line: the
+    // rule's value is lanes where NO native multiply-high exists), so
+    // a Slower there is the PRE-REGISTERED anti-regime arm — recorded,
+    // classified ARCH-CONDITIONAL, never a rule-kill; a tie satisfies
+    // the falsifier as written. Unclassified arches stay strict by
+    // default (the loud void, never a permanent pass).
+    #[cfg(target_arch = "aarch64")]
     assert_eq!(
         ba.slower_count, 0,
-        "batch-470 r1 THE FALSIFIER (cell A): any loss vs the vectorized const-div baseline kills the rule"
+        "batch-470 r1 THE FALSIFIER (cell A, aarch64): any loss vs the vectorized const-div baseline kills the rule"
+    );
+    #[cfg(target_arch = "x86_64")]
+    println!(
+        "batch-470 r1 cell A x86 classification (pre-registered): faster={} slower={} tie={} — a Slower is the documented anti-regime arm (ARCH-CONDITIONAL), never a rule-kill",
+        ba.faster_count, ba.slower_count, ba.tie_count
+    );
+    #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
+    assert_eq!(
+        ba.slower_count, 0,
+        "batch-470 r1 THE FALSIFIER (cell A, unclassified arch): strict by default — any loss kills the rule until this arch is classified"
     );
 
     // Cell B — baseline (b): the entries_03 runtime magic
-    // construction (a runtime divisor hoisted out of the loop).
-    // ⛔ VOID ON THIS BOX CLASS — moved to its own #[ignore]d test
-    // (batch470_simd_div255_goat_cell_b_runtime_magic): across four
-    // timing-template designs (2026-12-13, riir-refine issue 280) this
-    // comparison flips REGIME by box posture — ties/wins under load,
-    // ParetoDominated 4/4 at 0.85–0.88 at clean solo, BOTH on the same
-    // binary and the same day (the margin sits inside the platform's
-    // posture band, so the binary falsifier protects nothing measurable
-    // here). The re-adjudication lane owns the verdict:
+    // construction (a runtime divisor hoisted out of the loop). Lives
+    // in its own test fn below
+    // (batch470_simd_div255_goat_cell_b_runtime_magic, same pair-key
+    // spec). History (issues 280 → 281): the ORIGINAL harness posture
+    // compiled BOTH arms out-of-line SCALAR (the opaque shared &Input
+    // defeats the no-alias proof) and the resulting 4-vs-5-op margin
+    // sat inside the platform's posture band — the verdict flipped
+    // REGIME by box posture (ties/wins under load, ParetoDominated 4/4
+    // at 0.85–0.88 at clean solo), so the cell wore an #[ignore] as the
+    // LOUD void. The i281 probe root-caused the harness-regime mismatch
+    // and the harness arms now carry #[inline(always)] so the cell
+    // measures the SIMD lane regime the rule claims. FROZEN READ
+    // (2026-12-13, amo aarch64, AC, load 3.25): ParetoDominant 4/0/0 —
+    // Faster 2.39–2.48× at every size, allocs 0→0. Record:
     // .issues/281_div255_cell_b_margin_below_noise_band.md.
 
     // Cell C — the SCALAR expectation cell (pre-documented tie-or-loss;
@@ -5917,22 +5944,26 @@ pub fn run_fixed(input: &Input) {
 }
 
 /// Batch 470 — R1 cell B: the shift-add vs the entries_03 runtime-magic
-/// baseline. ⛔ IGNORED, not deleted: the comparison is VOID on this box
-/// class — the verdict flips REGIME by box posture (ties/wins under load,
-/// ParetoDominated 4/4 at 0.85–0.88 at clean solo — both regimes measured
-/// on the same binary the same day, 2026-12-13, across four timing
-/// templates incl. the landed median-of-pair-ratios form), so the binary
-/// falsifier (slower_count == 0) protects nothing measurable on amo and
-/// false-reds the suite in whichever regime the box wakes up in. The
-/// margin sits inside the platform's posture band — no timing template
-/// fixes that. Replacement protection: the re-adjudication lane owns the
-/// verdict (asm probe of both arms on this arch + a cross-box read to
-/// classify arch-conditional vs codegen drift) —
-/// `.issues/281_div255_cell_b_margin_below_noise_band.md`. Cells A + C
-/// stay live in `batch470_simd_div255_goat_cells` (cell A is stable in
-/// every posture measured).
+/// baseline. Arc (issues 280 → 281): the ORIGINAL harness posture
+/// compiled both arms out-of-line SCALAR (the opaque shared &Input
+/// defeats the no-alias proof at the boundary) and the resulting
+/// 4-vs-5-op margin sat inside the box's posture band — the verdict
+/// flipped REGIME by box posture (ties/wins under load,
+/// ParetoDominated 4/4 at 0.85–0.88 clean solo), so this cell wore an
+/// #[ignore] as the LOUD void. The i281 probe
+/// (.issues/281_div255_cell_b_margin_below_noise_band.md) root-caused
+/// the harness-regime mismatch; the harness arms now carry
+/// #[inline(always)] so the timing loop measures the SIMD lane regime
+/// the rule claims. FROZEN READ (2026-12-13, amo aarch64, AC power,
+/// load 3.25, preflight PASSED, powermode=0 auto, ane=unknown):
+/// ParetoDominant 4/0/0 twice — Faster 2.45/2.45/2.48/2.48× then
+/// 2.47/2.48/2.48/2.39× at 4096/16K/64K/262K, allocs 0→0 (deviation
+/// note: the pre-registration expected Tie at large n — every spec
+/// size is L2-resident on this box class, so the ALU saving holds at
+/// all n; the falsifier is win-or-tie and passes decisively). The x86
+/// leg (4090, queued) reads the SAME falsifier — cell B's FAIL arm is
+/// the honest demote on BOTH arches (pre-registered).
 #[test]
-#[ignore = "cell B verdict VOID on this box class (posture-bimodal margin) — riir-refine issue 281 owns the re-adjudication"]
 #[cfg(feature = "rust_perf_bench")]
 fn batch470_simd_div255_goat_cell_b_runtime_magic() {
     let corpus = build_perf_seed_corpus();

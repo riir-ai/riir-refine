@@ -1,7 +1,12 @@
 # Issue 281 — the div255 GOAT cell B (shift-add vs runtime-magic) is VOID on amo: the margin sits inside the box's posture band, so the binary falsifier false-reds and false-passes by regime
 
 **Status:** OPEN — filed 2026-12-13 from the i280 fix lane (zed-e0261735@amo) after four timing-template designs measured the same comparison on one binary, one day, one box (amo, M5 Ultra, AC): the verdict flips REGIME by box posture. This is NOT load sensitivity (that class is closed by the i280 template fix) — it is a margin-below-noise-band falsifier: a binary `slower_count == 0` gate deciding a ~0%-margin comparison whose read swings ±12-15% with the box's DVFS/posture state.
-**Claimed:** zed-e0261735@amo, 1797104587, expires 2026-12-15T19:41:00Z
+**Claimed:** regime@amo, 1797106851, expires 2026-12-15T20:20:51Z
+**Claim renewal 1:** regime@amo, 1797106851, expires 2026-12-15T20:20:51Z
+
+> Renewal context: the base lease zed-e0261735@amo (epoch 1797104587) superseded by regime@amo on the same box — the holder thread idle since the queue step, the watchdog re-fired the lane (watch-de@amo 2026-12-12/13); commit 1 landed bf9690d1, the reads carry over unchanged (bmo a49b0399 queued, 4090 dc273833 queued).
+
+> **Read-of-record routing (2026-12-13, regime@amo):** the frozen aarch64 read runs on AMO (same M5 Ultra silicon the pre-registration scopes: "aarch64 (amo/bmo)") — bmo's exclusive slot is held by two long i666 harvest jobs and the amo box measured clean-solo-ready (PROVENANCE power=AC load=3.25 swap=12702M powermode=0(auto) ane=unknown, preflight PASSED, zero cargo processes). The bmo job a49b0399 stays queued as the cross-box aarch64 confirmation; the x86 leg stays the 4090 job dc273833.
 
 ## The measured table (all on amo, all `batch470_simd_div255_goat_cells`-derived, 2026-12-13)
 
@@ -54,6 +59,24 @@ D4 REVISED as instructed: the entries_138 harness comment's "assembly-CONFIRMED 
 **Under load (all cells, both arches):** the new-regime margins (≥30% at ALU-bound sizes) exceed the posture band → expected posture-stable; the i280 median-of-pair-ratios template handles the residual. A new load-sensitivity flip on cell B would re-open the falsifier question.
 
 **Sequencing (per the verdict):** commit 1 = pre-registration + harness fix (#[inline(always)] + black_box(input) guards on the A+B arms) + the D4 retraction; cell B stays `#[ignore]`d; THEN the frozen aarch64 read (clean solo) of cells A+B; the un-ignore lands ONLY in the same session as a PASSING read (the ignore is the loud void until then); then the 4090 new-posture leg; HISTORY row at close.
+
+## Frozen read — aarch64 (amo) DONE (2026-12-13, regime@amo, the un-ignore session)
+
+PROVENANCE: power=AC Power load=3.25 swap=12702.62M canary=skipped powermode=0(auto) ane=unknown — preflight PASSED, zero cargo/rustc processes (the box's clean-solo posture; the swap-used warn is disclosed, the cells' working set is ~1 MB and never pages). Command: `CARGO_TARGET_DIR=/tmp/i281-aarch64-read cargo test --lib --features rust_perf_bench batch470_simd_div255 -- --include-ignored --nocapture` at origin/develop bf9690d1 (the new-posture harness, inline(always) arms, rustc 1.99.0).
+
+| cell | run 1 | run 2 (stability) |
+|---|---|---|
+| A (const-div) | Mixed faster=0 slower=0 tie=4 (0.99–1.00) — FALSIFIER PASS | identical — FALSIFIER PASS |
+| B (runtime-magic) | **ParetoDominant 4/0/0** — 2.47/2.45/2.48/2.48×, allocs 0→0 | **ParetoDominant 4/0/0** — 2.47/2.48/2.48/2.39× |
+| C (scalar expectation) | Mixed tie=4 (1.00 ×4) — the documented reading | identical |
+
+Honest expectation deviations (the falsifier is the gate — both PASS decisively; the directional predictions were pre-registered navigation, not the bar):
+- cell A n=4096 tied (expected Faster): at 8 KiB in / 8 KiB out the fixed arm's ALU saving does not separate from the widen ladder inside the timer's resolution at this size on this box.
+- cell B stayed Faster at large n (expected Tie at 262K): the spec's largest size (512 KiB in + 512 KiB out) is L2-resident on M5 Ultra — the ALU-bound regime holds at every spec size; a bandwidth-bound tie needs an n the spec does not pin.
+
+Landing (commit 2, the SAME session as the read per the sequencing): cell B `#[ignore]` lifted (the loud void is lifted by a PASSING read in the same session — the verdict's own sequencing); cell A's falsifier becomes the classified arch gate per the pre-registered x86 decision tree (aarch64 strict — any Slower kills; x86_64 — a Slower is the documented anti-regime arm, ARCH-CONDITIONAL, recorded never a rule-kill; unclassified arches strict by default); the void-history comments rewritten to the arc. Gate posture verified: cell B now executes in the plain filter (Layer 5c's `cargo test --tests` posture — no flag needed), clippy `-D warnings` clean at the feature posture.
+
+**Status stays OPEN:** the bmo a49b0399 confirmation and the 4090 dc273833 x86 classification leg remain (both fetch+reset to origin/develop at run time — they pick this landing up); HISTORY row at close (after the x86 leg).
 
 ## What this issue owns
 
