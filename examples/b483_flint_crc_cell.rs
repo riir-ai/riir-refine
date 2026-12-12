@@ -360,13 +360,9 @@ fn main() {
             |d| arms::crc_bitwise(arms::POLY_IEEE, d),
         );
         // Pair 3: crc32fast vs bitwise
-        let (cf, _bw3) = harness::interleave(
-            rounds,
-            chunk,
-            &data,
-            |d| crc32fast::hash(d),
-            |d| arms::crc_bitwise(arms::POLY_IEEE, d),
-        );
+        let (cf, _bw3) = harness::interleave(rounds, chunk, &data, crc32fast::hash, |d| {
+            arms::crc_bitwise(arms::POLY_IEEE, d)
+        });
         // digest cross-check (the arms must agree on the timed data too)
         let d0 = arms::crc_bitwise(arms::POLY_IEEE, &data);
         assert_eq!(arms::crc_nibble(arms::POLY_IEEE, &data), d0);
