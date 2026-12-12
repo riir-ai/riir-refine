@@ -2,6 +2,9 @@
 
 **Status:** CLOSED 2026-11-03 (second session) — **DUPLICATE of riir-clippy [Plan 128](128_p015_phase3_replay_econ_sim.md)**, which is COMPLETE and its ratification CONSUMED (2026-09-15, owner delegation: `replay_cut_bp` STAYS 0). No task here was executed; none is owed. Premise defect recorded below; disposition: CLOSED-DUPLICATE.
 
+
+> **CHECKBOX FOLD 2026-12-12 (zed-f7fe10d0@amo, the hygiene lane): the open boxes below are DEAD bookkeeping — CLOSED as the Plan-128 duplicate (status line above); every box below died with the duplicate. Folded per the landed-plan hygiene class; the boxes stay as the original authoring record, never re-ticked (the landing commit is the arbiter, not checkbox state). Session: zed-f7fe10d0@amo, epoch 1797110284.**
+
 ## Premise correction (2026-11-03, second session — the plan as allocated was wrong)
 
 This plan was allocated on the premise that P015 Phase 3's econ-sim arm was open. **It is not.** riir-clippy [Plan 128](128_p015_phase3_replay_econ_sim.md) ran the full sim (riir-dapps `tests/kat_econ_sim.rs` §`replay_econ`, G1-pinned against the real `record_proven_reward_with_replay` ledger math — no parallel money math), recorded [riir-dapps Bench 013](../../riir-dapps/.benchmarks/013_replay_econ_sim.md) (T1/T2/T4/T5/T6 + Addendum 1 the canary-bound conflict + Addendum 2 the plan-045 C4 re-run byte-identical + **verdict AGREE round 2 closing**), and the ratification ALREADY HAPPENED — 2026-09-15 under owner delegation ("make best decision for prod grade"): **`replay_cut_bp` STAYS 0** — the recording lane is live and free; paying at the current pool (~$3e-6/item, later decay-bound to ~0 µKAT/weight) buys no economic behavior.

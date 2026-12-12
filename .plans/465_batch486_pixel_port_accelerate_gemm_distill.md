@@ -2,6 +2,9 @@
 
 **Status:** STAGED 2026-12-11 — claimed (Batch 486, T0); Research 497.
 
+
+> **CHECKBOX FOLD 2026-12-12 (zed-f7fe10d0@amo, the hygiene lane): the open boxes below are DEAD bookkeeping — LANDED as Batch 486 (2026-12-11, Plan 465 / Research 497 — the apple-matrix rule + the anti-regimes + fixtures b486) — ladder discharged. Folded per the landed-plan hygiene class; the boxes stay as the original authoring record, never re-ticked (the landing commit is the arbiter, not checkbox state). Session: zed-f7fe10d0@amo, epoch 1797110284.**
+
 **Lease closed:** katgpt-rs-64@amo, 1796926828, was expires 2026-12-12T18:20:28+00:00 — the batch FULLY DISCHARGED: T0 (re-derivations, `c206070c`), T1 SME leg (bmo `01a262f5` + the guard-column record re-run `bb57c68d`, both 4/4 PASS, T1-fold NOT fired; the AMX leg routed to the boss-carried `.issues/275`, NOT-MET-PENDING on AMX recorded in-rule), T2 (entries_148 `306711a6` + fixture 6/6 standalone debug AND -O), T3/T4 (the gpu_05 face + the entries_02 anti-regime face, count-neutral), T5 (gates: lib 4128/0, clippy -D default/no-default/all-targets 0, count pins 596→597 walked 13 sites, pins_manifest AGREE), T6 (queue LANDED row + Research 497 LANDED + AGENTS/.docs/README sync), T7 (this fold + teardown below). Verdict: AGREE round 2 (session `064f6164-8396-4347-97c6-ac538d2a5f1c`, REVISE round 1 items all repaired `937536d7`); close-out commits through `e48b1a40`.
 
 - [x] T0: claim-lease line + push. **DONE 2026-12-11 (katgpt-rs-64@amo, claim `60b03b19`):** rust_perf count re-derived at HEAD = 596 (corpus mod.rs header, Batch 483 = last corpus touch; pins_manifest bare run agrees with the manifest — two PRE-EXISTING prose drifts belong to other lanes: `.docs/11_domains/rust_perf.md` 595 vs manifest 596 → absorbed by this plan's T6 sync; README kernel prose 1187 vs manifest 1191 → batch 485's lane).

@@ -1,6 +1,9 @@
 # Plan 383 — mlx-learn certified-prefilter + compensated-numerics batch (nominal Batch 370)
 
 **Status:** LANDED 2026-11-18 as Batch 370 (commit 29e26436; lease FOLDED — zed-f62ef364, epoch 1794987125, expiry 2026-11-20T07:32:05+00:00 released at landing)
+
+
+> **CHECKBOX FOLD 2026-12-12 (zed-f7fe10d0@amo, the hygiene lane): the open boxes below are DEAD bookkeeping — LANDED as Batch 370 (commit 29e26436) — the ladder T0-T10 discharged by that landing's gates row. Folded per the landed-plan hygiene class; the boxes stay as the original authoring record, never re-ticked (the landing commit is the arbiter, not checkbox state). Session: zed-f7fe10d0@amo, epoch 1797110284.**
 **RENUMBERED 2026-11-18 07:5xZ → nominal Batch 370:** the plan-384 sybil lane (shikuwa-4090-b369) allocated Batch 369 first-push at 07:28:54Z (commit 76811c50) — first-allocation wins, every citing site moved (plan header, fixture filenames b369→b370, batch test names, research note queue slot). No corpus content was landed under 369 by this lane (fixtures authored under the 369 name were renamed pre-landing, zero external citations).
 **Landed-batch fold 2026-12-08 (amo idle lane):** the execution checkboxes (T0–Tn) were executed by the Batch-370 landing lane 2026-11-18 (commit `29e26436`; the snapshot LANDING row + entries_gpu_158 + sec clamp-emits-tail-error-term are the record) but left unticked in-box — disclosed landed-batch residue, no re-execution implied. Plan read as CLOSED by the landing.
 **Lease closed:** zed-f62ef364, epoch 1794987125, was 2026-11-20T07:32:05+00:00 — LANDED as Batch 370 2026-11-18 (the mlx-learn certified-KNN + compensated-numerics distill; the snapshot LANDING row + entries_gpu_158 + sec clamp-emits-tail-error-term are the record)

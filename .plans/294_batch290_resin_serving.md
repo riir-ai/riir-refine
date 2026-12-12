@@ -1,6 +1,9 @@
 # Plan 294 — Batch 290: the resin serving-engine conversion (rust_perf)
 
 **Status:** LANDED — Batch 426 landed (the corpus + gates ride the landing commit; entries_109, seven rules, all suggestion-only NotBenchable-by-domain; the #7 GOAT lead awaits its Pareto cell). T-tasks closed in-file.
+
+
+> **CHECKBOX FOLD 2026-12-12 (zed-f7fe10d0@amo, the hygiene lane): the open boxes below are DEAD bookkeeping — Batch 426 landing (plan 294's whole ladder T1-T11 discharged by the landing commit + its gates row; the snapshot's B426 landing row is the record). Folded per the landed-plan hygiene class; the boxes stay as the original authoring record, never re-ticked (the landing commit is the arbiter, not checkbox state). Session: zed-f7fe10d0@amo, epoch 1797110284.**
 **Landed-batch fold 2026-12-08 (amo idle lane):** the T1–T11 execution checkboxes were executed by the Batch-426 landing lane (entries_109 + the landing commit; AGENTS.md Batch-426 row is the external record) but left unticked in-box — disclosed landed-batch residue, no re-execution implied. The one live follow-on is the #7 lead's Pareto cell (`merge-returning-batch-sorted-into-aged-queue`, NotBenchable-by-domain), tracked in the snapshot, never re-opened by this fold. Plan read as CLOSED by the landing.
 **Lease closed:** zed-m3-294t0, epoch 1793003333, was expires 2026-10-28T08:28:53+00:00 (staleness fold — the plan stays STAGED behind the live mining-lane claims; verdict stands as Research 328; re-claim at the slot)
 **Lease closed:** zed-5426a3b4@amo, 1795727113, was expires 2026-11-28T21:05:13+00:00 (landed as Batch 426 — the landing commit carries the corpus + gates)
