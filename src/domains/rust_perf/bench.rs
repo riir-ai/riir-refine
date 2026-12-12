@@ -559,31 +559,63 @@ fn main() {
         let buggy_iters = calibrate(|| run_buggy(&input), target_sample_ns);
         let fixed_iters = calibrate(|| run_fixed(&input), target_sample_ns);
 
-        // Measure buggy: take median of `sample_count` samples.
-        let mut buggy_samples: Vec<u64> = Vec::with_capacity(sample_count);
-        for _ in 0..sample_count {
-            let t0 = std::time::Instant::now();
-            for _ in 0..buggy_iters {
-                run_buggy(&input);
+        // Interleaved paired sampling, MEDIAN-OF-PAIR-RATIOS — riir-refine
+        // issue 280 (the issue's path 1, the katgpt-rs sequential_ab_timing
+        // law): sequential arm windows price the BOX under load (+5–22%
+        // arm drift, so a sequential ratio bar measures the scheduler), and
+        // median-of-21 PER ARM has two measured failure modes on a ~0%-margin
+        // rule: independent arm windows drift apart, and position-balanced
+        // arm medians go BIMODAL (first-vs-second slot in a pair carries a
+        // systematic offset that exceeds the margin, and the per-arm median
+        // lands on whichever mode is bigger — measured live: the fixed-order
+        // form lost one falsifier leg at load ~14, the alternating-order
+        // per-arm-median form lost legs SOLO). The pair design fixes both:
+        // each pair's ratio (buggy_ns/fixed_ns, measured back-to-back in the
+        // SAME wall-clock window) cancels whatever the box did to that
+        // window, and alternating which arm runs FIRST per pair makes the
+        // residual position bias alternate SIGN across consecutive pairs, so
+        // the median-of-21 ratios reads code, not slot luck. Emitted values:
+        // fixed_ns = median of the per-pair fixed windows (a genuine latency
+        // estimate); buggy_ns = ratio_median × fixed_median (the
+        // ratio-consistent value — disclosed here; the validator's speedup
+        // = buggy/fixed then IS the median of pair ratios). JSON schema
+        // byte-identical; the alloc-count pass below is untouched.
+        let mut pair_speedups: Vec<f64> = Vec::with_capacity(sample_count);
+        let mut fixed_windows: Vec<u64> = Vec::with_capacity(sample_count);
+        for pair in 0..sample_count {
+            let (b, f);
+            if pair % 2 == 0 {
+                let t0 = std::time::Instant::now();
+                for _ in 0..buggy_iters {
+                    run_buggy(&input);
+                }
+                b = t0.elapsed().as_nanos() as u64 / buggy_iters.max(1);
+                let t1 = std::time::Instant::now();
+                for _ in 0..fixed_iters {
+                    run_fixed(&input);
+                }
+                f = t1.elapsed().as_nanos() as u64 / fixed_iters.max(1);
+            } else {
+                let t0 = std::time::Instant::now();
+                for _ in 0..fixed_iters {
+                    run_fixed(&input);
+                }
+                f = t0.elapsed().as_nanos() as u64 / fixed_iters.max(1);
+                let t1 = std::time::Instant::now();
+                for _ in 0..buggy_iters {
+                    run_buggy(&input);
+                }
+                b = t1.elapsed().as_nanos() as u64 / buggy_iters.max(1);
             }
-            let total_ns = t0.elapsed().as_nanos() as u64;
-            buggy_samples.push(total_ns / buggy_iters.max(1));
+            fixed_windows.push(f);
+            pair_speedups.push(b as f64 / f.max(1) as f64);
         }
-        buggy_samples.sort_unstable();
-        let buggy_median = buggy_samples[sample_count / 2];
-
-        // Measure fixed (interleave to reduce thermal/frequency bias).
-        let mut fixed_samples: Vec<u64> = Vec::with_capacity(sample_count);
-        for _ in 0..sample_count {
-            let t0 = std::time::Instant::now();
-            for _ in 0..fixed_iters {
-                run_fixed(&input);
-            }
-            let total_ns = t0.elapsed().as_nanos() as u64;
-            fixed_samples.push(total_ns / fixed_iters.max(1));
-        }
-        fixed_samples.sort_unstable();
-        let fixed_median = fixed_samples[sample_count / 2];
+        pair_speedups
+            .sort_unstable_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        let speedup_median = pair_speedups[sample_count / 2];
+        fixed_windows.sort_unstable();
+        let fixed_median = fixed_windows[sample_count / 2];
+        let buggy_median = (speedup_median * fixed_median as f64).round() as u64;
 
         // Alloc-count pass (deterministic second axis, Issue 014 T1).
         // Warmup + timing above already settled one-time init paths
