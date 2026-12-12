@@ -145,7 +145,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
                  8-10% malloc/madvise share is macOS demand-zero pages, \
                  NOT recoverable time: allocator syscalls already ride \
                  pre-zeroed pages, so clear-reuse buys nothing there). \
-                 Composes entries_03 vec-macro-zero-fill (the lazily-\
+                 Composes entries_03 vec-macro-zero-fill (the lazily-
                  zeroed-pages mechanism — macOS calloc is cheap BECAUSE of \
                  the same demand-zero geometry) and hardens THIS rule's \
                  own 0.87x large-N anti-regime with a platform clause: on \
@@ -153,7 +153,21 @@ pub(super) fn entries() -> Vec<PerfRule> {
                  dirty-take is a WASH, only sys moves — a profile share is \
                  not recoverable time; measure the RECYCLE cost, never \
                  assume the malloc/madvise share transfers from \
-                 Linux-profiled sources. Batch 486 / Plan 465 / Research 497."
+                 Linux-profiled sources. Batch 486 / Plan 465 / Research 497. \
+                 FACE (Batch 495, Plan 450 / Research 484, count-neutral — \
+                 the caller-owned-scratchpad positive instance, egui @ \
+                 `9ef547976` MIT OR Apache-2.0, quotes byte-verified at the \
+                 clone 2026-12-12): tessellator.rs:1693-1696 `self.\
+                 scratchpad_path.clear();` then `.add_circle(center, radius)` —\
+                 the PathBuffer cleared + refilled per circle (the \
+                 clear-extend-per-shape pole), and fonts.rs :493-494 \
+                 `shape_buffer: Option<harfrust::Buffer>` with the doc \
+                 verbatim 'Recycled `harfrust` shaping buffer to avoid \
+                 per-layout allocations' + :595-601 the take/return pair — \
+                 the Option-take custody is the owner rule's live-pool \
+                 shape at the shaping-buffer tier. Compose, never merge — \
+                 the instances, not a new rule. Plan 450 / Research 484. \
+                 Batch 495."
                     .to_string(),
             ),
             #[cfg(feature = "rust_perf_bench")]

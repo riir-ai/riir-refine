@@ -7202,3 +7202,96 @@ fn batch492_rules_present_and_pinned() {
     );
     assert!(corpus.entries.len() >= 606);
 }
+
+/// Batch 495 — the egui/epaint UI-render transcription (Plan 450 /
+/// Research 484): 3 rules in `entries_153` + 5 count-neutral faces on
+/// their owners. Same needle discipline as the b492 block above.
+#[test]
+fn batch495_egui_rules_landed_and_annotated() {
+    let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
+    let cases: &[(&str, &str, &[&str])] = &[
+        (
+            "hypot-normalize-to-sqrt-on-bounded-domain",
+            "arithmetic",
+            &[
+                "BENCHABLE — THE PRE-REGISTERED CELL RAN",
+                "bench 185",
+                "BIMODAL",
+                "UNDERFLOW FLOOR",
+                "OVERFLOW CEILING",
+                "normalized().rot90()",
+                "distance_sq_no_sqrt",
+                "f495_r1a",
+                "9ef547976",
+                "Batch 495",
+            ],
+        ),
+        (
+            "prerasterized-disc-substitution",
+            "caching",
+            &[
+                "SUGGESTION-ONLY NotBenchable-by-domain",
+                "strike the right balance",
+                "TODO(emilk): perhaps we can do something faster than this linear search",
+                "fan fallback",
+                "f495_r2a",
+                "9ef547976",
+                "Batch 495",
+            ],
+        ),
+        (
+            "subpixel-bin-quantized-cache-keys",
+            "caching",
+            &[
+                "SUGGESTION-ONLY NotBenchable-by-domain",
+                "could hog the glyph atlas",
+                "gain nothing from subpixel positioning",
+                "mask-memo-hoist-to-owner-lifetime",
+                "spatial-morton-presort-before-vertex-optimization",
+                "f495_r4a",
+                "9ef547976",
+                "Batch 495",
+            ],
+        ),
+    ];
+    for (id, cat, needles) in cases {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == *id)
+            .unwrap_or_else(|| panic!("b495 rule {id} in corpus"));
+        assert_eq!(&rule.category, cat, "{id}");
+        let notes = rule.context_notes.as_deref().unwrap_or_default();
+        for needle in *needles {
+            assert!(
+                notes.contains(needle),
+                "batch-495 {id} missing needle: {needle}"
+            );
+        }
+        assert!(
+            syn::parse_file(&rule.buggy_code).is_ok() && syn::parse_file(&rule.fixed_code).is_ok(),
+            "batch-495 {id} buggy/fixed must both parse"
+        );
+    }
+    // the five face hosts carry the Batch 495 face markers
+    for (id, marker) in [
+        ("reuse-allocation-clear", "FACE (Batch 495"),
+        ("simd-u16-div255-shift-add", "FACE (Batch 495"),
+        ("dynamic-work-parallelism-ladder", "FACE (Batch 495"),
+        ("precompute-table", "FACE (Batch 495"),
+        ("bounded-overshoot-shared-liveness-check", "FACE (Batch 495"),
+    ] {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == id)
+            .unwrap_or_else(|| panic!("face host {id} in corpus"));
+        assert!(
+            rule.context_notes
+                .as_deref()
+                .unwrap_or_default()
+                .contains(marker),
+            "face host {id} carries the Batch 495 face"
+        );
+    }
+}
