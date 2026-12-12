@@ -1,6 +1,6 @@
 # SmartImposter Family — Parallax Octahedral Impostors, WebGPU Far Field, Procedural Vegetation
 
-**Status:** DISTILLED — mining SLICE 1 LANDED 2026-12-13 (zed-05c8b544@amo, Batch 503 slice 1: shader_perf 19→24, 5 rules + the SP3 face, fixtures b503_perf 7/7, verdict gate AGREE; slice 2 = kernel_opt + rust_perf KO1/KO2/RP1/RP3 + the RP2 outcome, open). Lane-intel routed to seal-sprints Issue 478. Verdict-gate session `1cdcfc94-e830-4e80-ad91-96243a41d96d` (r1 AGREE with 5 riders, all folded; decision-row r2 REVISE → r3 final, recorded in 478).
+**Status:** DISTILLED — mining SLICE 1 LANDED 2026-12-13 (zed-05c8b544@amo, Batch 503 slice 1: shader_perf 19→23 — 4 rules + the SP3 face after verdict r1 session 8e237a23 REFUSED the SP3 standalone-rule promotion [the T1 conditional met by inference alone, the write-down law held, the fifth rule removed in the follow-up commit; the face carries the consistency + once-derivation axis with the corruption mechanism marked INFERRED-unmeasured], fixtures b503_perf 7/7; slice 2 = kernel_opt + rust_perf KO1/KO2/RP1/RP3 + the RP2 outcome, open under the renewed lease exp 2026-12-15T19:00Z). Lane-intel routed to seal-sprints Issue 478. Verdict-gate session `1cdcfc94-e830-4e80-ad91-96243a41d96d` (r1 AGREE with 5 riders, all folded; decision-row r2 REVISE → r3 final, recorded in 478).
 
 ## Sources
 

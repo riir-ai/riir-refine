@@ -193,17 +193,13 @@ no scanner patterns (the B450 R3 deferred-shape precedent).
 
 ## Batch 503 slice 1 (2026-12-13) — the SmartImposter impostor family
 
-Twenty-four rules now. Five joined from the SmartImposter distill (Plan 481 /
+Twenty-three rules now. Four joined from the SmartImposter distill (Plan 481 /
 Research 509, SamG-Coder/SmartImposter-WebGPU @ a7097fd79, quotes byte-verified
 at the pin; slice 1 = the shader_perf half — kernel_opt/rust_perf follow as
 slice 2): `march-coverage-once-per-crossing` (SampleBudget — the coverage
 read spent once per crossing at the binary-refined hit against ONE per-pixel
 threshold drawn per frame; per-step testing biases to max-along-path AND
 costs a fetch/step; m16 the measured REJECTED deterministic arm),
-`march-single-mip-field-consistency` (SampleBudget — the march's cross-step
-comparisons read ONE pinned mip floor(lod+0.5) computed once outside the
-loop; exact LOD only for the winning texel's consumed fetches; mixed mips
-corrupt solidity latches),
 `march-slab-clamp-step-range` (Raymarch — the march's loop indices clamp to
 the ray∩sub-box slab (±1 margin for filtered reads), the
 ray-parallel-outside case refuses in one comparison; composes the
@@ -217,9 +213,18 @@ frames picked stochastically via w⁴-sharpened weights with temporal
 accumulation as the blender, never blended in one frame; blending N
 misaligned parallax views ghosts and pays N fetches).
 Plus one count-neutral FACE on loop-carried-sample-to-explicit-lod (the
-pinned-march-mip twin — the consistency axis beside the owner's
-derivative-safety axis). All suggestion-only NotBenchable-by-domain (the
-dial9/Batch-136 annotation class); march-architecture rules ship corpus-only,
-no scanner patterns (the B501s2 R12 precedent). Fixtures:
-`fixtures/b503_perf_fixtures.rs` (7 arms, standalone debug AND -O — the CPU
-twins of each law's decision, deterministic counters, never wall-clock).
+pinned-march-mip twin — the consistency + once-derivation axis beside the
+owner's derivative-safety axis; the mixed-mip corruption mechanism is
+INFERRED-unmeasured — the source's only level experiment says the pin's
+rounding is not picture-bearing, so the discipline lands as decision
+content). VERDICT RECORD: the SP3 standalone-rule promotion was REFUSED at
+verdict r1 (session 8e237a23) — the plan's T1 conditional was met by
+inference alone, the write-down law holds, SP3 ships as the face only; the
+first landing's fifth rule (`march-single-mip-field-consistency`) was
+removed in the same follow-up commit. All suggestion-only
+NotBenchable-by-domain (the dial9/Batch-136 annotation class);
+march-architecture rules ship corpus-only, no scanner patterns (the B501s2
+R12 precedent). Fixtures: `fixtures/b503_perf_fixtures.rs` (7 arms,
+standalone debug AND -O — the CPU twins of each law's decision,
+deterministic counters, never wall-clock).
+

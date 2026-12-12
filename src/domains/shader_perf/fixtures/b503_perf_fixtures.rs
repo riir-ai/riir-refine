@@ -35,11 +35,15 @@
 //! - f503_sp2b  the one-threshold law: one stochastic threshold drawn
 //!   per pixel per frame and consumed at the crossing — never a
 //!   constant (the m16 REJECTED arm is recorded in-rule, not landed).
-//! - f503_sp3a  the pinned-mip law: the mixed-level arm derives a
-//!   level per fetch (counter > 1) while the pinned arm derives the
-//!   march level EXACTLY ONCE (counter == 1) and answers identically
-//!   at every step (the consistency property); the consumed fetch
-//!   takes the exact level, a separate spend.
+//! - f503_sp3a  the pinned-mip FACE decision content (on
+//!   loop-carried-sample-to-explicit-lod — the rule promotion was
+//!   REFUSED at verdict r1, the write-down law holds): the mixed-level
+//!   arm derives a level per fetch (counter > 1) while the pinned arm
+//!   derives the march level EXACTLY ONCE (counter == 1) and answers
+//!   identically at every step (the consistency discipline, an
+//!   inferred-unmeasured mechanism — recorded as decision content,
+//!   never a measured defect class); the consumed fetch takes the
+//!   exact level, a separate spend.
 //! - f503_sp4a  the slab-clamp law: the clamped walk's hit verdicts
 //!   are IDENTICAL to the full walk over a planted sparse field (the
 //!   0.00-against law at the decision layer); the full walk touches
