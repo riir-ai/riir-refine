@@ -1,6 +1,8 @@
 # Plan 479 — webgpu-virtual-mesh mining batch (kernel_opt WGSL @compute family + rust_perf faces)
 
 **Status:** open — verdict `YES B+ corpus` (Research 507, verdict gate session `fb2a7428-ef9b-4a08-94de-0eb42ba1a37b` r1 REVISE folded → r2 AGREE). Yield estimate 4–7 rules + 4–6 faces, leaning low-end; the kernel_opt WGSL family is where the count comes from.
+**Claimed:** katgpt-rs-2b@amo (webgpu-virtual-mesh mining lane), 1797078363, expires 2026-12-14T12:26:03+00:00
+
 
 **Source:** github.com/ericflo/webgpu-virtual-mesh @ `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167` (Apache-2.0). Research note: `.research/507_webgpu_virtual_mesh_distill.md`.
 
