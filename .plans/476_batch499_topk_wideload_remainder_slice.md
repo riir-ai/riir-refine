@@ -1,6 +1,6 @@
 # Plan 476: Batch 499 — the B497/B498 remainder pool slice (cooperative-topk + wide-load + topk-merge-bitonic; compile-cache-key + grow-in-place T0 face-or-rule)
 
-**Status:** LANDED — T0–T7 complete (the landing commit carries the fold)
+**Status:** LANDED — T0–T7 complete (landed `b30884f2` on develop 2026-12-12; the landing commit carries the fold)
 **Lease closed:** zed-f7105a62@amo, epoch 1797058283, expiry 2026-12-14T07:00:00+00:00 — folded at the landing (the claimant's own lane; verdict session 8865c67d round 1 AGREE, the 5 conditions discharged: g1 fail-set membership verified against issue 278's table, the Metal-cell tracked unblock filed .issues/279 with R1 hardware-absent, the 4171-count parity confirmed across all three postures, rustfmt per touched file + named-file staging, teardown recorded in the close-out)
 
 Mines the B497+B498 remainder pool (`.distill/001_mining_queue_snapshot.md` staged rows, the 12-12 delta sweep; B497 landed `b5e5c27a` / B498 landed `feeabd00` — kernel 1201 / total 2152 is the landing-HEAD base this batch dedups against and re-pins on top of). This lane takes the pool's remaining five rows — disjoint from both landings' files. Coordination: the B498 holder (zed-1c725971@amo) acked the claim 06:51Z ("B499 is yours, no yield"); their lane proceeds to open issues, not mining.
