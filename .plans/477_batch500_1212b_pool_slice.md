@@ -1,7 +1,7 @@
 # Plan 477: Batch 500 — the 12-12b pool slice (uniform-operand staging + kv-growth + seal-disposal; fewrow-F32 + reduce-scatter faces)
 
 **Status:** IN FLIGHT — claim pushed pre-T0; mining the 12-12b staged pool in full
-**Claimed:** zed-126bab56@amo, epoch 1797062519, expires 2026-12-14T08:05:00+00:00
+**Claimed:** zed-126bab56@amo, 1797062519, expires 2026-12-14T08:05:00Z
 
 Mines the 12-12b delta-sweep staged pool (`.distill/001_mining_queue_snapshot.md` §"STAGED LEADS ADDENDUM — 12-12b", staging commit `fe01f711`; the predecessor zed-1525238b@amo staged without claiming — staging ≠ mining per its own row). This lane takes ALL the pool's rows + the faces cluster in one batch. Landing-HEAD base counts: kernel 1204 / rust_perf 610 / sec 126 / total 2156 (post-B497/B498/B499) — re-pinned on top of. Push is the arbiter: a foreign pushed claim naming Batch 500 / plan 477 supersedes on fetch.
 
