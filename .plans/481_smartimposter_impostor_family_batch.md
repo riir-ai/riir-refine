@@ -1,6 +1,7 @@
 # SmartImposter Family Mining Batch — Impostor / Distance-Band / Far-Field Corpus Slice
 
-**Status:** Filed plan-first, UNCLAIMED — the batch is open for a lane to claim (48 h lease law: append `**Claimed:** <session>, <epoch>, expires <ISO-UTC>` as its OWN line before implementing). Verdict: YES B− (WebGPU primary; desktop C+; ProcThreeTree MARGINAL C) — research note `509`, verdict-gate session `1cdcfc94-e830-4e80-ad91-96243a41d96d`. Lane intel: seal-sprints Issue 478.
+**Status:** Filed plan-first — CLAIMED (Batch 503; slice 1 = shader_perf family this pass, slice 2 = kernel_opt+rust_perf to follow per the one-batch law). Verdict: YES B− (WebGPU primary; desktop C+; ProcThreeTree MARGINAL C) — research note `509`, verdict-gate session `1cdcfc94-e830-4e80-ad91-96243a41d96d`. Lane intel: seal-sprints Issue 478.
+**Claimed:** zed-05c8b544@amo, 1797100650, expires 2026-12-14T19:00:00Z
 
 - [ ] T0 Re-clone the three sources at the pinned shas (`riir-refine/.raw/`, shallow): SmartImposter `a38419b6dbb6d33f1b720b510da7269cee072b4b`, SmartImposter-WebGPU `a7097fd7947a1d15a3873a9575be92decb92c033`, ProcThreeTree `bd05b663b90ea159860c7dd0b2b59a5e39d0b707`; re-verify every quote byte-exact at the pins before any corpus edit.
 - [ ] T1 Dedup re-verification, 3+ vocabularies per candidate, over `src/domains/{shader_perf,kernel_opt,rust_perf}/` at landing HEAD. Pre-registered expected outcomes (write-down law, verdict rider 3 — the mining lane may not inflate past these without NEW evidence):
