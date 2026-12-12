@@ -1,6 +1,7 @@
 # Issue 280 — the batch470 div255 GOAT cell is load-sensitive in the full rust_perf_bench suite (red under load, passes alone — disclosed 4×, never routed)
 
-**Status:** OPEN — claimable; the fix lane should be a quiet-box bench lane (the cell is a timing cell; a busy box is NOT the fold)
+**Status:** IN PROGRESS — claimable; the fix lane should be a quiet-box bench lane (the cell is a timing cell; a busy box is NOT the fold)
+**Claimed:** zed-e0261735@amo, 1797103229, expires 2026-12-14T19:20:29+00:00
 
 Found by the Batch 502 close-out while assembling the landing's hygiene record
 (2026-12-13); the finding itself is older — every one of the four disclosing
