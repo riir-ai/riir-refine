@@ -2,6 +2,8 @@
 
 **Status:** verdict AGREED, batch unmined (verdict gate session `f3db16b2-1133-4d99-a0b1-946181c55540` r1 REVISE → r2 AGREE + final close; research note `.research/508_foil_uv_unwrap_distill.md`; source pinned `codepawl/foil @ 0ab1d816331d7870a829746404ef6e0852ccd86e` MIT)
 
+**Claimed:** zed-364c6fb0@amo, 1797092690, expires 2026-12-14T16:30:00Z
+
 - [ ] T0 re-clone `.raw/foil` at the pinned sha (`0ab1d816`) — the filing clone was removed; a stale `.raw/` entry on resume is UNTRUSTED
 - [ ] T0b full-body reads owed from the verdict (Protocol A): parameterize.rs, segment.rs, mesh.rs, foil-cli/main.rs, wasm bindings, tests; **quote the R4 (scale-normalize) and R5 (weld) IN-SOURCE SITES — the verdict located their homes via decisions.tsv rows only; the quote is a hard precondition**
 - [ ] T1 dedup re-verification at landing HEAD (3+ vocabularies per candidate; the raster/UI-render family entries_137/142/143/153 + mesh-preprocessing entries_126 re-grepped; `cargo refine` idle-loop commits may have landed corpus changes between verdict and batch)
