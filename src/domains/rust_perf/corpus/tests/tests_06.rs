@@ -5997,6 +5997,18 @@ impl FastDivU32 {
     }
 }
 
+// #[inline(always)] on BOTH arms (issue 281 remedy): the inlined context
+// is what makes the out-store aliasing provable and both loops
+// vectorizable — the magic arm vectorizes to the umull.2d widen ladder
+// (uhadd.8h halving), the shift-add to native u16 ops; out-of-line both
+// compile scalar and the cell measures the wrong regime. NO
+// black_box(input) guard here: the probe measured it DEFEATING the
+// vectorization (a black_box on a reference is a memory clobber, which
+// kills the no-alias proof the vectorizer needs); absent-work stays
+// blocked by the per-call black_box(out[0]) barrier below — every call
+// is observable, so the timing loop cannot collapse (issue 281 D2b
+// deviation, evidence recorded).
+#[inline(always)]
 pub fn run_buggy(input: &Input) {
     let fd = FastDivU32::new(input.d as u32); // hoisted once
     let src = &input.src;
@@ -6007,6 +6019,7 @@ pub fn run_buggy(input: &Input) {
     std::hint::black_box(out[0]); // the out guard is still alive here — read the slice, no second borrow
 }
 
+#[inline(always)]
 pub fn run_fixed(input: &Input) {
     let src = &input.src;
     let out = &mut *input.out.borrow_mut();

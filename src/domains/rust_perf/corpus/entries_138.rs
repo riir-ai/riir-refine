@@ -139,17 +139,25 @@ fn simd_div255_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![4_096, 16_384, 65_536, 262_144],
         harness: r#"
 // The ÷255 axis on u16 lanes (Plan 448 T3): buggy = the compiler's
-// constant-divisor `/255` loop (the multiply-high vector form, the
-// batch's asm probe: NEON umull-widen+ushr+uzp2-narrow; x86
-// pmulhuw+psrlw — assembly-CONFIRMED vectorized, not a scalar
-// fallback); fixed = the exact shift-add form
+// constant-divisor `/255` loop; fixed = the exact shift-add form
 // (x + (x >> 8) + 1) >> 8 (three u16-lane ops, no widening).
-// Inputs stay in the pinned domain (< 65280) so both arms answer
-// identical bytes. THE PRE-REGISTERED FALSIFIER: the fixed arm must
-// win or tie EVERY size; any loss = the rule dies. The scalar
-// cells run separately (the batch470 scalar-expectation cell);
-// this spec is the SIMD lane axis. Alloc-free by construction
-// (the buffers live in Input, both arms write in place).
+// REGIME DISCLOSURE (riir-refine issue 281): the batch-470 T0 asm
+// probe confirmed the VECTORIZED forms (NEON umull-widen+ushr+uzp2
+// narrow; x86 pmulhuw+psrlw) on the BARE SNIPPET — but at the
+// generated-harness posture (shared &Input, out-of-line) BOTH arms
+// compiled SCALAR: the opaque &Input defeats the no-alias proof, the
+// bounds checks re-load per iteration, and the vectorizer declines.
+// The harness arms now carry #[inline(always)] so the timing loop
+// inlines them and the cell measures the SIMD lane regime this rule
+// claims (both arms re-probed vectorized in the inlined posture at
+// rustc 1.99.0, aarch64 + x86_64). Inputs stay in the pinned domain
+// (< 65280) so both arms answer identical bytes. THE PRE-REGISTERED
+// FALSIFIER: the fixed arm must win or tie EVERY size; any loss = the
+// rule dies (issue 281 pre-registers the x86 tie-or-loss arm as the
+// record's own anti-regime line, never a post-hoc label). The scalar
+// cells run separately (the batch470 scalar-expectation cell); this
+// spec is the SIMD lane axis. Alloc-free by construction (the buffers
+// live in Input, both arms write in place).
 pub struct Input {
     src: Vec<u16>,
     out: std::cell::RefCell<Vec<u16>>, // the B469 lesson: write in place through RefCell (Input is shared &Input), allocs stay 0→0
@@ -168,15 +176,26 @@ pub fn make_input(n: usize) -> Input {
     Input { src, out: std::cell::RefCell::new(vec![0u16; n]) }
 }
 
+// #[inline(always)] + the Research-054 black_box(input) guard: the
+// inlined context is what makes the out-store aliasing provable and
+// the loop vectorizable. ⛔ ISSUE 281 D2b DEVIATION, evidence recorded:
+// the black_box(input) guard itself was MEASURED defeating the
+// vectorization (a black_box on a reference is a memory clobber — it
+// kills the no-alias proof the vectorizer needs; with the guard the
+// inlined driver compiled back to scalar), so the guard is NOT used;
+// absent-work stays blocked by the per-call black_box(&out[0]) barrier
+// below (every call observable, the timing loop cannot collapse).
+#[inline(always)]
 pub fn run_buggy(input: &Input) {
     let src = &input.src;
     let out = &mut input.out.borrow_mut();
     for i in 0..src.len() {
-        out[i] = src[i] / 255; // const divisor: LLVM multiply-high, VECTORIZED (probe-confirmed)
+        out[i] = src[i] / 255; // const divisor: vectorized widen ladder in the inlined posture
     }
     std::hint::black_box(&out[0]);
 }
 
+#[inline(always)]
 pub fn run_fixed(input: &Input) {
     let src = &input.src;
     let out = &mut input.out.borrow_mut();
