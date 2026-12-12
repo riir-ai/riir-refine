@@ -1994,8 +1994,9 @@ mod entries_gpu_186;
 mod entries_gpu_187;
 mod entries_gpu_188;
 mod entries_gpu_189;
-mod entries_gpu_190;
 mod entries_gpu_19;
+mod entries_gpu_190;
+mod entries_gpu_191;
 mod entries_gpu_20;
 mod entries_gpu_21;
 mod entries_gpu_22;
@@ -2245,6 +2246,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_188::entries());
     entries.extend(entries_gpu_189::entries());
     entries.extend(entries_gpu_190::entries());
+    entries.extend(entries_gpu_191::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -4199,6 +4201,14 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::MoeDispatchBackward,
         "H: MoE dispatch + backward",
         &[
+            // Batch 498 +1 (Plan 475): the in-graph expert-cache
+            // lookup+fill law — the cache state moves INTO device
+            // tensors the graph's own ops update in place, small
+            // batches look up AND fill within the graph (side-stream
+            // copies from pinned host memory, per-node event joins,
+            // capture never ends over an open op, two-pass consumption
+            // off the assign planes); llama.cpp @ ade310008, MIT.
+            "in-graph-moe-cache-lookup-and-fill",
             // Batch 427 +1 (Plan 420 / Research 454): OEA batch-aware
             // re-route — remaining slots prefer experts already in the
             // batch's core union; lossy, opt-in; ONE SESSION'S ROWS ARE
