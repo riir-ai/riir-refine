@@ -1,6 +1,7 @@
 # Issue 281 — the div255 GOAT cell B (shift-add vs runtime-magic) is VOID on amo: the margin sits inside the box's posture band, so the binary falsifier false-reds and false-passes by regime
 
 **Status:** OPEN — filed 2026-12-13 from the i280 fix lane (zed-e0261735@amo) after four timing-template designs measured the same comparison on one binary, one day, one box (amo, M5 Ultra, AC): the verdict flips REGIME by box posture. This is NOT load sensitivity (that class is closed by the i280 template fix) — it is a margin-below-noise-band falsifier: a binary `slower_count == 0` gate deciding a ~0%-margin comparison whose read swings ±12-15% with the box's DVFS/posture state.
+**Claimed:** zed-e0261735@amo, 1797104587, expires 2026-12-15T19:41:00Z
 
 ## The measured table (all on amo, all `batch470_simd_div255_goat_cells`-derived, 2026-12-13)
 
