@@ -1,6 +1,6 @@
 # Research 507 — webgpu-virtual-mesh distill (WebGPU virtualized micro-LOD geometry engine)
 
-**Status:** DISTILLED — pending owner decision (verdict gate session `fb2a7428-ef9b-4a08-94de-0eb42ba1a37b` round 1 REVISE — 2 evidence findings folded, both verified by grep — round 2 AGREE; session closed. Batch plan `479`; the batch opens from the mining queue, not from this note.)
+**Status:** RECORD — LANDED (Batch 501 slice 1 2026-12-12: kernel_opt 1205→1211, entries_gpu_194 six rules, verdict AGREE `1e282e2b`; Batch 501 slice 2 landed same day: rust_perf 611→616 entries_156 five rules + 6 owner faces, sec 136→137 pool-tail-guard-deliberate-overread, shader_perf 15→19 four rules + 1 face + 1 annotation, total 2165→2175; the distill verdict session `fb2a7428-ef9b-4a08-94de-0eb42ba1a37b` r1 REVISE — 2 evidence findings folded, both verified by grep — r2 AGREE. Batch plan `479`.)
 
 **Source:** github.com/ericflo/webgpu-virtual-mesh @ `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167` (HEAD 2026-12-05 "Add Apache 2.0 License") — **Apache-2.0**, transcription + outbound-PR both GO. Shallow clone `.raw/webgpu-virtual-mesh` read 2026-12-12 on m3 (user-directed @research+@distill), removed at this filing commit; re-clone at the pinned sha for batch authoring (quotes re-verify at the pin). ~25K LOC: 19.9K TypeScript (engine/) + 5K WGSL (shaders/), zero `todo!`/`FIXME` in the 11 files read (two-lane census, 7 host files + 9 shader/codec files), production-shaped with regression-style comments naming measured incidents.
 

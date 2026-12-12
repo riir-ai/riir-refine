@@ -163,3 +163,30 @@ authoritative). Negative control: two adjudications on
 adaptive-quality-field.wgsl (the volume-march REAL-and-declined for the
 demo lane + its palette fold cheap); R2/R3's predicted may-fire measured
 don't over the 236-file port corpus.
+
+## Batch 501 slice 2 (2026-12-12) — the webgpu-virtual-mesh shader half
+
+Nineteen rules now. Four joined from the webgpu-virtual-mesh distill (Plan
+479 / Research 507, ericflo/webgpu-virtual-mesh @ 563e2b04, quotes
+byte-verified at the pin): `tile-list-deferred-resolve` (StageTraffic — the
+classify-compute appends packed 8x8 tiles per asset with instanceCount
+counted inside the indirect args, the material pass draws only touched tiles
+as instanced quads, the fragment discards on vis-pixel mismatch; the source
+header's 16x16 vs the code's 8x8 drift recorded),
+`analytic-homogeneous-barycentric-resolve` (Numerics — the fragment-stage
+vis-buffer reconstruction via homogeneous analytic barycentrics, exact in
+ONE division, the db.x+db.y+db.z==0 identity cutting a third of the
+derivative FMAs, model transforms once per pixel after the mix; the reader
+CORRECTED the routing premise — the pass is @fragment, which strengthens the
+rule), `exact-pot-hiz-single-dispatch-lds-cascade` (StageTraffic — mip 0
+max-reduces the exact PoT footprint, mips 1-4 in ONE dispatch via LDS with
+3 barriers, 60% fewer barriers, the exactness clause load-bearing),
+`uniform-scale-similarity-distance-fast-path` (Numerics — the
+similarity-transform identity ||M·p−E|| == sc·||p−M⁻¹·E|| gives
+distances with 0 mat4x4 muls when scale is uniform, reflections exact).
+Plus one count-neutral FACE on invariant-recompute-to-varying (the
+march-loop pre-bake pole — volumetric_light.wgsl:69 pre-bakes ortho shadow
+UV + depth step once outside the 28-step march) and one recorded-not-graded
+annotation (the workgroup-uniform SGPR scalarization — vis_tri_cull.wgsl:144-145
+— backend-verification-gated, no rule). Pipeline-shape rules ship corpus-only,
+no scanner patterns (the B450 R3 deferred-shape precedent).

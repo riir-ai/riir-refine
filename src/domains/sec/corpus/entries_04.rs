@@ -1217,5 +1217,68 @@ pub fn component_trusted(mode: u32, gid: u32, trusted: &[u32]) -> bool {
             family: SecFamily::InputValidation,
         },
 
+        // ══ pool-tail-guard-deliberate-overread (UnsafeHygiene; suggest-only; Batch 501 slice 2) ══
+        SecRule {
+            rule_id: "pool-tail-guard-deliberate-overread".to_string(),
+            sec_concept: "a deliberate overread past a buffer's LOGICAL end is UB in Rust unless the ALLOCATION guarantees the slack — so an overread-as-branch-elimination pattern (an unconditioned wide load at the last word, kept unconditional to drop a bounds branch from the hot loop) requires the allocator to OVER-ALLOCATE a named tail guard and the contract to be NAMED AT BOTH SITES: the allocation carries the guard bytes (+16 B for an unconditioned 64-bit load pair) and the reading side documents the guard it relies on — never an implicit assumption that the allocation happens to be large enough. THE SOURCE (ericflo/webgpu-virtual-mesh @ 563e2b04bdfeeb52ebbcc7da6d061f2a433a4167, Apache-2.0 — LICENSE verified in-tree at the T0; T0 clone .raw/webgpu-virtual-mesh 2026-12-12, HEAD == pin EXACT; two-lane reader verification, quotes byte-verified at the pin): shared-pool.ts:124-129 verbatim — '// +16B tail guard guarantees unconditional (wIdx, wIdx+1) 64-bit coalesced vector loads stay 100% in-bounds!' + 'size: this.budgetBytes + 16,' (the allocator site; duplicated at gpu-pool.ts:172-175 with the same comment); the reader site render_mesh.wgsl:72-75 — 'let wIdx = baseWord + (bitPos >> 5u);' / 'let w0 = pagePool[wIdx];' / 'let w1 = pagePool[wIdx + 1u];' (w1 read UNCONDITIONALLY even when bitPos's word pair is the buffer's last); the overread-as-branch-elimination motivation virtual_mesh_scene.wgsl:1201-1202 — '// bx <= 15, by <= 15 -> bx + by <= 30 <= 32 ALWAYS: single 64-bit load unpacks gx & gy unconditionally,' + '// +1 tail word unpacks gz ONLY when posBits > 32!' (pw1 at :1209 loaded unconditionally, the unpack gated). THE RUST PORTING HAZARD (why this is a sec rule, not a perf note): in TypeScript the read past logical length within the allocation returns slack; in Rust an out-of-bounds READ past the allocation is UNDEFINED BEHAVIOR — slice indexing panics (safe) and raw-pointer reads are UB (the UB class: reading allocated-but-never-written memory is fine for integers but the PATTERN is unbounded unless the allocation provably covers it). THE LAW FOR THE RUST SHAPE: (1) the allocation over-allocates by the guard the widest unconditional load needs (16 B for a 64-bit pair at the last word), (2) BOTH sites name the contract (the allocator's comment IS the contract; the reader's doc names the guard it relies on — the source names it at BOTH, the correctness is the pair, not either half), (3) the guard is counted IN the capacity arithmetic (budgetBytes + 16, not hidden in a rounding step where a resize would drop it), (4) debug builds may assert the true bound (index < logical_len + guard_words) so the invariant is checked where the cost is acceptable. ANTI-REGIMES: a bounded/index-checked read (no overread, no guard needed — the guard is FOR the unconditioned-load optimization, never a substitute for bounds checks on variable indexing); untrusted-input-driven offsets (the guard covers a PROVEN bound — bx + by <= 30 <= 32 — never an attacker-controlled index); a guard named at only ONE site (the other half drifts — a reader change widening the load past the guard is silent UB). Detector: none at landing (the pattern needs the allocator/reader pair knowledge; vocabulary-gated, deferred). Suggest-only: the guard width and the assert policy are the pipeline's contract. Fixture: fixtures/b501s2_sec_fixtures.rs (the guard pair — an over-allocating pool whose unconditioned last-word pair load stays in bounds, vs the planted undguarded reallocation where a resize drops the guard and the load is UB-shaped — caught by the bounds oracle; the single-site drift arm). Source: ericflo/webgpu-virtual-mesh @ 563e2b04 (Apache-2.0). Plan 479 / Research 507 (candidate 14, the sec glance graded RULE at authoring — the plan's drop-or-note conditional resolved RULE because the Rust-porting hazard is a real UB class the corpus's UnsafeHygiene family lacks). Batch 501 slice 2.".to_string(),
+            buggy_code: r#"// THE DEFECT: a pool whose allocation is sized to the LOGICAL
+// budget, read through a raw window that loads the last word PAIR
+// unconditionally (branch-free hot loop). The +1 load reads past
+// the allocation when wIdx is the last word — UB-shaped in Rust.
+#![allow(dead_code)]
+
+struct PagePool {
+    words: Vec<u32>, // sized exactly budget_words — no guard
+}
+
+impl PagePool {
+    fn word_pair(&self, w_idx: usize) -> (u32, u32) {
+        // w_idx may be the LAST word; w_idx + 1 is read unconditionally
+        // to keep the hot loop branch-free. With no tail guard this is
+        // an out-of-bounds read at the buffer's end.
+        unsafe { (
+            *self.words.as_ptr().add(w_idx),
+            *self.words.as_ptr().add(w_idx + 1), // UB at the last word
+        ) }
+    }
+}
+"#.to_string(),
+            fixed_code: r#"// THE FIX: the allocation over-allocates a NAMED tail guard (16 B
+// = one 64-bit pair) counted IN the capacity arithmetic, and BOTH
+// sites carry the contract; debug asserts the true bound.
+#![allow(dead_code)]
+
+const TAIL_GUARD_WORDS: usize = 2; // one 64-bit pair: 16 B
+
+struct PagePool {
+    words: Vec<u32>,
+    logical_words: usize,
+}
+
+impl PagePool {
+    /// Allocator site: budget + TAIL_GUARD_WORDS — the guard is part
+    /// of the allocation arithmetic, never a rounding accident.
+    fn new(logical_words: usize) -> Self {
+        Self {
+            words: vec![0; logical_words + TAIL_GUARD_WORDS],
+            logical_words: logical_words,
+        }
+    }
+
+    /// Reader site: the unconditioned pair load RELIES ON the guard —
+    /// named here, and debug-asserted so a reader-side widening past
+    /// the guard fails loud instead of silently reading UB.
+    fn word_pair(&self, w_idx: usize) -> (u32, u32) {
+        debug_assert!(w_idx + 1 < self.logical_words + TAIL_GUARD_WORDS);
+        unsafe { (
+            *self.words.as_ptr().add(w_idx),
+            *self.words.as_ptr().add(w_idx + 1),
+        ) }
+    }
+}
+"#.to_string(),
+            family: SecFamily::UnsafeHygiene,
+        },
+
     ]
 }
