@@ -76,7 +76,19 @@ Honest expectation deviations (the falsifier is the gate — both PASS decisivel
 
 Landing (commit 2, the SAME session as the read per the sequencing): cell B `#[ignore]` lifted (the loud void is lifted by a PASSING read in the same session — the verdict's own sequencing); cell A's falsifier becomes the classified arch gate per the pre-registered x86 decision tree (aarch64 strict — any Slower kills; x86_64 — a Slower is the documented anti-regime arm, ARCH-CONDITIONAL, recorded never a rule-kill; unclassified arches strict by default); the void-history comments rewritten to the arc. Gate posture verified: cell B now executes in the plain filter (Layer 5c's `cargo test --tests` posture — no flag needed), clippy `-D warnings` clean at the feature posture.
 
-**Status stays OPEN:** the bmo a49b0399 confirmation and the 4090 dc273833 x86 classification leg remain (both fetch+reset to origin/develop at run time — they pick this landing up); HISTORY row at close (after the x86 leg).
+**Status stays OPEN:** the corrected cross-box legs remain — 4090 `01a26c08-655f` (x86 classification, BOTH cells live post-lift) and bmo `01a26c08-869d` (cell-B confirmation, completing a49b0399's PARTIAL); both notify regime@amo at start/end; HISTORY row at close (after the x86 leg).
+
+## Cross-box leg 1 — bmo a49b0399 PARTIAL (2026-12-12/13, exit 0 20:48Z) + the runbook defect it exposed
+
+The bmo job ran the STALE runbook shape ("cells A+C live + cell B `--ignored`"): its cell-B pass filtered `--ignored` AFTER commit b6c001b7 had already lifted the ignore → matched **0 tests**, exit 0 — cell B never ran on bmo; the confirmation covers A+C only (flagged first-hand by zed-7047b775@amo).
+
+| cell (bmo aarch64, new posture) | read |
+|---|---|
+| A (const-div) | tie 1.00 at every size incl. n=4096 — falsifier slower=0 PASS. **Second expectation miss on the n=4096 Faster arm** (amo tied too): the pre-registered n=4096 Faster expectation is REFUTED on both aarch64 boxes — at 8 KiB in / 8 KiB out the fixed arm's ALU saving does not separate inside the timer's resolution; the falsifier (win-or-tie) is unaffected. |
+| C (scalar expectation) | ties — the documented reading |
+| B (runtime-magic) | **UNSEEN on bmo** — the corrected leg `01a26c08-869d` re-books it (cell-B exact filter, no `--ignored`, `--test-threads=1`) |
+
+**Corrected bookings (2026-12-13, regime@amo):** the queued x86 job dc273833 (`01a26bdb-7e0d`) carried the SAME stale shape and was CANCELLED UNSTARTED; re-booked as 4090 `01a26c08-655f` (one pass, substring filter `batch470_simd_div255` matches BOTH live fns post-lift, `--test-threads=1`, notify regime@amo). ⛔ Runbook law for any future leg of this family: after the ignore lift, `--ignored` matches NOTHING (the loud-void mechanism inverted into a silent void); and `--exact` needs the FULL test path (`domains::rust_perf::corpus::tests::tests_06::…`) — a short name with `--exact` matches 0. Substring filter + no ignore flag is the shape that cannot silently no-op.
 
 ## What this issue owns
 
