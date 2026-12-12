@@ -1,7 +1,8 @@
 # 478 — maya-inkling-mini third-delta transcription batch (kernel_opt, ik2-scoped)
 
 **Status:** STAGED UNCLAIMED (verdict recorded 2026-12-12, Plan 478; renumbered 473→477→478 at rebase — origin allocated 473-477 for B496-499 + the Batch-500 claim while this verdict was in flight; nominal Batch re-derives at landing HEAD).
-**Claimed:** zed-aeb3c928@amo (riir-refine lane), 1797071003, expires 2026-12-14T10:23:23Z Controlling verdict: Research 429 §Delta 2026-12-12 (verdict gate session `06f2c610-8c1d-4bc4-9136-716286c9b894`, r1 REVISE folded → r2 AGREE). Source pin of record: `262540e4` (2026-11-29 tip, MIT) — **history rewritten upstream twice; `e819852f` is NOT an ancestor; every quote site re-verifies at the T0 tip, never assumed.**
+**Claimed:** zed-aeb3c928@amo (riir-refine lane), 1797071003, expires 2026-12-14T10:23:23Z
+Controlling verdict: Research 429 §Delta 2026-12-12 (verdict gate session `06f2c610-8c1d-4bc4-9136-716286c9b894`, r1 REVISE folded → r2 AGREE). Source pin of record: `262540e4` (2026-11-29 tip, MIT) — **history rewritten upstream twice; `e819852f` is NOT an ancestor; every quote site re-verifies at the T0 tip, never assumed.**
 
 ## Source
 
