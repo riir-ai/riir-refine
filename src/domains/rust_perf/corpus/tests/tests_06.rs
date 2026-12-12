@@ -7295,3 +7295,59 @@ fn batch495_egui_rules_landed_and_annotated() {
         );
     }
 }
+
+/// Batch 502 — the two BENCHABLE rules' Pareto cells (R1 the GOAT lead, R2
+/// the open-margin question; the other four rules are suggestion-only
+/// `NotBenchable` with `bench_spec: None`, the measurement-honesty/layout
+/// annotation class — their fixture arms carry the decision evidence).
+/// SLOW (spawns a cargo build + run per rule in a temp crate): run explicitly
+/// with `cargo test -p riir-refine --lib --features rust_perf_bench
+/// batch502_pareto -- --ignored --nocapture`. R1's -O tripwire read ~289x on
+/// the dilation kernel (author pre-flight), a robust `ParetoDominant` expected;
+/// R2's jump-vs-slide margin is the open question — the verdict is recorded
+/// honestly and a Tie/loss is a verdict the landing adjudicates (the ungoat
+/// law: demote in the landing commit, never a deferred note), so this cell
+/// asserts only that the validator RAN at every swept size.
+#[cfg(feature = "rust_perf_bench")]
+#[test]
+#[ignore = "slow: spawns cargo build+run per rule (temp bench crates)"]
+fn batch502_pareto_benches() {
+    let corpus = build_perf_seed_corpus();
+    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
+    for rid in [
+        "bitwise-chebyshev-dilation-word-carry",
+        "placement-scan-collision-jump",
+    ] {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == rid)
+            .unwrap_or_else(|| panic!("batch-502 rule '{rid}' missing"));
+        let verdict = validator.validate(rid, e.bench_spec.as_ref());
+        let b = match &verdict {
+            crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+            crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(n) => {
+                panic!("batch-502 '{rid}' unexpectedly NotBenchable: {n:?}")
+            }
+        };
+        assert!(b.ran, "batch-502 '{rid}' bench must run: {:?}", b.error);
+        println!(
+            "batch-502 {rid}: {:?} faster={} slower={} tie={}",
+            b.overall, b.faster_count, b.slower_count, b.tie_count
+        );
+        for r in &b.results {
+            println!(
+                "  n={:>6} buggy={:>9}ns fixed={:>9}ns speedup={:.2}x allocs {}→{} bytes {}→{} outcome={:?}",
+                r.size,
+                r.buggy_ns,
+                r.fixed_ns,
+                r.speedup,
+                r.buggy_allocs,
+                r.fixed_allocs,
+                r.buggy_alloc_bytes,
+                r.fixed_alloc_bytes,
+                r.outcome
+            );
+        }
+    }
+}
