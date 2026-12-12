@@ -153,6 +153,9 @@ pub const LINT_GROUPS: &[(&str, &str)] = &[
     ("needless_option_as_deref", "pedantic"),
     ("needless_pass_by_ref_mut", "nursery"),
     ("needless_range_loop", "style"),
+    // The solo lane II (2026-12-12): probed pedantic at the installed
+    // 1.99 driver (`-W clippy::pedantic` fires it, plain clippy silent).
+    ("needless_raw_string_hashes", "pedantic"),
     ("needless_return", "style"),
     ("new_without_default", "style"),
     ("nonnull_unchecked_on_box_ptr", "complexity"),

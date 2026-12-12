@@ -272,6 +272,7 @@ pub mod needless_match;
 pub mod needless_option_as_deref;
 pub mod needless_pass_by_ref_mut;
 pub mod needless_range_loop;
+pub mod needless_raw_string_hashes;
 pub mod needless_return;
 pub mod new_without_default;
 pub mod nonnull_unchecked_on_box_ptr;
@@ -845,6 +846,19 @@ pub const FIXABLE_LINTS: &[&str] = &[
     // signature only (the into_iter_on_ref provenance precedent);
     // Option<String> — the legitimate conversion — refuses.
     "needless_option_as_deref",
+    // ── the post-mining-intake solo lane II (2026-12-12, the sec
+    // entries_04 measured gap — the same-day manual heal's gap closer) —
+    // raw-string hash reduction to the content-required minimum: the
+    // upstream quote-run fold ported VERBATIM (req = max over content of
+    // 1 + #-run after each quote, fire iff req < max, the defensive
+    // break = silence) — probe-pinned on the installed 1.99 driver: the
+    // 1→0 class fires (r#"plain"# → r"plain"), content WITH quotes
+    // reduces fine, the re-terminating shapes refuse BY THE ALGORITHM;
+    // delimiters-only rewrite, content byte-identical, value identity by
+    // construction (raw strings process no escapes). PEDANTIC group
+    // (allow-by-default — the lint_level gate's membership pin; the
+    // intake's style-group note corrected by the probe).
+    "needless_raw_string_hashes",
     // Every TAB in a doc comment → four spaces. FIXABLE by construction:
     // comment bytes carry zero semantics and the replacement is clippy's
     // own per-occurrence suggestion shape (probe: one `\t` → '    ', two →
@@ -1480,6 +1494,8 @@ fn collect_rule_edits(
         "into_iter_on_ref" => into_iter_on_ref::collect_edits(source, file),
         // ── the post-mining-intake solo lane (2026-12-05) ──
         "needless_option_as_deref" => needless_option_as_deref::collect_edits(source, file),
+        // ── the post-mining-intake solo lane II (2026-12-12) ──
+        "needless_raw_string_hashes" => needless_raw_string_hashes::collect_edits(source, file),
         // ── Batch 171 (the coverage-report pack XIV — Plan 163) ──
         "tabs_in_doc_comments" => tabs_in_doc_comments::collect_edits(source, file),
         "map_clone" => map_clone::collect_edits(source, file),

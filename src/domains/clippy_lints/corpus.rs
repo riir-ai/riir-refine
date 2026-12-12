@@ -1077,6 +1077,17 @@ pub fn build_seed_corpus() -> Corpus<ClippyLintDomain> {
             buggy_code: "fn f(hits: &mut Vec<u8>, s: Option<&str>) -> String { hits.push(0); s.as_deref().unwrap_or(\"?\").len().to_string() }".to_string(),
             fixed_code: "fn f(hits: &mut Vec<u8>, s: Option<&str>) -> String { hits.push(0); s.unwrap_or(\"?\").len().to_string() }".to_string(),
         },
+        // ── the post-mining-intake solo lane II (2026-12-12, the sec
+        // entries_04 measured gap — the 12-12 manual heal's gap closer;
+        // probe 2026-12-12 clippy 1.99: pedantic group, the quote-run
+        // fold's exact firing surface — the 1→0 class fires, the
+        // re-terminating shapes refuse by the algorithm). ──
+        ClippyFixEntry {
+            lint_name: "needless_raw_string_hashes".to_string(),
+            lint_group: "pedantic".to_string(),
+            buggy_code: "const BANNER: &str = r#\"plain body text\"#;\nfn main() { println!(\"{BANNER}\"); }".to_string(),
+            fixed_code: "const BANNER: &str = r\"plain body text\";\nfn main() { println!(\"{BANNER}\"); }".to_string(),
+        },
         // ── Batch 171 (the coverage-report pack XIV, Plan 163): the
         // comment-byte tab spacing (probe: `///`/`//!`/`/** */`/code
         // samples all fire; regular `//` silent — mirrored) + the

@@ -117,6 +117,7 @@ fn allow_by_default_blast_radius_is_pinned_by_membership() {
         "missing_panics_doc",
         "needless_option_as_deref",
         "needless_pass_by_ref_mut",
+        "needless_raw_string_hashes",
         "range_plus_one",
         "redundant_closure_for_method_calls",
         "semicolon_if_nothing_returned",
@@ -509,8 +510,8 @@ fn gated_lints_honours_crate_level_and_group_opt_in() {
     );
     assert_eq!(
         all_gated.len(),
-        27,
-        "the pinned allow-by-default fix-set membership (plan 354: the doc-section pair joins — both pedantic, the same KIND as doc_markdown)"
+        28,
+        "the pinned allow-by-default fix-set membership (solo lane II 2026-12-12: needless_raw_string_hashes joins — pedantic, probed at the installed 1.99 driver; the intake's style-group note corrected by the probe)"
     );
 
     let ped = gated_lints(&none, &["pedantic".to_string()]);
