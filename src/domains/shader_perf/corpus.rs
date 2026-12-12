@@ -97,9 +97,191 @@ pub fn build_shader_seed_corpus() -> ShaderSeedCorpus {
             ),
             rule(
                 "loop-carried-sample-to-explicit-lod",
-                "textureSample inside a potentially-unbounded loop in a @fragment function: implicit derivatives are implementation-defined WGSL where the trip count is non-uniform (per-pixel divergence). TWO-REGIME — explicit-LOD (textureSampleLevel) is semantics-preserving ONLY where the LOD is reconstructible (the screen-space-uniform / fullscreen-quad class, LOD 0); everywhere else the substitution GUESSES the LOD and is a visual break wearing a perf fix's clothes. v1 ships the citation with this annotation; the bounded proposer is refused on the non-reconstructible shapes (the guessed-lod-substitution refusal).",
+                "textureSample inside a potentially-unbounded loop in a @fragment function: implicit derivatives are implementation-defined WGSL where the trip count is non-uniform (per-pixel divergence). TWO-REGIME — explicit-LOD (textureSampleLevel) is semantics-preserving ONLY where the LOD is reconstructible (the screen-space-uniform / fullscreen-quad class, LOD 0); everywhere else the substitution GUESSES the LOD and is a visual break wearing a perf fix's clothes. v1 ships the citation with this annotation; the bounded proposer is refused on the non-reconstructible shapes (the guessed-lod-substitution refusal). FACE (Batch 503 slice 1, Plan 481 / Research 509 SP3, count-neutral — the PINNED-MARCH-MIP twin, SamG-Coder/SmartImposter-WebGPU @ a7097fd79 MIT, quotes byte-verified at the pin 2026-12-12): when the loop's samples ARE explicit-LOD (this annotation's advice followed), a march whose steps COMPARE samples against each other (solidity latches, span tests) reads the whole field at ONE PINNED level — march.wgsl 'm.march_lod = floor(m.lod + 0.5);' computed once outside the loop, every in-loop depth/coverage fetch passing it — while the EXACT level goes only to the fetches whose value is consumed directly (the winning texel's albedo/normal, 'out.a = textureSampleLevel(atlas_albedo, atlas_sampler, auv, m.layer, m.lod)'). THE AXIS THIS FACE ADDS: the owner flags implicit-vs-explicit LOD under the derivative hazard; the face adds the CONSISTENCY axis — mixed mips corrupt cross-step comparisons (a coarse read unlatches a fine read's solid) and one pinned level is one cache working set — with the bias-shift falsifier from RESULTS-march.md ('moving it a level either way changed nothing measurable on the opaque crowns': the pinned level's rounding is not picture-bearing). The pinned-level rule itself lands as march-single-mip-field-consistency (compose, never merge). Batch 503 slice 1.",
                 "@fragment\nfn glow(t: texture_2d<f32>, s: sampler, uv: vec2<f32>) -> vec4<f32> {\n  var acc = vec4<f32>(0.0);\n  var i = 0u;\n  loop {\n    i = i + 1u;\n    if (i >= 64u) { break; }\n    let off = f32(i) * 0.003;\n    acc = acc + textureSample(t, s, uv + vec2<f32>(off, 0.0));\n  }\n  return acc / 64.0;\n}",
                 "@fragment\nfn glow(t: texture_2d<f32>, s: sampler, uv: vec2<f32>) -> vec4<f32> {\n  var acc = vec4<f32>(0.0);\n  var i = 0u;\n  loop {\n    i = i + 1u;\n    if (i >= 64u) { break; }\n    let off = f32(i) * 0.003;\n    // explicit LOD 0: valid ONLY in the screen-space-uniform class —\n    // annotate + verify the scene is a fullscreen quad before taking.\n    acc = acc + textureSampleLevel(t, s, uv + vec2<f32>(off, 0.0), 0.0);\n  }\n  return acc / 64.0;\n}",
+                ShaderFamily::SampleBudget,
+            ),
+            // ── Batch 503 slice 1 (Plan 481 / Research 509, the
+            // SmartImposter impostor family @ a7097fd79) ─────────────────
+            rule(
+                "march-coverage-once-per-crossing",
+                "THE DECISION SOURCE (Research 509 SP2, SamG-Coder/SmartImposter-WebGPU @ a7097fd79 MIT, quotes byte-verified at the pin 2026-12-12): a parallax/occlusion march that tests COVERAGE (an occupancy texel against an acceptance threshold) decides it ONCE PER CROSSING — one per-pixel threshold drawn per frame, and the coverage read spent only at the BINARY-REFINED hit — never per march step. Per-step testing biases to the max-along-path (every step that grazes foliage passes, so crowns read too dense and shadows read solid) AND costs a fetch per step; the source measured the deterministic alternative REJECTED: m16_nochance (heaviest frame + coverage over a half instead of chance) changed the picture by 3.37 against m09 and was NO faster (RESULTS-march.md). Verbatim, forest/march.wgsl — the ONE threshold per pixel per frame: 'm.thr = mix(0.03, 0.97, rnd01(hash2(px) ^ pcg(frame.counters.x * 7919u + plant * 104729u)));' and the ONCE-PER-CROSSING spend — the coverage read runs only at the refined hit of a front-crossing latch ('if (coverage_at(m, cell, sc.xy) > m.thr) { return Hit(true, hi, sc.xy); }' inside march_frame, after the 6-halving refinement, under 'front-crossings-only (empty→solid latch)' from the file header). THE AXIS THIS RULE OWNS: WHERE the coverage fetch is spent (once per crossing, at the refined surface) and HOW the accept/reject threshold is drawn (one stochastic per-pixel value per frame — temporal accumulation averages the draw) — a sampling-COUNT + statistics axis, NOT the loop-carried-sample-to-explicit-lod owner's derivative/LOD-safety axis (the march here already samples explicit LODs) and NOT the fragment-sample-budget per-fn count. ANTI-REGIME: a march whose per-step quantity is the DISTANCE FIELD itself (SDF/depth stepping — every step IS the measurement; this rule governs the binary coverage QUESTION asked about a candidate hit); single-frame renders with no accumulation (a stochastic threshold flickers frame to frame — blend or fix the threshold there); fields where a per-step occupancy answer feeds integration (transmittance accumulation IS the per-step work). Suggest-only (quality+perf decision content — no validator hosts the picture-difference axis, the dial9/Batch-136 annotation class); no scanner pattern (march-architecture rule, corpus + fixtures authoritative — the B501s2 R12 precedent). Plan 481 / Research 509. Batch 503 slice 1.",
+                "// THE DEFECT: coverage tested at EVERY march step — a fetch
+// per step, and the max-along-path bias (every foliage-grazing step
+// passes): crowns too dense, shadows solid.
+fn march(m: Ctx, cell: vec2f, A: vec3f, B: vec3f, t0: f32, t1: f32) -> Hit {
+  let steps = 24;
+  let dt = (t1 - t0) / f32(steps);
+  for (var i = 0; i < steps; i++) {
+    let t = t0 + dt * f32(i);
+    let s = A + B * t;
+    // per-step coverage question — wrong statistics AND a fetch/step:
+    if (coverage_at(m, cell, s.xy) > m.thr) { return Hit(true, t, s.xy); }
+  }
+  return Hit(false, 0.0, vec2f(0.0));
+}
+// ...and a FIXED threshold (0.5): deterministic, no per-frame draw.
+let thr = 0.5;",
+                "// THE FIX: front-crossing latch + binary refinement, coverage
+// asked ONCE at the refined hit; ONE per-pixel threshold drawn per
+// frame (temporal accumulation averages the draw).
+fn march(m: Ctx, cell: vec2f, A: vec3f, B: vec3f, t0: f32, t1: f32) -> Hit {
+  let steps = 24;
+  let dt = (t1 - t0) / f32(steps);
+  var t_prev = t0;
+  var inside = false;
+  for (var i = 0; i <= steps; i++) {
+    let t = t0 + dt * f32(i);
+    let sol = solid(m, cell, A + B * t);
+    if (inside || i == 0) { inside = sol; t_prev = t; continue; }
+    if (sol) {
+      var lo = t_prev; var hi = t;
+      for (var k = 0; k < 6; k++) { // refine the crossing
+        let mid = 0.5 * (lo + hi);
+        if (solid(m, cell, A + B * mid)) { hi = mid; } else { lo = mid; }
+      }
+      let sc = A + B * hi;
+      // ONE coverage read, at the refined hit, against the frame's draw:
+      if (coverage_at(m, cell, sc.xy) > m.thr) { return Hit(true, hi, sc.xy); }
+      inside = true;
+    }
+    t_prev = t;
+  }
+  return Hit(false, 0.0, vec2f(0.0));
+}
+// one stochastic threshold per pixel per frame, drawn outside the loop:
+let thr = mix(0.03, 0.97, rnd01(hash2(px) ^ pcg(frameCount * 7919u + plant * 104729u)));",
+                ShaderFamily::SampleBudget,
+            ),
+            rule(
+                "march-single-mip-field-consistency",
+                "THE DECISION SOURCE (Research 509 SP3, SamG-Coder/SmartImposter-WebGPU @ a7097fd79 MIT, quotes byte-verified at the pin 2026-12-12): a march whose steps COMPARE samples against each other (solidity latches, span tests, step-to-step deltas) reads the whole field at ONE PINNED mip — floor(lod + 0.5) computed once outside the loop — while the EXACT per-pixel LOD is spent only where a fetched value is consumed directly (the winning texel's albedo/normal). The pinned level is what makes the march's comparisons sound: a solidity test at step i compares against the latch from step i-1 — mixed mips corrupt the comparison (a coarse read says empty where the fine read said solid, so the latch flickers and the refinement interval is wrong), and a single level is one texture-cache working set instead of a ladder walk. Verbatim, forest/march.wgsl: 'm.march_lod = floor(m.lod + 0.5);' — one pinned level for the march; every in-loop depth/coverage fetch passes it ('textureSampleLevel(atlas_depth, atlas_sampler, atlas_uv(m, cell, s.xy), m.layer, m.march_lod)' in solid()/coverage_at()); the WINNING fetches take the exact level ('out.a = textureSampleLevel(atlas_albedo, atlas_sampler, auv, m.layer, m.lod);' + the normal twin) — exact LOD only where the value is consumed. Measured: RESULTS-march.md checked the level bias 'by moving it a level either way — changed nothing measurable on the opaque crowns' (the pinned level's rounding is not picture-bearing) and the skip experiments held hits identical (0.00 against) with reads pinned. THE AXIS THIS RULE OWNS: CONSISTENCY of the marched field (one level for cross-step comparisons, computed once, outside the loop) — NOT the loop-carried-sample-to-explicit-lod owner's derivative-safety axis (this march's samples are already explicit-LOD; the face on that owner records the pinned-level twin) and NOT a claim that exact LOD is wrong for consumed fetches. ANTI-REGIME: marches whose per-step fetch is consumed directly at that step (no cross-step comparison — the exact level is correct there); fields stored single-mip; pipelines where the exact per-pixel gradient is the measurement. Suggest-only (no validator hosts cache-locality/consistency — the dial9/Batch-136 annotation class); no scanner pattern (the discriminator needs the march's comparison structure, corpus + fixtures authoritative). Plan 481 / Research 509. Batch 503 slice 1.",
+                "// THE DEFECT: the march recomputes (or varies) the LOD per
+// fetch — cross-step comparisons mix levels, the latch flickers,
+// and the cache walks a ladder per step.
+fn solid(m: Ctx, cell: vec2f, s: vec3f) -> bool {
+  let lod = log2(max(length(s.xy - m.px) * m.texel, 1.0)); // per-fetch
+  let dz = textureSampleLevel(atlas_depth, atlas_sampler,
+                              atlas_uv(m, cell, s.xy), m.layer, lod).rg;
+  return dz.y > 0.02 && s.z <= dz.x * 2.0 - 1.0;
+}
+// ...and the winner re-reads at the same per-fetch level.
+let col = textureSampleLevel(atlas_albedo, atlas_sampler, auv, m.layer, lodWin);",
+                "// THE FIX: ONE pinned level for the marched field (computed
+// once, outside the loop); exact LOD only for consumed fetches.
+// m.march_lod = floor(m.lod + 0.5);
+fn solid(m: Ctx, cell: vec2f, s: vec3f) -> bool {
+  let dz = textureSampleLevel(atlas_depth, atlas_sampler,
+                              atlas_uv(m, cell, s.xy), m.layer, m.march_lod).rg;
+  return dz.y > 0.02 && s.z <= dz.x * 2.0 - 1.0;
+}
+// the winner's albedo/normal read the EXACT per-pixel level:
+let col = textureSampleLevel(atlas_albedo, atlas_sampler, auv, m.layer, m.lod);",
+                ShaderFamily::SampleBudget,
+            ),
+            rule(
+                "march-slab-clamp-step-range",
+                "THE DECISION SOURCE (Research 509 SP4, SamG-Coder/SmartImposter-WebGPU @ a7097fd79 MIT, quotes byte-verified at the pin 2026-12-12): a march over a bounded span whose SAMPLE DOMAIN carries a second, TIGHTER bound — per-cell/per-frame bounds data — clamps the LOOP INDICES to the sub-slab before stepping (exact i_first/i_last from the ray∩sub-box interval, ±1 step margin for the filtered reads at the boundary) instead of marching [0, N] and testing containment per step; the perpendicular axes EARLY-OUT (ray parallel to an axis outside the slab = no hit, one comparison) instead of relying on per-sample rejection. The outer span (ray∩domain) stays the analytical-span-bound owner's (volume-march-analytical-span-bound — compose, never merge: that owner computes tNear/tFar once; THIS clamps the already-bounded march to the data-driven sub-domain at step-index granularity). Verbatim, forest/march.wgsl march_frame — the sub-box slab solve then the index clamp: 'near = max(near, min(ta, tb)); far = min(far, max(ta, tb));' + 'if (!(near <= far)) { return Hit(false, ...); }' + 'i_first = max(i32(floor((near - t0) / dt)) - 1, 0); i_last = min(i32(ceil((far - t0) / dt)) + 1, steps);' (the ±1 margin because the bounds/coverage reads are filtered — the texel's support reaches past the box edge) — then the loop runs 'for (var i = i_first; i <= i_last; i++)'. The parallel-axis containment ('if (abs(B[k]) < 1e-9) { if (A[k] + B[k]*t0 < fb.lo[k] || ...) return miss; }') kills ray-parallel misses in one compare. Measured: the bounds skip family held hits byte-identical — m05/m07/m09 all '0.00 against m02', and m17's counters price the class: depth reads −15 to −17%, march steps −21 to −24%, hits identical (RESULTS-march.md). ANTI-REGIME: no sub-domain data exists (the outer span is all the march has — the span-bound owner's shape); unfiltered point lookups at the boundary (drop the ±1 margin only with PROOF the lookup is point-exact); sub-domain finer than a step (the clamp degenerates to the loop itself). Suggest-only (no validator hosts step counts — the dial9/Batch-136 annotation class); no scanner pattern (needs the bounds-data relationship, corpus + fixtures authoritative). Plan 481 / Research 509. Batch 503 slice 1.",
+                "// THE DEFECT: the march walks the FULL [0, N] range and lets
+// per-sample tests reject the empty outside-slab steps.
+fn march_frame(m: Ctx, cell: vec2f, A: vec3f, B: vec3f, t0: f32, t1: f32) -> Hit {
+  let steps = clamp(i32(ceil(depthSpan / (0.8 * SHELL))), 6, 40);
+  let dt = (t1 - t0) / f32(steps);
+  for (var i = 0; i <= steps; i++) {           // every step, in or out
+    let t = t0 + dt * f32(i);
+    let s = A + B * t;
+    if (!inDomain(s)) { continue; }            // rejection per sample
+    if (solid(m, cell, s)) { return Hit(true, t, s.xy); }
+  }
+  return Hit(false, 0.0, vec2f(0.0));
+}
+// ray-parallel axes fall out of the per-sample test (no early-out).",
+                "// THE FIX: solve the ray∩sub-box slab, clamp the indices
+// (±1 margin for filtered reads), early-out the parallel axes.
+fn march_frame(m: Ctx, cell: vec2f, A: vec3f, B: vec3f, t0: f32, t1: f32) -> Hit {
+  let steps = clamp(i32(ceil(depthSpan / (0.8 * SHELL))), 6, 40);
+  let dt = (t1 - t0) / f32(steps);
+  let fb = frameBox(m, cell);
+  var near = t0; var far = t1;
+  for (var k = 0; k < 3; k++) {
+    if (abs(B[k]) < 1e-9) {                    // parallel: containment once
+      if (A[k] + B[k] * t0 < fb.lo[k] || A[k] + B[k] * t0 > fb.hi[k]) {
+        return Hit(false, 0.0, vec2f(0.0));
+      }
+    } else {
+      let ta = (fb.lo[k] - A[k]) / B[k];
+      let tb = (fb.hi[k] - A[k]) / B[k];
+      near = max(near, min(ta, tb));
+      far = min(far, max(ta, tb));
+    }
+  }
+  if (!(near <= far)) { return Hit(false, 0.0, vec2f(0.0)); }
+  let i0 = max(i32(floor((near - t0) / dt)) - 1, 0);  // ±1: filtered reads
+  let i1 = min(i32(ceil((far - t0) / dt)) + 1, steps);
+  for (var i = i0; i <= i1; i++) {
+    let t = t0 + dt * f32(i);
+    if (solid(m, cell, A + B * t)) { return Hit(true, t, (A + B * t).xy); }
+  }
+  return Hit(false, 0.0, vec2f(0.0));
+}",
+                ShaderFamily::Raymarch,
+            ),
+            rule(
+                "march-handover-shared-random-channel",
+                "THE DECISION SOURCE (Research 509 SP5, SamG-Coder/SmartImposter-WebGPU @ a7097fd79 MIT, quotes byte-verified at the pin 2026-12-12): when two LOD bands HAND A PLANT OVER per pixel (mesh pass → impostor march, impostor → far-field stand-in), BOTH passes consult the SAME per-pixel random channel with the same seed so the per-pixel answer flips representation exactly once — a dissolve where one band's shader answers and the other's discards, with no pixel double-drawn and none dropped. Sharing the channel (same hash inputs: pixel, plant id, channel index) is what makes the handover invisible; per-pass random numbers make the flip flicker (band A shows mesh where band B drew impostor in the same frame and vice versa — the seam swims). Verbatim, forest/march.wgsl — the march discards where the mesh pass took the pixel, on the SAME channel-1 number the mesh pass used: '// the mesh copy shows here (the mesh pass's own test, the same number)' + 'if (v.misc.z > 0.0 && plant_lod_rand(px, plant, 1u) < v.misc.z) { discard; }' — and the pick threshold rides channel 3 of the same plant-keyed generator ('let xi = plant_lod_rand(px, plant, 3u);' feeding pick_frame). The file header pins the contract: 'leaves the plants inside the mesh distance to the meshes by the desktop's dissolve (channel 1 of the plant's random numbers, the same number the mesh pass uses)'. Measured: the alternative shape LOST — h06_px8_far2_band (dissolve by chance per pixel over a ±25% band instead of the shared-number switch) scored the SAME picture difference 0.15 as the hard switch and was SLOWER ('Loses: with averaged frames a hard switch shows no seam to dissolve', RESULTS-march.md) — with temporal accumulation the hard, shared-number switch is the right shape, and the band adds cost for nothing. ANTI-REGIME: bands resolved per OBJECT (whole-plant switching — no per-pixel seam exists to coordinate); single-pass pipelines (no handover, nothing to share); pipelines without temporal accumulation AND with visible per-pixel switching seams (there a genuine dissolve band may pay — measure; the source's evidence says it does not, under accumulation). Suggest-only (cross-pass decision content — no validator hosts seam visibility); no scanner pattern (needs the two passes' relationship, corpus + fixtures authoritative). Plan 481 / Research 509. Batch 503 slice 1.",
+                "// THE DEFECT: each pass flips representation on its OWN
+// random number — the seam swims (A draws mesh where B drew
+// impostor in the same frame, and vice versa).
+// mesh pass:
+if (rnd01(hash(px, plant) ^ meshSeed) < meshShare) { drawMesh(); }
+// impostor pass (different seed, different channel):
+if (rnd01(hash(px, plant) ^ marchSeed) < meshShare) { discard; }",
+                "// THE FIX: ONE shared per-pixel channel, same seed both
+// sides — the flip happens in exactly one pass per pixel.
+// mesh pass:
+if (plantRand(px, plant, 1u) < meshShare) { drawMesh(); }
+// impostor pass: the SAME channel-1 number, the mesh pass's own test:
+if (plantRand(px, plant, 1u) < meshShare) { discard; }
+// (the march's own pick threshold rides a DIFFERENT channel: 3u)
+let xi = plantRand(px, plant, 3u);",
+                ShaderFamily::BranchCoherence,
+            ),
+            rule(
+                "march-stochastic-view-pick-not-blend",
+                "THE DECISION SOURCE (Research 509 SP1, SamG-Coder/SmartImposter-WebGPU @ a7097fd79 MIT, quotes byte-verified at the pin 2026-12-12): a per-pixel multi-view atlas sample (the N nearest atlas frames around a ray) PICKS ONE frame stochastically — weights SHARPENED to the fourth power, normalized, the draw spent against the cumulative weights — and lets TEMPORAL ACCUMULATION average the choice across frames, never blending the views in one frame. Blending N misaligned parallax views smears (each view's depth field disagrees with its neighbors' — the blended surface is a ghost of three surfaces at once); the sharpened-weights draw keeps every pixel on ONE view per frame while the per-pixel draw varies smoothly across the screen (neighboring pixels pick adjacent views), so accumulation converges to the weighted blend WITHOUT ever paying N fetches per frame. Verbatim, forest/march.wgsl pick_frame — the sharpened weights and the stochastic draw: 'w = w * w; w = w * w; w = w / (w.x + w.y + w.z);' (the w⁴ sharpening) then 'if (xi < w.x) { return c0; } if (xi < w.x + w.y) { return base + vec2f(1.0, 0.0); } return base + vec2f(0.0, 1.0);' — ONE frame returned per pixel per frame, xi the plant's per-pixel random channel 3 ('let xi = plant_lod_rand(px, plant, 3u);'); the file header: 'picks one frame by chance from the three around the ray, with weights to the fourth power' + 'While the camera is still the frames are averaged, as the desktop averages them' (the accumulation is the blender). Measured: the deterministic alternative LOST — m16_nochance (the heaviest frame + coverage over a half instead of chance) scored 3.37 picture difference against m09 AND was no faster (RESULTS-march.md); the accepted port sits at opaque-crown albedo 1.24 against the desktop's own frame-to-frame noise 1.03. ANTI-REGIME: single-frame renders with no accumulation (a stochastic pick flickers — blend or snap to the max-weight view there); views that agree perfectly (billboards with no parallax — blending is free of ghosting); analytic blending where the weights ARE the surface (screen-space blends with no depth field). Suggest-only (quality+perf decision content — no validator hosts ghosting, the dial9/Batch-136 annotation class); no scanner pattern (needs the atlas-frame relationship, corpus + fixtures authoritative — the B501s2 R12 precedent). Plan 481 / Research 509. Batch 503 slice 1.",
+                "// THE DEFECT: the three nearest atlas frames BLENDED per pixel
+// in one frame — three misaligned depth fields superimposed: the
+// surface ghosts, and the cost is 3x the fetches.
+fn pickWeighted(gp: vec2f, n: f32) -> vec2f {
+  let b = min(floor(gp), vec2f(n - 2.0));
+  let fr = gp - b;
+  var w = vec3f(1.0 - fr.x - fr.y, fr.x, fr.y);
+  if (fr.x + fr.y >= 1.0) { w = vec3f(fr.x + fr.y - 1.0, 1.0 - fr.y, 1.0 - fr.x); }
+  let c0 = sampleView(b);      let c1 = sampleView(b + vec2f(1.0, 0.0));
+  let c2 = sampleView(b + vec2f(0.0, 1.0));
+  return marchFrame(c0) * w.x + marchFrame(c1) * w.y + marchFrame(c2) * w.z;
+}",
+                "// THE FIX: sharpen the weights (w⁴), draw ONE view per pixel
+// per frame against the cumulative weights; temporal accumulation
+// is the blender.
+fn pickFrame(gp: vec2f, n: f32, xi: f32) -> vec2f {
+  let b = min(floor(gp), vec2f(n - 2.0));
+  let fr = gp - b;
+  var c0 = b;
+  var w = vec3f(1.0 - fr.x - fr.y, fr.x, fr.y);
+  if (fr.x + fr.y >= 1.0) {
+    c0 = b + vec2f(1.0, 1.0);
+    w = vec3f(fr.x + fr.y - 1.0, 1.0 - fr.y, 1.0 - fr.x);
+  }
+  w = w * w;
+  w = w * w;
+  w = w / (w.x + w.y + w.z);
+  if (xi < w.x) { return c0; }
+  if (xi < w.x + w.y) { return b + vec2f(1.0, 0.0); }
+  return b + vec2f(0.0, 1.0);
+}
+// xi = the per-pixel random channel; march only the returned frame.",
                 ShaderFamily::SampleBudget,
             ),
             // ── Class A: decision rules (suggest-only FOREVER — the DL3059

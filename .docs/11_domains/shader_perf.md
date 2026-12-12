@@ -190,3 +190,36 @@ UV + depth step once outside the 28-step march) and one recorded-not-graded
 annotation (the workgroup-uniform SGPR scalarization — vis_tri_cull.wgsl:144-145
 — backend-verification-gated, no rule). Pipeline-shape rules ship corpus-only,
 no scanner patterns (the B450 R3 deferred-shape precedent).
+
+## Batch 503 slice 1 (2026-12-13) — the SmartImposter impostor family
+
+Twenty-four rules now. Five joined from the SmartImposter distill (Plan 481 /
+Research 509, SamG-Coder/SmartImposter-WebGPU @ a7097fd79, quotes byte-verified
+at the pin; slice 1 = the shader_perf half — kernel_opt/rust_perf follow as
+slice 2): `march-coverage-once-per-crossing` (SampleBudget — the coverage
+read spent once per crossing at the binary-refined hit against ONE per-pixel
+threshold drawn per frame; per-step testing biases to max-along-path AND
+costs a fetch/step; m16 the measured REJECTED deterministic arm),
+`march-single-mip-field-consistency` (SampleBudget — the march's cross-step
+comparisons read ONE pinned mip floor(lod+0.5) computed once outside the
+loop; exact LOD only for the winning texel's consumed fetches; mixed mips
+corrupt solidity latches),
+`march-slab-clamp-step-range` (Raymarch — the march's loop indices clamp to
+the ray∩sub-box slab (±1 margin for filtered reads), the
+ray-parallel-outside case refuses in one comparison; composes the
+volume-march-analytical-span-bound owner; m17 counters: steps −21-24%,
+reads −15-17%, hits identical), `march-handover-shared-random-channel`
+(BranchCoherence — both LOD passes flip representation on the SAME
+per-pixel random channel so exactly one answers per pixel; h06 the measured
+band LOSES under temporal accumulation), and
+`march-stochastic-view-pick-not-blend` (SampleBudget — the N nearest atlas
+frames picked stochastically via w⁴-sharpened weights with temporal
+accumulation as the blender, never blended in one frame; blending N
+misaligned parallax views ghosts and pays N fetches).
+Plus one count-neutral FACE on loop-carried-sample-to-explicit-lod (the
+pinned-march-mip twin — the consistency axis beside the owner's
+derivative-safety axis). All suggestion-only NotBenchable-by-domain (the
+dial9/Batch-136 annotation class); march-architecture rules ship corpus-only,
+no scanner patterns (the B501s2 R12 precedent). Fixtures:
+`fixtures/b503_perf_fixtures.rs` (7 arms, standalone debug AND -O — the CPU
+twins of each law's decision, deterministic counters, never wall-clock).
