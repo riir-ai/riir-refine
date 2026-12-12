@@ -1,7 +1,7 @@
 # Plan 476: Batch 499 — the B497/B498 remainder pool slice (cooperative-topk + wide-load + topk-merge-bitonic; compile-cache-key + grow-in-place T0 face-or-rule)
 
-**Status:** OPEN — claimed 2026-12-12T06:53Z, T0 next
-**Claimed:** zed-f7105a62@amo, 1797058283, expires 2026-12-14T07:00:00+00:00
+**Status:** LANDED — T0–T7 complete (the landing commit carries the fold)
+**Lease closed:** zed-f7105a62@amo, epoch 1797058283, expiry 2026-12-14T07:00:00+00:00 — folded at the landing (the claimant's own lane; verdict session 8865c67d round 1 AGREE, the 5 conditions discharged: g1 fail-set membership verified against issue 278's table, the Metal-cell tracked unblock filed .issues/279 with R1 hardware-absent, the 4171-count parity confirmed across all three postures, rustfmt per touched file + named-file staging, teardown recorded in the close-out)
 
 Mines the B497+B498 remainder pool (`.distill/001_mining_queue_snapshot.md` staged rows, the 12-12 delta sweep; B497 landed `b5e5c27a` / B498 landed `feeabd00` — kernel 1201 / total 2152 is the landing-HEAD base this batch dedups against and re-pins on top of). This lane takes the pool's remaining five rows — disjoint from both landings' files. Coordination: the B498 holder (zed-1c725971@amo) acked the claim 06:51Z ("B499 is yours, no yield"); their lane proceeds to open issues, not mining.
 
@@ -15,11 +15,11 @@ Mines the B497+B498 remainder pool (`.distill/001_mining_queue_snapshot.md` stag
 
 ## Tasks
 
-- [ ] T0: re-clone the five sources blobless at the STAGED PINS — `.raw/b499-vllm` @ `6f7845a9` (+`595f3236`), `.raw/b499-tensorfold` @ `ec584914` (+`ab441877`+`035a78e7`), `.raw/b499-uzu` @ `858e82a`, `.raw/b499-mlx` @ `4bd10b4` (+`f76610a`), `.raw/b499-llamacpp` @ `2ce91a9`; license verify per source (vllm Apache-2.0 / tensorfold Apache-2.0 / uzu MIT / mlx MIT / llamacpp MIT); quote re-verification per row binds (staging-grade → T0-grade; corrections recorded, never silently re-quoted)
-- [ ] T1: dedup 3+ vocabularies per candidate at landing HEAD (feeabd00 = kernel 1201 base); the two F-candidates adjudicated face-or-rule with owner greps recorded in the research note
-- [ ] T2: authoring — entries_gpu_192 (R1–R3) + the F outcomes (faces on their owners, or grow-in-place as the rust_perf rule in the next entries_15x file); ORIGINAL Rust CPU-twin fixtures (`fixtures/b499.rs`, standalone debug AND -O — the fixture gate is the falsifier)
-- [ ] T3: bench adjudication per rule (GPU laws NotBenchable-by-platform honestly; benchable-shaped cells pre-registered; quiet-box routing per Plan-337 — amo carries the i1316 gate load, cells route to bmo via `rig run --exclusive`)
-- [ ] T4: count-neutral faces on their OWNERS (the F-candidates that fold to faces)
-- [ ] T5: standing gates — fixtures debug AND -O, lib (default + kernel_opt postures), clippy -D ×3 postures, retrieval floors at the default posture (the latent_retrieval lane), pins_manifest --write, count web one-landing (AGENTS + README + .docs/11_domains/kernel_opt.md + health_views + router.rs + tests.rs chain + mod.rs)
-- [ ] T6: research note (next `.research/` number per its `.highwater`), AGENTS corpus counts, snapshot LANDED row
-- [ ] T7: verdict gate (if owed) + numbering gate + commit `feat: batch 499: ...` + push + lease fold + teardown (`.raw/b499-*` + /tmp scratch)
+- [x] T0: re-clone the five sources blobless at the STAGED PINS — `.raw/b499-vllm` @ `6f7845a9` (+`595f3236`), `.raw/b499-tensorfold` @ `ec584914` (+`ab441877`+`035a78e7`), `.raw/b499-uzu` @ `858e82a`, `.raw/b499-mlx` @ `4bd10b4` (+`f76610a`), `.raw/b499-llamacpp` @ `2ce91a9`; license verify per source (vllm Apache-2.0 / tensorfold Apache-2.0 / uzu MIT / mlx MIT / llamacpp MIT); quote re-verification per row binds — DONE: all pins ancestor-verified (vllm merged into main), licenses verified in-tree, 5 staging corrections carried (Research 506 §corrections)
+- [x] T1: dedup 3+ vocabularies per candidate at landing HEAD — DONE: zero owners ×4 (the two F-candidates resolved face-or-rule: F1 → 2 FACES exactly as staged; F2 → RULE)
+- [x] T2: authoring — entries_gpu_192 (R1–R3) + entries_154 (F2 as the rust_perf rule) + the 2 faces (gpu_150 pytree, gpu_35 injectivity); fixtures b499 13 arms + b499_perf 8 checks, standalone debug AND -O ALL PASS
+- [x] T3: bench adjudication per rule — DONE: all NotBenchable (R1/R2/R3 by-platform with the B475 taxonomy precedent, the grade divergence disclosed + verdict-AGREE'd; F2 by-domain); R2/R3 Metal-cell tracked unblock filed .issues/279; R1 hardware-absent recorded
+- [x] T4: count-neutral faces on their OWNERS — DONE (gpu_150 + gpu_35)
+- [x] T5: standing gates — lib 4171/0 ×3 postures, clippy -D ×4 clean, retrieval floors 30/0 HELD no re-pin, pins_manifest --write (1204/2156/610/441), count web one-landing (AGENTS + README ×2 + .docs ×2 + health_views ×3 + router + tests chains + category table + the rust_perf mod.rs header chain incl. the missed B495 entry, drift disclosed)
+- [x] T6: research note .research/506 + AGENTS corpus counts + snapshot LANDED row
+- [x] T7: verdict gate session 8865c67d round 1 AGREE (5 conditions discharged) + numbering gate (issues 279 + research 506 highwaters bumped in-commit) + landing commit + lease fold + teardown
