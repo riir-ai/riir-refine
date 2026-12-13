@@ -33,13 +33,16 @@ fn seed_corpus_has_expected_entry_count() {
     // + Batch 449: the ANE M2 numerics wave (Plan 436 / Research 469 —
     // 3 rules, 123-code/Apple-Neural-Engine @ 57c9eb1e; R2's generation
     // clause folded into R1 at the T1.4 call).
+    // + Batch 513: the omarchy-ane M6 dual-ANE wave (Plan 486 /
+    // Research 514 — 2 rules, joshuaswarren/omarchy-ane @ 8e5cb999 MIT
+    // + the author's blog; the R2 falsifier priced NOT-fired in-rule).
     // Hard-pinned
     // the flat-key way (the dist_gates precedent — the manifest key is
     // FLAT, `ane_rules: N`, so there is no nested count() read):
     // `scripts/pins_manifest.py` reconcile-checks this count against the
     // committed manifest at every posture, so a drift reds the gate —
     // never a silent count change.
-    assert_eq!(corpus.entries.len(), 32);
+    assert_eq!(corpus.entries.len(), 34);
 }
 
 #[test]
@@ -1097,4 +1100,57 @@ fn b449_m2_numerics_rules_present() {
     let palette_notes = palette.context_notes().expect("palette notes");
     assert!(palette_notes.contains("2.37x"));
     assert!(palette_notes.contains("1.55-1.64x"));
+}
+
+#[test]
+fn b513_omarchy_ane_rules_present() {
+    let corpus = build_ane_seed_corpus();
+    // R1: the cap-wall window-aliasing two-part witness — the B+ LEAD;
+    // condition 1's BOTH witness halves are in-rule (the admission bar).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-cap-wall-window-aliasing-two-part-witness")
+        .expect("R1 present");
+    assert_eq!(r1.family, AneFamily::Lifecycle);
+    let r1_notes = r1.context_notes().expect("R1 notes");
+    assert!(r1_notes.contains("TWO-PART WITNESS"));
+    assert!(r1_notes.contains("ANE_H18_RES_HARD_MAX 160"));
+    assert!(r1_notes.contains("corpus/fixtures/b513_omarchy_ane.rs"));
+    // R2: the dual-engine gate+up stack with the priced host half-join;
+    // condition 2's falsifier priced NOT-fired, demotion predicate standing.
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "dual-engine-ktile-stack-host-half-join")
+        .expect("R2 present");
+    assert_eq!(r2.family, AneFamily::GraphShape);
+    let r2_notes = r2.context_notes().expect("R2 notes");
+    assert!(r2_notes.contains("h18.unsupported-program"));
+    assert!(r2_notes.contains("corpus/fixtures/b513_omarchy_ane.rs"));
+    // the faces are count-neutral: the owners carry them in notes
+    let parity = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-stage-parity-gate-cpu-vs-ane-same-model")
+        .expect("stage-parity present");
+    assert!(
+        parity
+            .context_notes()
+            .expect("parity notes")
+            .contains("Batch 513")
+    );
+    let gap = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-prediction-gap-fewer-bigger-calls")
+        .expect("prediction-gap present");
+    let gap_notes = gap.context_notes().expect("gap notes");
+    assert!(gap_notes.contains("Batch 513"));
+    assert!(gap_notes.contains("300"));
+    // every 513 rule carries the annotation + a source pin
+    for notes in [r1_notes, r2_notes] {
+        assert!(notes.contains("NotBenchable-by-domain"));
+        assert!(notes.contains("@ "));
+    }
 }

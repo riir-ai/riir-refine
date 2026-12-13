@@ -48,6 +48,7 @@ const MLXS: &str = "ddalcu/mlx-serve @ 96311b26 (docs/reference.md; the Batch-39
 const MLXSG: &str = "ddalcu/mlx-serve @ 96311b26 (docs/gotchas/engine-mlx.md)";
 const ANE_CG: &str = "computer-graphics-tools/ane @ 319b2cba (the direct AppleNeuralEngine.framework bindings; MIT in-tree; the uzu exp/ane dep layer below — the tip UNMOVED at this batch's T0 re-clone, HEAD == pin verified)";
 const ANE_M2: &str = "123-code/Apple-Neural-Engine @ 57c9eb1e (the M2 (h14g) measured oracle + the author's M2-ANE blog; NO LICENSE — transcription-only, decision content quoted, original Rust fixtures; HEAD == pin at the batch T0)";
+const OMARCHY_ANE: &str = "joshuaswarren/omarchy-ane @ 8e5cb999 (MIT in-tree at the pin; receipts/2026-12-11-m6-h18-{res160-ceiling,fused-multilayer,batched-prefill}/README.md + ane/h18; the narrative pin is the author's blog https://joshuawarren.com/blog/qwen4-35b-dual-ane-m6-linux/ — POST-ONLY, live-fetched 2026-12-13)";
 const MLXSM: &str = "ddalcu/mlx-serve @ 96311b26 (docs/gotchas/models-media.md)";
 const ANNOTATION: &str = "suggestion-only, NotBenchable-by-domain (the win metric lives in the CoreML/ANE runtime; no validator on this box hosts it) — measure on the target host before adopting";
 
@@ -1020,7 +1021,17 @@ impl Build {
                  wrong; compose (adoption gate -> form gate -> stage gate, three granularities of the \
                  same validity law). KINSHIP: the \"check norms/magnitudes, not only cosines\" \
                  discipline is shared with the prescale rule's underflow-pole face (same batch). \
-                 {ANNOTATION}. Source: {ANEM} (ANE_DELTANET_NUMERICS.md:46-48, :21, :130-134, :138)."
+                 {ANNOTATION}. Source: {ANEM} (ANE_DELTANET_NUMERICS.md:46-48, :21, :130-134, :138). \
+                 FACE (Batch 513 / Plan 486 / Research 514 — the REMEDIATION twin, count-neutral; \
+                 {OMARCHY_ANE} — the blog's \"One bonus compiler bug\" section, the facts \
+                 blog-only at the pin, disclosed): detection is this gate; the REMEDIATION is the \
+                 narrow typed skip — a numerics-corrupt stage (the milc H18 compiler corrupted ONE \
+                 output column in 2 of 41 layers: layer 14 column 233, layer 38 column 9) skips \
+                 to the CPU cleanly, typed and per-layer (39 resident layers stayed on the \
+                 accelerator with coherent output while the column bug was isolated) — never a \
+                 blanket backend demotion, never a silent pass-through: the skip names the layer \
+                 and column and keeps the rest resident. Compose: this gate finds the column; the \
+                 face's skip keeps the model serving while the fix compiles."
             )),
         },
         // ── A8 (B−) — pipeline granularity: split across BLOCKS, not layers ──
@@ -1285,7 +1296,24 @@ impl Tensor {
                  batching/amortization artifact until measured on THIS graph: the cliff search \
                  this rule mandates is per-graph, and on a flat shape the answer is simply \
                  \"batch as wide as the caller allows\" (per-row efficiency monotone across the \
-                 measured tiers).")),
+                 measured tiers). FACE (Batch 513 / Plan 486 / Research 514 — the H18/Linux \
+                 doorbell corroboration + the dispatch-overhead magnitude, count-neutral; \
+                 {OMARCHY_ANE} — the blog, live-fetched, the numbers self-reported on one M6 box, \
+                 provenance never bars): a NEW generation confirms the floor axis — the H18 \
+                 firmware per-PROCEDURE_CALL doorbell floor is ~300 us (this rule's macOS-class \
+                 gap was 0.11–0.23 ms — same class), and the same lever wins the same way: tile \
+                 widening to 1024 + S=8 batch rows cut a layer from 48 calls to 6 (and the fused \
+                 4-call stack, dual-engine-ktile-stack-host-half-join, to 4). THE MAGNITUDE ROW \
+                 (the honest batch-1 disclosure, the D2 note folded): with tile compute at only \
+                 ~32 us/call, 4 ioctls/layer at ~0.2 ms syscall+DMA round-trip each cost ~0.9 \
+                 ms/layer against 0.15 ms/layer for the host's IQ2_XS shared-expert math — ~96% \
+                 of batch-1 Dual-ANE decode time is Linux ioctl/DMA dispatch overhead, not \
+                 accelerator compute; and the async CPU+ANE overlap WORKED as wired (submit-to-join \
+                 0.4–3.4 ms, join wait 0.0–0.5 ms) yet decode did not move (14 vs 25 host-only \
+                 tok/s) — the overlap succeeded and the bottleneck MOVED; reading a stall-free \
+                 overlap as a win without re-reading the bottleneck is the measured-negative class. \
+                 Next levers per the source: batched/chained kernel-side submission collapsing the \
+                 per-layer ioctls into one trip.")),
         },
         // ── A10 (B) — concurrent same-function calls corrupt silently ──────
         AneRule {
@@ -3467,6 +3495,281 @@ fn declare_bool_output() -> DataType {
                  (surface-backed outputs). ANTI-REGIME: tensor outputs, where conversion is the \
                  normal lowering. {ANNOTATION}. Sources: {ANE_CG} (src/ir/mil_emitter.rs:148-155, \
                  116-119,424-426; src/core/data_type.rs:21)."
+            )),
+        },
+
+        // ── Batch 513 (Plan 486 / Research 514) — the omarchy-ane M6 dual-ANE \
+        //    wave: the cap-wall aliasing law + the fused gate+up dual-engine stack ──
+        // ── R1 (B+ LEAD, condition 1) — a cap read under a SHARED window may be \
+        //    aliasing, not the ceiling: the TWO-PART witness ─────────────────
+        AneRule {
+            rule_id: "ane-cap-wall-window-aliasing-two-part-witness".to_string(),
+            ane_concept: "a program/handle ceiling read from repeated failures under a SHARED \
+                          resource window may be window aliasing, not the real cap — admit the \
+                          raised ceiling only on the TWO-PART witness: the aliased wall MOVES \
+                          under isolated per-handle windows AND slot ceiling+1 then fails clean \
+                          and typed"
+                .to_string(),
+            trigger: "an accelerator residency/handle cap derived from repeated retain failures \
+                      where programs share one IOVA/memory window, about to be raised in code"
+                .to_string(),
+            buggy_code: r#"// The cap was read from a sweep where every program mapped into the
+// SAME 16 MiB IOVA window: retains collided and the count walled at 16,
+// later 116. The host raises ANE_RES_HARD_MAX to 116 and calls it the
+// firmware ceiling.
+const ANE_RES_HARD_MAX: u32 = 116; // "measured": retains failed past this
+
+fn probe_cap(engine: &Engine, want: u32) -> Result<u32, CapError> {
+    let mut retained = 0u32;
+    for id in 0..want {
+        // every program shares engine.window(0) — collisions read as cap
+        if engine.retain_program(id, engine.window(0)).is_err() {
+            break; // the alias looks like the ceiling
+        }
+        retained += 1;
+    }
+    Ok(retained)
+}
+
+struct CapError;
+
+struct Engine;
+
+impl Engine {
+    fn window(&self, _i: u32) -> Window {
+        Window
+    }
+
+    fn retain_program(&self, _id: u32, _w: Window) -> Result<(), CapError> {
+        Err(CapError) // collision-shaped, not ceiling-shaped
+    }
+}
+
+struct Window;"#
+                .to_string(),
+            fixed_code: r#"// FIXED: re-run the sweep with DISJOINT per-handle windows. The
+// aliased wall MOVES (16/116 -> 144 resident), and the NEXT slot fails
+// clean and typed every time (a deterministic EIO, no crash, dmesg
+// clean). BOTH halves observed -> the ceiling is real; the raised cap
+// carries headroom above it and clamps out-of-range settings at probe.
+const ANE_RES_HARD_MAX: u32 = 160; // above the 144 measured bound, with headroom
+
+struct SweepWitness {
+    /// arm 1: the wall MOVED under isolated windows (alias exposed)
+    aliased_wall_moved: bool,
+    /// arm 2: slot ceiling+1 refused clean and typed (the ceiling is real)
+    next_slot_typed_refusal: bool,
+}
+
+fn probe_cap(engine: &Engine, want: u32) -> Result<(u32, SweepWitness), CapError> {
+    let mut retained = 0u32;
+    for id in 0..want {
+        // each program gets its OWN window — collisions eliminated
+        if engine.retain_program(id, engine.window(id)).is_err() {
+            break;
+        }
+        retained += 1;
+    }
+    let ceiling = retained;
+    // arm 2: the next slot must fail CLEAN and TYPED, every time
+    let next_slot_typed_refusal = matches!(
+        engine.retain_program(ceiling, engine.window(ceiling)),
+        Err(CapError::FirmwareEio)
+    );
+    let witness = SweepWitness {
+        aliased_wall_moved: ceiling > 116, // the old shared-window wall
+        next_slot_typed_refusal,
+    };
+    if !witness.aliased_wall_moved || !witness.next_slot_typed_refusal {
+        return Err(CapError::UnprovenCeiling); // one arm alone is not the rule
+    }
+    Ok((ceiling, witness))
+}
+
+enum CapError {
+    FirmwareEio,
+    UnprovenCeiling,
+}
+
+struct Engine;
+
+impl Engine {
+    fn window(&self, _i: u32) -> Window {
+        Window
+    }
+
+    fn retain_program(&self, _id: u32, _w: Window) -> Result<(), CapError> {
+        Err(CapError::FirmwareEio)
+    }
+}
+
+struct Window;"#
+                .to_string(),
+            family: AneFamily::Lifecycle,
+            notes: Some(format!(
+                "THE TWO-PART WITNESS, verbatim at the pins: \"Our earlier 16-program and \
+                 116-program walls were same-IOVA-window clashes, not the firmware table. Once \
+                 each program got its own 16 MiB IOVA window, each M6 engine held 144 resident \
+                 programs cleanly. Slot 145 returned a clean EIO every time. All 144 retained \
+                 programs still ran after the sweep, and dmesg stayed clean.\" (the blog; the \
+                 receipt repeats: \"The earlier 16- and 116-program bounds were layout bounds \
+                 (same-IOVA-window collisions), not the firmware table\") — receipts/ \
+                 2026-12-11-m6-h18-res160-ceiling/README.md at the driver pin. THE CAP IN CODE \
+                 (byte-verified): `#define ANE_H18_RES_HARD_MAX 160` (ane/h18/ane_h18_progtab.h:43) \
+                 — above the measured 144 bound with headroom \"for another H18 firmware \
+                 revision\"; the probe CLAMPS out-of-range settings (ane_h18_main.c:3906-3909: over \
+                 hard-max -> dev_warn + clamp; default stays 16; the clamp is sim-tested: \
+                 sim_harness.c:3415-3418 \"RP4e max_resident over the 160 hard max clamps at \
+                 probe\"). CONDITION 1 (the verdict's demotion clause, honored): \"more programs \
+                 fit\" alone is NOT the rule — a fixture/benchmark that moves the count under a \
+                 window change but never shows slot N+1 failing clean and typed proves an alias, \
+                 not a ceiling; BOTH halves are the admission witness. THE OPERATING POINT (the \
+                 residency magnitude, folded here as the face-style note instead of a separate \
+                 rule — the T1 face-or-thin call): `free` is the expensive verb (~25 ms/program, \
+                 TERMINATE_PROCESS + DESTROY_PROGRAM + unmap), retain is cheap (128 programs in \
+                 0.56 s, ~6 ms each), so streaming five layers per pass costs ~0.9 s/streamed \
+                 layer (+4.5 s/pass) against a 49.98 ms full-resident pass — hold resident past \
+                 the verified ceiling whenever the working set fits, and never read a residency \
+                 decision off a shared-window sweep. KINSHIP: ane-compile-cache-cap owns the \
+                 rebuild-BILLING cap (a different bound); persistent-cache-teardown-needs- \
+                 second-witness owns the teardown-witness axis — THIS owns the cap-DERIVATION \
+                 witness (the alias-vs-ceiling split). D1 of the same source (the union-kernel \
+                 ABI arity fault, `__kvmalloc_node_noprof` 4->6 args under `CONFIG_SLAB_BUCKETS`, \
+                 the module built from a stock .config put x1=1 into the kmem_buckets* slot and \
+                 faulted at 0x59) is the DROP recorded as lane intel: match the union kernel \
+                 .config when building out-of-tree modules — never a corpus rule (kernel-build \
+                 environment, no bounded fix-space). REGIME: accelerator residency/handle caps, \
+                 IOVA/DMA-windowed devices, any cap about to be raised off a failure count. \
+                 ANTI-REGIME: caps whose failure mode is already typed per-slot (the witness \
+                 arms collapse); window-less handle spaces. Fixture: \
+                 src/domains/ane/corpus/fixtures/b513_omarchy_ane.rs (f513_r1_* — the two-part \
+                 witness, the one-arm-is-not-the-rule falsifier, the tamper arm). {ANNOTATION}. Sources: {OMARCHY_ANE} \
+                 (receipts/2026-12-11-m6-h18-res160-ceiling/README.md; ane/h18/ \
+                 ane_h18_progtab.h:43 + ane_h18_main.c:3904-3913; the blog's \"Measuring the \
+                 144-program firmware ceiling\" section)."
+            )),
+        },
+
+        // ── R2 (B-, condition 2) — dual-engine gate+up stack, host half-join ──
+        AneRule {
+            rule_id: "dual-engine-ktile-stack-host-half-join".to_string(),
+            ane_concept: "two identical accelerators run ONE wide fused weight as two K-tiles \
+                          in the same call window — each engine computes its own partial, the \
+                          host joins the halves (sum + split) AFTER — when the priced host \
+                          join is smaller than the dispatch saving"
+                .to_string(),
+            trigger: "a dual-accelerator serving path issuing the same gate/up-style weight pair \
+                      as separate sequential calls per engine, with a host-side join available \
+                      after the call window"
+                .to_string(),
+            buggy_code: r#"// Gate and up are TWO separate weights -> TWO sequential calls per
+// layer (one per engine at best), doubling the per-layer call count.
+fn shexp_layer(x: &Tensor, w_gate: &Tensor, w_up: &Tensor, e0: &Eng, e1: &Eng) -> Tensor {
+    let g = e0.call(x, w_gate); // call 1: gate only
+    let u = e1.call(x, w_up); //   call 2: up only
+    silu_mul(&g, &u)
+}
+
+fn silu_mul(_g: &Tensor, _u: &Tensor) -> Tensor {
+    Tensor
+}
+
+struct Tensor;
+
+struct Eng;
+
+impl Eng {
+    fn call(&self, _x: &Tensor, _w: &Tensor) -> Tensor {
+        Tensor
+    }
+}"#
+                .to_string(),
+            fixed_code: r#"// FIXED: W_gu = concat(W_gate, W_up) is ONE [1024, 2048] weight,
+// compiled as two [1024, 1024] K-tiles — one per engine. Both engines
+// run their K-tile in the SAME call window; the host sums the two
+// partial [S, 1024] halves and splits gate = gu[:, :512], up =
+// gu[:, 512:]. Two [S, 512] N-tiles then run the down step in
+// parallel. 6 calls/layer -> 4; the priced join is host-side adds.
+fn shexp_layer_fused(x: &Tensor, w_gu: &Tensor, e0: &Eng, e1: &Eng) -> Tensor {
+    // one call window, both engines: partial [S, 1024] each
+    let p0 = e0.call_ktile(x, w_gu, /* k_half */ 0);
+    let p1 = e1.call_ktile(x, w_gu, /* k_half */ 1);
+    let gu = host_sum_halves(&p0, &p1); // the priced join: one add
+    let g = gu.slice_cols(..512);
+    let u = gu.slice_cols(512..);
+    silu_mul(&g, &u)
+}
+
+fn host_sum_halves(_a: &Tensor, _b: &Tensor) -> Tensor {
+    Tensor
+}
+
+trait SliceCols {
+    fn slice_cols(&self, _r: std::ops::Range<usize>) -> Tensor {
+        Tensor
+    }
+}
+
+impl SliceCols for Tensor {}
+
+fn silu_mul(_g: &Tensor, _u: &Tensor) -> Tensor {
+    Tensor
+}
+
+struct Tensor;
+
+struct Eng;
+
+impl Eng {
+    fn call_ktile(&self, _x: &Tensor, _w: &Tensor, _k: usize) -> Tensor {
+        Tensor
+    }
+}"#
+                .to_string(),
+            family: AneFamily::GraphShape,
+            notes: Some(format!(
+                "THE TOPOLOGY, verbatim at the pins: \"[omarchy-ane #737] stacked W_gate and W_up \
+                 into one [1024, 2048] matrix. We compiled it as two [1024, 1024] K-tiles, one \
+                 per engine. Both engines run gate and up at the same time in one call window. \
+                 The host sums the two halves and splits gate and up back apart. Two [1024, 512] \
+                 N-tiles then run the down step in parallel across both engines.\" (the blog; the \
+                 receipt: \"W_gu = concat(W_gate, W_up), plain N=1024 envelope — no new compiler \
+                 support\"); measured 6-call 1.727 ms/layer -> fused 4-call 1.187 ms/layer at S=1 \
+                 (fused-multilayer receipt table; S=8: 2.048 -> 1.772), 20.55 tok/s vs 14.12 at \
+                 20 resident layers, 1.62x vs SME2. CONDITION 2 (the pre-registered host-half-join \
+                 falsifier, priced here per its own law — NOT fired): the join is one [S, 1024] \
+                 f32 add + two column-slices (microseconds host-side, no device readback in the \
+                 measured path); the dispatch saving at batch-1 is TWO per-layer calls, each \
+                 riding the H18 ~300 us doorbell floor (the blog's R5 facts) = ~600 us/layer — \
+                 join << saving, the fused form wins at the measured operating point. THE \
+                 DEMOTION PREDICATE stands in-rule: a path whose join pays a device readback or \
+                 a synchronization per call (join >= dispatch saving at batch-1) does NOT get \
+                 this rule — it demotes to a face on ane-prediction-gap-fewer-bigger-calls (the \
+                 call-count law still holds; only this STACKING form is refused). THE FLOOR (the \
+                 tried-and-refused alternatives, the receipt): weights-as-runtime-input so one \
+                 program serves every layer compile-refuses (`mil-hwxc` rejects non-constant \
+                 rank-2 weights, `h18.unsupported-program`); a 3-call layer fails — both \
+                 slice_by_size and K=2048 sit outside the H18 parity envelope, and a two-input \
+                 graph splits back into three dispatches; four programs per layer is the floor. \
+                 The fp16 concat layout accumulates slightly differently than the split path \
+                 (rel_l2 0.0024 vs 9e-4 single-layer vs fp64) — parity is per-layout, pin the \
+                 envelope per topology. KINSHIP: ane-split-share-per-silicon owns ANE<->GPU \
+                 split CALIBRATION (a different axis — compose); ktile64 is riir-infer Metal \
+                 GEMM tile geometry (a different substrate — the NAME rhymes, the law does not); \
+                 ane-hybrid-pipeline-block-granularity owns the OVERLAP granularity across units \
+                 — THIS owns the intra-layer weight-pair stacking across TWO identical engines. \
+                 Cross-layer program switching measured nearly free (~5% over the same-6-program \
+                 loop at 120 distinct resident programs) — stacking composes with full-residency \
+                 tables. REGIME: dual (or N-way identical) accelerator serving of paired weights \
+                 (gate/up, dual-proj) with a host-side join available. ANTI-REGIME: joins that \
+                 ANTI-REGIME: joins that \
+                 pay per-call readbacks; engines with heterogeneous timing (the call window \
+                 serialization eats the saving); single-accelerator hosts. Fixture: \
+                 src/domains/ane/corpus/fixtures/b513_omarchy_ane.rs (f513_r2_* — the priced \
+                 falsifier arm, the join-ge-saving demotion arm, the partial-sum parity arm). \
+                 {ANNOTATION}. Sources: \
+                 {OMARCHY_ANE} (receipts/2026-12-11-m6-h18-fused-multilayer/README.md; commit \
+                 b3da7de1 \"(#737)\"; the blog's \"From about 1 tok/s to 111 tok/s\" section)."
             )),
         },
     ]
