@@ -1,0 +1,66 @@
+# Research 516 — rebasedinc/subrosa distill-source verdict
+
+**Status:** DISTILLED — pending owner decision
+
+Source: <https://github.com/rebasedinc/subrosa> — a Cargo-compatible build system, package manager, and test runner for Rust (command `sr`). Cross-worktree content-addressed store; a preload tracer that observes build inputs (test-result reuse with a verification posture); a per-user cross-process CPU+memory admission service; Ed25519-signed team caches; a witnessed crates.io checksum log; Cargo import/export with diagnostics. Apache-2.0, v0.2.0 (tag), Rebased Inc., signed releases, active. Clone inspected 2026-12-13 at `.raw/subrosa` @ `02146cb950750e4c58e775708b0b5304ec02d020` (depth-1 grafted — no blame split possible, disclosed; **REMOVED at the recording commit**, batch T0 re-clones at the pin). Verdict gate session `9a3190de-1c63-4b96-8a53-f864ecb8fa31` (round 1 AGREE, four amendments folded into the plan — see Plan 488).
+
+## Verdict
+
+**YES B− corpus / LANE INTEL HIGH / PRODUCT COVERAGE modest (family extension) / procedure NO.**
+
+Routing: `rust_perf` (caching, measurement-honesty, concurrency, io) + `sec` (InputValidation, supply-chain trust). NOT `kernel_opt` — the source has zero GPU surface. Two nominal batches: Batch 509 (rust_perf) + Batch 510 (sec), after Batch 508 (mlx-serve). Plan-first: Plan 488.
+
+## Inspection record
+
+Two lanes: a subagent swept `src/store/`, `src/evidence/`, `src/sys/`, `src/digest/` (15 ranked rows returned); the verdict lane read the trust plane (`src/resolve/`, `src/vcs/git.rs`, `src/cli/surface/codes.rs` SR5076), their own `skills/` dir, and the registry plane. Provenance: own-design signals are in-repo dated decision comments + test-name pins (42 named store tests, per-module sys tests, loom model-check on the admission queue); one explicit upstream-compat half: `digest.rs`'s `rustdoc_fragment` = SipHash-1-3 zero-key low-40-bits (rustdoc compat — cite upstream rustdoc for the scheme, this repo for the Rust shape). Workspace facts: `overflow-checks = true` in release/dist/bench (deliberate; their cold-build wins over Cargo were measured WITH it armed — build-hygiene decision content, recorded as a skill note, not corpus); fat-LTO opt-3 profiles; `#![deny(warnings)]`-class lint wall; exact-pinned deps. Benches: `benches/model.rs` validates each measured result before timing it ("a fast wrong answer fails the run") — the absent-work defence baked into their own harness; `benchmarks/` is a standing league with an honest Limits section quoting their losses (M1 ripgrep check 5.000 s Cargo vs 7.155 s subrosa; Windows 2 command losses) — the external-figures/live-baseline doctrine, live.
+
+## Ranked candidates
+
+| # | Rule (proposed name) | Source | Grade | Notes |
+|---|---|---|---|---|
+| R1 | `stat-settled re-verification` | `src/store/slot.rs:154-359+444-501` | B+ benchable-shaped (bytes-hashed axis) | Re-hash only files the `.stat` seal record does not settle (mtime floor); full re-verify otherwise; mismatch = discard + refund, "a failed restore starts cold". Kin: rust_perf entries_99 `cache-restore-adopt-or-drop-whole-entry` owns verify-all-then-touch — the settlement ledger is the verification-COST refinement (face-or-rule at batch; RULE only if the GOAT cell lands). ⛔ Amended bench shape (verdict r1): the mtime floor itself is an INPUT class — three arms: stat-changed-bytes-same, bytes-changed-under-preserved-mtime (the bad case), clean. A bench ignoring mtime measures hashing cost and proves nothing about the ledger. |
+| R2 | `verify-reuse flaky-vs-unobserved typing` | `src/cli/surface/codes.rs:1539-1556` (SR5076) | B, measurement-honesty, NotBenchable-by-domain | A reused test pass contradicted by a fresh run splits typed: flaky (fresh failed then passed) vs unobserved-input (persistent difference — "a test reads an input that subrosa does not observe"); the unobserved class grants NO later reuse; the fresh outcome wins; both outputs archived under `verify-reuse/`. Distinct from entries_95 lane-split-blind (split converter), entries_08 aa-control (instrument noise), entries_05 dead-result (vanished work) — THIS owns wrong REUSE of a recorded result. |
+| R3 | `signed team cache: verify-before-reuse + first-publication-wins + typed Incomplete` | `src/store/team.rs:92-240+292-365` | B− sec InputValidation, NotBenchable-by-domain, **face-first per verdict r1** | Ed25519 manifest verify on every download, per-file digest+length, refuse-overwrite-when-team-published-different-tree (first-publication-wins), partial transfer = typed `Lookup::Incomplete` never partial adoption, caps refuse-never-truncate. Kin: sec `cache-hit-verifies-payload-quarantine-never-read` (B483), `untrusted-download-verify-then-atomic-install` (B345), `webhook-signature-over-raw-bytes` — composes, does not collide. Verdict amendment: plan R3 as a FACE on the download-verify family; `first-publication-wins` is the one point that could still stand as its own rule. |
+| R4 | `portability gate: content-scan reused artifacts for machine-private paths` | `team.rs:384-404` (`portable_digest`) | B sec InputValidation, mine FIRST per verdict r1 | Sliding-window prefix detection sound across 64 KiB chunk boundaries (max_prefix_len−1 carry); an output embedding a machine-private path is refused. No corpus owner; adjudicate vs sec `load-path-per-component-trust-walk` (the LOADER's path trust — different axis: content-scan vs load-walk). Fires at home for vessel/artifact leak scans (reflex `binary_leak_scan.sh` precedent is binaries-only). |
+| R5 | `cross-process admission two-regime: estimate-runs-alone, demand-fails` | `src/sys/rt/machine.rs` + `machine/policy.rs` | B− concurrency decision content, NotBenchable-by-domain | Memory estimate above capacity clamps to run-ALONE; explicit demand above capacity FAILS (refuse-not-clamp two-regime); the ordering law "never keep a memory grant while waiting for CPU"; the local pool served AS a jobserver so legacy `make`/cargo children interoperate. Kin: forge B489 `scheduler-memory-gate-smooth-falloff-above-critical-floor` + `power-source-build-budget-machine-shared`, dial9 B429 `caller-fair-round-robin-dispatch`. |
+| R6 | `generation-adjacent page-delta object sharing` | `src/store/objects.rs:39-230+341-372` | B−, suggestion, **per-platform annotation (Batch-136 shape) per verdict r1** | Darwin `fclonefileat` clone of the predecessor → 4 KiB page compare → patch + atomic rename with timestamps preserved; budget caps (1,024 entries / 64 MiB read budget / ≤2 same-size candidates / >⅛-changed-pages bail). The SHAPE transfers, the syscall does not — never a cross-platform claim. Kin: entries_83 `restore-via-cow-clone-not-copy` owns the restore ladder (different axis: store-internal cross-generation dedup, not restore choice). |
+
+Staged pool (below the line, verdict-grade thin — re-read at mine time): sweep-pins GC liveness (`store/gc.rs` Batch ≤10k victims + operation-lock list + late-ops take-back — B− io correctness); hardlink-write-through-seal guard ("a write through a hard link reached the file" → refuse placing anything — could ride R1's family); ordered two-pass durability (`sys/fs/flush.rs` WRITE-pass then one wait-pass, dir-sync once).
+
+Faces (count-neutral, owners named): partial-protocol-output typed refusal (`vcs/git.rs` `Fed::Rule` "the output ended before its last object") → sec `probe-unknown-tri-state`; bench-validates-result-before-timing → the absent-work family (entries_05 / `timed_region_guard`); atime-excised stat hashing + identity-only dir keys → entries_10 read-set-keyed cache (observation fidelity); versioned `-vN` store areas + self-healing reads → the FORMAT_VERSION family; coverage typing Complete/Partial/Missing + typed missing-reasons → the NO-VERDICT/typed-missing family; overflow-checks=true-in-release measured winning → build-hygiene skill note (not corpus).
+
+## Dedup evidence (greps run at verdict time)
+
+rust_perf corpus (608 name extractions): zero owners for settle/stat-floor re-verification, verify-reuse/flaky, jobserver/memory-lease, page-delta, portable-path content-scan. entries_99 confirmed on disk ("revalidate every identity input ... re-digest each cached part, before any reuse; mismatch refuses"). entries_83 owns the clone-first restore ladder — R6's restore-ladder half is a positive instance, cited never re-owned. sec corpus (137 rule ids): no signed-team-cache or portability owner; R3/R4's nearest cousins named above with axis deltas. Both vocabularies greped (source terms + operator-name variants).
+
+## GOAT check
+
+R1 is the only benchable-shaped candidate (bytes-hashed axis on a model FS; exact semantics — skip decisions deterministic given the stat floors; magnitude = full re-hash of a multi-GB store vs changed-only). Pre-registered demotion clause: if the cell fails (including the amended mtime-floor arms), R1 demotes to a face on entries_99 and the batch stays suggestion-grade. Everything else: NotBenchable-by-domain/platform per-rule annotations (the Batch-136/dial9 shape — a domain-level limitation never demotes a source).
+
+## Lane intel (HIGH — the fleet's build lanes)
+
+Mapped lanes, live-state verified:
+
+1. **build-tricks / build-hygiene skills** (katgpt-rs): kache is the fleet's adopted build cache (RUSTC_WRAPPER on job lanes, per-lane KACHE dirs, gates KACHE_DISABLED=1); subrosa's store does cross-worktree sharing kache does not (test-result reuse, whole-store restore, team tier). NOT transferable today: adoption is an owner call; kache + per-lane `CARGO_TARGET_DIR` + APFS-CoW warm clones stay incumbent (the build-tricks book stands). Transferable as INTEL: subrosa's own Limits section + five-concurrent-ripgrep cells are the honest-benchmark shape our build-hygiene pre-registered-bars law already demands.
+2. **seal-land lane machinery** (seal-sprints): the warm `../.seal-lane-<N>/` lanes with pinned siblings ARE a manual cross-worktree store; subrosa generalizes exactly this. Follow-up offered: an owner-gated `sr` trial on one gate lane (e.g. seal-remake merge tier) would price test-reuse against the 3.6-min warm merge tier — advisory only.
+3. **riir-deployer artifact plane**: the portability content-scan (R4) maps onto vessel/release artifact leak scanning; the signed team cache (R3) is the same shape as the fleet's "bmo gets binaries only" + origin-vault signing posture. The artifact_boundary plane could adopt the content-scan gate — follow-up offered as a riir-deployer issue, not filed by this verdict.
+4. **Test-gate walls**: subrosa's test-result reuse could cut gate walls (test_gate rows re-run full surfaces in pinned cold lanes). ⛔ VERDICT AMENDMENT (r1, load-bearing): test reuse is acceptable for DEV LOOPS ONLY — never as a gate verdict. The fleet's compile-vs-EXECUTE law (katgpt-rs AGENTS.md) binds: an assertion that was never run is unknown, not passing; gates run in pinned cold lanes on purpose. R2's flaky-vs-unobserved split is the honest half of this point — one more reason to mine R2 first among rust_perf candidates.
+
+Product coverage: extends the existing cache family (kache entries_83 @ Batch 368, sccache entries_58 @ Batch 324, entries_99 @ Batch 412) with the test-reuse + supply-chain trust axes. Follow-up pool: cargo's jobserver documentation, bazel remote-execution protocol docs (modest; sccache and kache already mined).
+
+## Procedure axis: NO
+
+The source SHIPS its own agent skill (`sr skill install` → `skills/subrosa-migrate/SKILL.md` — assess/trial/import/audit with a ledger + baseline-first + resume discipline; also `subrosa-docs`). Amend-first law checked: no standing skill claims "migrate a Cargo repo to subrosa"; authoring ours without fleet adoption is sprawl (the Astra founding-case shape in reverse — the procedure exists in-source and is better maintained by its vendor). If the fleet ever adopts subrosa, consume theirs — never author a parallel one. No skill artifact rides this verdict.
+
+## Caveats
+
+- Depth-1 grafted clone: no blame split; "own design" rests on in-repo dated decision comments + test pins; one explicit upstream-compat (rustdoc SipHash-1-3 fragment in `digest.rs`).
+- Unread at verdict (T0 read items in Plan 488): `src/engine/`, `src/exec/`, `src/plan/`, `src/ops/`, `src/model/`, `src/view/`, the `src/cli/` bulk, `tests/build/` — "re-read at mine time"; the batch runs the 2-lane pattern.
+- Beta software (v0.2.0; "Beta support and limits"); their own honest Limits section quotes losses — measurement honesty corroborated, not hidden.
+- `registry/ingest.py` is a Python island in a Rust repo (the checksum-log ingest lane) — noted, not a defect.
+- No fix-shaped PR leads: everything graded is their own landed decision content (P113 clean); the vendor maintains its own fix space.
+- Yield estimate (amended per verdict r1): **2–3 rules + 4–6 faces** post-falsification — trust-plane rules falsify at high rates; R3 planned face-first.
+
+## Queue slot
+
+Plan 488 (UNCLAIMED at recording; batches claim per the lease law). Nominal Batch 509 = rust_perf (R1 GOAT cell first, R2 next); nominal Batch 510 = sec (R4 first, R3 face-first with first-publication-wins the survivor candidate). Staged pool rides whichever batch claims it. Research 515 / Plan 487 (mlx-serve) own Batch 508.
