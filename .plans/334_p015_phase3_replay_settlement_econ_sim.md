@@ -37,8 +37,8 @@ The Mozilla pilot (Proposal 025 W3, Q1–Q2: 30–50 external devs, "pilot users
 
 ### Phase A — the econ proof (agent-executable)
 
-- [ ] **T1 — the econ-sim arm (P015 T3.1)**: sweep `replay_cut_bp` × canary rate × adversary work-share; outputs pinned by P015's G7-style row: **miner dilution curve, verifier break-even, canary catch-rate economics, the self-pairing hole priced**. The Bench-013 2,223 bp break-even is a CONSTRAINT on the grid (the floor), not an output to re-derive. Home: the deterministic adversarial sim posture (the riir-dapps G7 / riir-dao G5 precedents) against the dapps `KatConfig` row; record = a `.benchmarks/` sweep doc. GOAT bar: same seed → bit-identical outputs, and the sweep's break-even row reproduces Bench 013's 2,223 bp at its own posture before any recommendation is read off the grid.
-- [ ] **T1b — the ratification memo** (one page, for T2): the recommended cut + canary rate from the sweep; the self-pairing residual and the lease-disjointness/K-randomization trigger check (P015 ships those ONLY if the sim prices the hole above tolerance — the memo states which side of tolerance it landed on); the exact form of the devnet act.
+- [-] **T1 — the econ-sim arm (P015 T3.1)**: sweep `replay_cut_bp` × canary rate × adversary work-share; outputs pinned by P015's G7-style row: **miner dilution curve, verifier break-even, canary catch-rate economics, the self-pairing hole priced**. The Bench-013 2,223 bp break-even is a CONSTRAINT on the grid (the floor), not an output to re-derive. Home: the deterministic adversarial sim posture (the riir-dapps G7 / riir-dao G5 precedents) against the dapps `KatConfig` row; record = a `.benchmarks/` sweep doc. GOAT bar: same seed → bit-identical outputs, and the sweep's break-even row reproduces Bench 013's 2,223 bp at its own posture before any recommendation is read off the grid.
+- [-] **T1b — the ratification memo** (one page, for T2): the recommended cut + canary rate from the sweep; the self-pairing residual and the lease-disjointness/K-randomization trigger check (P015 ships those ONLY if the sim prices the hole above tolerance — the memo states which side of tolerance it landed on); the exact form of the devnet act.
 
 ### Phase B — activation (owner; `- [-]` until ratified)
 
@@ -47,8 +47,8 @@ The Mozilla pilot (Proposal 025 W3, Q1–Q2: 30–50 external devs, "pilot users
 
 ### Phase C — post-arming evidence (agent)
 
-- [ ] **T4 — the deferred P015 T2.3 leg, now executable**: one leased devnet batch e2e — lease → scratch replay → verdict → agreement → **reward rows visible**; bench record.
-- [ ] **T5 — doc-sync**: `replay_lane.md` + both `node_tiers.md` surfaces + the Mozilla evidence pack gain the settled number (the G3 evidence-pack row for Proposal 025).
+- [-] **T4 — the deferred P015 T2.3 leg, now executable**: one leased devnet batch e2e — lease → scratch replay → verdict → agreement → **reward rows visible**; bench record.
+- [-] **T5 — doc-sync**: `replay_lane.md` + both `node_tiers.md` surfaces + the Mozilla evidence pack gain the settled number (the G3 evidence-pack row for Proposal 025).
 
 ## Non-goals
 
