@@ -1,6 +1,7 @@
 # Plan 488 — subrosa distill batches (Research 516)
 
 **Status:** OPEN — plan-first staged; Batch 509/510 UNCLAIMED (Batch 508 = mlx-serve, Plan 487)
+**Claimed:** zed-7a7b9266@amo, 1797185472, expires 2026-12-15T18:11:12+00:00
 
 - [ ] T0 — re-clone `.raw/subrosa` @ `02146cb950750e4c58e775708b0b5304ec02d020` (Apache-2.0) + read the verdict-unread trees: `src/engine/`, `src/exec/`, `src/plan/`, `src/ops/`, `src/model/`, `src/view/`, `src/cli/` bulk, `tests/build/` (2-lane pattern, disjoint scopes; coordinator re-greps every reachability claim)
 - [ ] T1 — dedup re-verification at HEAD against the live corpus (both vocabularies per candidate; the verdict's greps are a claim, re-run at claim time per the Batch-409 lesson)
