@@ -1,7 +1,7 @@
 # Plan 493 — Batch 517: the mlx-serve v26.12.3 staged residue (plan 491 T5a routing)
 
 **Status:** OPEN — claimed (see the snapshot claim row; the lease folds at the landing)
-**Claimed:** zed-i517@m3, epoch, expires +48h (the snapshot row is the authoritative lease line)
+**Claimed:** zed-i517@m3, 1797213797, expires 2026-12-15T21:37:00Z
 
 - [ ] T0 — re-clone `.raw/mlx-serve` @ tag v26.12.3 (`00687aaa2703aab2ca285a3a7a0182584ada8dbb`), HEAD == pin EXACT, LICENSE MIT re-verify at the pin, then per-row quote re-verification of the FIVE staged rows (R6 fp4.zig:37,103; R13 patches/mlx-gpu-waits-for-reads.patch:10-12; R14 keep_awake.zig:11,:65; R15 image_request.zig:229-230; R17 schema.zig:337-338; R23 prefix_cache.zig:1663) at THAT T0 — a shortfall reads as staging, never failure
 - [ ] T1 — dedup re-verification at HEAD (3+ vocabularies per candidate vs rust_perf entries + ane corpus.rs + sec; R14 vs `spin-keep-awake-checked-capability-degrade-loud` (entries_gpu_156) adjudicated in-rule; R17 vs entries_164 `config-json-nonfinite-quote-chokepoint` adjacent-axis; R23 vs entries_93 prefix-commit-priced-worthiness + F10 quiet-supersede; R6 vs B449 chip-model compose-cite)
