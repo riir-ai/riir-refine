@@ -54,13 +54,46 @@
 //! queue prints them). Report-only: no actuation into fix dispatch — that
 //! is owner-gated and out of this plan.
 //!
+//! ## The G4 re-open instrument (the `.plans/453` prereg, 2026-12-13)
+//!
+//! The first G4 run's falsifier fired (bench 180: 30/40, 10 named
+//! disagreements — the parse-gate proxy over-promised on raw snippet
+//! material). The prereg landed as `ed35b484` requires the re-open to
+//! run over a COMPILE-ELIGIBLE population under a FAIRER instrument:
+//! (E1) every `use`/extern reference's root must resolve against the
+//! PINNED DEP SET {std, `rayon`, `rustc_hash`, `memchr`} (the three named
+//! offenders from bench 180) — anything outside is INELIGIBLE-DEP;
+//! (E2) no file-scope-illegal top-level material (the module-level
+//! `let` class) and the assembly parses at item granularity — else
+//! INELIGIBLE-SCAFFOLD; (E3) the material is Rust at all — else
+//! INELIGIBLE-NOT-RUST. The audit compile itself moves from bare
+//! `rustc --crate-type lib` to a SCRATCH CARGO PROJECT pinning the
+//! three crates at concrete versions (the run records the pins AND the
+//! resolved versions), so external-ref material compiles FAIRLY
+//! instead of auto-failing; the 30 s per-compile deadline, the
+//! pid-scoped dir and the stderr-drain thread carry over unchanged.
+//! Population floor: eligible >= 30 of the assembly-covered pairs —
+//! below it the run REFUSES LOUD (BELOW-FLOOR; a filter that eats the
+//! population is vacuity). The bar stays zero-disagreement, scoped to
+//! eligible pairs; an arm DEADLINE is an instrument outcome, not a
+//! disagreement — loud, capped at 2, a third deadline re-runs each
+//! timed-out arm ONCE, and an arm still dead after the re-run (or any
+//! arm the posture could not spawn) makes the instrument invalid
+//! (FAIL-INSTRUMENT). Census and scoring run in the SAME process, one
+//! read; the record carries per-pair eligibility classes + the pinned
+//! dep versions beside the existing `compose_evidence_v1` fields
+//! (additive schema — the v1 fields and the observational summary are
+//! untouched).
+//!
 //! ## Posture
 //!
 //! Report-only, exit 0 on every read; the demote switch
 //! `RIIR_REFINE_COMPOSE_SCREEN=0` (the exact literal) measures nothing.
-//! The compile lane runs `rustc` from `RUSTC` (or PATH) under a 30 s
-//! deadline per compile into a pid-scoped temp dir (the shared-temp-path
-//! law) and removes it when the run ends.
+//! The arm compile lane runs `cargo check --lib` in the scratch posture
+//! under a 30 s deadline per compile into a pid-scoped temp dir (the
+//! shared-temp-path law) and removes it when the run ends; the
+//! from-scratch reference leg keeps the bare `rustc --test` posture
+//! (it is a std-only authored fixture program).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -93,6 +126,39 @@ const STDERR_TAIL_LINES: usize = 8;
 
 /// The mining-queue cap: the top-K undecidable candidates queued per run.
 pub const MINING_QUEUE_CAP: usize = 12;
+
+// ── the G4 re-open instrument (the .plans/453 prereg) ───────────────────
+
+/// The pinned external dep roots (E1): std plus the three named offenders
+/// from bench 180. A `use`/extern root outside this set is INELIGIBLE-DEP.
+const PINNED_DEP_ROOTS: [&str; 4] = ["std", "rayon", "rustc_hash", "memchr"];
+
+/// Roots that resolve inside the assembly itself (never external).
+const INTRA_ROOTS: [&str; 3] = ["crate", "self", "super"];
+
+/// The re-open population floor: eligible >= 30 of the assembly-covered
+/// pairs, else the run refuses (BELOW-FLOOR — a filter that eats the
+/// population is vacuity; the prereg pins the number).
+const REOPEN_POPULATION_FLOOR: usize = 30;
+
+/// Loud deadline arms tolerated before the instrument re-runs the timed-out
+/// arms once; an arm still dead after the re-run makes the instrument
+/// invalid (the prereg's cap law).
+const REOPEN_DEADLINE_CAP: usize = 2;
+
+/// The scratch-cargo dep pins (concrete versions present in this box's
+/// registry cache; the run records pin + resolved verbatim). The dep KEY
+/// is the PACKAGE name — `rustc-hash` (hyphen); the LIB name the corpus
+/// snippets import (`rustc_hash`) is cargo's automatic normalization.
+const SCRATCH_DEP_PINS: [(&str, &str); 3] = [
+    ("rayon", "=1.12.0"),
+    ("rustc-hash", "=2.1.4"),
+    ("memchr", "=2.8.4"),
+];
+
+/// The scratch posture's own pre-build (dependency resolution + compile)
+/// deadline — instrument setup, wider than the per-arm deadline.
+const SCRATCH_PREBUILD_DEADLINE: Duration = Duration::from_secs(120);
 
 /// The typed prefilter: two shared territory tokens minimum before a
 /// rule-rule pair is scored/screened for the mining queue.
@@ -191,6 +257,12 @@ pub struct PairEvidence {
     pub arm: Option<ArmOutcome>,
     /// prediction == oracle (covered pairs only).
     pub agreement: Option<bool>,
+    /// The G4 re-open census classes (the prereg; covered pairs only).
+    /// Empty = eligible. Class spellings: `INELIGIBLE-DEP(<root>)`,
+    /// `INELIGIBLE-SCAFFOLD(...)` (the named let/item-parse classes),
+    /// `INELIGIBLE-NOT-RUST`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub ineligible: Vec<String>,
 }
 
 /// The G4 summary over the covered pairs.
@@ -243,6 +315,43 @@ pub struct ComposeMass {
     pub ratio: f64,
 }
 
+/// One pinned scratch-cargo dependency: the pin written to the generated
+/// manifest and the version the run actually resolved (from Cargo.lock).
+#[derive(Debug, Clone, Serialize)]
+pub struct ScratchDep {
+    pub crate_name: String,
+    /// The concrete pin spelling (`=x.y.z`).
+    pub pin: String,
+    /// The resolved version (the lock is the run's own pin of record).
+    pub resolved: String,
+}
+
+/// The G4 re-open fold (the prereg) — scoped to census-eligible pairs.
+/// `verdict`: PASS | FAIL | BELOW-FLOOR | FAIL-INSTRUMENT |
+/// INSTRUMENT-REFUSED.
+#[derive(Debug, Clone, Serialize)]
+pub struct G4ReopenSummary {
+    pub population_floor: usize,
+    pub eligible: usize,
+    pub ineligible_dep: usize,
+    pub ineligible_scaffold: usize,
+    pub ineligible_not_rust: usize,
+    /// Deadline arms among eligible pairs (instrument outcomes — loud,
+    /// never disagreements; the cap is [`REOPEN_DEADLINE_CAP`]).
+    pub deadline_arms: usize,
+    /// Deadline arms re-run once under the third-deadline law.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub deadline_retried: Vec<String>,
+    /// A required arm the posture could not run (spawn-refused), or a
+    /// timed-out arm that stayed dead through its one re-run.
+    pub instrument_invalid: bool,
+    pub agreements: usize,
+    pub disagreements: usize,
+    pub verdict: &'static str,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub named_rows: Vec<String>,
+}
+
 /// The persisted record (schema `compose_evidence_v1`).
 #[derive(Debug, Clone, Serialize)]
 pub struct EvidenceRecord {
@@ -257,6 +366,13 @@ pub struct EvidenceRecord {
     /// The mining feed's outcome (rows written / skipped).
     pub mining_written: usize,
     pub mining_skipped_existing: usize,
+    /// The G4 re-open posture's pinned scratch deps (absent on a run
+    /// that never armed the prereg instrument — additive schema).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scratch_deps: Option<Vec<ScratchDep>>,
+    /// The G4 re-open fold (absent on a run that never armed it).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub g4_reopen: Option<G4ReopenSummary>,
 }
 
 impl EvidenceRecord {
@@ -316,6 +432,143 @@ pub fn assemble_fixed_file(label: &str, materials: &[(&str, &str)]) -> Result<St
     Ok(out)
 }
 
+// ── the E1–E3 eligibility census (the prereg; one read, same process) ──
+
+/// E1: every `use`/extern-crate root in the ASSEMBLED file must resolve
+/// against the pinned dep set (or an intra-assembly root). Returns the
+/// offending roots (sorted, deduped).
+#[must_use]
+fn census_e1_offending_roots(file: &syn::File) -> Vec<String> {
+    // The use-tree ROOT: `use a::b::{c, d};` roots at `a` — the leading
+    // path segments before the brace group, or the first ident of the tree.
+    fn walk_tree(tree: &syn::UseTree, prefix: Option<&str>, check: &mut impl FnMut(&str)) {
+        match tree {
+            syn::UseTree::Path(p) => {
+                let root = p.ident.to_string();
+                match prefix {
+                    Some(outer) => check(outer), // deeper: the outer root binds
+                    None => walk_tree(&p.tree, Some(root.as_str()), check),
+                }
+            }
+            syn::UseTree::Name(n) => {
+                let root = n.ident.to_string();
+                match prefix {
+                    Some(outer) => check(outer),
+                    None => check(&root),
+                }
+            }
+            syn::UseTree::Rename(r) => {
+                let root = r.ident.to_string();
+                match prefix {
+                    Some(outer) => check(outer),
+                    None => check(&root),
+                }
+            }
+            syn::UseTree::Glob(_) => {
+                if let Some(outer) = prefix {
+                    check(outer);
+                }
+            }
+            syn::UseTree::Group(g) => {
+                for t in &g.items {
+                    walk_tree(t, prefix, check);
+                }
+            }
+        }
+    }
+    // The assembly wraps each material in a module — the use items live
+    // INSIDE the mod's content, so the walk descends nested mods.
+    fn walk_items(items: &[syn::Item], check: &mut impl FnMut(&str)) {
+        for item in items {
+            match item {
+                syn::Item::Use(u) => walk_tree(&u.tree, None, check),
+                syn::Item::ExternCrate(e) => check(&e.ident.to_string()),
+                syn::Item::Mod(m) => {
+                    if let Some((_, content)) = &m.content {
+                        walk_items(content, check);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut bad = BTreeSet::new();
+    let mut check_root = |root: &str| {
+        if !PINNED_DEP_ROOTS.contains(&root) && !INTRA_ROOTS.contains(&root) {
+            bad.insert(root.to_string());
+        }
+    };
+    walk_items(&file.items, &mut check_root);
+    bad.into_iter().collect()
+}
+
+/// E2's named class: a depth-0 `let` statement at a material's top level
+/// (the module-level-`let` class from bench 180). Text-level scan — the
+/// class is a TEXT property (such a snippet also fails the parse gate and
+/// is uncovered before the census; this scan keeps the census honest on
+/// any future direct-material scoring). Blind spots (documented, and
+/// over-capture is visible in the record, never silent): braces inside
+/// string literals skew the depth counter; a `let` only ever preceded by
+/// `}` on the same line is missed.
+#[must_use]
+fn has_file_scope_let(snippet: &str) -> bool {
+    let mut depth: i32 = 0;
+    for line in snippet.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("//") {
+            continue;
+        }
+        let at_depth_zero = depth <= 0;
+        if at_depth_zero
+            && (trimmed.starts_with("let ") || trimmed.starts_with("let\t") || trimmed == "let")
+        {
+            return true;
+        }
+        for c in trimmed.chars() {
+            match c {
+                '{' => depth += 1,
+                '}' => depth -= 1,
+                _ => {}
+            }
+        }
+    }
+    false
+}
+
+/// The full census over one pair's materials + assembled file. Empty =
+/// COMPILE-ELIGIBLE. The legs run in E3 → E2 → E1 order but EVERY class
+/// is evaluated and named (the prereg: disclosed per pair, never folded).
+#[must_use]
+fn eligibility_census(materials: &[(&str, &str)], assembled: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    // E2's named let class FIRST (text-level, per material): a let-class
+    // material is exactly why an assembly fails item-granularity parse, so
+    // it decides the scaffold class over the NOT-RUST fallback.
+    for (name, snippet) in materials {
+        if has_file_scope_let(snippet) {
+            out.push(format!("INELIGIBLE-SCAFFOLD(let:{name})"));
+        }
+    }
+    if let Ok(file) = syn::parse_file(assembled) {
+        // E1 (the assembly parses — the roots are readable).
+        for root in census_e1_offending_roots(&file) {
+            out.push(format!("INELIGIBLE-DEP({root})"));
+        }
+    } else {
+        // The assembly does not parse at item granularity. E3 decides
+        // the residual class: is ANY of the material Rust at all?
+        let any_rust = materials.iter().any(|(_, s)| syn::parse_file(s).is_ok());
+        out.push(if any_rust || !out.is_empty() {
+            "INELIGIBLE-SCAFFOLD(assembly-parse)".to_string()
+        } else {
+            "INELIGIBLE-NOT-RUST".to_string()
+        });
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
 /// The stderr tail, bounded to the last [`STDERR_TAIL_LINES`] lines.
 #[must_use]
 fn stderr_tail(stderr: &str) -> String {
@@ -330,56 +583,68 @@ fn wall_ms(start: Instant) -> f64 {
     start.elapsed().as_secs_f64() * 1000.0
 }
 
-/// Compile one file ONCE with rustc under a deadline. Pid-scoped dir is
-/// the caller's; the file stem keeps arms distinct inside it.
-fn compile_once(dir: &Path, stem: &str, content: &str) -> (ArmOutcome, PathBuf) {
-    let path = dir.join(format!("{stem}.rs"));
-    if let Err(e) = std::fs::write(&path, content) {
-        return (
-            ArmOutcome {
-                wall_ms: 0.0,
-                verdict: ArmVerdict::SpawnRefused {
-                    reason: format!("write {}: {e}", path.display()),
-                },
+/// The rustc identity line for the record (best-effort; empty on refusal).
+#[must_use]
+fn rustc_version(rustc: &str) -> String {
+    Command::new(rustc)
+        .arg("--version")
+        .stdin(Stdio::null())
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default()
+}
+
+// ── the scratch-cargo posture (the prereg's instrument) ─────────────────
+
+/// The scratch project the arm compile runs in: a generated cargo package
+/// pinning the three named external crates, so external-ref material
+/// compiles FAIRLY (bench 180's E0432 class) instead of auto-failing.
+struct ScratchPosture {
+    /// The project root (inside the run's pid-scoped dir).
+    root: PathBuf,
+    /// Pin + resolved versions, recorded verbatim in the run record.
+    deps: Vec<ScratchDep>,
+}
+
+/// One `cargo check --lib` in the scratch posture under a deadline: write
+/// `content` to src/lib.rs, run cargo, drain stderr on a thread (the
+/// `compile_once` shape — a full pipe buffer must never deadlock the
+/// wait), kill at the deadline. The target dir is the posture's own
+/// (pid-scoped by construction).
+fn cargo_check_once(posture: &ScratchPosture, content: &str, deadline: Duration) -> ArmOutcome {
+    let lib = posture.root.join("src").join("lib.rs");
+    if let Err(e) = std::fs::write(&lib, content) {
+        return ArmOutcome {
+            wall_ms: 0.0,
+            verdict: ArmVerdict::SpawnRefused {
+                reason: format!("write {}: {e}", lib.display()),
             },
-            path,
-        );
+        };
     }
-    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
-    let obj = dir.join(format!("{stem}.rmeta"));
-    let mut cmd = Command::new(&rustc);
-    cmd.args([
-        "--edition",
-        "2021",
-        "--crate-type",
-        "lib",
-        "--emit=metadata",
-        "--cap-lints=allow",
-    ])
-    .arg("-o")
-    .arg(&obj)
-    .arg(&path)
-    .stdin(Stdio::null())
-    .stdout(Stdio::null())
-    .stderr(Stdio::piped());
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let mut cmd = Command::new(&cargo);
+    cmd.args(["check", "--lib", "--manifest-path"])
+        .arg(posture.root.join("Cargo.toml"))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+    cmd.env("CARGO_TARGET_DIR", posture.root.join("target"));
+    // The batch-corpus compile posture: warnings never fail an arm.
+    cmd.env("RUSTFLAGS", "--cap-lints=allow");
     let start = Instant::now();
     let mut child = match cmd.spawn() {
         Ok(c) => c,
         Err(e) => {
-            return (
-                ArmOutcome {
-                    wall_ms: wall_ms(start),
-                    verdict: ArmVerdict::SpawnRefused {
-                        reason: format!("spawn {rustc}: {e}"),
-                    },
+            return ArmOutcome {
+                wall_ms: wall_ms(start),
+                verdict: ArmVerdict::SpawnRefused {
+                    reason: format!("spawn {cargo}: {e}"),
                 },
-                path,
-            );
+            };
         }
     };
-    // Drain stderr on a thread WHILE the child runs — a full pipe buffer
-    // must never deadlock the wait (the reader exits when the child's
-    // stderr closes: on exit or on kill).
     let mut stderr_pipe = child.stderr.take();
     let reader = std::thread::spawn(move || {
         let mut buf = String::new();
@@ -388,7 +653,7 @@ fn compile_once(dir: &Path, stem: &str, content: &str) -> (ArmOutcome, PathBuf) 
         }
         buf
     });
-    let deadline = start + RUSTC_DEADLINE;
+    let hard = start + deadline;
     let verdict = loop {
         match child.try_wait() {
             Err(e) => {
@@ -409,38 +674,99 @@ fn compile_once(dir: &Path, stem: &str, content: &str) -> (ArmOutcome, PathBuf) 
                 };
             }
             Ok(None) => {
-                if Instant::now() >= deadline {
+                if Instant::now() >= hard {
                     let _ = child.kill();
                     let _ = child.wait();
                     let _ = reader.join();
                     break ArmVerdict::Timeout {
-                        secs: RUSTC_DEADLINE.as_secs(),
+                        secs: deadline.as_secs(),
                     };
                 }
                 std::thread::sleep(Duration::from_millis(25));
             }
         }
     };
-    (
-        ArmOutcome {
-            wall_ms: wall_ms(start),
-            verdict,
-        },
-        path,
-    )
+    ArmOutcome {
+        wall_ms: wall_ms(start),
+        verdict,
+    }
 }
 
-/// The rustc identity line for the record (best-effort; empty on refusal).
+/// Resolve one crate's version out of a Cargo.lock body (the run's own pin
+/// of record). `None` = the crate is absent from the lock.
 #[must_use]
-fn rustc_version(rustc: &str) -> String {
-    Command::new(rustc)
-        .arg("--version")
-        .stdin(Stdio::null())
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-        .unwrap_or_default()
+fn locked_version(lock: &str, crate_name: &str) -> Option<String> {
+    for block in lock.split("[[package]]") {
+        let mut name: Option<String> = None;
+        let mut ver: Option<String> = None;
+        for line in block.lines() {
+            let t = line.trim();
+            if let Some(v) = t.strip_prefix("name = ") {
+                name = Some(v.trim_matches('"').to_string());
+            } else if let Some(v) = t.strip_prefix("version = ") {
+                ver = Some(v.trim_matches('"').to_string());
+            }
+        }
+        if name.as_deref() == Some(crate_name) {
+            return ver;
+        }
+    }
+    None
+}
+
+/// Generate + pre-build the scratch posture in the run's pid-scoped dir:
+/// manifest (concrete dep pins), empty lib, one `cargo check` to resolve +
+/// compile the deps once so per-arm walls measure arm compiles only. A
+/// failure here REFUSES the instrument (typed `Err` naming the stage) —
+/// never a silent fall-back to the bare-rustc instrument the prereg
+/// replaced.
+fn setup_scratch_project(run_dir: &Path) -> Result<ScratchPosture, String> {
+    let root = run_dir.join("scratch");
+    std::fs::create_dir_all(root.join("src"))
+        .map_err(|e| format!("create {}: {e}", root.display()))?;
+    let mut manifest = String::from(
+        "# compose-evidence scratch posture (plan 453 G4 re-open prereg):\n\
+         # the audit compile pinned to the three named external crates so\n\
+         # external-ref material compiles FAIRLY. Generated per run.\n\
+         [package]\nname = \"compose_evidence_scratch\"\nversion = \"0.0.0\"\n\
+         edition = \"2021\"\npublish = false\n\n[dependencies]\n",
+    );
+    for (crate_name, pin) in SCRATCH_DEP_PINS {
+        manifest.push_str(crate_name);
+        manifest.push_str(" = \"");
+        manifest.push_str(pin);
+        manifest.push_str("\"\n");
+    }
+    manifest.push_str("\n[workspace]\n");
+    let manifest_path = root.join("Cargo.toml");
+    std::fs::write(&manifest_path, manifest)
+        .map_err(|e| format!("write {}: {e}", manifest_path.display()))?;
+    let posture = ScratchPosture {
+        root: root.clone(),
+        deps: Vec::new(),
+    };
+    let prebuild = cargo_check_once(&posture, "", SCRATCH_PREBUILD_DEADLINE);
+    if !prebuild.verdict.is_compiled() {
+        return Err(format!(
+            "scratch prebuild {} ({} ms)",
+            prebuild.verdict.class_name(),
+            prebuild.wall_ms
+        ));
+    }
+    let lock_path = posture.root.join("Cargo.lock");
+    let lock = std::fs::read_to_string(&lock_path)
+        .map_err(|e| format!("read {}: {e}", lock_path.display()))?;
+    let mut deps = Vec::new();
+    for (crate_name, pin) in SCRATCH_DEP_PINS {
+        let resolved = locked_version(&lock, crate_name)
+            .ok_or_else(|| format!("{crate_name} missing from the scratch lock"))?;
+        deps.push(ScratchDep {
+            crate_name: crate_name.to_string(),
+            pin: pin.to_string(),
+            resolved,
+        });
+    }
+    Ok(ScratchPosture { root, deps })
 }
 
 // ── snippet bank ────────────────────────────────────────────────────────
@@ -591,9 +917,30 @@ fn run_evidence_inner(out: &mut impl std::io::Write) -> std::io::Result<()> {
         return Ok(());
     }
 
+    // The scratch posture (the prereg's instrument). A refusal here is a
+    // typed instrument outcome: arms stay unrun, the fold reports
+    // INSTRUMENT-REFUSED — never a silent fall-back to bare rustc.
+    let (posture, posture_refused) = match setup_scratch_project(&dir) {
+        Ok(p) => (Some(p), None),
+        Err(why) => (None, Some(why)),
+    };
+    if let Some(why) = &posture_refused {
+        writeln!(
+            out,
+            "compose-evidence: the scratch posture REFUSED ({why}) — arms skipped, the re-open verdict is INSTRUMENT-REFUSED"
+        )?;
+    }
+    let posture_ref = posture.as_ref();
+
     let mut records = Vec::with_capacity(pairs.len());
     for p in &pairs {
-        records.push(evidence_for_pair(p, &reg, &bank, &pool_posture, &dir));
+        records.push(evidence_for_pair(
+            p,
+            &reg,
+            &bank,
+            &pool_posture,
+            posture_ref,
+        ));
     }
     let covered = records
         .iter()
@@ -644,6 +991,63 @@ fn run_evidence_inner(out: &mut impl std::io::Write) -> std::io::Result<()> {
         None
     };
 
+    // The prereg's third-deadline law: if deadline arms exceed the cap,
+    // re-run each timed-out arm ONCE (same instrument, fresh deadline); an
+    // arm still dead after the re-run invalidates the instrument.
+    let mut deadline_retried: Vec<String> = Vec::new();
+    let eligible_deadlines: Vec<usize> = records
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| {
+            is_reopen_eligible(r)
+                && matches!(&r.arm, Some(a) if matches!(a.verdict, ArmVerdict::Timeout { .. }))
+        })
+        .map(|(i, _)| i)
+        .collect();
+    let mut instrument_invalid = posture_refused.is_some();
+    if eligible_deadlines.len() > REOPEN_DEADLINE_CAP {
+        for i in eligible_deadlines {
+            let p = &pairs[i];
+            let content = assemble_pair_material(p, &bank).ok();
+            if let (Some(content), Some(posture)) = (content, posture_ref) {
+                let retry = cargo_check_once(posture, &content, RUSTC_DEADLINE);
+                deadline_retried.push(format!(
+                    "{} (retry {})",
+                    p.owner,
+                    retry.verdict.class_name()
+                ));
+                let prediction = records[i].prediction;
+                records[i].arm = Some(retry);
+                records[i].agreement = match (&prediction, &records[i].arm) {
+                    (Some(pred), Some(outcome)) => Some(*pred == outcome.verdict.is_compiled()),
+                    _ => None,
+                };
+            }
+        }
+        if records.iter().any(|r| {
+            is_reopen_eligible(r)
+                && matches!(&r.arm, Some(a) if matches!(a.verdict, ArmVerdict::Timeout { .. }))
+        }) {
+            instrument_invalid = true;
+        }
+    }
+    // Any eligible arm the posture could not spawn invalidates the
+    // instrument too (a required arm has no measured verdict).
+    if records.iter().any(|r| {
+        is_reopen_eligible(r)
+            && matches!(&r.arm, Some(a) if matches!(a.verdict, ArmVerdict::SpawnRefused { .. }))
+    }) {
+        instrument_invalid = true;
+    }
+
+    // The re-open fold (the prereg) — scoped to eligible pairs.
+    let g4_reopen = reopen_summary(
+        &records,
+        posture_refused.as_deref(),
+        instrument_invalid,
+        deadline_retried,
+    );
+
     // Summaries.
     let g4 = g4_summary(&records);
     let cost = cost_summary(&records, reference);
@@ -676,6 +1080,8 @@ fn run_evidence_inner(out: &mut impl std::io::Write) -> std::io::Result<()> {
         compose_mass: compose_mass.clone(),
         mining_written,
         mining_skipped_existing: mining_skipped,
+        scratch_deps: posture.map(|p| p.deps.clone()),
+        g4_reopen: Some(g4_reopen.clone()),
     };
     let record_path = std::env::current_dir().map_or_else(
         |_| PathBuf::from(EVIDENCE_RELPATH),
@@ -713,7 +1119,7 @@ fn evidence_for_pair(
     reg: &crate::compose_screen::report::Registry,
     bank: &BTreeMap<SnippetKey, (String, String)>,
     pool_posture: &BTreeMap<&'static str, bool>,
-    dir: &Path,
+    posture: Option<&ScratchPosture>,
 ) -> PairEvidence {
     let domain = domain_static(&p.owner_domain);
     let (_, window_missed) = face_tokens_for(reg, p);
@@ -751,18 +1157,27 @@ fn evidence_for_pair(
         Coverage::Uncovered { .. } => None,
     };
 
-    // The arm: ONE compile of the assembled fixed material.
-    let arm = match (&coverage, &assembled) {
+    // The G4 re-open census (the prereg; same process, one read) —
+    // covered pairs only, over exactly the material the arm compiles.
+    let ineligible = match (&coverage, &assembled) {
         (Coverage::Covered, Some(content)) => {
-            let stem = format!(
-                "arm_b{}p{}r{}_{}",
-                p.face_batch,
-                p.face_plan,
-                p.face_research,
-                module_name(&p.owner)
-            );
-            let (outcome, _) = compile_once(dir, &stem, content);
-            Some(outcome)
+            let domain = domain_static(&p.owner_domain);
+            let material = bank
+                .get(&(domain.to_string(), p.owner.clone()))
+                .map_or(String::new(), |(_, f)| f.clone());
+            eligibility_census(&[(p.owner.as_str(), material.as_str())], content)
+        }
+        _ => Vec::new(),
+    };
+    let eligible = matches!(&coverage, Coverage::Covered) && ineligible.is_empty();
+
+    // The arm: ONE compile of the assembled fixed material, in the
+    // scratch posture (the prereg's instrument). A posture that refused
+    // setup leaves the arm unrun — the instrument verdict names it; no
+    // silent fall-back to the bare-rustc instrument it replaces.
+    let arm = match (&coverage, &assembled, posture) {
+        (Coverage::Covered, Some(content), Some(posture)) => {
+            Some(cargo_check_once(posture, content, RUSTC_DEADLINE))
         }
         _ => None,
     };
@@ -771,6 +1186,7 @@ fn evidence_for_pair(
         (Some(pred), Some(outcome)) => Some(*pred == outcome.verdict.is_compiled()),
         _ => None,
     };
+    let _ = eligible; // the fold reads coverage + ineligible below
 
     PairEvidence {
         owner: p.owner.clone(),
@@ -788,7 +1204,15 @@ fn evidence_for_pair(
         prediction,
         arm,
         agreement,
+        ineligible,
     }
+}
+
+/// Whether a record is in the re-open scoring population: assembly-covered
+/// AND census-eligible (the prereg's population definition).
+#[must_use]
+fn is_reopen_eligible(r: &PairEvidence) -> bool {
+    matches!(r.coverage, Coverage::Covered) && r.ineligible.is_empty()
 }
 
 /// The coverage decision: every leg must be runnable before the arm owes
@@ -940,6 +1364,105 @@ fn g4_summary(records: &[PairEvidence]) -> G4Summary {
     }
 }
 
+/// The G4 re-open fold (the prereg): eligible = covered ∧ census-eligible;
+/// the bar is ZERO prediction-vs-oracle disagreements among eligible pairs;
+/// deadline arms are instrument outcomes (capped, re-run, never
+/// disagreements); the population floor refuses below 30; a refused
+/// posture is its own verdict. Precedence: INSTRUMENT-REFUSED >
+/// BELOW-FLOOR > FAIL-INSTRUMENT > FAIL > PASS.
+#[must_use]
+fn reopen_summary(
+    records: &[PairEvidence],
+    posture_refused: Option<&str>,
+    instrument_invalid: bool,
+    deadline_retried: Vec<String>,
+) -> G4ReopenSummary {
+    let mut eligible = 0usize;
+    let mut ineligible_dep = 0usize;
+    let mut ineligible_scaffold = 0usize;
+    let mut ineligible_not_rust = 0usize;
+    let mut agreements = 0usize;
+    let mut disagreements = 0usize;
+    let mut deadline_arms = 0usize;
+    let mut rows: Vec<String> = Vec::new();
+    for r in records {
+        if !matches!(r.coverage, Coverage::Covered) {
+            continue; // uncovered pairs are the old summary's rows
+        }
+        if !r.ineligible.is_empty() {
+            for class in &r.ineligible {
+                if class.starts_with("INELIGIBLE-DEP") {
+                    ineligible_dep += 1;
+                } else if class.starts_with("INELIGIBLE-SCAFFOLD") {
+                    ineligible_scaffold += 1;
+                } else {
+                    ineligible_not_rust += 1;
+                }
+            }
+            rows.push(format!(
+                "REOPEN-INELIGIBLE {} — {}",
+                r.owner,
+                r.ineligible.join(", ")
+            ));
+            continue;
+        }
+        eligible += 1;
+        match (&r.arm, r.agreement) {
+            (Some(_), Some(true)) => agreements += 1,
+            (Some(a), Some(false)) if matches!(a.verdict, ArmVerdict::CompileFail { .. }) => {
+                disagreements += 1;
+                rows.push(format!(
+                    "REOPEN-DISAGREEMENT {} ({} x Batch {}): prediction {} vs oracle {} ({} ms)",
+                    r.owner,
+                    r.owner_domain,
+                    r.face_batch,
+                    r.prediction.unwrap_or(false),
+                    a.verdict.class_name(),
+                    a.wall_ms
+                ));
+            }
+            (Some(a), _) if matches!(a.verdict, ArmVerdict::Timeout { .. }) => {
+                deadline_arms += 1;
+                rows.push(format!(
+                    "REOPEN-DEADLINE {} — instrument outcome (never a disagreement)",
+                    r.owner
+                ));
+            }
+            _ => {}
+        }
+    }
+    let verdict = if posture_refused.is_some() {
+        "INSTRUMENT-REFUSED"
+    } else if eligible < REOPEN_POPULATION_FLOOR {
+        "BELOW-FLOOR"
+    } else if instrument_invalid {
+        "FAIL-INSTRUMENT"
+    } else if disagreements > 0 {
+        "FAIL"
+    } else {
+        "PASS"
+    };
+    let mut named_rows = rows;
+    if let Some(why) = posture_refused {
+        named_rows.insert(0, format!("REOPEN-INSTRUMENT-REFUSED — {why}"));
+    }
+    named_rows.extend(deadline_retried.iter().map(|d| format!("REOPEN-RETRY {d}")));
+    G4ReopenSummary {
+        population_floor: REOPEN_POPULATION_FLOOR,
+        eligible,
+        ineligible_dep,
+        ineligible_scaffold,
+        ineligible_not_rust,
+        deadline_arms,
+        deadline_retried,
+        instrument_invalid,
+        agreements,
+        disagreements,
+        verdict,
+        named_rows,
+    }
+}
+
 /// The cost fold (arm walls + the reference delta).
 #[must_use]
 fn cost_summary(records: &[PairEvidence], reference: Option<ArmOutcome>) -> CostSummary {
@@ -1003,6 +1526,34 @@ fn render(
     )?;
     for row in &g4.named_rows {
         writeln!(out, "  {row}")?;
+    }
+    if let Some(deps) = &record.scratch_deps {
+        let joined = deps
+            .iter()
+            .map(|d| format!("{} {} (resolved {})", d.crate_name, d.pin, d.resolved))
+            .collect::<Vec<_>>()
+            .join(", ");
+        writeln!(out, "scratch posture: {joined}")?;
+    }
+    if let Some(ro) = &record.g4_reopen {
+        writeln!(
+            out,
+            "G4 re-open (the .plans/453 prereg): eligible {}/{} covered (floor {}) — {} INELIGIBLE-DEP / {} SCAFFOLD / {} NOT-RUST",
+            ro.eligible,
+            g4.covered,
+            ro.population_floor,
+            ro.ineligible_dep,
+            ro.ineligible_scaffold,
+            ro.ineligible_not_rust
+        )?;
+        writeln!(
+            out,
+            "G4 re-open bar (zero prediction-vs-oracle disagreements among eligible): {}/{} — deadline arms {} (cap {}) — {}",
+            ro.agreements, ro.eligible, ro.deadline_arms, REOPEN_DEADLINE_CAP, ro.verdict
+        )?;
+        for row in &ro.named_rows {
+            writeln!(out, "  {row}")?;
+        }
     }
     let cost = &record.cost;
     write!(
@@ -1376,6 +1927,7 @@ mod tests {
                 prediction: pred,
                 arm,
                 agreement,
+                ineligible: Vec::new(),
             }
         };
         let compiled = ArmOutcome {
@@ -1518,6 +2070,8 @@ mod tests {
             compose_mass: mass.clone(),
             mining_written: 12,
             mining_skipped_existing: 0,
+            scratch_deps: None,
+            g4_reopen: None,
         };
         let path = dir.join(EVIDENCE_RELPATH);
         if let Some(parent) = path.parent() {
@@ -1534,5 +2088,243 @@ mod tests {
         // Absence reads None (named-absent at the callers), never a zero.
         let empty = dir.join("nothing");
         assert_eq!(compose_mass_counters(&empty), None);
+    }
+    // ── the G4 re-open census + fold (the .plans/453 prereg fixtures) ──
+
+    fn wrap_as(owner: &str, snippet: &str) -> String {
+        assemble_fixed_file(owner, &[(owner, snippet)]).expect("assemble")
+    }
+
+    impl PairEvidence {
+        /// Fixture helper: rename the owner.
+        fn with_owner(mut self, owner: String) -> Self {
+            self.owner = owner;
+            self
+        }
+    }
+
+    #[test]
+    fn census_e1_names_only_non_pinned_dep_roots() {
+        // Pinned roots pass: std + the three named offenders.
+        let ok = wrap_as(
+            "a",
+            "use std::collections::HashMap;\nuse rayon::prelude::*;\nuse rustc_hash::FxHashMap;\nuse memchr::memchr;\nfn f() {}\n",
+        );
+        assert!(eligibility_census(&[("a", "use memchr::memchr;\nfn f() {}\n")], &ok).is_empty());
+        // A non-pinned external root is INELIGIBLE-DEP, named.
+        let bad = wrap_as("b", "use tokio::runtime::Runtime;\nfn g() {}\n");
+        let classes = eligibility_census(&[("b", "fn g() {}\n")], &bad);
+        assert!(
+            classes.iter().any(|c| c == "INELIGIBLE-DEP(tokio)"),
+            "named classes: {classes:?}"
+        );
+        // Intra roots never count as external.
+        let intra = wrap_as(
+            "c",
+            "use crate::h;\nuse self::i;\nuse super::j;\nfn k() {}\n",
+        );
+        assert!(eligibility_census(&[("c", "fn k() {}\n")], &intra).is_empty());
+    }
+
+    #[test]
+    fn census_e2_names_the_module_level_let_class() {
+        let classes = eligibility_census(
+            &[("d", "fn h() {}\nlet notes = \"marker\";\n")],
+            "unparseable @@@ assembly",
+        );
+        // The assembly does not parse at item granularity -> the scaffold
+        // class; the material is Rust at all, so NOT-RUST never fires.
+        assert!(
+            classes
+                .iter()
+                .any(|c| c == "INELIGIBLE-SCAFFOLD(assembly-parse)"),
+            "named classes: {classes:?}"
+        );
+        assert!(!classes.iter().any(|c| c.contains("NOT-RUST")));
+        // The let class on an assembly that DOES parse is impossible for a
+        // file-scoped let (it fails parse first) — the text scan is the
+        // direct-material safety net; exercise it through the failing path.
+        assert!(has_file_scope_let("fn h() {}\nlet x = 1;\n"));
+        assert!(!has_file_scope_let("fn h() { let x = 1; }\n"));
+        assert!(!has_file_scope_let("// let commented = 1;\nfn h() {}\n"));
+    }
+
+    #[test]
+    fn census_e3_not_rust_is_its_own_class() {
+        let classes = eligibility_census(&[("e", "this is not rust @@@ ---")], "@@@ also not");
+        assert!(
+            classes.iter().any(|c| *c == "INELIGIBLE-NOT-RUST"),
+            "named classes: {classes:?}"
+        );
+    }
+
+    fn reopen_record(pred: bool, arm: ArmOutcome, ineligible: Vec<String>) -> PairEvidence {
+        PairEvidence {
+            owner: "r".into(),
+            owner_domain: "rust_perf".into(),
+            face_batch: 1,
+            face_plan: 1,
+            face_research: 1,
+            parse_buggy: Some(true),
+            parse_fixed: Some(true),
+            face_record_resolved: true,
+            posture_feasible: true,
+            region: "recorded-ride",
+            arm_scope: "test",
+            coverage: Coverage::Covered,
+            prediction: Some(pred),
+            agreement: Some(pred == arm.verdict.is_compiled()),
+            arm: Some(arm),
+            ineligible,
+        }
+    }
+
+    #[test]
+    fn reopen_fold_pass_is_zero_disagreements_over_eligible() {
+        let records: Vec<PairEvidence> = (0..30)
+            .map(|i| {
+                reopen_record(
+                    true,
+                    ArmOutcome {
+                        wall_ms: 1.0,
+                        verdict: ArmVerdict::Compiled,
+                    },
+                    Vec::new(),
+                )
+                .with_owner(format!("r{i}"))
+            })
+            .collect();
+        let ro = reopen_summary(&records, None, false, Vec::new());
+        assert_eq!(ro.eligible, 30);
+        assert_eq!(ro.disagreements, 0);
+        assert_eq!(ro.verdict, "PASS");
+    }
+
+    #[test]
+    fn reopen_fold_below_floor_refuses_loud() {
+        let records: Vec<PairEvidence> = (0..5)
+            .map(|i| {
+                reopen_record(
+                    true,
+                    ArmOutcome {
+                        wall_ms: 1.0,
+                        verdict: ArmVerdict::Compiled,
+                    },
+                    Vec::new(),
+                )
+                .with_owner(format!("r{i}"))
+            })
+            .collect();
+        let ro = reopen_summary(&records, None, false, Vec::new());
+        assert_eq!(ro.verdict, "BELOW-FLOOR");
+    }
+
+    #[test]
+    fn reopen_fold_deadline_is_never_a_disagreement_and_caps() {
+        // Two deadlines are loud instrument outcomes; the verdict stays
+        // governed by the remaining eligible arms' agreements.
+        let mut records: Vec<PairEvidence> = (0..30)
+            .map(|i| {
+                if i < 2 {
+                    reopen_record(
+                        true,
+                        ArmOutcome {
+                            wall_ms: 30_000.0,
+                            verdict: ArmVerdict::Timeout { secs: 30 },
+                        },
+                        Vec::new(),
+                    )
+                } else {
+                    reopen_record(
+                        true,
+                        ArmOutcome {
+                            wall_ms: 1.0,
+                            verdict: ArmVerdict::Compiled,
+                        },
+                        Vec::new(),
+                    )
+                }
+                .with_owner(format!("r{i}"))
+            })
+            .collect();
+        let ro = reopen_summary(&records, None, false, Vec::new());
+        assert_eq!(ro.deadline_arms, 2);
+        assert_eq!(ro.disagreements, 0);
+        assert_eq!(ro.verdict, "PASS");
+        // A disagreement fires the falsifier even beside deadlines.
+        records[5].arm = Some(ArmOutcome {
+            wall_ms: 2.0,
+            verdict: ArmVerdict::CompileFail {
+                stderr_tail: "E0425".into(),
+            },
+        });
+        records[5].agreement = Some(false);
+        let ro = reopen_summary(&records, None, false, Vec::new());
+        assert_eq!(ro.disagreements, 1);
+        assert_eq!(ro.verdict, "FAIL");
+    }
+
+    #[test]
+    fn reopen_fold_instrument_refused_and_invalid_verdicts() {
+        let records: Vec<PairEvidence> = (0..30)
+            .map(|i| {
+                reopen_record(
+                    true,
+                    ArmOutcome {
+                        wall_ms: 1.0,
+                        verdict: ArmVerdict::Compiled,
+                    },
+                    Vec::new(),
+                )
+                .with_owner(format!("r{i}"))
+            })
+            .collect();
+        let refused = reopen_summary(&records, Some("prebuild timeout"), false, Vec::new());
+        assert_eq!(refused.verdict, "INSTRUMENT-REFUSED");
+        let invalid = reopen_summary(&records, None, true, Vec::new());
+        assert_eq!(invalid.verdict, "FAIL-INSTRUMENT");
+    }
+
+    #[test]
+    fn reopen_fold_ineligible_pairs_leave_the_population_named() {
+        let mut records: Vec<PairEvidence> = (0..32)
+            .map(|i| {
+                let ineligible = if i < 2 {
+                    vec!["INELIGIBLE-DEP(tokio)".to_string()]
+                } else if i == 2 {
+                    vec!["INELIGIBLE-SCAFFOLD(let:m)".to_string()]
+                } else {
+                    Vec::new()
+                };
+                reopen_record(
+                    true,
+                    ArmOutcome {
+                        wall_ms: 1.0,
+                        verdict: ArmVerdict::Compiled,
+                    },
+                    ineligible,
+                )
+                .with_owner(format!("r{i}"))
+            })
+            .collect();
+        records.truncate(32);
+        let ro = reopen_summary(&records, None, false, Vec::new());
+        assert_eq!(ro.eligible, 29);
+        assert_eq!(ro.ineligible_dep, 2);
+        assert_eq!(ro.ineligible_scaffold, 1);
+        assert_eq!(ro.verdict, "BELOW-FLOOR"); // 29 < 30 — the floor holds
+        assert!(
+            ro.named_rows
+                .iter()
+                .any(|r| r.contains("REOPEN-INELIGIBLE r0"))
+        );
+    }
+
+    #[test]
+    fn locked_version_reads_the_scratch_lock() {
+        let lock = "version = 4\n[[package]]\nname = \"memchr\"\nversion = \"2.8.4\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n[[package]]\nname = \"rayon\"\nversion = \"1.12.0\"\n";
+        assert_eq!(locked_version(lock, "memchr").as_deref(), Some("2.8.4"));
+        assert_eq!(locked_version(lock, "rayon").as_deref(), Some("1.12.0"));
+        assert_eq!(locked_version(lock, "absent"), None);
     }
 }

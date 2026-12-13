@@ -329,6 +329,7 @@ fn t3_g4_fold_prediction_vs_oracle() {
             prediction: pred,
             arm,
             agreement,
+            ineligible: Vec::new(),
         }
     };
     let pass = Some(ArmOutcome {
@@ -495,6 +496,8 @@ fn t3_evidence_record_roundtrips() {
         },
         mining_written: 2,
         mining_skipped_existing: 0,
+        scratch_deps: None,
+        g4_reopen: None,
     };
     let bytes = serde_json::to_string(&record).expect("serialize");
     #[derive(serde::Deserialize)]
@@ -508,4 +511,28 @@ fn t3_evidence_record_roundtrips() {
     // the `compose_mass` field; the schema string itself is pinned in the
     // module's own unit test).
     assert!(bytes.contains("compose_evidence_v1"));
+}
+
+/// The scored G4 re-open RUN (the `.plans/453` prereg execution): drives the
+/// REAL evidence walk — census + scratch-cargo arms + the re-open fold —
+/// over the full fixture space and writes the box-local record exactly as
+/// the `compose-evidence` verb does. IGNORED: one run per landing (44-pair
+/// walk, minutes of real compiles), never a standing gate cost. The
+/// adjudication is the landing's job (the bench doc + the plan row), not
+/// this test's — it asserts only that the record landed with the schema.
+#[test]
+#[ignore = "the scored re-open run — one execution per landing"]
+fn t453_reopen_scored_run() {
+    let mut out = Vec::new();
+    riir_refine::compose_screen::evidence::run_compose_evidence_to(&mut out).expect("render io");
+    let text = String::from_utf8_lossy(&out);
+    print!("{text}");
+    assert!(
+        text.contains("G4 re-open (the .plans/453 prereg)"),
+        "the re-open fold ran"
+    );
+    assert!(
+        text.contains("schema compose_evidence_v1"),
+        "record written"
+    );
 }
