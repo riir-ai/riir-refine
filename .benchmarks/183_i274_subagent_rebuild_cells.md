@@ -1,7 +1,7 @@
 # Bench 183 — i274 T2/T4: the 60-cell subagent rebuild run (description-fidelity via fresh agent sessions)
 
-**Status:** T2 COMPLETE (60/60 cells) — T3 scoring cell in flight on amo (job `01a262c9-c918-73d1-92de-1f70bb49f278`, worktree `riir-refine@ae28d6b26`); T4 Δ table lands when the report returns.
-**Claimed:** zed-847d9f5a@m3, 1796946759, expires 2026-12-12T23:59:00+00:00
+**Status:** COMPLETE — T2 60/60 cells + T3 report (EXECUTED ON M3; the amo cell bb49f278 superseded: worktree-setup refusal — undeclared katgpt-rs sibling) + T4 verdict INCONCLUSIVE per the pre-registered bars; report of record `.benchmarks/184_i274_t3_report.txt`, verdict record `.benchmarks/184_i274_subagent_rebuild_arm_run.md` §T4; issue 274 closed at `0cc35cf1`.
+**Lease closed:** zed-847d9f5a@m3, 1796946759, was expires 2026-12-12T23:59:00+00:00 — scope DISCHARGED (T2 60/60 + the T3/T4 legs ticked below; issue 274 closed 0cc35cf1); the close-out left this line unfolded — folded by the 2026-12-13 lease sweep (zed-56986486@m3).
 
 Issue 274's T2 lane executed in full: all 60 prompt cells (description arm 00–29, control arm 00–29) spawned through fresh zero-tool-instructed `spawn_agent` subagent sessions and persisted verbatim. This record is the T4 artifact shell; the paired Δ table + verdict join when T3's report lands (same lease).
 
