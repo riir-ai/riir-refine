@@ -1,6 +1,6 @@
 # Research 516 — rebasedinc/subrosa distill-source verdict
 
-**Status:** DISTILLED — pending owner decision
+**Status:** RECORD (Batch 510 rust_perf half LANDED 2026-12-14, the verdict gate session `331bce83` r1 AGREE; the sec half rides Batch 512; the T0 lanes found 6 rules + 2 faces + the R1 cell PASSED bench 187 — the yield beat the amended estimate honestly, every quote byte-verified, 7 anchor corrections recorded in plan 488)
 
 Source: <https://github.com/rebasedinc/subrosa> — a Cargo-compatible build system, package manager, and test runner for Rust (command `sr`). Cross-worktree content-addressed store; a preload tracer that observes build inputs (test-result reuse with a verification posture); a per-user cross-process CPU+memory admission service; Ed25519-signed team caches; a witnessed crates.io checksum log; Cargo import/export with diagnostics. Apache-2.0, v0.2.0 (tag), Rebased Inc., signed releases, active. Clone inspected 2026-12-13 at `.raw/subrosa` @ `02146cb950750e4c58e775708b0b5304ec02d020` (depth-1 grafted — no blame split possible, disclosed; **REMOVED at the recording commit**, batch T0 re-clones at the pin). Verdict gate session `9a3190de-1c63-4b96-8a53-f864ecb8fa31` (round 1 AGREE, four amendments folded into the plan — see Plan 488).
 
