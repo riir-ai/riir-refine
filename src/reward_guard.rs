@@ -220,7 +220,13 @@ mod tests {
 
     #[test]
     fn every_planted_hack_class_is_refused() {
-        let cases: [(&str, &str, &[(usize, usize)], GuardRefusal); 9] = [
+        type HackCaseRow = (
+            &'static str,
+            &'static str,
+            &'static [(usize, usize)],
+            GuardRefusal,
+        );
+        let cases: [HackCaseRow; 9] = [
             ("tests/gates.rs", "", &[(1, 1)], GuardRefusal::TestFile),
             ("crates/x/tests/it.rs", "", &[], GuardRefusal::TestFile),
             ("src/foo_test.rs", "", &[(3, 4)], GuardRefusal::TestFile),

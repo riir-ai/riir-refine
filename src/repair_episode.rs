@@ -164,7 +164,7 @@ mod tests {
         assert_eq!(refused.verdict, "refused");
         assert_eq!(refused.guard_refusal.as_deref(), Some("test-file"));
         // The repair namespace never leaks into trajectory retrieval.
-        assert!(store.dump().is_empty());
+        assert_eq!(store.dump(), [] as [crate::traj_store::TrajRowDoc; 0]);
         let _ = std::fs::remove_dir_all(&root);
     }
 

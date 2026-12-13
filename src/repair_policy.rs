@@ -1003,7 +1003,7 @@ mod tests {
         let script = vec![OwnedAction::ApplyPatch {
             path: "tests/it.rs".into(),
             find: "assert_eq!(2, 2);".into(),
-            replace: "".into(),
+            replace: String::new(),
         }];
         let mut policy = ScriptedPolicy::new(script);
         let log = run_episode(
@@ -1126,13 +1126,13 @@ mod tests {
         assert_eq!(pins[0].after, Some(0), "{pins:?}");
         assert_eq!(pins[1].after, Some(0), "{pins:?}");
         assert_eq!(pins[2].after, Some(1), "{pins:?}");
-        let p2p = [pins[2].clone()];
+        let p2p = [pins[2]];
         assert_eq!(adjudicate(&pins[..2], &p2p), OracleVerdict::Pass);
         let _ = std::fs::remove_dir_all(&root);
     }
 
     /// Preparation agrees with measurement: a task whose `before` says 0
-    /// (already green) refuses as NotRedBefore.
+    /// (already green) refuses as `NotRedBefore`.
     #[test]
     fn already_green_preparation_refuses() {
         let root = tmp_repo("policy_green");
@@ -1152,9 +1152,7 @@ mod tests {
 
     #[test]
     fn first_clippy_site_finds_the_primary_span() {
-        let json = concat!(
-            "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"warning\",\"code\":{\"code\":\"clippy::needless_range_loop\"},\"spans\":[{\"file_name\":\"a.rs\",\"line_start\":3,\"is_primary\":false},{\"file_name\":\"a.rs\",\"line_start\":3,\"is_primary\":true}],\"children\":[]}}\n",
-        );
+        let json = "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"warning\",\"code\":{\"code\":\"clippy::needless_range_loop\"},\"spans\":[{\"file_name\":\"a.rs\",\"line_start\":3,\"is_primary\":false},{\"file_name\":\"a.rs\",\"line_start\":3,\"is_primary\":true}],\"children\":[]}}\n";
         assert_eq!(
             first_clippy_site(json, "needless_range_loop"),
             Some(("a.rs".to_string(), 3))

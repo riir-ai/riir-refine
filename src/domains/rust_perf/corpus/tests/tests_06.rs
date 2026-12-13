@@ -5823,7 +5823,9 @@ fn batch470_simd_div255_goat_cells() {
     let va = validator.validate(rid, Some(spec));
     let ba = match &va {
         crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
-        other => panic!("batch-470 r1 cell A unexpectedly {other:?}"),
+        crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(other) => {
+            panic!("batch-470 r1 cell A unexpectedly {other:?}")
+        }
     };
     assert!(ba.ran, "batch-470 r1 cell A must run: {:?}", ba.error);
     println!(
@@ -5881,9 +5883,17 @@ fn batch470_simd_div255_goat_cells() {
     // HISTORY.md 2026-12-13 Issue-281 row (the issue file removed per
     // the noise-reduction rule; git history is the durable record).
 
-    // Cell C — the SCALAR expectation cell (pre-documented tie-or-loss;
-    // NOT a falsifier — the reading is recorded, never asserted as a
-    // win).
+    batch470_simd_div255_goat_cell_c_scalar_expectation(&validator, spec);
+}
+
+/// Cell C — the SCALAR expectation cell (pre-documented tie-or-loss;
+/// NOT a falsifier — the reading is recorded, never asserted as a
+/// win).
+#[cfg(feature = "rust_perf_bench")]
+fn batch470_simd_div255_goat_cell_c_scalar_expectation(
+    validator: &crate::domains::rust_perf::bench::PerfBenchValidator,
+    spec: &crate::domains::rust_perf::bench::BenchSpec,
+) {
     let spec_c = crate::domains::rust_perf::bench::BenchSpec {
         sizes: spec.sizes.clone(),
         harness: r#"
@@ -5929,7 +5939,9 @@ pub fn run_fixed(input: &Input) {
     );
     let bc = match &vc {
         crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
-        other => panic!("batch-470 r1 cell C unexpectedly {other:?}"),
+        crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(other) => {
+            panic!("batch-470 r1 cell C unexpectedly {other:?}")
+        }
     };
     assert!(bc.ran, "batch-470 r1 cell C must run: {:?}", bc.error);
     println!(
@@ -5944,19 +5956,19 @@ pub fn run_fixed(input: &Input) {
     }
 }
 
-/// Batch 470 — R1 cell B: the shift-add vs the entries_03 runtime-magic
+/// Batch 470 — R1 cell B: the shift-add vs the `entries_03` runtime-magic
 /// baseline. Arc (issues 280 → 281): the ORIGINAL harness posture
 /// compiled both arms out-of-line SCALAR (the opaque shared &Input
 /// defeats the no-alias proof at the boundary) and the resulting
 /// 4-vs-5-op margin sat inside the box's posture band — the verdict
 /// flipped REGIME by box posture (ties/wins under load,
-/// ParetoDominated 4/4 at 0.85–0.88 clean solo), so this cell wore an
+/// `ParetoDominated` 4/4 at 0.85–0.88 clean solo), so this cell wore an
 /// #[ignore] as the LOUD void. The i281 probe root-caused
 /// the harness-regime mismatch; the harness arms now carry
 /// #[inline(always)] so the timing loop measures the SIMD lane regime
 /// the rule claims. FROZEN READ (2026-12-13, amo aarch64, AC power,
 /// load 3.25, preflight PASSED, powermode=0 auto, ane=unknown):
-/// ParetoDominant 4/0/0 twice — Faster 2.45/2.45/2.48/2.48× then
+/// `ParetoDominant` 4/0/0 twice — Faster 2.45/2.45/2.48/2.48× then
 /// 2.47/2.48/2.48/2.39× at 4096/16K/64K/262K, allocs 0→0 (deviation
 /// note: the pre-registration expected Tie at large n — every spec
 /// size is L2-resident on this box class, so the ALU saving holds at
@@ -6066,7 +6078,9 @@ pub fn run_fixed(input: &Input) {
     let vb = validator.validate("simd-u16-div255-shift-add-vs-runtime-magic", Some(&spec_b));
     let bb = match &vb {
         crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
-        other => panic!("batch-470 r1 cell B unexpectedly {other:?}"),
+        crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(other) => {
+            panic!("batch-470 r1 cell B unexpectedly {other:?}")
+        }
     };
     assert!(bb.ran, "batch-470 r1 cell B must run: {:?}", bb.error);
     println!(

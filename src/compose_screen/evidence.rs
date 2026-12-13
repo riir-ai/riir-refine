@@ -2110,7 +2110,10 @@ mod tests {
             "a",
             "use std::collections::HashMap;\nuse rayon::prelude::*;\nuse rustc_hash::FxHashMap;\nuse memchr::memchr;\nfn f() {}\n",
         );
-        assert!(eligibility_census(&[("a", "use memchr::memchr;\nfn f() {}\n")], &ok).is_empty());
+        assert_eq!(
+            eligibility_census(&[("a", "use memchr::memchr;\nfn f() {}\n")], &ok),
+            [] as [String; 0]
+        );
         // A non-pinned external root is INELIGIBLE-DEP, named.
         let bad = wrap_as("b", "use tokio::runtime::Runtime;\nfn g() {}\n");
         let classes = eligibility_census(&[("b", "fn g() {}\n")], &bad);
@@ -2123,7 +2126,10 @@ mod tests {
             "c",
             "use crate::h;\nuse self::i;\nuse super::j;\nfn k() {}\n",
         );
-        assert!(eligibility_census(&[("c", "fn k() {}\n")], &intra).is_empty());
+        assert_eq!(
+            eligibility_census(&[("c", "fn k() {}\n")], &intra),
+            [] as [String; 0]
+        );
     }
 
     #[test]
@@ -2289,12 +2295,12 @@ mod tests {
     fn reopen_fold_ineligible_pairs_leave_the_population_named() {
         let mut records: Vec<PairEvidence> = (0..32)
             .map(|i| {
-                let ineligible = if i < 2 {
-                    vec!["INELIGIBLE-DEP(tokio)".to_string()]
-                } else if i == 2 {
-                    vec!["INELIGIBLE-SCAFFOLD(let:m)".to_string()]
-                } else {
-                    Vec::new()
+                let ineligible = match i.cmp(&2) {
+                    std::cmp::Ordering::Less => vec!["INELIGIBLE-DEP(tokio)".to_string()],
+                    std::cmp::Ordering::Equal => {
+                        vec!["INELIGIBLE-SCAFFOLD(let:m)".to_string()]
+                    }
+                    std::cmp::Ordering::Greater => Vec::new(),
                 };
                 reopen_record(
                     true,
