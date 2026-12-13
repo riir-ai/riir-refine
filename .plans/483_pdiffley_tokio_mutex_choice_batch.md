@@ -1,6 +1,7 @@
 # 483 — pdiffley tokio-vs-std-mutex batch (the lock-CHOICE rule + two faces)
 
-**Status:** open, UNCLAIMED (lease goes here when claimed)
+**Status:** IN FLIGHT — claim pushed pre-T0
+**Claimed:** zed-4e2f98ca@amo, epoch 1797154973, expires 2026-12-15T09:42:53+00:00
 - [ ] T0 verify at claim time: research note 511 still live; queue line standing; live-state re-check (`git fetch` + the snapshot's top rows; research/plans highwaters re-read at WRITE time, never quoted from this plan).
 - [ ] T1 dedup re-verification at landing HEAD (the verdict's greps re-run + the entries_02 corrected note read; 3+ vocabularies: mutex choice / std-vs-tokio / `tokio::sync::Mutex` spelling / Send-guard enforcement).
 - [ ] T2 author R1 `std-mutex-default-in-async-compile-enforced-guard-scope` (entries placement = next `entries_1NN` rust_perf concurrency slot per corpus convention; decision content, suggestion-only, `bench_spec: None`, NotBenchable-by-domain annotation) with ALL five gate conditions in-rule: poisoning trade-off in the fix-space; the third case (long/IO-bound sections → actor/spawn_blocking) as the anti-regime; the decidable scoped-guard `.await`-textual detector with UNRESOLVED abstain for moved/returned/stored guards; the enforcement spelling (await_holding_lock warn-by-default suspicious → deny needs `[lints.clippy]`; covers std + parking_lot only, verified vs clippy docs; `!Send` error incidental, fires only where Send is required); the 3ns/18ns numbers as the honest not-perf evidence.
