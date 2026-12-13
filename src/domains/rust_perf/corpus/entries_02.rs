@@ -470,14 +470,16 @@ pub(super) fn entries() -> Vec<PerfRule> {
         // parking_lot/tokio MutexGuard across a slow .await serializes every
         // OTHER task that touches the lock — the fix fetches what's needed,
         // drops the guard, THEN awaits. clippy's `await_holding_lock` covers
-        // std guards only; this rule targets the ecosystem lock crates.
+        // std + parking_lot sync guards only (verified vs the clippy lint docs,
+        // 2026-12-13); async-aware locks (tokio/async-lock) are outside it —
+        // this rule targets exactly those.
         PerfRule {
             rule_id: "tokio-guard-across-await".to_string(),
             name: "MutexGuard held across .await → fetch data, drop guard, then await".to_string(),
             category: "concurrency".to_string(),
             buggy_code: "async fn update(cache: &tokio::sync::Mutex<Config>, key: String) {\n    let mut cfg = cache.lock().await;\n    let upstream = fetch(&key).await; // guard held across await — blocks all other lockers\n    cfg.apply(upstream);\n}".to_string(),
             fixed_code: "async fn update(cache: &tokio::sync::Mutex<Config>, key: String) {\n    let upstream = fetch(&key).await; // await FIRST — no guard held\n    let mut cfg = cache.lock().await;\n    cfg.apply(upstream);\n    // guard drops at scope end, after the slow path\n}".to_string(),
-            context_notes: Some("NotBenchable (metric mismatch): the cost is OTHER tasks' wait latency while the guard is held across a slow await, not this task's wall-clock. A single-threaded harness measures no regression on the buggy path; the win only appears under concurrent lock contention (same class as the park-vs-spin rejection + bevy-reactive-loop NotBenchable precedent). Also note clippy's await_holding_lock lint covers std sync guards only — this rule targets tokio/parking_lot/async-lock guards.".to_string()),
+            context_notes: Some("NotBenchable (metric mismatch): the cost is OTHER tasks' wait latency while the guard is held across a slow await, not this task's wall-clock. A single-threaded harness measures no regression on the buggy path; the win only appears under concurrent lock contention (same class as the park-vs-spin rejection + bevy-reactive-loop NotBenchable precedent). Also note clippy's await_holding_lock lint covers std + parking_lot sync guards only (CORRECTED 2026-12-13 per the pdiffley-distill verdict gate, Research 511 — an earlier form of this note wrongly said \"std guards only\"; the clippy lint docs' Why-is-this-bad section names std::sync AND parking_lot as the non-async-aware mutex types it covers) — this rule targets the async-aware locks (tokio/async-lock) the lint cannot see; parking_lot guards ARE lint-covered, so parking_lot rides the std-default enforcement posture, not this rule's fix space.".to_string()),
             // Not benchable: contention-latency metric, not wall-clock.
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
