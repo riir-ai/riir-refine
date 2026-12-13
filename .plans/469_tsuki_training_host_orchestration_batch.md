@@ -3,7 +3,6 @@
 **Research:** [502_tsuki_pure_rust_rlvr_distill.md](../.research/502_tsuki_pure_rust_rlvr_distill.md)
 **Status:** LANDED 2026-12-11 — Batch 490 pushed `20bd322b2` onto origin/develop (rebased over Batch 491's `9a62e023`; entries_150→151 renumber per the first-allocation law, every citing site moved same-commit; rust_perf 601→604, kernel_opt 1191→1192; gates re-measured on the rebased tree: lib 4169/0 default + 4333/0 latent_retrieval, clippy -D all-targets 0 both postures, fmt gate PASS, pins_manifest AGREE, dual_allocation 0/0/0; T6.1 stays deferred until riir-train 735's gradcheck closes). Phase 5 records + teardown land in the docs commit.
 **Source:** github.com/raspy135/Tsuki @ `30ff7feae401f88439d5949af16921a6f3725ff6` (MIT, tip 2026-12-10) — shallow clone removed at the verdict commit, re-clone at T0
-**Claimed:** zed@m3 (Tsuki distill lane), 1797005319, expires 2026-12-13T00:00:00+00:00
 **Lease closed:** zed@m3 (Tsuki distill lane), 1797005319, expires 2026-12-13T00:00:00+00:00 — closed at landing 2026-12-11 (push `20bd322b2` the arbiter, epoch 1797026379)
 
 ## Task
