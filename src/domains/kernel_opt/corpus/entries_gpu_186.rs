@@ -30,7 +30,107 @@ pub fn entries() -> Vec<KernelRule> {
             ref_shape: r#"// ref_shape: the probe re-rolls the routing at every perturbed
 // position — the KL it measures mixes the update's drift with the
 // avalanche the re-roll injects, so a small update reads as noise.
-fn probe_kl_live(model: &Model, ref_logits: &[f32], scale: f32,
+
+// ---- inline A/B helpers (self-contained: the arm compiles standalone
+// under `rustc --edition 2021 --test`; the semantics mirror
+// b490_fixtures.rs's working f490_r3 model — Top-8 over 16 experts,
+// one avalanche unit per flipped slot, scale-independent) ----
+const EXPERTS: usize = 16;
+const TOPK: usize = 8;
+/// one avalanche unit per flipped slot — INDEPENDENT of the update
+/// scale (that independence is the whole defect).
+const AVALANCHE_UNIT: f64 = 0.8;
+
+/// the probe's canary inputs: the reference logits the forward serves
+/// against, one per probe position.
+struct Batch {
+    ref_logits: Vec<f64>,
+}
+
+/// the source's tri-state route posture (frozen | live | auto) —
+/// declared, never ambient; this arm always drives Live.
+#[allow(dead_code)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum RouteMode {
+    Frozen,
+    Live,
+    Auto,
+}
+
+#[derive(Clone)]
+struct Model {
+    /// router scores per expert (the "weights" side of the update)
+    base: [f64; EXPERTS],
+    /// the update's per-expert drift direction (apply_update moves base)
+    drift: [f64; EXPERTS],
+    /// the reference pass's Top-8 sets — recorded once, before any
+    /// update, and never moved by one
+    recorded_top8: [usize; TOPK],
+    /// the scale of the most recent apply_update (0.0 = pristine)
+    update_scale: f64,
+}
+
+impl Model {
+    fn new(base: [f64; EXPERTS], drift: [f64; EXPERTS]) -> Self {
+        let mut m = Model {
+            base,
+            drift,
+            recorded_top8: [0; TOPK],
+            update_scale: 0.0,
+        };
+        m.recorded_top8 = m.top8(); // the reference pass, pre-update
+        m
+    }
+    fn apply_update(&mut self, scale: f64) {
+        self.update_scale = scale;
+        for e in 0..EXPERTS {
+            self.base[e] += scale * self.drift[e];
+        }
+    }
+    /// The Top-8 selection over the CURRENT scores; ties to the LOWEST
+    /// index (the pinned strict tie rule).
+    fn top8(&self) -> [usize; TOPK] {
+        let mut idx: Vec<usize> = (0..EXPERTS).collect();
+        idx.sort_by(|a, b| {
+            self.base[*b]
+                .partial_cmp(&self.base[*a])
+                .unwrap()
+                .then(a.cmp(b))
+        });
+        let mut out = [0; TOPK];
+        out.copy_from_slice(&idx[..TOPK]);
+        out
+    }
+    /// The forward re-rolls the selection LIVE at every layer (this is
+    /// the ref posture — there is no recorded route to consult): the
+    /// systematic drift is quadratic in the update, and every flipped
+    /// slot injects one avalanche offset INDEPENDENT of scale.
+    fn forward(&self, canary: &Batch, _mode: RouteMode) -> Vec<f64> {
+        let live = self.top8();
+        let flips = (0..TOPK)
+            .filter(|k| self.recorded_top8[*k] != live[*k])
+            .count() as u32;
+        let served_drift: f64 = live.iter().map(|&e| self.drift[e]).sum();
+        let systematic = (served_drift * self.update_scale).powi(2);
+        let avalanche = AVALANCHE_UNIT * flips as f64;
+        canary
+            .ref_logits
+            .iter()
+            .map(|&l| l + systematic + avalanche)
+            .collect()
+    }
+}
+
+/// the L1 distance standing in for the KL guard's read
+fn kl(ref_logits: &[f64], logits: &[f64]) -> f64 {
+    ref_logits
+        .iter()
+        .zip(logits.iter())
+        .map(|(p, r)| (p - r).abs())
+        .sum()
+}
+
+fn probe_kl_live(model: &Model, ref_logits: &[f64], scale: f64,
                  canary: &Batch) -> f64 {
     let mut perturbed = model.clone();
     perturbed.apply_update(scale);
@@ -41,8 +141,19 @@ fn probe_kl_live(model: &Model, ref_logits: &[f32], scale: f32,
 
 #[test]
 fn avalanche_drowns_a_small_update() {
-    let kl_small = probe_kl_live(&m, &ref, 0.0003, &canary);
-    let kl_big = probe_kl_live(&m, &ref, 0.3, &canary);
+    // Experts 7/8 sit 1.2e-5 apart at the Top-8 cut (the boundary
+    // regime the frozen replay exists for): the drift swaps them at
+    // ANY nonzero scale, so both probe scales flip exactly one slot.
+    let m = Model::new(
+        [5.0, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 1.000012, 1.000000, 0.9,
+         0.8, 0.7, 0.6, 0.5, 0.4, 0.3],
+        [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.5, 0.5, 0.0, 0.0, 0.0,
+         0.0, 0.0, 0.0, 0.0],
+    );
+    let ref_logits = vec![1.0, 0.9, 0.8, 0.7];
+    let canary = Batch { ref_logits: ref_logits.clone() };
+    let kl_small = probe_kl_live(&m, &ref_logits, 0.0003, &canary);
+    let kl_big = probe_kl_live(&m, &ref_logits, 0.3, &canary);
     // the avalanche floor: the small update's KL is NOT smaller
     // than the big one's — the measurement carries no signal.
     assert!(kl_small > 0.5 * kl_big, "avalanche floor: the
@@ -52,12 +163,106 @@ fn avalanche_drowns_a_small_update() {
             opt_pattern: r#"// opt_pattern: the reference pass RECORDS its Top-8 sets once; the
 // probe REPLAYS them — the measured KL is the systematic drift and
 // reads scale² across the same decades.
-#[derive(Clone)]
-struct FrozenRoutes {
-    top8: Vec<[u32; 8]>, // per probe position, the reference sets
+
+// ---- inline A/B helpers (self-contained: the arm compiles standalone
+// under `rustc --edition 2021 --test`; the semantics mirror
+// b490_fixtures.rs's working f490_r3 model — the same helper shapes the
+// ref arm carries, so the pair's `use super::*` glob is cleanly
+// shadowed) ----
+const EXPERTS: usize = 16;
+const TOPK: usize = 8;
+
+/// the probe's canary inputs: the reference logits the forward serves
+/// against, one per probe position.
+struct Batch {
+    ref_logits: Vec<f64>,
 }
 
-fn probe_kl_frozen(model: &Model, ref_logits: &[f32], scale: f32,
+#[derive(Clone)]
+struct Model {
+    /// router scores per expert (the "weights" side of the update)
+    base: [f64; EXPERTS],
+    /// the update's per-expert drift direction (apply_update moves base)
+    drift: [f64; EXPERTS],
+    /// the reference pass's Top-8 sets — recorded once, before any
+    /// update, and never moved by one
+    recorded_top8: [usize; TOPK],
+    /// the scale of the most recent apply_update (0.0 = pristine)
+    update_scale: f64,
+}
+
+impl Model {
+    fn new(base: [f64; EXPERTS], drift: [f64; EXPERTS]) -> Self {
+        let mut m = Model {
+            base,
+            drift,
+            recorded_top8: [0; TOPK],
+            update_scale: 0.0,
+        };
+        m.recorded_top8 = m.top8(); // the reference pass, pre-update
+        m
+    }
+    fn apply_update(&mut self, scale: f64) {
+        self.update_scale = scale;
+        for e in 0..EXPERTS {
+            self.base[e] += scale * self.drift[e];
+        }
+    }
+    /// The Top-8 selection over the CURRENT scores; ties to the LOWEST
+    /// index (the pinned strict tie rule).
+    fn top8(&self) -> [usize; TOPK] {
+        let mut idx: Vec<usize> = (0..EXPERTS).collect();
+        idx.sort_by(|a, b| {
+            self.base[*b]
+                .partial_cmp(&self.base[*a])
+                .unwrap()
+                .then(a.cmp(b))
+        });
+        let mut out = [0; TOPK];
+        out.copy_from_slice(&idx[..TOPK]);
+        out
+    }
+    /// The forward REPLAYS the recorded route (this is the opt posture):
+    /// the served sets are the recorded ones, so the systematic drift is
+    /// the only term — no re-roll, no avalanche offset.
+    fn forward_with_routes(&self, canary: &Batch, routes: &FrozenRoutes) -> Vec<f64> {
+        routes
+            .top8
+            .iter()
+            .zip(canary.ref_logits.iter())
+            .map(|(set, &l)| {
+                let served_drift: f64 =
+                    set.iter().map(|&e| self.drift[e as usize]).sum();
+                l + (served_drift * self.update_scale).powi(2)
+            })
+            .collect()
+    }
+}
+
+/// the reference sets, recorded ONCE from the pristine model — one set
+/// per probe position
+fn record_routes(model: &Model, canary: &Batch) -> FrozenRoutes {
+    let set: [u32; TOPK] = model.recorded_top8.map(|e| e as u32);
+    FrozenRoutes {
+        top8: vec![set; canary.ref_logits.len()],
+    }
+}
+
+/// the L1 distance standing in for the KL guard's read
+fn kl(ref_logits: &[f64], logits: &[f64]) -> f64 {
+    ref_logits
+        .iter()
+        .zip(logits.iter())
+        .map(|(p, r)| (p - r).abs())
+        .sum()
+}
+
+#[derive(Clone)]
+struct FrozenRoutes {
+    top8: Vec<[u32; TOPK]>, // per probe position, the reference sets
+}
+
+fn probe_kl_frozen(model: &Model, ref_logits: &[f64], scale: f64,
                    canary: &Batch, routes: &FrozenRoutes) -> f64 {
     let mut perturbed = model.clone();
     perturbed.apply_update(scale);
@@ -70,9 +275,17 @@ fn probe_kl_frozen(model: &Model, ref_logits: &[f32], scale: f32,
 
 #[test]
 fn frozen_route_reads_scale_squared() {
+    let m = Model::new(
+        [5.0, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 1.000012, 1.000000, 0.9,
+         0.8, 0.7, 0.6, 0.5, 0.4, 0.3],
+        [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.5, 0.5, 0.0, 0.0, 0.0,
+         0.0, 0.0, 0.0, 0.0],
+    );
+    let ref_logits = vec![1.0, 0.9, 0.8, 0.7];
+    let canary = Batch { ref_logits: ref_logits.clone() };
     let routes = record_routes(&m, &canary); // ONE record pass
-    let kl_a = probe_kl_frozen(&m, &ref, 0.0003, &canary, &routes);
-    let kl_b = probe_kl_frozen(&m, &ref, 0.3, &canary, &routes);
+    let kl_a = probe_kl_frozen(&m, &ref_logits, 0.0003, &canary, &routes);
+    let kl_b = probe_kl_frozen(&m, &ref_logits, 0.3, &canary, &routes);
     // systematic drift: KL ~ scale^2 across three decades of scale —
     // 0.0003 -> 0.3 is 1000x, so KL grows ~10^6x and the small arm
     // sits far BELOW the big one (the drift signal is readable).

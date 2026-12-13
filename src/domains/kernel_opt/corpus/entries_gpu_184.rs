@@ -116,9 +116,42 @@ pub fn entries() -> Vec<KernelRule> {
             ref_shape: r#"// ref_shape: the recurrent state is FP16 and the per-step decay is
 // applied INTO the FP16 rows — heads whose gate is near 1 round to
 // themselves and never decay, and every step's rounding accumulates.
-#[allow(dead_code)]
+/// FP16 round-to-nearest-even, modeled in u32 bits (f16 is unstable
+/// in core; the fixture models the format it prices — the freeze law
+/// needs only correct RNE at |x| < 65504, no subnormals exercised).
 fn f16_round(x: f32) -> f32 {
-    f16::to_f32(f16::from_f32(x))
+    let bits = x.to_bits();
+    let sign = bits & 0x8000_0000;
+    let exp = ((bits >> 23) & 0xFF) as i32;
+    let man = bits & 0x007F_FFFF;
+    // Overflow/edge: saturate to inf like a real f16 store would.
+    if exp > 142 {
+        return f32::from_bits(sign | 0x7F80_0000);
+    }
+    if exp < 103 {
+        // underflow to zero (kept simple: the fixture's values are
+        // normal-range).
+        return f32::from_bits(sign);
+    }
+    // Re-bias exponent 127 -> 15 and round the 13 dropped mantissa
+    // bits to nearest-even.
+    let man16 = man >> 13;
+    let rem = man & 0x1FFF;
+    let lsb = man16 & 1;
+    let mut m = man16 + ((rem > 0x1000) || (rem == 0x1000 && lsb == 1)) as u32;
+    let mut e = exp - 112;
+    if m > 0x03FF {
+        m = 0;
+        e += 1;
+    }
+    let h16 = (sign >> 16) | ((e as u32) << 10) | m;
+    // Decode f16 back to f32 exactly (normal range only).
+    let he = ((h16 >> 10) & 0x1F) as i32;
+    let hm = (h16 & 0x03FF) as u32;
+    if he == 0 {
+        return f32::from_bits(sign);
+    }
+    f32::from_bits(sign | (((he + 112) as u32) << 23) | (hm << 13))
 }
 
 /// One naive FP16-state step: decay g applied in FP16, the delta
@@ -134,19 +167,22 @@ fn naive_step(s: &mut [f32; 4], k: &[f32; 4], v: &[f32; 4], g: f32, beta: f32) {
 
 #[test]
 fn the_naive_fp16_decay_freezes_a_near_one_gate() {
-    // A head whose gate g = 0.99 should still lose ~1% per step; in
-    // FP16, s * 0.99 rounds back to s for |s| < ~2^4, so the state
-    // NEVER moves — the freeze the gauge exists to fix.
-    let g = 0.99f32;
+    // THE FREEZE BAND (the law's own shape): at |s| = 0.5 the FP16
+    // ULP is 2^-11, so any gate with 1 - g < half-ULP/0.5 ~ 4.9e-4
+    // rounds s * g BACK to s and the state never decays — g = 0.9999
+    // is inside the band. (g = 0.99 is OUTSIDE it and decays fine —
+    // the naive bug is narrow and real.) The delta path is held
+    // inert (k = v = 0) so the freeze is the decay's own doing.
+    let g = 0.9999f32;
     let mut s = [0.5f32; 4];
-    let k = [0.25f32; 4];
-    let v = [0.0f32; 4]; // delta pushes toward 0 — the only decay path here
+    let k = [0.0f32; 4];
+    let v = [0.0f32; 4];
     for _ in 0..512 {
         naive_step(&mut s, &k, &v, g, 1.0);
     }
     assert!(
         s.iter().all(|&x| x == 0.5),
-        "freeze: a near-one gate cannot decay FP16 state, s = {s:?}"
+        "freeze: a band-inside gate cannot decay FP16 state, s = {s:?}"
     );
 }
 "#.to_string(),
@@ -155,9 +191,42 @@ fn the_naive_fp16_decay_freezes_a_near_one_gate() {
 // THREE-REGIME rescale — slow decay tracked in the gauge (s_mul = 1),
 // the half-step applied as an exact power-of-2, the deep-decay
 // remainder absorbed and the gauge reset.
-#[allow(dead_code)]
+/// FP16 round-to-nearest-even, modeled in u32 bits (f16 is unstable
+/// in core; the fixture models the format it prices — the freeze law
+/// needs only correct RNE at |x| < 65504, no subnormals exercised).
 fn f16_round(x: f32) -> f32 {
-    f16::to_f32(f16::from_f32(x))
+    let bits = x.to_bits();
+    let sign = bits & 0x8000_0000;
+    let exp = ((bits >> 23) & 0xFF) as i32;
+    let man = bits & 0x007F_FFFF;
+    // Overflow/edge: saturate to inf like a real f16 store would.
+    if exp > 142 {
+        return f32::from_bits(sign | 0x7F80_0000);
+    }
+    if exp < 103 {
+        // underflow to zero (kept simple: the fixture's values are
+        // normal-range).
+        return f32::from_bits(sign);
+    }
+    // Re-bias exponent 127 -> 15 and round the 13 dropped mantissa
+    // bits to nearest-even.
+    let man16 = man >> 13;
+    let rem = man & 0x1FFF;
+    let lsb = man16 & 1;
+    let mut m = man16 + ((rem > 0x1000) || (rem == 0x1000 && lsb == 1)) as u32;
+    let mut e = exp - 112;
+    if m > 0x03FF {
+        m = 0;
+        e += 1;
+    }
+    let h16 = (sign >> 16) | ((e as u32) << 10) | m;
+    // Decode f16 back to f32 exactly (normal range only).
+    let he = ((h16 >> 10) & 0x1F) as i32;
+    let hm = (h16 & 0x03FF) as u32;
+    if he == 0 {
+        return f32::from_bits(sign);
+    }
+    f32::from_bits(sign | (((he + 112) as u32) << 23) | (hm << 13))
 }
 
 #[derive(Clone, Copy)]
@@ -186,39 +255,65 @@ fn gauge_step(gauge: &mut Gauge, g: f32) -> f32 {
     }
 }
 
-/// One gauged step: the FP16 rows see s_mul (1.0 or the exact 0.5) and
-/// the absorbed alpha on the rare deep arm.
-fn gauged_step(s: &mut [f32; 4], k: &[f32; 4], v: &[f32; 4], gauge: &mut Gauge, g: f32, beta: f32) {
+/// One gauged step over an N-wide head: the FP16 rows carry S_tilde
+/// and see ONLY s_mul (1.0, the exact 0.5, or the rare absorbed
+/// alpha) plus the delta rule — never the raw per-step g — and the
+/// applied s_mul is returned so a caller can census the row
+/// touches. The gauge scale folds at consumption (rows x alpha) —
+/// the decomposition S_h = alpha_h * S_tilde_h the tests read.
+/// Const-generic over the width: one law prices 4-wide heads and
+/// 1-wide needles alike.
+fn gauged_step<const N: usize>(
+    s: &mut [f32; N],
+    k: &[f32; N],
+    v: &[f32; N],
+    gauge: &mut Gauge,
+    g: f32,
+    beta: f32,
+) -> f32 {
     let s_mul = gauge_step(gauge, g);
-    for i in 0..4 {
-        let kt_s: f32 = (0..4).map(|j| k[j] * s[j]).sum();
-        let decayed = f16_round(s[i] * s_mul) * gauge.alpha;
+    for i in 0..N {
+        let kt_s: f32 = (0..N).map(|j| k[j] * s[j]).sum();
+        let decayed = f16_round(s[i] * s_mul);
         let delta = beta * (v[i] - kt_s);
         s[i] = f16_round(decayed + f16_round(k[i] * delta));
     }
+    s_mul
 }
 
 #[test]
 fn the_gauge_slow_arm_defers_the_decay_exactly() {
-    // g = 0.99 per step: after 100 steps the gauge holds 0.99^100
-    // ~ 0.366 — but only the EXACT halving ever touched the rows
-    // (alpha crossed 0.5 at step ~69), so the state keeps its value
-    // while the gauge carries the true product.
+    // g = 0.99 per step, the delta path held inert (k = v = 0) so
+    // the gauge is the only driver: the rows see ONLY the exact
+    // halving when alpha crosses 0.5 (step ~69) — one row touch in
+    // 100 steps — while the gauge carries the un-applied product.
+    // The EFFECTIVE product (rows x gauge, the consumer's folded
+    // view) tracks 0.5 * 0.99^100; the gauge alone does NOT equal
+    // the raw product once the halving moved half of it into the
+    // rows (S_h = alpha_h * S_tilde_h, the decomposition).
     let g = 0.99f32;
     let mut gauge = Gauge { alpha: 1.0 };
     let mut s = [0.5f32; 4];
-    let k = [0.25f32; 4];
+    let k = [0.0f32; 4];
     let v = [0.0f32; 4];
+    let mut row_touches = 0u32;
     for _ in 0..100 {
-        gauged_step(&mut s, &k, &v, &mut gauge, g, 1.0);
+        let s_mul = gauged_step(&mut s, &k, &v, &mut gauge, g, 1.0);
+        if s_mul != 1.0 {
+            row_touches += 1;
+        }
     }
-    let expected: f32 = (0..100).map(|_| g).product::<f32>().min(1.0);
+    let expected: f64 = 0.5 * (0..100).fold(1.0f64, |acc, _| acc * g as f64);
+    let effective = (s[0] as f64) * (gauge.alpha as f64);
     assert!(
-        (gauge.alpha - expected).abs() < 1e-3,
-        "gauge tracks the product: {} vs {expected}",
-        gauge.alpha
+        ((effective - expected) / expected).abs() < 1e-3,
+        "the effective product tracks: {effective} vs {expected}"
     );
-    assert!((0.5..=1.0).contains(&gauge.alpha) || gauge.alpha == expected, "gauge invariant");
+    assert!(
+        row_touches <= 2,
+        "the slow arm touched the rows rarely: {row_touches}"
+    );
+    assert!((0.5..=1.0).contains(&gauge.alpha), "gauge invariant");
 }
 
 #[test]
@@ -232,10 +327,13 @@ fn the_power_of_two_arm_is_exact_in_fp16() {
 
 #[test]
 fn the_gauge_tracks_the_f64_reference_while_naive_freezes() {
-    // The D3 arm, scoped to THIS fixture's constants: over 4,096
-    // steps the gauged state tracks the exact-decay reference while
-    // the naive FP16 state never moves.
-    let g = 0.995f32;
+    // The D3 arm, scoped to THIS fixture's constants: g = 0.9999 sits
+    // inside the freeze band (1 - g ~ 1e-4 < ~4.9e-4 at |s| = 1), so
+    // the naive FP16 arm NEVER moves while over 4,096 steps the
+    // gauge carries the true product (the rows never even see a
+    // halving: 0.9999^4096 ~ 0.664 stays above 0.5 — the falsifier
+    // AND the tracking in one cell).
+    let g = 0.9999f32;
     let mut gauge = Gauge { alpha: 1.0 };
     let mut gauged = [1.0f32; 1];
     let mut naive = [1.0f32; 1];
@@ -248,7 +346,8 @@ fn the_gauge_tracks_the_f64_reference_while_naive_freezes() {
         naive_step(&mut naive, &k, &v, g, 1.0);
     }
     assert!(naive[0] == 1.0, "the naive arm froze (the falsifier)");
-    let rel = ((gauged[0] as f64 - reference) / reference).abs();
+    let effective = (gauged[0] as f64) * (gauge.alpha as f64);
+    let rel = ((effective - reference) / reference).abs();
     // D3: THIS bound is provenance for THIS fixture's g — a lane
     // re-measures its own bound at its own gate distribution.
     assert!(rel < 5e-3, "gauge tracks the reference: rel = {rel}");
@@ -340,17 +439,34 @@ fn blake3ish_digest(buf: &[u16]) -> u64 {
 
 #[test]
 fn the_incompressible_fill_survives_the_compression_model() {
-    let buf = vec![0x3800u16 | 0x0155; 4096]; // NOT constant — tail varies
-    let distinct = buf.iter().collect::<std::collections::HashSet<_>>().len();
-    assert!(distinct > 1, "fill is not a single repeated word");
+    // The toy compression model is the distinct-word census (the ref
+    // arm's shape): a constant fill collapses to ONE word; the typed
+    // SplitMix64 fill stays high-entropy at word granularity and
+    // survives the model.
+    let constant = vec![0x3800u16 | 0x0155; 4096];
+    let mut buf = vec![0u16; 4096];
+    fill_incompressible_f16(&mut buf);
+    let distinct = |v: &[u16]| v.iter().collect::<std::collections::HashSet<_>>().len();
+    assert_eq!(distinct(&constant), 1, "constant fill is one word");
+    assert!(
+        distinct(&buf) > 512,
+        "incompressible fill stays high-entropy: {} distinct words",
+        distinct(&buf)
+    );
 }
 
 #[test]
 fn the_cold_ring_budgets_four_copies_minimum() {
-    // >= 4x SLC (>= 200 MiB on Apple parts): one 64 MiB stream needs
-    // at least 4 copies (floor 2) to guarantee eviction.
+    // >= 4x SLC (>= 200 MiB on Apple parts): a 64 MiB stream against
+    // a 200 MiB budget budgets 3 copies; a ring the size of the
+    // whole budget lands on the floor — 2, never 1.
     assert_eq!(cold_ring_copies(64 * 1024 * 1024, 200 * 1024 * 1024), 3);
-    assert_eq!(cold_ring_copies(1, 10), 2, "floor 2");
+    assert_eq!(cold_ring_copies(64 * 1024 * 1024 + 1, 200 * 1024 * 1024), 3);
+    assert_eq!(
+        cold_ring_copies(200 * 1024 * 1024, 200 * 1024 * 1024),
+        2,
+        "floor 2"
+    );
 }
 
 #[test]
@@ -478,7 +594,16 @@ fn the_named_form_is_free_inside_the_budget() {
         Acc8x8::default(),
         Acc8x8::default(),
     ];
-    let touches = gemm_step_named(&mut cs[0], &mut cs[1], &mut cs[2], &mut cs[3], &mut cs[4], &mut cs[5], &mut cs[6], &mut cs[7], &Acc8x8::default(), &Acc8x8::default());
+    // The array is DESTRUCTURED into the named handles — disjoint
+    // `&mut` bindings, one per accumulator — which is exactly the
+    // named-scalar shape the audit certifies (repeated `&mut cs[i]`
+    // borrows are the defect shape the pattern exists to avoid).
+    let [c00, c01, c02, c03, c10, c11, c12, c13] = &mut cs;
+    let touches = gemm_step_named(
+        c00, c01, c02, c03, c10, c11, c12, c13,
+        &Acc8x8::default(),
+        &Acc8x8::default(),
+    );
     assert_eq!(touches, 0, "8 named handles, zero stack touches");
 }
 
@@ -669,7 +794,12 @@ fn pruned_argmax(
     // Stage 1-2 on the surrogate, then the bound-filtered survivor
     // set, then exact refine on survivors — with the fallback.
     let upper: Vec<f32> = rows.iter().map(|(r, c)| surrogate(r, q) + c.radius).collect();
-    let Some(&floor) = upper.iter().max() else { return (0, f32::MIN) };
+    // total_cmp: std's deterministic total order over f32 (f32 has
+    // no Ord, and the bound floor selection must stay exact — a
+    // partial-order compare would be the NaN-order hazard).
+    let Some(&floor) = upper.iter().max_by(|a, b| a.total_cmp(b)) else {
+        return (0, f32::MIN)
+    };
     let mut cand = survivors(rows, q, floor);
     if cand.len() > max_candidates {
         // THE FALLBACK: flood degrades to the exact full scan.

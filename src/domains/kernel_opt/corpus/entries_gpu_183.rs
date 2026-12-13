@@ -433,8 +433,8 @@ impl CrossQsaDrafter {
     }
     fn draft_step(&self, target: &TargetKv, tap_slot: usize, out: &mut Vec<u8>) -> bool {
         let Some(&ord) = self.taps.get(tap_slot) else { return false };
-        let slab = ord.checked_mul(target.l_kv_stride)?;
-        let end = slab.checked_add(target.l_kv_stride)?;
+        let Some(slab) = ord.checked_mul(target.l_kv_stride) else { return false };
+        let Some(end) = slab.checked_add(target.l_kv_stride) else { return false };
         if end > target.k_int8.len() {
             return false; // out-of-range tap refuses
         }
@@ -629,7 +629,10 @@ fn a_misaligned_tile_pays_gathers_and_extra_smem() {
     let mut g = TiledGemm { bm: 64, bn: 96, gathers: 0, extra_smem_bytes: 0 };
     g.epilogue_gathers(8);
     assert!(g.gathers > 0, "blocks straddle the 96-wide tile");
-    assert_eq!(g.extra_smem_bytes, 8 * 64 * 4 * 128 / 128, "separate epilogue slab allocated");
+    // the separate slab is the transform's own ep[64][BN]-shaped copy:
+    // 128-wide block x 64-row tile x 4 B = the 32 KiB the union
+    // overlay deletes (the increment above models exactly that slab)
+    assert_eq!(g.extra_smem_bytes, 128 * 64 * 4, "separate epilogue slab allocated");
 }
 "#.to_string(),
             opt_pattern: r#"// opt_pattern: the tile boundary IS the transform block boundary —

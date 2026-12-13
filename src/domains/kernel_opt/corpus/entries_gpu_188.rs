@@ -79,7 +79,9 @@ fn the_misfit_is_never_named() {
 // vector read serves consecutive contracted steps), anchors a forward
 // run once proved in bounds and advances it by an add, and refuses an
 // unserved layout BY NAME — the caller routes around the named misfit.
-#![allow(dead_code)]
+// (No inner attribute here: the pair posture embeds this string inside
+// `mod __opt`, where an inner attribute is illegal; the ref arm's own
+// `#![allow(dead_code)]` at file top covers the pair.)
 
 /// Where the operand's vectors run — decided once from the layout.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -100,7 +102,7 @@ enum VectorMisfit {
     RowsNotWholeVectors,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 enum Placement {
     Served(VectorAxis),
     Refused(VectorMisfit),
@@ -177,9 +179,11 @@ fn one_vector_read_serves_consecutive_steps() {
     let lhs: Vec<f32> = (0..64).map(|i| i as f32 * 0.5).collect();
     let steps: Vec<usize> = (0..16).collect();
     // the same values as the scalar leaf, from width-4 vector reads:
-    // 4 reads serve the 16 steps, each lane taking its component.
+    // 4 reads serve the 16 steps, each lane taking its component. The
+    // scalar expectation is the ref leaf's own per-step read, computed
+    // inline so the arm stands alone.
     let got = gather_vector_reads(&lhs, &steps, 4);
-    let want = gather_scalar_reads(&lhs, &steps);
+    let want: Vec<f32> = steps.iter().map(|&s| lhs[s]).collect();
     assert_eq!(got, want);
 }
 
@@ -560,16 +564,21 @@ fn the_launch_spends_itself_starting_planes() {
 fn spare_planes_run_past_the_last_tile() {
     let tiles = 5;
     let launch_planes = 8; // grid rounded to occupancy
-    // planes 5..8 land past the last tile and run anyway.
-    assert_eq!(walk(5, launch_planes, tiles), vec![0]); // .min() wraps it
-    assert_eq!(walk(7, launch_planes, tiles), vec![0]); // dead work
+    // planes 5..8 start past the last tile and run anyway — nothing
+    // told the walk where the work ends, so each spare plane clamps
+    // onto the last tile and REDOES it: dead work the capped launch
+    // exists to remove.
+    assert_eq!(walk(5, launch_planes, tiles), vec![4]); // .min() clamps it
+    assert_eq!(walk(7, launch_planes, tiles), vec![4]); // dead work
 }
 ".to_string(),
             opt_pattern: r#"// opt_pattern: the launch caps at a FIXED cube count; each plane
 // walks tiles grid-stride (its own, then one launch of planes
 // further) until it runs past the LAST TILE — and the cap only ever
 // shrinks the natural count, on a one-axis grid.
-#![allow(dead_code)]
+// (No inner attribute here: the pair posture embeds this string inside
+// `mod __opt`, where an inner attribute is illegal; the ref arm's own
+// `#![allow(dead_code)]` at file top covers the pair.)
 
 #[derive(Debug, PartialEq, Eq)]
 struct PlaneOrder {

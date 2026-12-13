@@ -169,7 +169,13 @@ fn the_planted_control_reds_the_byte_gate() {
     route_tiles(&x, &w, &mut served, rows, dims, experts);
     let mut control = vec![0.0f32; rows * experts];
     route_tiles(&x, &w, &mut control, rows - 1, dims, experts); // R - 1
-    assert_ne!(served[rows - 1], control[rows - 1], "the control must differ");
+    // The R - 1 control loses the last LIVE row: its first logit sits
+    // at the linear index (rows - 1) * experts and is never written —
+    // that lost row is where the byte gate must go red. (A bare row
+    // index reads INSIDE the control's written rows, which on this
+    // uniform payload are identical bytes — the red the G1 run caught.)
+    let last = (rows - 1) * experts;
+    assert_ne!(served[last], control[last], "the control must differ");
 }
 "#.to_string(),
         },
@@ -182,14 +188,93 @@ fn the_planted_control_reds_the_byte_gate() {
             ref_shape: r"// ref_shape: the prompt path launches the same fixed chain of
 // small kernels once per segment — each a launch, each an
 // intermediate scratch buffer, launch count dominating the hot path.
+// The stage kernels are spelled out so the chain is executable — the
+// merged launch must reproduce THESE bytes, no other math.
 fn prompt_prep_chain(mixed: &[f32], q: &mut [f32], k: &mut [f32], v: &mut [f32], gate: &mut [f32]) {
     conv_prefill(mixed, q, k, v); // launch 1
     copy_cols(mixed, q, 0); // launch 2
     copy_cols(mixed, k, 1); // launch 3
     copy_cols(mixed, v, 2); // launch 4
-    rms_norm(q, 128.0); // launch 5
-    rms_norm(k, 128.0); // launch 6
+    rms_norm(q, 0, 128.0); // launch 5
+    rms_norm(k, 64, 128.0); // launch 6
     gate_beta(mixed, gate); // launch 7
+}
+
+// The planes carry their copied block where its reader reads it:
+// q at +0, k and v at +64 (rows are 128 wide; v mirrors the k lane —
+// the sketch's unmodelled nB family).
+const PLANE_OFF: [usize; 3] = [0, 64, 64];
+
+// launch 1: the depthwise conv parks its projection in the v lane's
+// scratch half; the plane copies then overwrite it — the dead
+// intermediate the merged launch elides (the norm stage re-derives
+// from mixed).
+fn conv_prefill(mixed: &[f32], _q: &mut [f32], _k: &mut [f32], v: &mut [f32]) {
+    let rows = v.len() / 128;
+    for r in 0..rows {
+        for c in 0..64 {
+            let s = r * 128 + c;
+            v[s + 64] = mixed[s] + mixed[s + 16] + mixed[s + 32] + mixed[s + 48];
+        }
+    }
+}
+
+fn copy_cols(mixed: &[f32], dst: &mut [f32], col: usize) {
+    let off = PLANE_OFF[col];
+    let rows = dst.len() / 128;
+    for r in 0..rows {
+        for c in 0..64 {
+            dst[r * 128 + off + c] = mixed[r * 128 + off + c];
+        }
+    }
+}
+
+// launches 5/6: the head norm — one sequential mul_add square fold
+// per copied half, then the divide, in the chain's own order.
+fn rms_norm(buf: &mut [f32], off: usize, n: f32) {
+    let rows = buf.len() / 128;
+    for r in 0..rows {
+        let base = r * 128 + off;
+        let mut acc = 0.0f32;
+        for c in 0..64 {
+            acc = buf[base + c].mul_add(buf[base + c], acc);
+        }
+        let inv = (acc / n).sqrt();
+        for c in 0..64 {
+            buf[base + c] = buf[base + c] / inv;
+        }
+    }
+}
+
+// launch 7: gate + beta — the replaced kernel's softplus spelling,
+// no-ops kept; the gate rows are the flat 2-wide prefix (row * 2).
+fn gate_beta(mixed: &[f32], gate: &mut [f32]) {
+    let rows = gate.len();
+    for r in 0..rows {
+        let (a, b) = (mixed[r * 2], mixed[r * 2 + 1]);
+        let xa = a + 1.0;
+        let sp = if xa > 20.0 { xa } else { xa.exp().ln_1p() / 1.0 };
+        gate[r] = (-a.exp().exp() * sp).exp() * 1.0 / (1.0 + (-b).exp());
+    }
+}
+
+#[test]
+fn the_chain_is_an_executable_oracle() {
+    let rows = 8usize;
+    let mixed: Vec<f32> = (0..rows * 128).map(|i| ((i * 7) % 13) as f32 / 13.0).collect();
+    let (mut q, mut k, mut v, mut g) = (
+        vec![0.0f32; rows * 128],
+        vec![0.0f32; rows * 128],
+        vec![0.0f32; rows * 128],
+        vec![0.0f32; rows],
+    );
+    prompt_prep_chain(&mixed, &mut q, &mut k, &mut v, &mut g);
+    // The norm stage ran: the copied half's squares sum to the scale
+    // the fold divides by (128 over the 64-wide window).
+    let sq: f32 = (0..64).map(|c| q[c] * q[c]).sum();
+    assert!((sq - 128.0).abs() < 1e-2);
+    // The gate stage's sigmoid half bounds the gate to (0, 1).
+    assert!(g.iter().all(|x| *x > 0.0 && *x < 1.0));
 }
 ".to_string(),
             opt_pattern: r#"// opt_pattern: ONE segmented launch reproduces the chain — the
@@ -197,7 +282,66 @@ fn prompt_prep_chain(mixed: &[f32], q: &mut [f32], k: &mut [f32], v: &mut [f32],
 // branch keeps the replaced kernel's spelling, no-ops included), the
 // segment partition keyed off the same block-total formula, and the
 // bit-equal contract runs the literal chain as the oracle.
-fn prompt_prep_fused(mixed: &[f32], q: &mut [f32], k: &mut [f32], v: &mut [f32], gate: &mut [f32], seg: usize, seg_rows: usize, kwidth: usize) -> Result<(), &'static str> {
+// The oracle helpers below are the ref arm's chain copied verbatim,
+// so this arm stays self-reading (the harness's per-arm posture).
+const PLANE_OFF: [usize; 3] = [0, 64, 64];
+
+fn conv_prefill(mixed: &[f32], _q: &mut [f32], _k: &mut [f32], v: &mut [f32]) {
+    let rows = v.len() / 128;
+    for r in 0..rows {
+        for c in 0..64 {
+            let s = r * 128 + c;
+            v[s + 64] = mixed[s] + mixed[s + 16] + mixed[s + 32] + mixed[s + 48];
+        }
+    }
+}
+
+fn copy_cols(mixed: &[f32], dst: &mut [f32], col: usize) {
+    let off = PLANE_OFF[col];
+    let rows = dst.len() / 128;
+    for r in 0..rows {
+        for c in 0..64 {
+            dst[r * 128 + off + c] = mixed[r * 128 + off + c];
+        }
+    }
+}
+
+fn rms_norm(buf: &mut [f32], off: usize, n: f32) {
+    let rows = buf.len() / 128;
+    for r in 0..rows {
+        let base = r * 128 + off;
+        let mut acc = 0.0f32;
+        for c in 0..64 {
+            acc = buf[base + c].mul_add(buf[base + c], acc);
+        }
+        let inv = (acc / n).sqrt();
+        for c in 0..64 {
+            buf[base + c] = buf[base + c] / inv;
+        }
+    }
+}
+
+fn gate_beta(mixed: &[f32], gate: &mut [f32]) {
+    let rows = gate.len();
+    for r in 0..rows {
+        let (a, b) = (mixed[r * 2], mixed[r * 2 + 1]);
+        let xa = a + 1.0;
+        let sp = if xa > 20.0 { xa } else { xa.exp().ln_1p() / 1.0 };
+        gate[r] = (-a.exp().exp() * sp).exp() * 1.0 / (1.0 + (-b).exp());
+    }
+}
+
+fn prompt_prep_chain(mixed: &[f32], q: &mut [f32], k: &mut [f32], v: &mut [f32], gate: &mut [f32]) {
+    conv_prefill(mixed, q, k, v); // launch 1
+    copy_cols(mixed, q, 0); // launch 2
+    copy_cols(mixed, k, 1); // launch 3
+    copy_cols(mixed, v, 2); // launch 4
+    rms_norm(q, 0, 128.0); // launch 5
+    rms_norm(k, 64, 128.0); // launch 6
+    gate_beta(mixed, gate); // launch 7
+}
+
+fn prompt_prep_fused(mixed: &[f32], q: &mut [f32], k: &mut [f32], _v: &mut [f32], gate: &mut [f32], seg: usize, seg_rows: usize, kwidth: usize) -> Result<(), &'static str> {
     // The wrapper's guard keys the CONV KERNEL WIDTH bound [1,8] (the
     // source's invalid("gdn prompt prep")); segments themselves are
     // 16-row units and free to vary.
@@ -221,9 +365,11 @@ fn prompt_prep_fused(mixed: &[f32], q: &mut [f32], k: &mut [f32], v: &mut [f32],
             k[ka + c] = mixed[ka + c] / kn;
         }
     }
-    // nC: gate/beta — VERBATIM softplus spelling (no-ops kept).
+    // nC: gate/beta — VERBATIM softplus spelling (no-ops kept). The
+    // gate rows are the flat 2-wide prefix (row * 2) — the same reads
+    // as the chain's gate_beta.
     for h in 0..seg_rows {
-        let (a, b) = (mixed[base + h * 2], mixed[base + h * 2 + 1]);
+        let (a, b) = (mixed[(seg * seg_rows + h) * 2], mixed[(seg * seg_rows + h) * 2 + 1]);
         let xa = a + 1.0;
         let sp = if xa > 20.0 { xa } else { xa.exp().ln_1p() / 1.0 };
         gate[seg * seg_rows + h] = (-a.exp().exp() * sp).exp() * 1.0 / (1.0 + (-b).exp());
@@ -388,7 +534,7 @@ fn the_inline_payload_streams_every_group() {
 // values into the same sums. Default-off; past 65,536 distinct
 // pairs the WHOLE lane disables loudly; a planted control proves
 // the byte gate live.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 struct Pair(u32); // (bias << 16) | scale
 
 struct PairTable {

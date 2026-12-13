@@ -120,8 +120,14 @@ fn every_misfit_falls_through_silently() {
 
 #[test]
 fn the_oracle_judges_near_ties() {
-    // low 10.0 vs high 10.0 + 2^-30: a near tie judged as a clean pick.
-    let rows = [(10.0, 10.0_f64 + 2_f64.powi(-30))];
+    // A near tie (kept a hair above dropped, 2^-30 apart) is judged as
+    // a clean pick; its MIRROR (dropped a hair above kept) reads as a
+    // reject — same-quality cuts, opposite verdicts: the contract's
+    // verdict on near ties is scheduling dice.
+    let rows = [
+        (10.0_f64 + 2_f64.powi(-30), 10.0), // judged a clean pick
+        (10.0, 10.0_f64 + 2_f64.powi(-30)), // judged a reject
+    ];
     assert_eq!(judge_all_rows(&rows), 1);
 }
 "#.to_string(),
@@ -130,7 +136,9 @@ fn the_oracle_judges_near_ties() {
 // a new template instantiation beside the ungrouped kernels (their
 // bytes pinned by the default), and the f64 oracle SKIPS rows whose
 // group cut is a near tie — the contract judges only clean cuts.
-#![allow(dead_code)]
+// (No inner attribute here: the pair posture embeds this string inside
+// `mod __opt`, where an inner attribute is illegal; the ref arm's own
+// `#![allow(dead_code)]` at file top covers the pair.)
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Route {
@@ -197,12 +205,17 @@ fn ungrouped_bytes_unchanged(form: GroupForm) -> bool {
     matches!(form, GroupForm::TemplateDefault | GroupForm::TemplateGrouped)
 }
 
+/// The near-tie band's relative threshold, exactly 2^-18 (the rule's
+/// pinned constant; the decimal spelling is bit-exact for a power of
+/// two — Rust has no hex-float literals).
+const NEAR_TIE_BAND: f64 = 0.000_003_814_697_265_625;
+
 /// THE ORACLE: per-group two-best sums, keep best `keep` groups
 /// (strictly-greater scan — the lower group holds ties), then the
 /// near-tie band: `low - high > 2^-18 * (|low| + 1)` must hold or the
 /// row is SKIPPED (false), never judged on a near-tied cut.
 fn keep_groups(sel: &[f64], groups: usize, keep: usize) -> Option<Vec<bool>> {
-    let gs = sel.len / groups;
+    let gs = sel.len() / groups;
     let mut sums = vec![f64::NEG_INFINITY; groups];
     for (gi, s) in sums.iter_mut().enumerate() {
         let mut a = f64::NEG_INFINITY;
@@ -240,7 +253,7 @@ fn keep_groups(sel: &[f64], groups: usize, keep: usize) -> Option<Vec<bool>> {
             high = high.max(s);
         }
     }
-    if keep < groups && !(low - high > 0x1p-18 * (low.abs() + 1.0)) {
+    if keep < groups && !(low - high > NEAR_TIE_BAND * (low.abs() + 1.0)) {
         return None; // a near-tied group cut: skipped, never judged
     }
     Some((0..sel.len()).map(|e| (kept >> (e / gs)) & 1 == 1).collect())
@@ -268,8 +281,15 @@ fn every_misfit_is_named_before_launch() {
         check_groups(Route { groups: 3, ..base }),
         Err("groups that do not divide the experts")
     );
+    // 256 groups is out of the 2..=32 range: named (the range clause
+    // fires first, in the contract's documented order).
     assert_eq!(
         check_groups(Route { groups: 256, ..base }),
+        Err("groups out of range")
+    );
+    // one expert per group (32 groups of 32 experts): named.
+    assert_eq!(
+        check_groups(Route { groups: 32, experts: 32, ..base }),
         Err("groups under two experts")
     );
     assert_eq!(check_groups(Route { keep: 0, ..base }), Err("keep out of range"));
@@ -294,13 +314,22 @@ fn the_identity_clause_holds() {
 
 #[test]
 fn ties_go_to_the_lower_group() {
-    // two groups sum equal: the strictly-greater scan keeps the LOWER.
+    // two groups sum equal: the strictly-greater scan holds the LOWER
+    // group (deterministic mask construction) — and the near-tie band
+    // then SKIPS the row: an exactly-tied cut is never judged, so the
+    // tie preference never rides the verdict.
     let sel = [
         10.0, 0.0, // group 0: 10.0
         5.0, 5.0, // group 1: 10.0 (a tie with group 0)
     ];
-    let kept = keep_groups(&sel, 2, 1).expect("clear cut");
-    assert!(kept[0] && !kept[1]);
+    assert!(keep_groups(&sel, 2, 1).is_none());
+    // the input-permuted twin (the tie roles swapped) skips too — the
+    // verdict is not input-order dice.
+    let sel = [
+        5.0, 5.0, // group 0: 10.0
+        10.0, 0.0, // group 1: 10.0
+    ];
+    assert!(keep_groups(&sel, 2, 1).is_none());
 }
 
 #[test]
@@ -315,7 +344,9 @@ fn a_near_tied_cut_is_skipped_never_judged() {
     // a clear cut (dropped far below) is judged:
     let sel = [10.0, 0.0, 1.0, 0.5];
     let kept = keep_groups(&sel, 2, 1).expect("clear cut");
-    assert!(kept[0] && !kept[1]);
+    // the mask is per-EXPERT: group 0's experts (0, 1) kept, group 1's
+    // (2, 3) dropped.
+    assert!(kept[0] && kept[1] && !kept[2] && !kept[3]);
 }
 
 #[test]
