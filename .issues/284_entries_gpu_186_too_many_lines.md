@@ -1,4 +1,4 @@
-# 282 — entries_gpu_186 `entries()` over the too_many_lines clippy ceiling (197/100)
+# 284 — entries_gpu_186 `entries()` over the too_many_lines clippy ceiling (197/100)
 
 **Status:** OPEN — unclaimed; mechanical split, no semantics (route: any idle lane; the red is PRE-EXISTING at develop — B505 stash-verified it at HEAD 2026-12-13, re-verified at the Batch 507 landing postures)
 
