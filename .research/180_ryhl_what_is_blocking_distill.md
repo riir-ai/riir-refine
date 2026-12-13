@@ -54,3 +54,7 @@ Criterion 1 fails for a DOMAIN reason on all candidates: the win metric is concu
 ## Queue slot
 
 Staged for the next open batch window (nominal **Batch 153**): lead with `blocking-sleep-in-async` (B+), carry `rayon-bridge-oneshot` (B−), adjudicate `spawn-blocking-cpu-pool-choice` (C+) standalone-vs-annotation at mine time, and fold the 10–100 µs annotation upgrade into the batch's doc-touch task. Follow-up pool continuation named in the queue row: the Tokio blog "Reducing tail latencies with automatic cooperative task yielding" (the article's own closing recommendation — the runtime-side sibling of `adaptive-yield-consecutive-ready`).
+
+## Pool delta 2026-12-13 (the Batch 506 re-distill)
+
+The follow-up pool row above is CORRECTED by Research 512 / Batch 506: the "Tokio blog 'Reducing tail latencies with automatic cooperative task yielding'" it named IS `tokio.rs/blog/2020-04-preemption` — ALREADY cited in `entries_02` (async-yield-point regime notes) + `entries_06` (adaptive-yield-consecutive-ready); the pool row named the TITLE without a URL/dedup check, the false-pool class. The ryhl.io source's ONE remaining unowned axis (the testing-visibility trap) landed as `entries_159` `multithreaded-runtime-absorbs-blocking-tasks-in-tests` — the tokio-prose pool is EXHAUSTED as of Batch 506. Correction of record: Research 512.
