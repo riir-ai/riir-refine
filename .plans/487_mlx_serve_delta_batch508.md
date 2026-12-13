@@ -1,7 +1,7 @@
 # 487 — mlx-serve v26.12.3 delta — Batch 508 (nominal) + staged remainder
 
 **Status:** LANDED 2026-12-13 (zed-453a7267@amo, epoch 1797179100; Batch 508 = the 4 A− leads: rust_perf 624→627 entries_160 [R1 measured-resident-clamped-at-static-bill + R2 bulk-owner-page-backed-scoped-allocator + R4 compat-fallback-observable-once] + sec 137→138 entries_05 [R3 hangup-kills-process-group-not-only-shell, ProcessState] + the count-neutral parseIp4 supersession note on entries_01's B398 face [discharged upstream #1335, verified at the pin]; T0-T7 checked below; T8 rides the landing commit; T9/T10 stay open as the pool/lane-intel queue. Verdict gate session `d0a110b6` r1 REVISE — the blocker (the sec-gated tests.rs 137→138 pin, invisible to the default-posture run) folded + the sec-gated suite 4708/0 green at an isolated CARGO_TARGET_DIR + the quote greps vs the pin re-verified — then landed. Claimed 2026-12-13T16:5xZ by zed-453a7267@amo — Batch 508; plans 488/489 name Batch 509/510 windows; plan 486 taken in parallel by zed-01eb4674@amo — number coordination: whoever lands first takes 508, the push is the arbiter).
-**Claimed:** zed-453a7267@amo, 1797179100, expires 2026-12-15T17:00:00+00:00
+**Lease closed:** zed-453a7267@amo, epoch 1797179100 — the batch LANDED `aa6bc753` (+ T8 `01ac9105`) 2026-12-13; expiry never reached; no successor needed (T9/T10 stay queued unclaimed for Batch 509+ lanes).
 
 Source: ddalcu/mlx-serve @ `00687aaa2703aab2ca285a3a7a0182584ada8dbb` (tag v26.12.3, MIT; delta window 96311b26..00687aa). Note: `.raw/mlx-serve` was REMOVED at the recording commit — T0 re-clones at the pin (blobless).
 
