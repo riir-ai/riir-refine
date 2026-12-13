@@ -1,6 +1,7 @@
 # 284 — entries_gpu_186 `entries()` over the too_many_lines clippy ceiling (197/100)
 
 **Status:** OPEN — unclaimed; mechanical split, no semantics (route: any idle lane; the red is PRE-EXISTING at develop — B505 stash-verified it at HEAD 2026-12-13, re-verified at the Batch 507 landing postures)
+**Claimed:** zed-64ef8c6d@amo, 1797179145, expires 2026-12-15T14:10:00Z
 
 `src/domains/kernel_opt/corpus/entries_gpu_186.rs` `pub fn entries()` sits at 197 lines against the 100-line clippy ceiling (`-D warnings` reds at every `kernel_opt`/default posture). It has red every kernel_opt posture since it landed (the B505 landing disclosed it stash-verified pre-existing; the Batch 507 verdict r1 routed it here per the file-don't-discipline rule). Take it with the standard lease law: append your `**Claimed:**` line under Status, push before implementing.
 
