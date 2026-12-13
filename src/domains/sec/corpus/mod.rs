@@ -293,6 +293,25 @@
 //! `rust_perf` half lands in `rust_perf/corpus/entries_92.rs`, same
 //! commit.
 //!
+//! Batch 518 (2026-12-14, Plan 494): the 12-13d delta-sweep staged
+//! pool's sec half — TWO suggest-only rules in `entries_10`
+//! (`expm1-polyfill-band-covers-loss-region` [Numerics — the PROVIDER-
+//! side polyfill accuracy law: a polyfill for a cancellation-prone
+//! primitive covers the band where the naive form actually loses
+//! (|x| < 0.5 for expm1, not 1e-5), spelled fold-proof (the Horner x·p
+//! form never crosses +1/−1), degree keyed at comptime by mantissa
+//! bits (9 f32 / 15 f64), specials kept; compose B366
+//! kl-penalty-exp-minus-d-cancellation both directions; shardl/cubecl
+//! 46939d0 #2153 MIT] + `unproved-completion-poisons-and-retains`
+//! [`DropLeak` — a completion whose drain FAILED poisons the engine and
+//! RETAINS the owner, every downstream gate answers the typed
+//! unproved error, checkHealthy before each submit; compose B439
+//! device-live-resource + B500 failed-gather; ashhart/tensorfold
+//! 69c45323 MIT]); the pool's R10/R11 measurement rows re-routed to
+//! `rust_perf` at authoring (no trust boundary — the disclosure rides
+//! `entries_166`'s header). Fixtures `b518_sec` 14/14 standalone debug
+//! AND -O.
+//!
 //! Batch 515 (2026-12-14, Plan 491 / Research 515): the mlx-serve
 //! v26.12.3 delta T9 staged pool's sec half — FOUR suggest-only rules
 //! in `entries_09` (`gumbel-uniform-kept-below-one` [Numerics — a
@@ -332,9 +351,9 @@
 //! ddalcu/mlx-serve @ `00687aaa2703aab2ca285a3a7a0182584ada8dbb`
 //! (v26.12.3, MIT; T0 clone .raw/mlx-serve, quotes byte-verified at the
 //! pin). Fixtures `b515_sec` 5/5 (4 arms + 1 poison sub-arm)
-//! standalone debug AND -O. RENUMBERED entries_08→entries_09 at the
+//! standalone debug AND -O. RENUMBERED `entries_08→entries_09` at the
 //! landing: Batch 516 (amo, Plan 492, the subrosa residue) landed
-//! mid-task and took entries_08 for its two rows — the first-allocation
+//! mid-task and took `entries_08` for its two rows — the first-allocation
 //! law and the push-is-arbiter hold theirs; the sec chains rebase
 //! 146→148 (B516) →152 (B515).
 //!
@@ -354,6 +373,7 @@ mod entries_06;
 mod entries_07;
 mod entries_08;
 mod entries_09;
+mod entries_10;
 
 #[cfg(test)]
 mod tests;
@@ -375,5 +395,6 @@ fn entries() -> Vec<SecRule> {
     entries.extend(entries_07::entries());
     entries.extend(entries_08::entries());
     entries.extend(entries_09::entries());
+    entries.extend(entries_10::entries());
     entries
 }
