@@ -132,6 +132,7 @@ pub struct RatioStats {
 /// One intake entry: rule id, the tag haystack (the entry's own text
 /// fields), and the embedding text (the pattern the retrieval index
 /// embeds).
+#[derive(Clone)]
 pub struct IntakeEntry {
     pub rule_id: String,
     pub tag_haystack: String,
@@ -183,8 +184,10 @@ pub fn parse_batch_tag(haystack: &str) -> Option<u32> {
 /// clipped to `(0, 1]`, deduped to one undirected edge keeping the max.
 /// Zero vectors carry no similarity (dot 0.0 → no edge). Deterministic:
 /// no `HashMap` iteration order feeds the result (`BTreeMap` dedup).
+/// Width-generic so the trained 64-D arm (Issue 222 T2 axis (a)) shares
+/// the exact edge law; inference pins `N` at the caller.
 #[must_use]
-pub fn knn_edges(vecs: &[[f32; LATENT_DIM]], k: usize) -> Vec<(usize, usize, f32)> {
+pub fn knn_edges<const N: usize>(vecs: &[[f32; N]], k: usize) -> Vec<(usize, usize, f32)> {
     let n = vecs.len();
     if n < 2 {
         return Vec::new();
@@ -248,13 +251,17 @@ fn embed_all<'a, I: IntoIterator<Item = &'a str>>(texts: I) -> Vec<[f32; LATENT_
         .collect()
 }
 
-/// Assemble one domain's [`DomainReport`] from its intake entries.
+/// The shared report body over caller-provided vectors (width-generic).
+/// `domain_report` feeds it the modelless embedder's rows; the trained arm
+/// feeds it L2-normalized ψ rows. The vector width never leaks into the
+/// report shape, so both arms render identically.
 #[must_use]
-pub fn domain_report(
+fn report_from_vecs<const N: usize>(
     domain: &'static str,
     intake: &[IntakeEntry],
     tau: usize,
     k: usize,
+    vecs: &[[f32; N]],
 ) -> DomainReport {
     let total = intake.len();
     // Batch → entry indices, ascending batch (BTreeMap); first-seen entry
@@ -269,10 +276,9 @@ pub fn domain_report(
             None => untagged += 1,
         }
     }
-    let vecs = embed_all(intake.iter().map(|e| e.embed_text.as_str()));
     let mut rows = Vec::with_capacity(by_batch.len());
     for (batch, members) in &by_batch {
-        let member_vecs: Vec<[f32; LATENT_DIM]> = members.iter().map(|&i| vecs[i]).collect();
+        let member_vecs: Vec<[f32; N]> = members.iter().map(|&i| vecs[i]).collect();
         let edges = knn_edges(&member_vecs, k);
         let div = div_of(members.len(), &edges, tau);
         let row = BatchDivRow {
@@ -285,7 +291,7 @@ pub fn domain_report(
         };
         rows.push(row);
     }
-    let corpus_edges = knn_edges(&vecs, k);
+    let corpus_edges = knn_edges(vecs, k);
     let corpus_div = div_of(total, &corpus_edges, tau);
     // Fill the relative axis now that corpus_div exists, then fold the
     // honest rows into the domain's spread stats.
@@ -327,6 +333,18 @@ pub fn domain_report(
     }
 }
 
+/// Assemble one domain's [`DomainReport`] from its intake entries.
+#[must_use]
+pub fn domain_report(
+    domain: &'static str,
+    intake: &[IntakeEntry],
+    tau: usize,
+    k: usize,
+) -> DomainReport {
+    let vecs = embed_all(intake.iter().map(|e| e.embed_text.as_str()));
+    report_from_vecs(domain, intake, tau, k, &vecs)
+}
+
 /// The whole readout over every compiled-in mined domain. Both collectors
 /// are cfg-gated on their domain features; a build with neither returns
 /// an empty report (the console says so honestly).
@@ -346,6 +364,137 @@ pub fn report_all(tau: usize, k: usize) -> Vec<DomainReport> {
         #[cfg(feature = "rust_perf")]
         {
             Some(domain_report("rust_perf", &perf_intake(), tau, k))
+        }
+        #[cfg(not(feature = "rust_perf"))]
+        {
+            None
+        }
+    };
+    [kernel, perf].into_iter().flatten().collect()
+}
+
+/// ψ coverage of one trained-arm readout. `uncovered` counts entries whose
+/// rule id carries no ψ row in the attached tables OR whose ψ row is
+/// degenerate (zero / non-finite norm — it cannot enter a cosine graph);
+/// they are counted LOUD and never folded into a batch (the module's
+/// honest-unparsed convention, applied to coverage).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrainedCoverage {
+    /// Entries that entered the graph (tagged or not).
+    pub covered: usize,
+    /// Entries excluded for missing/degenerate ψ — disclosed, never folded.
+    pub uncovered: usize,
+}
+
+/// The trained two-tower arm (Issue 222 T2-unblock axis (a), the light
+/// arm): the SAME report body over the Issue-126 frozen tables' rule-side
+/// ψ directions (64-D, trained span-similarity supervision) instead of the
+/// 8-D hashed modelless embedder. The modelless arm stays the shipped
+/// readout byte-identical — this arm is a separate feature seam
+/// (`batch_diversity_trained`), never a silent swap. ψ rows are
+/// L2-normalized copies (the kNN contract is cosine over unit vectors;
+/// the artifact rows are raw tower outputs). Covered-only population: an
+/// entry with no usable ψ row cannot contribute edges, and leaving it in
+/// as a zero vector would isolate it and inflate Div — so the report's
+/// `total`/`untagged` describe the COVERED subset and [`TrainedCoverage`]
+/// carries the excluded count beside it.
+///
+/// Deterministic: ψ order is the artifact's id-sorted order, the covered
+/// subset preserves intake order, normalization is a pure function of the
+/// decoded artifact (BLAKE3-verified at decode).
+#[cfg(feature = "batch_diversity_trained")]
+#[must_use]
+pub fn trained_domain_report(
+    domain: &'static str,
+    intake: &[IntakeEntry],
+    tau: usize,
+    k: usize,
+    tables: &crate::draft::rule_embed::TrainedTables,
+) -> (DomainReport, TrainedCoverage) {
+    const D: usize = crate::draft::rule_embed::EMBED_DIM;
+    let mut vecs: Vec<[f32; D]> = Vec::with_capacity(intake.len());
+    let mut covered_intake: Vec<IntakeEntry> = Vec::with_capacity(intake.len());
+    let mut uncovered = 0_usize;
+    for e in intake {
+        let normalized = tables
+            .rules()
+            .iter()
+            .find(|r| r.id == e.rule_id)
+            .and_then(|r| normalize_unit(r.psi()));
+        match normalized {
+            Some(v) => {
+                vecs.push(v);
+                covered_intake.push(e.clone());
+            }
+            None => uncovered += 1,
+        }
+    }
+    let report = report_from_vecs(domain, &covered_intake, tau, k, &vecs);
+    let coverage = TrainedCoverage {
+        covered: vecs.len(),
+        uncovered,
+    };
+    (report, coverage)
+}
+
+/// Unit-normalize, or `None` for a degenerate row (zero / non-finite
+/// norm) — the trained arm counts those as uncovered, never NaN.
+#[cfg(feature = "batch_diversity_trained")]
+fn normalize_unit(psi: &[f32]) -> Option<[f32; crate::draft::rule_embed::EMBED_DIM]> {
+    const D: usize = crate::draft::rule_embed::EMBED_DIM;
+    if psi.len() != D {
+        return None;
+    }
+    let mut out = [0.0_f32; D];
+    let mut acc = 0.0_f32;
+    for &p in psi {
+        acc += p * p;
+    }
+    if !acc.is_finite() || acc <= 0.0 {
+        return None;
+    }
+    let inv = 1.0 / acc.sqrt();
+    for (o, &p) in out.iter_mut().zip(psi.iter()) {
+        *o = p * inv;
+    }
+    Some(out)
+}
+
+/// The trained arm over every compiled-in mined domain — the [`report_all`]
+/// shape with [`TrainedCoverage`] beside each report.
+#[cfg(feature = "batch_diversity_trained")]
+#[must_use]
+pub fn trained_report_all(
+    tau: usize,
+    k: usize,
+    tables: &crate::draft::rule_embed::TrainedTables,
+) -> Vec<(DomainReport, TrainedCoverage)> {
+    let kernel = {
+        #[cfg(feature = "kernel_opt")]
+        {
+            Some(trained_domain_report(
+                "kernel_opt",
+                &kernel_intake(),
+                tau,
+                k,
+                tables,
+            ))
+        }
+        #[cfg(not(feature = "kernel_opt"))]
+        {
+            None
+        }
+    };
+    let perf = {
+        #[cfg(feature = "rust_perf")]
+        {
+            Some(trained_domain_report(
+                "rust_perf",
+                &perf_intake(),
+                tau,
+                k,
+                tables,
+            ))
         }
         #[cfg(not(feature = "rust_perf"))]
         {

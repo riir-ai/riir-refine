@@ -545,6 +545,17 @@ elo_k_eff = ["katgpt-core/step_noise"]
 # byte-identical by construction (the whole module is cfg-gated).
 batch_diversity = ["katgpt-core/diffusion_diversity"]
 
+# Issue 222 T2-unblock axis (a), the light arm: the SAME diffusion-diversity
+# readout over the Issue-126 trained two-tower RULE-side ψ directions (64-D,
+# BLAKE3-verified artifact, L2-normalized copies at the kNN seam) instead of
+# the 8-D hashed modelless embedder — a SEPARATE feature seam, never a
+# silent swap (the shipped console arm stays modelless byte-identical).
+# Report-only, opt-in, never in the release set; feature-off byte-identical.
+# Gates the trained_domain_report/trained_report_all arms + the separation
+# census example + the trained-gates battery (does the trained space show
+# batch separation the 8-D space cannot — the T2 re-open question).
+batch_diversity_trained = ["batch_diversity", "rule_embed_poc"]
+
 # katgpt-rs Plan 633 T1 / Issue 220 — the adoption/retention regression
 # gate's consumer intake: the (rule, fix verdict) outcome window (JSONL
 # sidecar, `.refine/adoption_outcomes.jsonl`), the active-set demote/
@@ -1433,6 +1444,13 @@ required-features = ["choice_scorer_poc"]
 name = "rule_embed_poc"
 required-features = ["rule_embed_poc"]
 
+# Issue 222 T2 axis (a) — the batch-diversity separation census over the
+# trained 64-D rule space vs the 8-D modelless space, side by side, real
+# corpus, report-only exit 0. The T2 re-open question's answering cell.
+[[example]]
+name = "batch_diversity_trained_census"
+required-features = ["batch_diversity_trained"]
+
 # Issue 133 T1 — the randomized-k supervision harness (control + uniform +
 # log_both arms over the 049_t01 span corpus; measurement-only).
 [[example]]
@@ -1521,6 +1539,18 @@ required-features = ["rule_rebuild_audit"]
 [[test]]
 name = "rule_embed_gate"
 required-features = ["rule_embed_poc"]
+
+# Issue 222 T2 axis (a) — the trained-diversity arm's gate battery:
+# unit-normalization + degenerate-ψ honesty, covered-only population
+# (uncovered counted, never folded), 64-D discrimination (near-duplicate
+# batch reads lower Div than a distinct batch), report byte-identity of
+# the modelless arm across the width-generalization, determinism.
+# Whole-file `#![cfg(feature = "batch_diversity_trained")]` + this row =
+# the required-features discipline. Run:
+#   cargo test --test batch_diversity_trained_gates --features batch_diversity_trained
+[[test]]
+name = "batch_diversity_trained_gates"
+required-features = ["batch_diversity_trained"]
 
 [[test]]
 name = "tier_guard_store_gates"

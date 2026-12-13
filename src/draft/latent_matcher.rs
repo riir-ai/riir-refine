@@ -211,8 +211,11 @@ impl KernelIndex {
     /// Forward the Issue-126 trained-term rider — FLAT only (the trained
     /// term is a flat-index rider; the narrowed posture falls back to the
     /// untrained ranking — the disclosed interaction, the `route_narrow`
-    /// module docs).
+    /// module docs). The `if-let` is deliberate over a `match`: a future
+    /// `KernelIndex` arm must skip the rider silently (flat-only by
+    /// contract), never fail to compile.
     #[cfg(feature = "rule_embed_poc")]
+    #[allow(irrefutable_let_patterns)] // single-variant today; flat-only-by-contract tomorrow
     fn set_rule_embed(
         &mut self,
         tables: &std::sync::Arc<super::rule_embed::TrainedTables>,
