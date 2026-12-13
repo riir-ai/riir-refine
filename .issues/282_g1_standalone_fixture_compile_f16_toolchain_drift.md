@@ -1,7 +1,7 @@
 # Issue 282: the G1 full-run standalone compile FAILs on 13 pre-existing fixtures — the f16 toolchain-drift class
 
 **Status:** Open — FILED 2026-12-13 from the Batch 504 landing lane (verdict condition 1, session `8fe5c509` AGREE; the finding is PRE-EXISTING at HEAD, verified identical under `git stash` before the batch's corpus edits — zero of the 13 rules are B504's)
-**Claimed:** zed-7810781d-successor@m3, 1797140842, expires 2026-12-15T04:40:00Z
+**Claimed:** zed-dd04bc6a@m3, 1797142403, expires 2026-12-15T06:13:00Z
 
 ## The finding
 
@@ -23,6 +23,6 @@ A corpus fixture defining a LOCAL `type f16` shim compiles standalone under the 
 
 ## Tasks
 
-- [ ] T1 run the G1 full on amo/bmo at the landing sha; record which side of the R/F route the 13 land on — QUEUED 2026-12-13: rig job `01a26e01-1c0d-72e1-8886-5d52b9409edb` on amo (Shared, est 40m, the compound cmd books checkout `f64fcad28` + the full run + the conditional store commit+push with the loud I282-STORE-PUSHED / I282-G1-RED-ON-AMO markers, the i281 booking law); the verdict wake re-armed on this inbox at 2026-12-13T06:30Z
-- [ ] T2 execute the route (the store refresh rides T1's box; the F-route lands as its own corpus batch)
+- [x] T1 run the G1 full on amo/bmo at the landing sha; record which side of the R/F route the 13 land on — DECIDED 2026-12-13 06:11Z (rig job `b9409edb`, checkout f64fcad28, amo rustc 1.99.0 b940084d7): G1 FAIL, the SAME 13 names 1:1 (329 green / 13 FAIL / 872 parse-only; store 1214 rows emitted-not-pushed — the I282-STORE-PUSHED conditional correctly silent; full log kept amo:/tmp/i282_g1_full.log) → NOT box-local toolchain drift → the F-ROUTE is the fix path; the store refresh waits for it. Caveat the fix lane carries: failure modes are MIXED inside the 13 (pair/per-arm compile fails AND pair/ref run fails — "running N tests" rows) — each arm reads empirically, not a blanket shim rename.
+- [ ] T2 execute the route (the store refresh rides T1's box; the F-route lands as its own corpus batch) — IN PROGRESS 2026-12-13: the 13 arms are being read + fixed under `--filter` (the JSON reports carry the full error tails; pair-posture compile errors only surface per-arm, so the fix checks pair AND per-arm postures).
 - [-] the names.len() assert-comment compaction (the verdict's nit) — folds into the next riir-refine housekeeping pass
