@@ -5877,8 +5877,9 @@ fn batch470_simd_div255_goat_cells() {
     // and the harness arms now carry #[inline(always)] so the cell
     // measures the SIMD lane regime the rule claims. FROZEN READ
     // (2026-12-13, amo aarch64, AC, load 3.25): ParetoDominant 4/0/0 —
-    // Faster 2.39–2.48× at every size, allocs 0→0. Record:
-    // .issues/281_div255_cell_b_margin_below_noise_band.md.
+    // Faster 2.39–2.48× at every size, allocs 0→0. Record: the
+    // HISTORY.md 2026-12-13 Issue-281 row (the issue file removed per
+    // the noise-reduction rule; git history is the durable record).
 
     // Cell C — the SCALAR expectation cell (pre-documented tie-or-loss;
     // NOT a falsifier — the reading is recorded, never asserted as a
@@ -5950,8 +5951,7 @@ pub fn run_fixed(input: &Input) {
 /// 4-vs-5-op margin sat inside the box's posture band — the verdict
 /// flipped REGIME by box posture (ties/wins under load,
 /// ParetoDominated 4/4 at 0.85–0.88 clean solo), so this cell wore an
-/// #[ignore] as the LOUD void. The i281 probe
-/// (.issues/281_div255_cell_b_margin_below_noise_band.md) root-caused
+/// #[ignore] as the LOUD void. The i281 probe root-caused
 /// the harness-regime mismatch; the harness arms now carry
 /// #[inline(always)] so the timing loop measures the SIMD lane regime
 /// the rule claims. FROZEN READ (2026-12-13, amo aarch64, AC power,
