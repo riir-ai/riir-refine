@@ -26,7 +26,7 @@ The verdict-r1 header census found FIVE pre-existing drifts in the KERNEL_CATEGO
 
 ## Verdict corrections folded (session `811d71b5`, r1 REVISE)
 
-(a) rebase onto the moved tip + re-run gates; (b) R1's gpu_02 kinship sharpened to three named distinct atoms (phase: decode-step vs prefill pass; the deciding question: WHO-OWNS vs WHICH-AXIS-SPLITS; the exactness contract: one-writer vs bit-identity-under-split); (c) the tree<2> quote scoped explicitly to the within-row reduce (no cross-split fold exists); (d) R2's kinship widened with the shootdown/invalidate/stale-mapping/quarantine sweeps (zero real owners; gpu_111 cited as the quarantine-shape kin); (e) the `-|` operator disambiguated in-rule with the byte-verified source line; (f) the gpu_186 clippy red routed as a filed issue (`.issues/282`); (g) the category-header drift census + repair (above).
+(a) rebase onto the moved tip + re-run gates; (b) R1's gpu_02 kinship sharpened to three named distinct atoms (phase: decode-step vs prefill pass; the deciding question: WHO-OWNS vs WHICH-AXIS-SPLITS; the exactness contract: one-writer vs bit-identity-under-split); (c) the tree<2> quote scoped explicitly to the within-row reduce (no cross-split fold exists); (d) R2's kinship widened with the shootdown/invalidate/stale-mapping/quarantine sweeps (zero real owners; gpu_111 cited as the quarantine-shape kin); (e) the `-|` operator disambiguated in-rule with the byte-verified source line; (f) the gpu_186 clippy red routed as a filed issue (`.issues/284`); (g) the category-header drift census + repair (above).
 
 ## Residual
 
