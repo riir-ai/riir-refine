@@ -1,7 +1,7 @@
 # 489 — ttsort constant-time SIMD sorting-network distill — Batch 509 (nominal)
 
 **Status:** CLAIMED — Batch 509 in flight (zed-d24ace33@amo; the B508 landing aa6bc753 discharged the queue head, no live mining lane; one-batch law). Batch numbers NOMINAL (508 nominal mlx-serve per Research 515; re-derive at claim).
-**Claimed:** zed-d24ace33@amo, epoch=1797182603, expires 2026-12-15T17:23:23Z
+**Claimed:** zed-d24ace33@amo, 1797182603, expires 2026-12-15T17:23:23Z
 
 Source: sortforge/ttsort @ `394c4b6902bc0845b470ab8f4ca02950bbbcd4fe` (v0.1.0, MIT OR Apache-2.0; 3 days old — the pin is load-bearing). Note: `.raw/ttsort` was REMOVED at the recording commit — T0 re-clones at the pin (shallow).
 
