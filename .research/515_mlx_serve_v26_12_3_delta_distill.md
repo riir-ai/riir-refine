@@ -1,6 +1,6 @@
 # 515 — mlx-serve v26.12.3 delta distill (ddalcu/mlx-serve @ 00687aa)
 
-**Status:** DISTILLED — delegated-owner AGREE (round 1 + closing confirmation, session `af5a80e3-b11e-4d52-9f43-db16514bf6fa`) — YES B+ corpus-delta / LANE INTEL HIGH / product-coverage NO-new / procedure NO
+**Status:** RECORD — LANDED as Batch 508 (2026-12-13, the landing gate session `d0a110b6` r1 REVISE with the sec-count-pin blocker folded: the `--features sec`-gated `tests.rs` 137→138 pin was missed by the default-posture run — exactly the gate's own lesson; fixed + the sec-gated suite 4708/0 green at an isolated target dir before the landing). Batch 508 = the 4 A− leads (rust_perf 624→627 entries_160 R1/R2/R4 + sec 137→138 entries_05 R3); the staged remainder pool (T9) + lane-intel follow-ups stay queued per the verdict amendment 3. Original status: DISTILLED — delegated-owner AGREE (round 1 + closing confirmation, session `af5a80e3-b11e-4d52-9f43-db16514bf6fa`) — YES B+ corpus-delta / LANE INTEL HIGH / product-coverage NO-new / procedure NO
 
 ## Prior visits — the mined-rule lineage (the dedup surface)
 
