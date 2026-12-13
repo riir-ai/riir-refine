@@ -2000,6 +2000,7 @@ mod entries_gpu_191;
 mod entries_gpu_192;
 mod entries_gpu_193;
 mod entries_gpu_194;
+mod entries_gpu_195;
 mod entries_gpu_20;
 mod entries_gpu_21;
 mod entries_gpu_22;
@@ -2253,6 +2254,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_192::entries());
     entries.extend(entries_gpu_193::entries());
     entries.extend(entries_gpu_194::entries());
+    entries.extend(entries_gpu_195::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -3100,6 +3102,16 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::Fusion,
         "C: fusion",
         &[
+            // Batch 504 +1 (Plan 482 / the 12-13 staged-leads slice): the
+            // narrow-consumer chain absorbed into the producer's on-chip
+            // epilogue — per-segment norm+scale applied while the tile is
+            // in VTCM, the segment table routes each slice to its own
+            // destination, the admission gates (single-use, disjoint,
+            // the graph-level V-range law) refuse otherwise; llamacpp
+            // @ 8612d68 #34506 (hexagon SSM_CONV + L2Norm). Composes
+            // gpu_72 (the consumer-side fold direction) + gpu_190 (the
+            // independence admission).
+            "narrow-consumer-chain-fuses-into-on-chip-producer-epilogue",
             // Batch 497 +1 (Plan 474): the fusion-elision reuse-admission
             // law — a fused kernel storing only the LAST node refuses
             // when an elided intermediate has a use outside the chain
@@ -3268,6 +3280,14 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::Dispatch,
         "D: dispatch",
         &[
+            // Batch 504 +1 (Plan 482 / the 12-13 staged-leads slice): the
+            // uniform-branch hint vs speculative code motion — a source
+            // #[likely_uniform] on a branch/loop whose condition or bound
+            // is plane-uniform keeps the optimizer's speculative PRE from
+            // crossing the boundary (the hint checks BEFORE the divergence
+            // verdict, every rewrite site preserves it); cubecl @ 6ef45d13
+            // #2454. Zero prior owners of the hint/anti-speculation axis.
+            "likely-uniform-branch-loop-hint-skips-speculative-pre",
             // Batch 485 +1 (Plan 464 / Research 498): R1 the bit-identical
             // register-tile routing above a measured row crossover —
             // admission predicate (rows ≥ 257 exclusive, stride == dims,
@@ -4880,6 +4900,17 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::IrStrengthReduction,
         "O: IR strength reduction",
         &[
+            // Batch 504 +1 (Plan 482 / the 12-13 staged-leads slice): the
+            // routed-slot index-width law — a locally-computed gather
+            // index derived from a router/dispatch table must cover the
+            // ROUTED DOMAIN's cardinality (rows × experts across the
+            // batch), never the per-call row count or a sibling variant's
+            // dtype; the ushort wrap read ANOTHER TOKEN's activations
+            // (ERR 1.87 at n=65536); llamacpp @ b7eeced2 #34505. Adjacent-
+            // distinct from the i64 address-multiply law below (that rule's
+            // PRODUCT wraps in the address math, this rule's VALUE wraps
+            // before the address forms).
+            "routed-slot-index-width-covers-global-slot-domain",
             // Batch 336 +1 (Plan 345 / Research 374): the
             // promote-before-multiply address law -- promote the index
             // to the wide type BEFORE the stride multiply; pools over
