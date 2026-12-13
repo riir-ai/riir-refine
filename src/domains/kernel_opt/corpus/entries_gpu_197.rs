@@ -87,7 +87,7 @@ fn gate_up_naive(sb: &SuperBlock, x: &[f32; 256], warp: usize) -> [f32; 4] {
         }
     }
     acc.map(|v| v * sb.d) // the outer scale, applied per warp redundantly
-}"#,
+}"#.to_string(),
             opt_pattern: r#"// OPTIMIZED: warp `split` owns sub-block ib = split of EVERY
 // super-block — the warp set's byte ranges over one super-block are
 // DISJOINT and adjacent (each block is 50-110 even bytes, so the 8
@@ -127,7 +127,7 @@ fn gate_up_warp_split(
 // SPLIT-ladder shared-memory reduction): the result is bit-identical
 // to the naive compose because the accumulation ORDER is pinned, not
 // reassociated — the win is the line share and the 8x metadata cut,
-// never a different sum."#,
+// never a different sum."#.to_string(),
         },
         // ── R2: the load-time format-unification repack ──
         KernelRule {
@@ -160,7 +160,7 @@ fn project_token(layer: &Layer, x: &[f32]) -> Vec<f32> {
         }
     }
     y
-}"#,
+}"#.to_string(),
             opt_pattern: r#"// OPTIMIZED: at LOAD, every dense projection repacks into ONE planar
 // Q8_0 layout — lossless (the values round-trip exactly), the kernel
 // set collapses to the planar matvec, and the six projections FUSE
@@ -196,7 +196,7 @@ fn project_token_fused(layer: &Layer, x: &[f32]) -> Vec<f32> {
         [&layer.q, &layer.k, &layer.v, &layer.rot],
         x,
     )
-}"#,
+}"#.to_string(),
         },
         // ── R4: the coalesced 128-bit store f16 dequant prefill ──
         KernelRule {
@@ -215,7 +215,7 @@ fn decode_f16_scalar(qs: &[u8], scales: &[f32], out: &mut Vec<u16>) {
             out.push(to_f16(hi)); // store 2
         }
     }
-}"#,
+}"#.to_string(),
             opt_pattern: r#"// OPTIMIZED: decode into registers, pack the quad, store once —
 // the write stream is uint4-wide and perfectly coalesced (lane i
 // writes out[i*4..i*4+4]).
@@ -235,7 +235,7 @@ fn decode_f16_uint4(qs: &[u8], scales: &[f32], out: &mut [U4]) {
             // ONE 128-bit store per quad — 4x fewer stores, same bytes.
         }
     }
-}"#,
+}"#.to_string(),
         },
         // ── R5: the mapped-host ring peer handoff (suggestion-only) ──
         KernelRule {
@@ -252,7 +252,7 @@ fn layer_handoff_staged(payload: &[f32]) -> Vec<f32> {
     let mut gpu1_in = vec![0.0f32; payload.len()];
     gpu1_in.copy_from_slice(&host); // H2D
     gpu1_in
-}"#,
+}"#.to_string(),
             opt_pattern: r#"// OPTIMIZED: one mapped ring both devices see; the writer posts
 // payload + visit number into the next slot, records an event, and
 // the reader's stream waits on the event — zero copies through the
@@ -286,7 +286,7 @@ impl Ring {
             None // the event wake owns ordering; this is the belt
         }
     }
-}"#,
+}"#.to_string(),
         },
     ]
 }
