@@ -13,7 +13,7 @@ Source: ddalcu/mlx-serve @ `00687aaa2703aab2ca285a3a7a0182584ada8dbb` (tag v26.1
 - [x] T5 standing gates: lib default, clippy -D touched surfaces, fmt, numbering, `pins_manifest --write`, G1 census + `--emit-status` (new entries join `expected_corpus_files`/`per_file_entries` in the same landing — the Issue-260 discipline), retrieval floors
 - [x] T6 count web one-landing (AGENTS §Role, README, .docs/11_domains, health_views, router.rs, tests chains, category table) + research note addendum
 - [x] T7 claim-lease: `**Claimed:**` line ON ITS OWN LINE, nothing after the expiry; `claim_lease_check.py --lint` before push; claim BEFORE implementing
-- [ ] T8 land: commit + push on develop, queue LANDED row, teardown `.raw/mlx-serve` + /tmp fixture binaries
+- [x] T8 land: commit + push on develop (`aa6bc753`), queue LANDED row, teardown `.raw/mlx-serve` + /tmp fixture binaries (DONE same session)
 - [ ] T9 staged remainder pool (STAYS OPEN — the pool rides Batch 509+; the landing covers T2's 4 A− leads only) (Batch 509 nominal, its own plan or a pool row): B-band rows 5–24 + faces F1–F16 + positive instances + measured negatives; each row re-verified at THAT batch's own T0 (re-clone + anchor re-grep) — a shortfall reads as staging, never failure
 - [ ] T10 lane-intel follow-ups (STAYS OPEN — each the adopting lane's act) (each the adopting lane's act, recorded here so they are findable): plan-623 multi_host notes ← TB5 UC-only corroboration + reference-design facts; riir-music ← acestep #1460 reference (gated on that lane's Metal arm); specdec paused lanes ← drafter-vitality note only
 
