@@ -1,7 +1,7 @@
 # Plan 482: Batch 504 — the 12-13 staged-leads kernel slice (cubecl + llamacpp + 4 faces)
 
 **Status:** LANDED 2026-12-13 — Batch 504 (3 rules entries_gpu_195 + 4 count-neutral faces; kernel 1211→1214, total 2189; research 510 the record; verdict r1 AGREE session `8fe5c509` with 2 conditions — condition 1 routed to issue 282 [the 13 pre-existing G1 fixture-compile FAILs, the f16 toolchain-drift class, claimed same-session], condition 2 the g1_status.tsv store refresh rides issue 282's T1 on amo at the landing sha [the whole-population --emit-status is filter-refused on m3: 13 pre-existing FAILs there, none this batch's]); the verdict nit (the 2KB assert-comment compaction) deferred to the next housekeeping pass
-**Claimed:** zed-7810781d-successor@m3, 1797136482, expires 2026-12-15T04:35:00Z
+**Lease closed:** zed-7810781d-successor@m3, 1797136482, was expires 2026-12-15T04:35:00Z — discharged by the Batch 504 landing `f64fcad28` (research 510 the record; the amo store-refresh follow-up rides issue 282's T1, rig job 01a26e01-1c0d-72e1-8886-5d52b9409edb)
 
 **Pool:** `.distill/001_mining_queue_snapshot.md` §"STAGED LEADS ADDENDUM — 12-13 delta sweep" (zed-7810781d@m3, 2026-12-13T~04:3xZ — the ~19.5h window after the 12-12b sweep's close)
 **Batch:** 504 (503 = Plan 481 slice 1, amo's, landed earlier today; 503 slice 2 stays open under its own claim — no overlap)
@@ -31,4 +31,4 @@
 - [x] T6 gates: lib tests (kernel posture), clippy -D ×3 postures (default/no-default/all-features lib), fmt gate (bare rustfmt on touched .rs), numbering gate, `pins_manifest.py`, `kernel_goat_g1 --full --emit-status` (the Issue-260 standing rule for corpus-touching kernel landings); retrieval floors + score-bench disclosed NOT owed (suggestion-only kernel corpus delta, no clippy_lints surface — the B368/B502 disclosure class)
 - [x] T7 research note 510 + `.distill/001_mining_queue_snapshot.md` landing row (same commit)
 - [x] T8 verdict gate (request_verdict) — batch summary before landing, verdict recorded at the landing commit
-- [ ] T9 commit `feat: batch 504: ...` + push; teardown `.raw/leads1213b` + /tmp fixture binaries at the landing
+- [x] T9 commit `feat: batch 504: ...` + push (`f64fcad28` after the i281-close rebase, the arbiter); teardown `.raw/leads1213b` + /tmp fixture binaries at the landing

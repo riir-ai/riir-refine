@@ -23,6 +23,6 @@ A corpus fixture defining a LOCAL `type f16` shim compiles standalone under the 
 
 ## Tasks
 
-- [ ] T1 run the G1 full on amo/bmo at the landing sha; record which side of the R/F route the 13 land on
+- [ ] T1 run the G1 full on amo/bmo at the landing sha; record which side of the R/F route the 13 land on — QUEUED 2026-12-13: rig job `01a26e01-1c0d-72e1-8886-5d52b9409edb` on amo (Shared, est 40m, the compound cmd books checkout `f64fcad28` + the full run + the conditional store commit+push with the loud I282-STORE-PUSHED / I282-G1-RED-ON-AMO markers, the i281 booking law); the verdict wake re-armed on this inbox at 2026-12-13T06:30Z
 - [ ] T2 execute the route (the store refresh rides T1's box; the F-route lands as its own corpus batch)
 - [-] the names.len() assert-comment compaction (the verdict's nit) — folds into the next riir-refine housekeeping pass
