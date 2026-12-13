@@ -1,0 +1,30 @@
+# Plan 493 — Batch 517: the mlx-serve v26.12.3 staged residue (plan 491 T5a routing)
+
+**Status:** OPEN — claimed (see the snapshot claim row; the lease folds at the landing)
+**Claimed:** zed-i517@m3, epoch, expires +48h (the snapshot row is the authoritative lease line)
+
+- [ ] T0 — re-clone `.raw/mlx-serve` @ tag v26.12.3 (`00687aaa2703aab2ca285a3a7a0182584ada8dbb`), HEAD == pin EXACT, LICENSE MIT re-verify at the pin, then per-row quote re-verification of the FIVE staged rows (R6 fp4.zig:37,103; R13 patches/mlx-gpu-waits-for-reads.patch:10-12; R14 keep_awake.zig:11,:65; R15 image_request.zig:229-230; R17 schema.zig:337-338; R23 prefix_cache.zig:1663) at THAT T0 — a shortfall reads as staging, never failure
+- [ ] T1 — dedup re-verification at HEAD (3+ vocabularies per candidate vs rust_perf entries + ane corpus.rs + sec; R14 vs `spin-keep-awake-checked-capability-degrade-loud` (entries_gpu_156) adjudicated in-rule; R17 vs entries_164 `config-json-nonfinite-quote-chokepoint` adjacent-axis; R23 vs entries_93 prefix-commit-priced-worthiness + F10 quiet-supersede; R6 vs B449 chip-model compose-cite)
+- [ ] T2 — author: ane R6 `quant-reads-copied-from-reference-engine` → `src/domains/ane/corpus.rs` (compose-cite B449); rust_perf ×4 → `entries_165.rs`: R13 `host-waits-reads-before-gpu-encode` (compose-never-merge B398 io-gpu-preemption-dispatch-budget), R14 `single-flight-decode-spin-holds-memory-clock` (platform-locked macOS M5-Ultra, kin entries_gpu_156 spin-keep-awake adjudicated), R17 `number-coercion-preserves-source-digits` (schema-fidelity), R23 `peer-retry-boundary-identity-scoped-supersede` (concurrency; kin entries_93 + F10); R15 `clamp-before-round-wrap` → SALVAGE face on the first arithmetic owner that takes an ordering note (candidates adjudicated at T1; dropped-to-note if none fits — the law then recorded in the research addendum)
+- [ ] T3 — fixtures: `b517_perf` + `b517_ane` standalone rustc -D warnings debug AND -O (each new rule ≥1 known-answer + ≥1 tamper/anti-regime arm)
+- [ ] T4 — GOAT gates: G1 parse (all new rules), G2 lib tests (default + rust_perf_bench + ane postures), G3 clippy -D ×4 postures; retrieval floors (Issue-170 default-posture lane — a corpus delta); numbering PASS; dual_allocation; pins_manifest --write + prose agree; fmt gate
+- [ ] T5 — count web one-landing: AGENTS heads (rust_perf + ane), README table, .docs/11_domains (rust_perf + ane), health_views line/tree pins, chains, kernel witness
+- [ ] T6 — verdict gate: request_verdict on the implemented diff (r1 AGREE expected; conditions folded at the landing)
+- [ ] T7 — landing: research 515 addendum; plan 487 T9 tick (discharged by 491's landing — the same pool); 478/488 stale-bookkeeping fold (T0b subsumed by the landed T0; T9 named future lanes stay); AGENTS count; snapshot LANDED row; commit + push; claim lease folded
+- [ ] T8 — teardown: `.raw/mlx-serve` + /tmp/b517* at the landing (same session; df line in the summary)
+
+## Scope (from plan 491 T5a — the authoritative routing, consumed verbatim)
+
+- **R6 `quant-reads-copied-from-reference-engine`** (B+, ane) — `src/sdk/quant/fp4.zig:37,103`: "an e8m0 or e4m3 group scale as MLX reads it (its fp8.h, copied)" + the all-codes-1.0 `mlx_dequantize` probe; the scale decode is the production reader's own bit read copied into ONE kernel family parameterized by format (MXFP4/NVFP4 compile-time); compose-cite B449 `ane-mac-parity-reference-is-chip-model-not-host-ieee`.
+- **R13 `host-waits-reads-before-gpu-encode`** (B, concurrency/liveness) — `patches/mlx-gpu-waits-for-reads.patch:10-12`: "watchdog on a slow disk, and the process loses the GPU: the host waits" (eval_impl collects Load streams; first GPU encode synchronizes each); before a device queue encodes work consuming file-backed bytes the host synchronizes every stream with a pending read; compose-never-merge B398 `io-gpu-preemption-dispatch-budget` (ordering vs splitting axis); NotBenchable-by-domain (liveness; the failure is a permanent `gpu_context_lost`).
+- **R14 `single-flight-decode-spin-holds-memory-clock`** (B, platform-locked) — `src/engines/mlx/runtime/keep_awake.zig:11,:65`: `ON_STEP_NS: u64 = 20 * ns_per_ms` / "A spinning efficiency core does not keep the memory fast, so ask for a performance core."; one ≥20 ms decode step with all cores asleep lets macOS downclock MEMORY (22→51 tok/s, RAM 11→32 W on M5 Ultra); a perf core spins for EXACTLY ONE request; off at ≥2; per-silicon gated; `.same` numerics (changes WHEN, never WHAT); anti-regimes: short steps gain nothing (8–10 ms measured flat); M5 Max not armed.
+- **R15 `clamp-before-round-wrap`** (B, salvage-face) — `src/sdk/media/image_request.zig:229-230`: bound the value FIRST, then round inside the clamped domain — round-then-clamp wraps u32 near the limit; clamp-then-round cannot overflow; ordering law for any bound+scale pair.
+- **R17 `number-coercion-preserves-source-digits`** (B, io/fidelity) — `src/host/chat/tools/schema.zig:337-338`: "Numbers stay as their source text: a string param spelled `0.30` must not come back as `0.3`." (`parse_numbers = false`); tool-argument coercion parses numbers as SOURCE TEXT — a re-serialized value keeps the model's exact spelling; fidelity, not normalization.
+- **R23 `peer-retry-boundary-identity-scoped-supersede`** (B−, concurrency) — `src/engines/mlx/cache/prefix_cache.zig:1663`: "seq, so a cancelled request's late tail never replaces its retry's"; transfer-artifact identity = (session, seq, boundary id); retry recovery restricted to the MISSING member only; boundary-id mismatch refuses stale before admission.
+- **R18** → already DROPPED-to-note at B515 (no action).
+
+## Notes
+
+- Numbering re-derived at claim: plans 490–492 landed; 493 free. Batches 508–516 landed; 517 free. Research numbers independent (517 taken by ttsort) — the landing rides research 515's addendum.
+- Corpus-only suggestion delta: score-bench/freeze/release-binary NOT owed (the B368/B508 class); the maintained-binary rebuild rides the next source-touching lane.
+- The next batch lane claims staged rows from THIS plan row + plan 491 T5a, never re-derives from header prose alone.
