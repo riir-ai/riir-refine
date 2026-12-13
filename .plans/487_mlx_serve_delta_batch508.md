@@ -1,6 +1,7 @@
 # 487 — mlx-serve v26.12.3 delta — Batch 508 (nominal) + staged remainder
 
-**Status:** STAGED — plan-first per the Research 515 verdict (AGREE, session `af5a80e3-b11e-4d52-9f43-db16514bf6fa`); unclaimed. Batch numbers NOMINAL (Research 514 owns the nominal-508+ window; re-derive at claim).
+**Status:** STAGED — plan-first per the Research 515 verdict (AGREE, session `af5a80e3-b11e-4d52-9f43-db16514bf6fa`); **Claimed 2026-12-13T16:5xZ by zed-453a7267@amo (the amo housekeeping lane) — Batch 508; the two later-staged plans 488 (subrosa) and 489 (ttsort) name Batch 509/510 windows and do not collide.** Batch numbers NOMINAL (Research 514 owns the nominal-508+ window; re-derive at claim — plan 486 taken in parallel by zed-01eb4674@amo; whoever lands first takes the number, the push is the arbiter).
+**Claimed:** zed-453a7267@amo, 1797179100, expires 2026-12-15T17:00:00+00:00
 
 Source: ddalcu/mlx-serve @ `00687aaa2703aab2ca285a3a7a0182584ada8dbb` (tag v26.12.3, MIT; delta window 96311b26..00687aa). Note: `.raw/mlx-serve` was REMOVED at the recording commit — T0 re-clones at the pin (blobless).
 
