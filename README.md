@@ -92,13 +92,13 @@ is a per-span annotation, never a gate.
 | Domain | Feature | Default | Rules | What it fixes |
 |---|---|---|---|---|
 | **clippy_lints** | `clippy_lints` | on | 122 corpus lints | `clippy::*` — mechanical rewrites proven value-preserving (99 fixable + 20 verify-tier + 3 self-evolve) + the oracle-consumed rustc-builtin `unused_mut` (P21 allowlist, feature-casualty-gated, no corpus row) |
-| **rust_perf** | `rust_perf` | on | 652 rules | CPU hot paths — allocation, concurrency, io, layout, iterators, dispatch, caching, measurement honesty |
+| **rust_perf** | `rust_perf` | on | 656 rules | CPU hot paths — allocation, concurrency, io, layout, iterators, dispatch, caching, measurement honesty |
 | **kernel_opt** | `kernel_pregate` | on | 1220 rules | GPU kernels + host orchestration (Metal / CUDA / wgpu); joins a file only when the kernel-signal gate fires |
 | **sec** | `sec` | off | 152 rules | security classes — web trust, crypto hygiene, input validation, numerics, FFI/unsafe (7 fixable, 145 suggest-only) |
 | **docker** | `docker` | on | 31 rules | Dockerfile bounded fixes against the hadolint oracle |
 | **dist** | `dist` | on | 8 suggest-only rules | shipped-artifact build-config advice over `Cargo.toml` manifests |
 | **shader_perf** | `shader_perf` | on | 23 rules | WGSL render-pipeline (`@vertex`/`@fragment`) bounded fixes + embedded-`.rs` reach (line rules); the Raymarch family (SDF/volume march) + the impostor-march family (Batch 503) |
-| **ane** | `ane_pregate` | on | 34 rules | CoreML/ANE host-orchestration decisions (suggest-only) |
+| **ane** | `ane_pregate` | on | 35 rules | CoreML/ANE host-orchestration decisions (suggest-only) |
 | **rustc_errors** | *(default)* | on | error-code playbooks | compile-error repair via `cargo refine fix-compile`, keyed by rustc error code |
 
 Counts are re-derived from the compiled corpus on every guard run

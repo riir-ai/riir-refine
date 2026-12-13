@@ -50,6 +50,7 @@ const ANE_CG: &str = "computer-graphics-tools/ane @ 319b2cba (the direct AppleNe
 const ANE_M2: &str = "123-code/Apple-Neural-Engine @ 57c9eb1e (the M2 (h14g) measured oracle + the author's M2-ANE blog; NO LICENSE — transcription-only, decision content quoted, original Rust fixtures; HEAD == pin at the batch T0)";
 const OMARCHY_ANE: &str = "joshuaswarren/omarchy-ane @ 8e5cb999 (MIT in-tree at the pin; receipts/2026-12-11-m6-h18-{res160-ceiling,fused-multilayer,batched-prefill}/README.md + ane/h18; the narrative pin is the author's blog https://joshuawarren.com/blog/qwen4-35b-dual-ane-m6-linux/ — POST-ONLY, live-fetched 2026-12-13)";
 const MLXSM: &str = "ddalcu/mlx-serve @ 96311b26 (docs/gotchas/models-media.md)";
+const MLXSV3: &str = "ddalcu/mlx-serve @ 00687aaa2703aab2ca285a3a7a0182584ada8dbb (tag v26.12.3, MIT in-tree; the B515/B517 pin; src/sdk/quant/fp4.zig)";
 const ANNOTATION: &str = "suggestion-only, NotBenchable-by-domain (the win metric lives in the CoreML/ANE runtime; no validator on this box hosts it) — measure on the target host before adopting";
 
 #[must_use]
@@ -3788,6 +3789,129 @@ impl Eng {
                  {ANNOTATION}. Sources: \
                  {OMARCHY_ANE} (receipts/2026-12-11-m6-h18-fused-multilayer/README.md; commit \
                  b3da7de1 \"(#737)\"; the blog's \"From about 1 tok/s to 111 tok/s\" section)."
+            )),
+        },
+        // ── Batch 517 (Plan 493 / Research 515 landing addendum) — the
+        // mlx-serve v26.12.3 staged residue, R6 routed here from the
+        // plan-491 T5a row (the compose-cite B449 named at the verdict).
+        // ── R6 — the quant-scale decode is the reference engine's own
+        // bit read, copied and probed ────
+        AneRule {
+            rule_id: "quant-reads-copied-from-reference-engine".to_string(),
+            ane_concept: "a quantized-scale decode on the accelerator path copies the REFERENCE
+                          ENGINE's own bit read verbatim (its header's decode semantics, attribution
+                          + version pin recorded) into ONE kernel family parameterized by format
+                          (compile-time MXFP4/NVFP4 arms), and pins it BIT-FOR-BIT with an
+                          all-codes probe — dequantize a bank whose every element code is the
+                          same value and whose group g carries scale code g: every code's read
+                          from both implementations must agree exactly, including the corner
+                          codes (the NaN code, the subnormal flush the GPU applies to both)"
+                .to_string(),
+            trigger: "a ported quantization kernel whose scale decode is re-derived from the
+                      format spec (or a second-hand description) instead of copied from the
+                      production reader, and whose parity claim rests on spec-reading rather
+                      than an all-codes probe against the reference engine"
+                .to_string(),
+            buggy_code: r#"// THE SPEC-DERIVED TRAP: the scale decode is re-derived from the
+// format spec by a second reader — the production engine's real
+// semantics differ in the corners (the NaN code, the code-0
+// subnormal the dequant product flushes), so parity holds on the
+// common codes and breaks silently on exactly the codes real
+// checkpoints carry.
+fn scale_decode_spec(code: u8, fmt: Fmt) -> f32 {
+    match fmt {
+        // spec-read: every code is a pure power (the corner codes
+        // mis-decoded; the NaN spelling differs from the reader's).
+        Fmt::Mxfp4 => 2.0f32.powi(code as i32 - 127),
+        Fmt::Nvfp4 => e4m3_from_spec(code),
+    }
+}
+// the kernel family: a decode PER CALL SITE, each re-derived —
+// the formats drift apart over time, and no probe pins any of them.
+fn decode_scale_nvfp4(code: u8) -> f32 { scale_decode_spec(code, Fmt::Nvfp4) }
+fn decode_scale_mxfp4(code: u8) -> f32 { scale_decode_spec(code, Fmt::Mxfp4) }
+"#
+                .to_string(),
+            fixed_code: r#"// FIXED: ONE kernel family, the decode copied from the reference
+// engine's own reader (attribution + version pin in the comment),
+// parameterized by format at compile time; the all-codes probe is
+// the acceptance gate — every code read by both implementations
+// must agree bit-for-bit, corners included.
+/// `scale_of<GS>`: an e8m0 or e4m3 group scale as the reference engine
+/// reads it (its fp8.h, copied; v26.12.3 pinned).
+fn scale_of(fmt: Fmt, code: u8) -> f32 {
+    match fmt {
+        // the reference read: code 0 is the SUBNORMAL 2^-127, the top
+        // code is NaN — exactly the reader's own corners.
+        Fmt::Mxfp4 => mxfp4_scale_ref(code),
+        Fmt::Nvfp4 => nvfp4_scale_ref(code),
+    }
+}
+
+/// THE PROBE: every e4m3/e8m0 code is the reference engine's read,
+/// and times a run-time 1.0 its dequant, bit for bit — BOTH sides run
+/// the same GPU flush (a subnormal product reads 0 on the device), so
+/// the mxfp4 code-0 corner agrees instead of false-failing.
+fn all_codes_probe(fmt: Fmt, ref_read: impl Fn(u8) -> f32, ref_deq: impl Fn(u8) -> f32) -> bool {
+    (0..=255u8).all(|code| {
+        let ours = scale_of(fmt, code);
+        let flushed = gpu_flush(ours * 1.0); // the device flush BOTH sides take
+        same_bits(ours, ref_read(code))
+            && same_bits(flushed, ref_deq(code))
+    })
+}
+
+fn gpu_flush(v: f32) -> f32 {
+    if v != 0.0 && v.abs() < 2.0f32.powi(-126) { 0.0 } else { v }
+}
+"#
+                .to_string(),
+            family: AneFamily::PaletteQuant,
+            notes: Some(format!(
+                "THE LAW, verbatim at the pin — {MLXSV3}: src/sdk/quant/fp4.zig:37 attributed \
+                 verbatim: \"/// `mlxserve_fp4_scale_of<GS>`: an e8m0 or e4m3 group scale as \
+                 MLX reads it (its fp8.h, copied).\" + SCALE_HEADER = the ONE kernel source \
+                 shared by the family (kernels/common/fp4_scale.metal). The probe :102-133: \
+                 \"MLX's own read of the 256 scale codes: `mlx_dequantize` of a bank whose \
+                 every e2m1 code is 1.0 (code 2) and whose group g has scale code g, as f32 \
+                 (element g * GS)\" — the test \"fp4 scale decode: every e4m3 and e8m0 code is \
+                 MLX's fp8.h read, and times a run-time 1.0 MLX's dequant bit for bit\" asserts \
+                 `sameValue(ours[code], read)` AND `sameValue(ours[256 + code], dq)` for every \
+                 code of BOTH formats (nvfp4 + mxfp4), with the per-code mismatch printed, not \
+                 swallowed. THE CORNER the probe exists for (the test's own disclosure): \"The \
+                 dequant product flushes e8m0 0x00 (2^-127, a subnormal) to 0 on the GPU, MLX's \
+                 and ours alike\" — the copied read keeps code 0 = the SUBNORMAL 2^-127 and the \
+                 top code = NaN exactly as the reader does, and the product-side flush is \
+                 asserted, never assumed. THE LAW: (a) COPY THE READER, NOT THE SPEC — a scale \
+                 decode on the accelerator path is the production reader's own bit read, \
+                 transcribed with attribution + version pin; a spec re-derivation is a SECOND \
+                 reader whose corners (NaN spelling, subnormal handling, flush behavior) drift \
+                 silently from the engine's. (b) ONE FAMILY, FORMAT-PARAMETERIZED — the decode \
+                 lives in ONE kernel source with compile-time format arms (MXFP4/NVFP4), never \
+                 per-call-site re-derivations that drift apart. (c) THE ALL-CODES PROBE IS THE \
+                 GATE — 256 codes × {{read, ×1.0 dequant}} × every format, bit-for-bit against \
+                 the reference engine's own read AND its dequant on the same bank; a probe on \
+                 sampled codes misses exactly the corner a real checkpoint carries. (d) THE \
+                 VERSION PIN IS LOAD-BEARING — the bit read is the ENGINE VERSION'S; a version \
+                 bump re-pins (re-copy + re-probe), never assumed stable. COMPOSE-CITE: \
+                 ane-mac-parity-reference-is-chip-model-not-host-ieee (B449) owns the CHIP-MODEL \
+                 oracle for the MAC class — THIS is the same discipline one layer up: the SCALE \
+                 DECODE's oracle is the reference engine's own READER, copied, never re-derived \
+                 from a description; a quant parity claim composes both (the MAC oracle + the \
+                 scale read are each pinned to their production source). REGIME: any quantized \
+                 weight path whose group scales the accelerator kernel reads (MXFP4/NVFP4/FP8 \
+                 scales) — serving or benchmark. ANTI-REGIME: decodes the kernel derives at \
+                 runtime from tensors the engine also reads directly (the engine's own reader \
+                 IS the consumer — nothing to copy); host-side analysis tools (no parity claim \
+                 on the accelerator path). GRADE: B+ decision content, suggestion-only — the \
+                 win metric is decode parity on the CoreML/ANE runtime; no validator on this \
+                 box hosts it. UPSTREAM: n/a — v26.12.3 tagged release. Fixture: \
+                 src/domains/ane/corpus/fixtures/b517_mlx_fp4.rs (f517_r6_all_codes_probe — \
+                 the 256-code bit-for-bit read + x1.0-dequant sweep over BOTH formats against \
+                 the modelled reference read; f517_r6_spec_derived_tamper — the spec-derived \
+                 variant mis-decodes the corner codes and the probe catches it; \
+                 f517_r6_subnormal_flush — the mxfp4 code-0 product flushes to 0 on both \
+                 sides). {ANNOTATION}. Source: {MLXSV3}."
             )),
         },
     ]

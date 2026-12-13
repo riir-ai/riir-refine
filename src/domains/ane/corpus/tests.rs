@@ -42,7 +42,7 @@ fn seed_corpus_has_expected_entry_count() {
     // `scripts/pins_manifest.py` reconcile-checks this count against the
     // committed manifest at every posture, so a drift reds the gate —
     // never a silent count change.
-    assert_eq!(corpus.entries.len(), 34);
+    assert_eq!(corpus.entries.len(), 35);
 }
 
 #[test]
@@ -1153,4 +1153,28 @@ fn b513_omarchy_ane_rules_present() {
         assert!(notes.contains("NotBenchable-by-domain"));
         assert!(notes.contains("@ "));
     }
+}
+
+#[test]
+fn b517_mlx_staged_residue_rules_present() {
+    let corpus = build_ane_seed_corpus();
+    // R6: the quant-scale decode is the reference engine's own bit read,
+    // copied into ONE format-parameterized family + the all-codes probe;
+    // the B449 compose-cite rides in-rule (the plan-491 T5a routing).
+    let r6 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "quant-reads-copied-from-reference-engine")
+        .expect("R6 present");
+    assert_eq!(r6.family, AneFamily::PaletteQuant);
+    let r6_notes = r6.context_notes().expect("R6 notes");
+    assert!(r6_notes.contains("fp8.h, copied"));
+    assert!(r6_notes.contains("ane-mac-parity-reference-is-chip-model-not-host-ieee"));
+    assert!(r6_notes.contains("corpus/fixtures/b517_mlx_fp4.rs"));
+    assert!(r6_notes.contains("00687aaa2703aab2ca285a3a7a0182584ada8dbb"));
+    // the version-pin law is in-rule (the decode is the ENGINE VERSION'S).
+    assert!(r6_notes.contains("re-pins"));
+    // the annotation + source pin discipline
+    assert!(r6_notes.contains("NotBenchable-by-domain"));
+    assert!(r6_notes.contains("@ "));
 }
