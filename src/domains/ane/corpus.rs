@@ -2761,7 +2761,25 @@ impl Handle {
                  the answer key is instance identity, never type identity. {ANNOTATION}.
                  Sources: {MLXS} (docs/reference.md:847, the \
                  procedure-bank bullet) + {MLXSG} (the eval-fallback misattribution) — \
-                 quotes re-verified at the pin at this batch's T0."
+                 quotes re-verified at the pin at this batch's T0. FACE (Batch 515 / Plan 491 / Research 515, \
+                 count-neutral face on ane-procedure-bank-wrong-symbol-api-swallowed-slowdown — the \
+                 FAMILY-MEMBER completeness extension, the amendment-1 kin folded onto its kin-host): \
+                 a distribution-signature classifier (~99% negatives) must probe EVERY member carrying \
+                 the signature — the MTP delta-norm probe reads all seven norms the head owns because \
+                 'the wide pre_fc norms run ~99%, so EVERY norm the head owns is probed' \
+                 (src/sdk/spec/mtp/mtp.zig:1322-1333, the seven-key probes list), and the old \
+                 three-key probe is the measured miss: a raw-HF head slipped it at 0-1% negatives on \
+                 the probed subset (under the 5% bar) while the unprobed pre_fc norms ran ~99% and the \
+                 head loaded unfolded (~0% acceptance, docs/gotchas/engine-mlx.md:298-300); the \
+                 in-source test names the law — 'mtp: delta detection probes the wide pre_fc norms a \
+                 tight-gamma head hides behind' (:3998, its comment 'the three keys the old probe read \
+                 all stay under the negative bar'). Kin re-justified as a face, own shape re-stated per \
+                 the verdict amendment: the host owns the swallowed-slowdown law (a wrong default answer \
+                 converts a break into a silent loss, refused by name); this face is the same completeness \
+                 discipline one axis over — not which API the query calls, but how MANY members a \
+                 negative-rate classifier must sample before its negative is evidence. Sources: {MLXS} \
+                 (src/sdk/spec/mtp/mtp.zig + docs/gotchas/engine-mlx.md at 00687aa, quotes re-verified \
+                 this batch)."
             )),
         },
         // ── Batch 445 (Plan 434 / Research 467) — the ane-cgtools direct-framework

@@ -151,7 +151,25 @@ shape); only the deterministic-seed spellings fire. Detector: \
 `proposers::predictable_rng_secret`. Fixture: `fixtures/b350_fixtures.rs` F2. \
 Batch 350 / Plan 356 / Research 388 (0sec-labs/0 @ `f7020eb2`, MIT OR Apache-2.0 \
 — cited as class provenance; the fixture is an original synthesis, \
-standalone-compiled AND executed before entry)."
+standalone-compiled AND executed before entry). FACE (Batch 515, Plan 491 / \
+Research 515 — the CSPRNG tool-call-id + capability-binding instance, \
+count-neutral): ddalcu/mlx-serve @ `00687aaa2703aab2ca285a3a7a0182584ada8dbb` \
+(v26.12.3, MIT; T0 clone .raw/mlx-serve, quotes byte-verified at the pin): \
+src/host/api/responses/model.zig:97-102 — the doc verbatim 'Clients may bind \
+permissions to a tool-call id (Claude Code requires at least 22 chars), so the \
+body is 144 bits from the system CSPRNG, never clock or counter that a caller \
+can guess.' + '`randomSecure`, not `random`: `random` falls back to a weaker \
+seed when entropy is unavailable.' — TWO extensions of the owner's law: (a) the \
+CAPABILITY-BINDING premise — the id is secret material because PERMISSIONS BIND \
+TO IT (a guessable id lets a caller reference or re-bind another session's tool \
+call), so the owner's secret-vocabulary gate gains the id-carries-capability \
+instance beside token/nonce; (b) the CSPRNG-CHOICE axis inside the fix — the \
+owner's fix is 'use OsRng'; the source pins the SECOND decision, the system \
+SECURE path over the degraded fallback (`randomSecure` over `random` whose \
+weak-seed fallback silently downgrades to predictability exactly when entropy \
+is unavailable — the failure posture is where the attacker aims). 18 bytes = \
+144 bits, base64url no-pad (the 22-char floor the doc names). Plan 491 / \
+Research 515. Batch 515."
                 .to_string(),
             buggy_code: "use rand::rngs::StdRng;\nuse rand::{Rng, SeedableRng};\n\n/// Session tokens minted from a seeded PRNG: the seed (unix hours + the\n/// user id) is known to anyone who can read a clock, so every token is\n/// reproducible offline.\npub fn issue_session_token(user_id: u64, now_unix_hours: u64) -> String {\n    let mut rng = StdRng::seed_from_u64(now_unix_hours ^ user_id);\n    let raw: [u8; 16] = rng.gen();\n    raw.iter().map(|b| format!(\"{b:02x}\")).collect()\n}\n"
                 .to_string(),
@@ -1185,7 +1203,22 @@ and round the wrong way, e.g. 1.0625 + 2^-30 must encode as 1.125, not 1.0.\" �
     protocol decisions). Fixture: `fixtures/b374_fixtures.rs` F5 (the before-the-work census pin + \
     the typed refusal naming field and cap + the at-cap boundary + the naive-arm-no-refusal-path \
     defect pin). Batch 374 / Plan 390 / Research 425 (the fixture is an original synthesis, \
-    standalone-compiled AND executed before entry).".to_string(),
+    standalone-compiled AND executed before entry). FACE (Batch 515, Plan 491 / Research \
+    515 — the auth-before-body positive instance, count-neutral): ddalcu/mlx-serve @ \
+    `00687aaa2703aab2ca285a3a7a0182584ada8dbb` (v26.12.3, MIT; T0 clone .raw/mlx-serve, \
+    quotes byte-verified at the pin): src/host/http/router.zig:234-248 `refusedBeforeBody` — \
+    the doc verbatim 'The key gate on the head alone, so a client without the key gets no \
+    `100 Continue` and no buffer for its body. Only the login form, which carries its key \
+    in the body, is let through.' — the owner's guard raised at the EARLIEST possible seam: \
+    the request HEAD (request line + first header line) is inspected and the typed refusal \
+    fires BEFORE any body read, any `Expect: 100-continue` interim response, and any body \
+    buffer allocation — the amplification surface (an unauthenticated client streaming a \
+    body the server must buffer) is refused at head-parse cost. The single carve-out is \
+    named and bounded (the login form POSTs its key IN the body — form-urlencoded, \
+    `head.content_length <= LOGIN_FORM_MAX_BYTES`), the deliberate before-body exception. \
+    The owner's refusal names field and cap; this instance names nothing because the \
+    refusal precedes the body that would carry the field — the cap is the head-parse \
+    itself. Plan 491 / Research 515. Batch 515.".to_string(),
             buggy_code: "/// The naive serve path: the caller-chosen option count drives the\n/// whole per-option pass. No guard, no refusal path at all — one\n/// request with 250_000 options burns the server linearly.\npub fn serve(question: &Question) -> Answer {\n    let options = question.crit.len(); // caller-controlled\n    let mut scored = Vec::with_capacity(options);\n    for option in &question.crit {\n        scored.push(score_option(option)); // EXPENSIVE per unit\n    }\n    Answer::argmax(scored)\n}\n"
                 .to_string(),
             fixed_code: "pub const MAX_CHOICE_OPTIONS: usize = 100;\npub const MAX_TOTAL_OPTIONS: usize = 500;\n\n#[derive(Debug)]\npub enum Rejection { TooManyOptions { field: &'static str, got: usize, cap: usize } }\n\n/// The guard runs FIRST — before tokenization, before any per-option\n/// work — and refuses TYPED, naming the field and the cap.\npub fn serve(question: &Question, total_options_so_far: usize) -> Result<Answer, Rejection> {\n    let count = question.crit.len();\n    if count > MAX_CHOICE_OPTIONS {\n        return Err(Rejection::TooManyOptions { field: \"options\", got: count, cap: MAX_CHOICE_OPTIONS });\n    }\n    if total_options_so_far + count > MAX_TOTAL_OPTIONS {\n        return Err(Rejection::TooManyOptions { field: \"total options\", got: total_options_so_far + count, cap: MAX_TOTAL_OPTIONS });\n    }\n    let mut scored = Vec::with_capacity(count);\n    for option in &question.crit {\n        scored.push(score_option(option));\n    }\n    Ok(Answer::argmax(scored))\n}\n"

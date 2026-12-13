@@ -292,6 +292,54 @@
 //! humanfia/qda @ `dc39a02b` both Apache-2.0, 82→83. The batch's
 //! `rust_perf` half lands in `rust_perf/corpus/entries_92.rs`, same
 //! commit.
+//!
+//! Batch 515 (2026-12-14, Plan 491 / Research 515): the mlx-serve
+//! v26.12.3 delta T9 staged pool's sec half — FOUR suggest-only rules
+//! in `entries_09` (`gumbel-uniform-kept-below-one` [Numerics — a
+//! transform divergent at u in {0,1} generates its uniform strictly
+//! inside (0,1): the +1/2 shift-and-scale so the endpoint hashes stay
+//! finite; sampled AND speculative lanes share the keyed noise, one
+//! infinite score poisons both] + `loopback-is-not-an-auth-boundary`
+//! [the strict-posture law: `--api-key-strict` removes exactly the
+//! loopback exemption and is viable only because every local client
+//! carries the launch key — local trust explicit-credential, never
+//! network-position; the DEFAULT-OFF posture is the designed shape,
+//! never a finding] + `timing-oracle-record-loopback-by-default` [a
+//! persistent served artifact whose hit/miss moves latency is a timing
+//! oracle: loopback lane + opt-in sharing + meta shape-blindness; the
+//! gate is key-BLIND (position + `--recall-shared` only) and the
+//! default boot binds 0.0.0.0 — the unkeyed wildcard-bind posture is
+//! the hazard class, never the key] + `noop-config-option-refused-by-`
+//! `name` [an accepted-but-unread config key is refused by name at
+//! bind (or disclosed by name where tolerated), never
+//! accepted-and-ignored; adjudicated vs `retired-mode-named-refusal-`
+//! `not-deletion` (B412) — declared-modes vs no-reader-options]) +
+//! THREE count-neutral faces on their owners (F3 the 144-bit CSPRNG
+//! tool-call-id + randomSecure-over-random capability-binding extension
+//! → `predictable-rng-for-secret-material`; F4 the auth-before-body
+//! positive instance → `request-amplification-guard-before-expensive-`
+//! `path`; F5 the releasePromise every-exit-path instance →
+//! `failed-gather-disposes-every-acquired-seal`). Positives RECORDED
+//! never landed: the keyfile fd-scoped checks (keyfile.zig:1-3 — every
+//! check on the OPEN descriptor, no TOCTOU, refuse-never-fall-back);
+//! the lazy-view strides silent-LIE (src/mlx/ffi.zig:344-346 — an
+//! unevaluated view reports default row-contiguous strides until eval;
+//! probe-unknown-tri-state kin); the mamba zero-groups-before-remainder
+//! predicate (`mamba2_decode.zig:35` — `groups > 0` before the `%`
+//! divides). The B398 parseIp4 fail-open face supersession (#1335 —
+//! nullable parseIp4, localhost→127.0.0.1, boot fail-closed) was
+//! ALREADY carried at B508's landing — not re-landed here. Source:
+//! ddalcu/mlx-serve @ `00687aaa2703aab2ca285a3a7a0182584ada8dbb`
+//! (v26.12.3, MIT; T0 clone .raw/mlx-serve, quotes byte-verified at the
+//! pin). Fixtures `b515_sec` 5/5 (4 arms + 1 poison sub-arm)
+//! standalone debug AND -O. RENUMBERED entries_08→entries_09 at the
+//! landing: Batch 516 (amo, Plan 492, the subrosa residue) landed
+//! mid-task and took entries_08 for its two rows — the first-allocation
+//! law and the push-is-arbiter hold theirs; the sec chains rebase
+//! 146→148 (B516) →152 (B515).
+//!
+//! Batch 516 (2026-12-14, Plan 492 / Research 516 residue): the subrosa
+//! residue — the two rows plan 488 T3b deferred (amo's lane, f6cdefc1).
 
 use super::SecRule;
 use crate::corpus::Corpus;
@@ -305,6 +353,7 @@ mod entries_05;
 mod entries_06;
 mod entries_07;
 mod entries_08;
+mod entries_09;
 
 #[cfg(test)]
 mod tests;
@@ -325,5 +374,6 @@ fn entries() -> Vec<SecRule> {
     entries.extend(entries_06::entries());
     entries.extend(entries_07::entries());
     entries.extend(entries_08::entries());
+    entries.extend(entries_09::entries());
     entries
 }
