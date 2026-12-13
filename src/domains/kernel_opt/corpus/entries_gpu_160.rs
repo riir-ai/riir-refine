@@ -196,4 +196,4 @@ let _ = tier.dispatch(0u32);
 "#.to_string(),
         },
     ]
-}
+} FACE (Batch 511, Plan 478 / Research 429 §Delta — the lane-parity dispatch default, count-neutral): maya-inkling-mini @ 262540e4 (MIT, T0 fresh clone 2026-12-13, tip == pin EXACT) generalized this rule's "a miss: the CPU's or the link's, whichever is free first" law (the anchor byte-verified SURVIVING at ik2_main.cu:6188) into the LANE-PARITY DEFAULT: the CPU pool became `hy4::Lane` (dbcd9a9b + the v1.1.73 posture) and the offload path asks the PER-PC parity at load — IK2_LANE unset = the parity wherever it is the faster one on this PC (the calibration file keyed per PC/memory/cores/lane-rows, lane_calib_key :3912-3930), =0 forces mode A, =1/fetch/cpu are the test modes (ik2_main.cu:3884-3900, lane_formats' NVFP4/Q8_0 format gate); the EMA prices (this GPU's, CPU's, the lane's) are exactly this rule's online EMAs measured AS THEY RUN — the face records the GENERALIZATION (one-offload-path rule → per-PC parity dispatch with per-lane EMA pricing), compose never merge.

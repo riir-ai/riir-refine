@@ -894,4 +894,4 @@ assert!(!parity_vs_truth(&wrong, &truth));
 ".to_string(),
         },
     ]
-}
+} FACE (Batch 511, Plan 478 / Research 429 §Delta — the measured-negative package, count-neutral): maya-inkling-mini @ 262540e4's own left-outs are this rule's dtype-axis negative battery, byte-verified at the tip (git show, the commit bodies): 5bca06a6 "HY4_LAT16 (#1175) left out for now: on a V100 with Maya-XS it read prompts 2-6% faster but decode fell from 38 to 17-20 tokens/s after the first answer" (the F16-rounding of latent rows won prompts and lost decode — the dtype trade is shape-dependent, never free); 73c2f2a0 "HY4_KV_GROW (#1299) left out for now: no measured gain on a V100 with Maya-XS at 32K (decode 38.3 vs 37.9, prompts the same) and the answers differ" (the double refusal: no gain AND lossy — the falsifier's both-axes kill); 1b73a0bf "the VRAM tier's order measured against v1.1.82 (8 / 12 / 16 GB cards: decode faster, prompts 6-10% slower)" (the tier trade flips by workload side). All three LEFT OUT by the source itself — the measured-negative discipline (record the loss, never ship it) as in-source practice.
