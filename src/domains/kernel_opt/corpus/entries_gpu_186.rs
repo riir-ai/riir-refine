@@ -19,6 +19,10 @@
 
 use crate::domains::kernel_opt::KernelRule;
 
+// Data table, not logic — the one rule's inline A/B fixture strings push
+// entries() past the too_many_lines ceiling (issue 284; the corpus house
+// shape, 189 sibling files carry the same allow).
+#[allow(clippy::too_many_lines)]
 pub fn entries() -> Vec<KernelRule> {
     vec![
         // -- dispatch: a training-side probe replaying a FROZEN reference
