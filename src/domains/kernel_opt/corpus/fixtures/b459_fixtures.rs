@@ -2,7 +2,7 @@
 //! kernel_opt slice (Plan 443; the pool record in
 //! `.distill/001_mining_queue_snapshot.md`). Sources:
 //! ggml-org/llama.cpp @ `9e213cd` (PR #33384, MIT — R2) + ashhart/TensorFold
-//! @ `9f943b43`+`9651da0b` (PR #5917, MIT — R4); T0 re-clones 2026-12-07 at
+//! @ `9f943b43`+`9651da0b` (PR #5917, Apache-2.0 — R4); T0 re-clones 2026-12-07 at
 //! the pool pins, tip drifts disclosed (+94 llamacpp / +1144 tensorfold),
 //! quotes byte-verified at the pins.
 //!

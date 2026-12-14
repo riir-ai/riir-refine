@@ -624,7 +624,7 @@ fn the_unkeyed_wildcard_boot_is_the_hazard() {
     MIT — tree quotes byte-verified at the pin, the PR quote commit-grade per the plan's \
     T0; the fixture is an original synthesis, standalone-compiled AND executed debug AND \
     -O before entry). DEPENDENT-KNOB FACE (Batch 519 / Plan 495, count-neutral, \
-    ashhart/tensorfold @ fd74f58d MIT, verified at THIS batch T0 .raw/leads1214/tensorfold): \
+    ashhart/tensorfold @ fd74f58d Apache-2.0, verified at THIS batch T0 .raw/leads1214/tensorfold): \
     the DEPENDENT-option instance — TF_Q27_PATH_SHARE is now read and validated EVEN WHEN its \
     owning features are unset or zero ('Read and validate TF_Q27_PATH_SHARE even when PATH_B \
     and PATH_AUDIT are unset or zero. Nonzero sharing still requires history mode. Keep \

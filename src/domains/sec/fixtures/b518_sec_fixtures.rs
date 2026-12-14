@@ -1,6 +1,6 @@
 //! Batch 518 sec fixture preflight — the 12-13d delta-sweep staged pool's
 //! sec half (Plan 494). Sources: shardl/cubecl @ `46939d0…` (#2153, MIT,
-//! R8 the expm1 polyfill band) + ashhart/tensorfold @ `69c45323…` (MIT,
+//! R8 the expm1 polyfill band) + ashhart/tensorfold @ `69c45323…` (Apache-2.0,
 //! R9 the unproved-completion poison-and-retain). T0 clone
 //! `.raw/leads1213e` 2026-12-13 — every quote in the entries
 //! byte-verified at its pin. ORIGINAL MODELS ONLY — the transcription

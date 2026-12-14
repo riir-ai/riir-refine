@@ -1,8 +1,8 @@
 //! Batch 520 perf fixture preflight — the 12-14b delta-sweep staged
 //! pool's `rust_perf` half (Plan 496). Sources: vllm @ `edc3932…`
 //! #70719 (Apache-2.0, R3 — the pinned double-buffer digest) +
-//! ashhart/tensorfold @ `43c8ef2f…` (MIT, R4 — the encoder
-//! constant-table dedup) + `48e866eb…` (MIT, R5 — the padded-extent
+//! ashhart/tensorfold @ `43c8ef2f…` (Apache-2.0, R4 — the encoder
+//! constant-table dedup) + `48e866eb…` (Apache-2.0, R5 — the padded-extent
 //! bound). T0 clone `.raw/leads1214b` 2026-12-14 — every quote in
 //! the entries byte-verified at its pin. ORIGINAL MODELS ONLY — the
 //! transcription law: original reproductions of the DECISIONS, zero

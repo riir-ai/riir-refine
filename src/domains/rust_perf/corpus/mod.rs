@@ -13,10 +13,10 @@
 //! delta-sweep staged pool `rust_perf` half — `entries_167`, Plan 495:
 //! `resource-uncharges-before-the-success-reply` [io, B+ — the accounting
 //! release settles BEFORE the caller-visible success reply; tensorfold
-//! acd0b6eb, MIT] + `position-independent-single-row-projection-memo`
+//! acd0b6eb, Apache-2.0] + `position-independent-single-row-projection-memo`
 //! [caching, B — the full-id memo with the bit-stability admission
 //! (refused under a mid-run kernel-override mechanism); tensorfold
-//! 8b234359, MIT] + `visibility-gated-skip-preserves-its-change-flags`
+//! 8b234359, Apache-2.0] + `visibility-gated-skip-preserves-its-change-flags`
 //! [complexity, B — a visibility-gated skip consumes the change flags
 //! BEFORE the filter, the lost-tick permanent staleness; bevy dd2c413
 //! #26969, MIT OR Apache-2.0]) (+6: the 12-13d

@@ -1,6 +1,6 @@
 //! Batch 496 kernel_opt fixture preflight — the top-k cluster slice B
 //! (Plan 473 / Research 505). Source: ashhart/tensorfold @ `b9adcc3b7`
-//! (#850 step 2, MIT); the T0 clone `.raw/b496-tf` 2026-12-12, tip
+//! (#850 step 2, Apache-2.0); the T0 clone `.raw/b496-tf` 2026-12-12, tip
 //! `903c7d8b4` (drift past the pool pin `952b54b2` disclosed), the
 //! commit body + the kernel/host/contract diffs read in full, every
 //! staged quote byte-verified at the pin; clone removed at the landing

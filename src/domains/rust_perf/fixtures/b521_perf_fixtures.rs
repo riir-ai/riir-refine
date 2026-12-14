@@ -1,6 +1,6 @@
 //! Batch 521 perf fixture preflight — the 12-14b delta-sweep staged
 //! remainder pool's `rust_perf` half (Plan 497). Sources:
-//! ashhart/tensorfold @ `52fd096b…` (MIT, S2 — the tune enroll
+//! ashhart/tensorfold @ `52fd096b…` (Apache-2.0, S2 — the tune enroll
 //! exactness evidence) + vllm-project/vllm @ `84987bf…` (#73558,
 //! Apache-2.0, S4 — the unsigned KV checksum layer addresses). T0
 //! clones `.raw/b521-tensorfold` (HEAD `cbb2e25b`, pin `fb7791df`) +

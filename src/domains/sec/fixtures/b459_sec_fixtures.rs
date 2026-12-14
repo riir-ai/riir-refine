@@ -1,8 +1,8 @@
 //! Batch 459 sec fixture preflight — the 12-02 delta-sweep staged pool's
 //! sec slice (Plan 443; the pool record in
 //! `.distill/001_mining_queue_snapshot.md`). Sources: ashhart/TensorFold @
-//! `c824037d` (the keyless destructive-route gate, MIT) + `dfbf558b`
-//! (the tp-bootstrap bind-scope fix, MIT); T0 re-clone 2026-12-07 at the
+//! `c824037d` (the keyless destructive-route gate, Apache-2.0) + `dfbf558b`
+//! (the tp-bootstrap bind-scope fix, Apache-2.0); T0 re-clone 2026-12-07 at the
 //! pool pin `952b54b2`, tip drift +1144 disclosed, quotes byte-verified
 //! at the pin. Original plain-Rust syntheses — the gates re-authored as
 //! neutral routers/listeners, never upstream code.

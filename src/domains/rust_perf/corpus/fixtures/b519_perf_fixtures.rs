@@ -1,7 +1,7 @@
 //! Batch 519 rust_perf fixture preflight — the 12-14 delta-sweep staged
 //! pool's rust_perf half (Plan 495). Sources: ashhart/tensorfold @
-//! `acd0b6eb…` (MIT, RP1 the DELETE uncharge-before-reply) + @
-//! `8b234359…` (MIT, RP2 the block-0 projection memo + bit-stability
+//! `acd0b6eb…` (Apache-2.0, RP1 the DELETE uncharge-before-reply) + @
+//! `8b234359…` (Apache-2.0, RP2 the block-0 projection memo + bit-stability
 //! admission) + bevyengine/bevy @ `dd2c413…` (#26969, MIT OR Apache-2.0,
 //! RP3 the visibility-gated skip losing its change ticks). T0 clones
 //! `.raw/leads1214` 2026-12-14 — every pin exists in its clone

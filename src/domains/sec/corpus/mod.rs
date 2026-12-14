@@ -307,7 +307,7 @@
 //! RETAINS the owner, every downstream gate answers the typed
 //! unproved error, checkHealthy before each submit; compose B439
 //! device-live-resource + B500 failed-gather; ashhart/tensorfold
-//! 69c45323 MIT]); the pool's R10/R11 measurement rows re-routed to
+//! 69c45323 Apache-2.0]); the pool's R10/R11 measurement rows re-routed to
 //! `rust_perf` at authoring (no trust boundary — the disclosure rides
 //! `entries_166`'s header). Fixtures `b518_sec` 14/14 standalone debug
 //! AND -O.

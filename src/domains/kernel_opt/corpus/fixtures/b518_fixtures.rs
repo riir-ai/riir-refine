@@ -1,6 +1,6 @@
 //! Batch 518 kernel_opt fixture preflight — the 12-13d delta-sweep staged
 //! pool's kernel half (Plan 494). Sources: ashhart/tensorfold @
-//! `cf947754…` + `0631267f…` + `800c0745…` (MIT, R1 the EXL3 byte-parity
+//! `cf947754…` + `0631267f…` + `800c0745…` (Apache-2.0, R1 the EXL3 byte-parity
 //! admission) + ggml-org/llama.cpp @ `499cfcc…` (#34597, MIT, R2 the FA
 //! mask broadcast scan) + @ `5e2a182…` (#34518, MIT, R3 the OpenCL GLU
 //! allow-list). T0 clone `.raw/leads1213e` 2026-12-13 — every pin exists

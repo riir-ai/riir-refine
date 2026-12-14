@@ -1,7 +1,7 @@
 //! Batch 507 kernel_opt fixture preflight — the 12-13c delta-sweep staged
 //! rows (Plan 485). Sources: ashhart/tensorfold @ `3a4422ecd…` +
-//! `45e4a9415…` + `556ee3a86…` + `5a2d137b8…` (MIT, the parallel-V GDN
-//! split) + @ `a34917a69…` + `729eaf33c…` + `af82774fc…` (MIT, the HIP VMM
+//! `45e4a9415…` + `556ee3a86…` + `5a2d137b8…` (Apache-2.0, the parallel-V GDN
+//! split) + @ `a34917a69…` + `729eaf33c…` + `af82774fc…` (Apache-2.0, the HIP VMM
 //! page-pool flush-gate + ownership-whole cluster). T0 clone
 //! `.raw/b507-tensorfold` 2026-12-13 — every pin exists in the clone, every
 //! quote in the entries byte-verified via `git cat-file`/`git show` at its

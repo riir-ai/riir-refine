@@ -1,13 +1,13 @@
 //! Batch 518 rust_perf fixture preflight — the 12-13d delta-sweep staged
 //! pool `rust_perf` half (Plan 494). Sources: ashhart/tensorfold @
-//! `2fde1b95…` + `dacd4762…` + `dc660152…` (#7135, MIT, R4 the unpriced
+//! `2fde1b95…` + `dacd4762…` + `dc660152…` (#7135, Apache-2.0, R4 the unpriced
 //! startup refusal; the staged text's #7911 corrected at T0) +
 //! bevyengine/bevy @ `930a9b3…` (#26890, MIT OR Apache-2.0, R5 the
 //! counter-vs-walk diagnostics) + vllm-project/vllm @ `ebf0f0c…`
 //! (#73765, Apache-2.0, R6 the lifetime pool partition) + @ `807e9d0…`
 //! (#73862, Apache-2.0, R7 the deferred-path lock custody) + @
 //! `bb17cb2…` (#71308, Apache-2.0, R10 the platform-conditional disarm)
-//! + ashhart/tensorfold @ `41291591…` (#2089, MIT, R11 the cheap metric
+//! + ashhart/tensorfold @ `41291591…` (#2089, Apache-2.0, R11 the cheap metric
 //! ungated). T0 clone `.raw/leads1213e` 2026-12-13 — every quote in the
 //! entries byte-verified at its pin.
 //!

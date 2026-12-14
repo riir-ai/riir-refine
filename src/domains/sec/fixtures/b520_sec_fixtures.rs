@@ -1,6 +1,6 @@
 //! Batch 520 sec fixture preflight — the 12-14b delta-sweep staged
 //! pool's sec half (Plan 496). Sources: ashhart/tensorfold @
-//! `bf6e200a…` + `e11f73b6…` (MIT, R1 — the DMA/submission
+//! `bf6e200a…` + `e11f73b6…` (Apache-2.0, R1 — the DMA/submission
 //! ownership law) + vllm @ `2af61a3…` #74104 (Apache-2.0, R2 — the
 //! readiness-consumed retry). T0 clone `.raw/leads1214b`
 //! 2026-12-14 — every quote in the entries byte-verified at its
