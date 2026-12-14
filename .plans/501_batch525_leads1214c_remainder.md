@@ -2,7 +2,7 @@
 
 **Status:** LANDED — verdict 2df6a117 r1 AGREE(conditional), conditions discharged (T0b recorded / rebased on dee48168 / SL-8+category+0-faces recorded / 1246→cross-domain reworded); landing commit follows; lease closed.
 
-**Claimed:** zed-ce7c71f3@amo, 1797250340, expires 2026-12-16T12:30:00Z
+**Lease closed:** zed-ce7c71f3@amo, 1797250340, expires 2026-12-16T12:30:00Z — discharged by the landing e4fc9849 + the LANDED row 108d1b36 (2026-12-14T~14:4xZ, well before expiry).
 
 **Supersession note:** this plan supersedes the standing routing in `.plans/500` + snapshot queue-state `9a4428c2` ("remainder claimed post-landing by the 15:30Z wake") — the fleet continuation handler re-prompted the lane on the lease-free remainder at 12:12Z; the remainder rows are UNCLAIMED (plan 500's lease covers SL-1/SL-2/SL-3/SL-5 + F1–F7 only), so this engagement proceeds per the handler's order while honoring every real gate: no corpus file touches plan 500's entries (disjoint files `entries_gpu_204` / `entries_172`); the landing order keeps B524 first; authoring read-only + local write on amo.
 
