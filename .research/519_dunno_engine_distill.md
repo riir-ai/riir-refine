@@ -1,6 +1,6 @@
 # Research 519 — Distill verdict: lotar/dunno-engine
 
-**Status:** DISTILLED — pending owner decision (verdict gate PASSED: delegated-owner round 1 AGREE, session `d5bae679-806b-41de-bc27-03898f0f5e57`, 2026-12-14; three binding conditions folded into Plan 498 T0/T1 as gates)
+**Status:** LANDED — Batch ~522 (Plan 498) landed 2026-12-14, commits `1953ef93b` + `5eab1098e` (zed-b522@m3): R1/R2/R3 rules + R4 rule + 5 faces + PI records, all three verdict conditions discharged, fixtures b522 17/17 standalone debug AND -O, full lib 4185/0. T0-surfaced staged atoms for a follow-up slice: 0054's VMM physical-charge counted-once accounting, 0083's fouroversix MAE block-scale selection, metal/0001's exact E4M3FN fp16-placement decode + the adaptive-think ladder (product class, recorded-not-filed). (was: DISTILLED — pending owner decision) (verdict gate PASSED: delegated-owner round 1 AGREE, session `d5bae679-806b-41de-bc27-03898f0f5e57`, 2026-12-14; three binding conditions folded into Plan 498 T0/T1 as gates)
 
 **Source:** github.com/lotar/dunno-engine — DUNNO Engine (Deep Unified Neural Network Optimizer) v1.0.2. Inspection 2026-12-14 (m3, zero cargo, zero GPU). Clone `.raw/dunno-engine`, PIN `2f7bcb8de6b3625740947993c08d28fb73c8cdc4` (tip at clone), **Apache-2.0** (in-tree LICENSE + NOTICE with full upstream attribution), REMOVED at the verdict commit; re-clone + re-pin at Plan 498 T0.
 
