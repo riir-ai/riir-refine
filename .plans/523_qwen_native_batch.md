@@ -1,6 +1,7 @@
 # Plan 523 — Batch: qwen-native (maddubs headroom + GEMV unroll tiering + matched-output control)
 
-**Status:** STAGED — UNCLAIMED (verdict 523 gate session `b8527387-fd3c-48f7-b7e4-e9cdf503b1cd` r1 REVISE → r2 AGREE; T0 re-clone `.raw/qwen-native` @ `ce0214f16deff5eb6283b1edd25f9423c3daa486`, NO LICENSE — transcription-only, outbound-PR fail-closed)
+**Claimed:** zed-4b472e93@m3, 1797277077, expires 2026-12-16T21:30:00+00:00
+**Status:** CLAIMED 2026-12-14T21:25Z (Batch 527 NOMINAL; claim row in `.distill/001_mining_queue_snapshot.md`) — authoring on m3 quiet (13% cpu, load 2.1/16, isolated target dir); T4 GOAT cell routed amo/bmo exclusive (m3 takes no jobs). Verdict gate `b8527387-fd3c-48f7-b7e4-e9cdf503b1cd` r1 REVISE → r2 AGREE; T0 re-clone `.raw/qwen-native` @ `ce0214f16deff5eb6283b1edd25f9423c3daa486`, NO LICENSE — transcription-only, outbound-PR fail-closed)
 
 Source: https://github.com/bebuu-998/qwen-native (verdict: `.research/523_qwen_native_distill_verdict.md`). Three rust_perf rules (R1 `maddubs-dot-127-headroom` B−, R2 `batch-keyed-gemv-reduction-unroll-vs-weight-tile` B the GOAT lead, R3 `matched-output-paired-ab-truncation-control` B−) + faces F1–F7 + hazard notes H1/H2. Nominal batch: the next rust_perf number after Batch 525.
 
