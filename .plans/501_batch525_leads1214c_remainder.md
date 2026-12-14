@@ -1,6 +1,6 @@
 # Plan 501 — Batch 525 window: the 12-14c delta-sweep staged pool REMAINDER (SL-4, SL-6..SL-15, SL-17, SL-18)
 
-**Status:** CLAIMED — authoring in flight; LANDING (gates + verdict + corpus files) deferred behind the Batch 524 head slice (plan 500) and the amo cargo window (see T4 gate).
+**Status:** IN FLIGHT — claim + T0 + authoring + fixtures DONE (commits ee812a43 / 50ee7daa / 6ac39fb2 / 059d2645, all pushed); REMAINING = T1 dedup re-run + T2b mod.rs wiring + T4 gates + T5 verdict + landing, ALL gated behind (a) plan 500's head slice landing and (b) amo's cargo window (the i1316 latency-gated exclusive). Landing wake 01a274bc armed 2026-12-14T15:30Z (re-arms +1h per its procedure).
 
 **Claimed:** zed-ce7c71f3@amo, 1797250340, expires 2026-12-16T12:30:00Z
 
