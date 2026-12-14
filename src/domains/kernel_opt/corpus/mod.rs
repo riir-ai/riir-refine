@@ -2009,6 +2009,7 @@ mod entries_gpu_20;
 mod entries_gpu_200;
 mod entries_gpu_201;
 mod entries_gpu_202;
+mod entries_gpu_203;
 mod entries_gpu_21;
 mod entries_gpu_22;
 mod entries_gpu_23;
@@ -2269,6 +2270,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_200::entries());
     entries.extend(entries_gpu_201::entries());
     entries.extend(entries_gpu_202::entries());
+    entries.extend(entries_gpu_203::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -2384,6 +2386,13 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::MemoryAccess,
         "A: memory access",
         &[
+            // Batch 524 +1 (Plan 500, the 12-14c staged pool HEAD slice —
+            // tensorfold e0a59e36e): the constant-pages no-rewrite law —
+            // an append-only page pool replaces the wrapping constant ring:
+            // a full page advances, never wraps; pages join residency
+            // BEFORE any reader commits; recycle only at the idle point
+            // (every committed reader completed); all-live refuses loud.
+            "constant-pages-never-rewrite-live-bytes",
             // Batch 523 +1 (Plan 499, dunno patches/0054 — the physical-charge
             // ledger law): the usage counter charges cuMemCreate once,
             // mappings touch nothing, failed releases stay counted, shared
@@ -3148,6 +3157,15 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::Fusion,
         "C: fusion",
         &[
+            // Batch 524 +1 (Plan 500, the 12-14c staged pool HEAD slice —
+            // llamacpp 8d406b0 #34122): the producer-side consumer-layout
+            // convert scratch — a fused RMS_NORM→MUL producer writes its
+            // output ALSO as q8_1 rows in the MMVQ consumer's layout (zero
+            // per-consumer quantize), the scratch lifetime is ONE
+            // graph_compute call (stamp on write, clear at call end), the
+            // consumer refuses rows not written THIS call, the horizon=8
+            // dependency walk keeps fused dst writes off the scratch.
+            "producer-writes-consumer-layout-convert-scratch",
             // Batch 504 +1 (Plan 482 / the 12-13 staged-leads slice): the
             // narrow-consumer chain absorbed into the producer's on-chip
             // epilogue — per-segment norm+scale applied while the tile is
