@@ -9,7 +9,17 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 662 entries across 15 categories as of `Batch 518` (+6: the 12-13d
+//! 665 entries across 15 categories as of `Batch 519` (+3: the 12-14
+//! delta-sweep staged pool `rust_perf` half — `entries_167`, Plan 495:
+//! `resource-uncharges-before-the-success-reply` [io, B+ — the accounting
+//! release settles BEFORE the caller-visible success reply; tensorfold
+//! acd0b6eb, MIT] + `position-independent-single-row-projection-memo`
+//! [caching, B — the full-id memo with the bit-stability admission
+//! (refused under a mid-run kernel-override mechanism); tensorfold
+//! 8b234359, MIT] + `visibility-gated-skip-preserves-its-change-flags`
+//! [complexity, B — a visibility-gated skip consumes the change flags
+//! BEFORE the filter, the lost-tick permanent staleness; bevy dd2c413
+//! #26969, MIT OR Apache-2.0]) (+6: the 12-13d
 //! delta-sweep staged pool `rust_perf` half — `entries_166`, Plan 494:
 //! `unpriced-cost-bearing-feature-refuses-serve` [measurement-honesty, B−
 //! — a served engine refuses at STARTUP when a cost-bearing feature has no
@@ -1098,6 +1108,7 @@ mod entries_163;
 mod entries_164;
 mod entries_165;
 mod entries_166;
+mod entries_167;
 mod entries_17;
 mod entries_18;
 mod entries_19;
@@ -1652,6 +1663,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_164::b515_rules());
     entries.extend(entries_165::b517_rules());
     entries.extend(entries_166::b518_rules());
+    entries.extend(entries_167::b519_rules());
     Corpus::new(entries)
 }
 

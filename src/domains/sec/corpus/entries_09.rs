@@ -623,7 +623,21 @@ fn the_unkeyed_wildcard_boot_is_the_hazard() {
     Research 515 (ddalcu/mlx-serve @ `00687aaa2703aab2ca285a3a7a0182584ada8dbb` v26.12.3, \
     MIT — tree quotes byte-verified at the pin, the PR quote commit-grade per the plan's \
     T0; the fixture is an original synthesis, standalone-compiled AND executed debug AND \
-    -O before entry)."
+    -O before entry). DEPENDENT-KNOB FACE (Batch 519 / Plan 495, count-neutral, \
+    ashhart/tensorfold @ fd74f58d MIT, verified at THIS batch T0 .raw/leads1214/tensorfold): \
+    the DEPENDENT-option instance — TF_Q27_PATH_SHARE is now read and validated EVEN WHEN its \
+    owning features are unset or zero ('Read and validate TF_Q27_PATH_SHARE even when PATH_B \
+    and PATH_AUDIT are unset or zero. Nonzero sharing still requires history mode. Keep \
+    disabled host state unchanged and publish the shared threshold only after admission'), \
+    the constraint checked BEFORE the disabled early-return ('requested_share > 64 or \
+    requested_share != 0 and mode & 2 == 0 return error.BadPathBShare'), and the cross-product \
+    fixture covers 'the unset/zero cross-product with blank, malformed, padded, negative and \
+    out-of-range values, and valid-zero/default controls' — a dependent option whose constraint \
+    binds while its parent is OFF is the latent-trap class this rule's reader-existence duty \
+    covers on the accepted surface: an ignored misconfiguration in a disabled feature is \
+    accepted-and-ignored by another name, and publish-AFTER-admission keeps the disabled \
+    host state byte-identical. Compose: the host refuses a no-reader option BY NAME; the face \
+    the dependent option whose validity must be checked in the disabled posture too."
                 .to_string(),
             buggy_code: r#"// NAIVE: the sidecar parser accepts any spelling into a default and
 // nothing reads the field — an option with no behaviour is a promise
