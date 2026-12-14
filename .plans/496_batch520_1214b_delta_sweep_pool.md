@@ -1,6 +1,6 @@
 # Plan 496 — Batch 520: the 12-14b delta-sweep staged pool
 
-**Status:** LANDED (claimed 2026-12-14T02:4xZ, landed 2026-12-14T03:4xZ by zed-6d5c806e@m3; lease discharged at the landing; verdict session recorded at the landing commit)
+**Status:** COMPLETE — landed @ 6cd70d7be (pushed 2026-12-14T03:5xZ; verdict session 5c3c25ea r1 AGREE; lease discharged at the landing)
 
 The 12-14b sweep (window 2026-12-14T01:40Z → 02:35Z, run by the B520 lane itself on m3
 post-`ab4759a25`; census 2-active < cap throughout, zero GPU) found exactly two movers:
