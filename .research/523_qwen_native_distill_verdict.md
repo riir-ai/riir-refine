@@ -1,6 +1,6 @@
 # Research 523 — Distill Verdict: bebuu-998/qwen-native
 
-**Status:** DISTILLED — pending owner decision
+**Status:** LANDED 2026-12-14 (Batch 527, Plan 523, `entries_173` ×3 + faces ×8 count-neutral; T4 cell queued bmo exclusive `01a2763f-9d04-7fc0-9530-4bcf89ca64a8`; the m3 disclosure: falsifier NOT fired — tile wins at b=8, tiering holds)
 
 - **Source:** https://github.com/bebuu-998/qwen-native @ `ce0214f16deff5eb6283b1edd25f9423c3daa486` (clone `.raw/qwen-native`, shallow, `main`, pinned 2026-12-14; REMOVED at this commit — batch T0 re-clones)
 - **License:** **NONE** — no LICENSE file at the repo root. Transcription-only posture: fixtures are always original Rust reproductions (the corpus constraint anyway), outbound-PR FAIL-CLOSED (moot — C++ source), quotes for provenance only.

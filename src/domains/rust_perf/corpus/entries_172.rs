@@ -6,7 +6,7 @@
 //! cache), the streamed tool-call name law (SL-16 — the name emits as
 //! soon as its key closes; a missing or invalid arguments header fails
 //! the stream but must not lose the already-parsed name), the
-//! stage-memory whole-model fit law (SL-17 — max_model_len fitted and
+//! stage-memory whole-model fit law (SL-17 — `max_model_len` fitted and
 //! checked against EVERY pipeline stage's memory, the stage's budget
 //! the min over its workers), and the backed-operand test law
 //! (SL-18's vllm half — a hardware path reaching past the logical
@@ -14,11 +14,11 @@
 //! access span, never bare views).
 //!
 //! Sources (all vllm-project/vllm, Apache-2.0): `8fde87b` (SL-14,
-//! vllm/lora/ops/triton_ops/utils.py + vllm/lora/layers/utils.py),
+//! `vllm/lora/ops/triton_ops/utils.py` + vllm/lora/layers/utils.py),
 //! `5a57e68` (SL-16, rust/src/parser/src/tool/json/mod.rs +
 //! rust/src/chat/src/output/default/unified.rs), `a5fa251` (SL-17,
-//! vllm/v1/core/kv_cache_planning.py + tests/v1/core/test_kv_cache_
-//! planning.py), `641ff04` (SL-18, tests/models/inkling2/test_moe.py)
+//! `vllm/v1/core/kv_cache_planning.py` + `tests/v1/core/test_kv_cache`_
+//! planning.py), `641ff04` (SL-18, `tests/models/inkling2/test_moe.py`)
 //! — the tensorfold `f9bf1a4` arm of the same law routed to plan 500's
 //! F3 face; this file owns the vllm law half per plan 501's
 //! consumed-face carve. T0 clones `.raw/b525-vllm` blobless at the

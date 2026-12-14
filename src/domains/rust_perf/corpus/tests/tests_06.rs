@@ -5977,6 +5977,7 @@ pub fn run_fixed(input: &Input) {
 /// the honest demote on BOTH arches (pre-registered).
 #[test]
 #[cfg(feature = "rust_perf_bench")]
+#[allow(clippy::too_many_lines)] // the cell's disclosure table, not logic
 fn batch470_simd_div255_goat_cell_b_runtime_magic() {
     let corpus = build_perf_seed_corpus();
     let rid = "simd-u16-div255-shift-add";

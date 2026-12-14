@@ -16,7 +16,7 @@
 //! memory access, the KV-ring growth axis), R2
 //! `capability-reported-but-silently-wrong-gates-off` (D — dispatch
 //! capability gate), R3 `secondary-cost-tiebreak-variant-selection`
-//! (D — dispatch variant selection, AutotuneDispatch adjacent), R4
+//! (D — dispatch variant selection, `AutotuneDispatch` adjacent), R4
 //! `upload-stage-reuse-after-completion` (A — memory access, the
 //! allocation/reuse axis; SL-9's LAW half — the env half went to Plan
 //! 500's F1). Fixture: `fixtures/b525_fixtures.rs` (the parent lane's
