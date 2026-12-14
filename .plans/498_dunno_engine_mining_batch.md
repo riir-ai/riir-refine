@@ -1,7 +1,7 @@
 # Plan 498 — Batch ~522 window (RENUMBERED 497→498 at recording: sibling lane e09f30edc claimed Batch 521/Plan 497 first — first-allocation wins, the push-date arbiter): the dunno-engine transcription batch (STAGED, UNCLAIMED)
 
 **Status:** LANDED 2026-12-14 as Batch ~522 (zed-b522@m3, commits `1953ef93b` + the rebase-repair `5eab1098e`; lease folded per the landed-batch-lease class) — plan-first filed at verdict time 2026-12-14 (verdict gate session `d5bae679-806b-41de-bc27-03898f0f5e57`, round 1 AGREE with three binding conditions folded as T0/T1 gates below; Research 519 is the controlling record; the claim rides the authoring lane's allocation commit, the push is the arbiter)
-**Claimed:** zed-b522@m3, 1797227000, expires 2026-12-16T06:00:00+00:00
+**Lease closed:** zed-b522@m3, 1797227000, was expires 2026-12-16T06:00:00+00:00 (folded by the 1087th housekeeping sweep, zed-7a4dcbaf@amo, 2026-12-14T18:4xZ — the status line's "lease folded per the landed-batch-lease class" record predates this row; the landing commit 1953ef93b is the arbiter)
 
 Source: github.com/lotar/dunno-engine @ `2f7bcb8de6b3625740947993c08d28fb73c8cdc4` (v1.0.2, Apache-2.0) — DUNNO-authored patches 0054–0085 (Zig/CUDA on pinned TensorFold dc2ca8a1 + Mia 0001–0050) + metal/0001–0004 + the 9,816-line Python `proxy/dunno_proxy.py` + the KL harness. Mixed batch: kernel_opt GPU atoms + rust_perf serving/proxy atoms + sec faces. GOAT axis EMPTY by domain (sm_120/Metal 4/serving runtimes; kernel_verify STUB; the 26B looped-MoE NVFP4 model arch-blocked per the maya-inkling classification) — per-rule `NotBenchable` annotations, Batch-136 precedent. Yield estimate 2–3 rules + 4–6 faces after ~50% falsification.
 
