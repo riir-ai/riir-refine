@@ -16,11 +16,11 @@
   "rust_perf": {
     "benchable": 176,
     "categories": 15,
-    "notbenchable": 489,
-    "rules": 665
+    "notbenchable": 492,
+    "rules": 668
   },
   "sec": {
-    "rules": 154
+    "rules": 156
   },
   "shader_perf_rules": 23
 }
