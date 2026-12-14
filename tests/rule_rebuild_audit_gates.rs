@@ -587,3 +587,49 @@ fn cli_run_emit_dispatches_before_the_writer_posture() {
     assert!(out.contains("prompt emission"), "{out}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn shape_free_columns_subset_exact_and_parse_leg() {
+    // The bench-184 re-open seam (issue 279): a redraft that keeps the
+    // authored public surface and adds a private helper is alpha_sf
+    // WITHOUT alpha/strict; a dropped/renamed authored item refuses the
+    // subset; alpha_sf_exact breaks on any surface change; writer
+    // refusals stay unparseable (the sf denominator class).
+    let authored_fixed = "pub fn helper(x: u8) -> u8 { x + 1 }\n";
+    let arms = authored_arms("pub fn helper(x: u8) -> u8 { x + 2 }", authored_fixed)
+        .expect("the synthetic authored arm parses");
+    let oracle = FakeOracle::plain(Box::new(|_, _| true));
+    let kept = "pub fn helper(x: u8) -> u8 { x * 3 }\n\nfn local_util(v: u8) -> u8 { v }\n";
+    let kept_score = score_arm(&arms, &Ok(kept.to_string()), &oracle);
+    assert!(
+        kept_score.alpha_sf,
+        "kept surface + helper passes the subset"
+    );
+    assert!(
+        !kept_score.alpha_sf_exact,
+        "exact breaks on body/extra-item changes"
+    );
+    assert!(
+        !kept_score.strict && !kept_score.alpha,
+        "the frozen seam reads the cell unchanged (not alpha/strict)"
+    );
+    assert!(kept_score.parsed);
+    let renamed_score = score_arm(
+        &arms,
+        &Ok(String::from("pub fn helper_r(x: u8) -> u8 { x + 1 }\n")),
+        &oracle,
+    );
+    assert!(
+        !renamed_score.alpha_sf,
+        "a dropped/renamed authored item refuses the subset"
+    );
+    assert!(!renamed_score.alpha_sf_exact);
+    let refused_score = score_arm(
+        &arms,
+        &Err(String::from("fence-refusal: no fence")),
+        &oracle,
+    );
+    assert!(!refused_score.parsed);
+    assert!(!refused_score.alpha_sf);
+    assert!(!refused_score.alpha_sf_exact);
+}

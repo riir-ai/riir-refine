@@ -757,6 +757,23 @@ pub fn item_signatures(file: &File) -> String {
     }
 }
 
+/// The bench-184 re-open seam (issue 279): every authored public-item
+/// signature line must appear among the redraft's — extra private helpers
+/// allowed, drops/renames refuse. Line-based, order-free, parse-level.
+#[must_use]
+fn signature_subset(authored: &str, redraft: &str) -> bool {
+    let redraft_lines: std::collections::HashSet<&str> = redraft
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect();
+    authored
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .all(|line| redraft_lines.contains(line))
+}
+
 // ── Authored arms + scoring ──────────────────────────────────────────────
 
 /// The authored fixture's fixed arm, pre-split: items (the alpha/strict
@@ -830,10 +847,23 @@ impl Display for ArmVerdict {
 }
 
 /// One arm's score: the three columns (never pooled) + the test legs.
+/// The shape-free columns (issue 279, the bench-184 re-open seam) are
+/// additive parse-level metrics — never a verdict leg.
+// A flat score record: every bool is a separately disclosed column of the
+// verdict ranking, never state — collapsing them would pool the columns
+// the pre-registration forbids.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Clone, Debug)]
 pub struct ArmScore {
     pub strict: bool,
     pub alpha: bool,
+    /// The redraft answered with parseable Rust (the sf denominator).
+    pub parsed: bool,
+    /// Authored signature lines are a SUBSET of the redraft's: extra
+    /// private helpers allowed, drops/renames refuse.
+    pub alpha_sf: bool,
+    /// The full signature strings are byte-equal (the mutation falsifier).
+    pub alpha_sf_exact: bool,
     pub compiled: bool,
     /// The authored tests against the redraft items: `Some(passed)`, `None`
     /// = vacuous (the authored arm carries no test surface).
@@ -1186,7 +1216,9 @@ impl RebuildWriter for HostedWriter {
 
 /// The hermetic replay writer (the gates' writer; the CLI's `replay`
 /// self-test posture). Identity returns the authored fixed arm per index;
-/// Mutated appends a parseable marker item (every column breaks).
+/// Mutated appends a parseable marker item (`strict` / `alpha` /
+/// `alpha_sf_exact` break; the subset column `alpha_sf` tolerates appended
+/// items by design — helpers are allowed, issue 279).
 pub struct ReplayWriter {
     mode: ReplayMode,
     authored_fixed: Vec<String>,
@@ -1237,6 +1269,30 @@ impl RebuildWriter for ReplayWriter {
 
 // ── Scoring ──────────────────────────────────────────────────────────────
 
+/// The authored-tests splice leg: `Some(passed)`, `Ok(None)` = vacuous
+/// (no authored test surface), `Err(detail)` = the splice does not compile
+/// (the UNDECIDED-signature class).
+fn authored_tests_leg(
+    oracle: &dyn CompileOracle,
+    authored: &AuthoredArms,
+    items_text: &str,
+) -> Result<Option<bool>, String> {
+    let Some(tests_text) = &authored.tests_text else {
+        return Ok(None); // vacuous: the authored arm carries no test surface
+    };
+    let mut splice = items_text.to_string();
+    splice.push('\n');
+    splice.push_str(tests_text);
+    let sp = oracle.compile_and_run("splice", &splice);
+    if !sp.compiled {
+        return Err(format!(
+            "authored tests do not compile against the redraft: {}",
+            sp.detail
+        ));
+    }
+    Ok(Some(sp.tests_passed == Some(true)))
+}
+
 /// Score one redraft against one authored fixture (the verdict ranking,
 /// pre-registered — never pooled columns, never a lifted behavioral
 /// failure).
@@ -1249,6 +1305,9 @@ pub fn score_arm(
     let refused = |note: String| ArmScore {
         strict: false,
         alpha: false,
+        parsed: false,
+        alpha_sf: false,
+        alpha_sf_exact: false,
         compiled: false,
         tests: None,
         self_tests: None,
@@ -1268,12 +1327,19 @@ pub fn score_arm(
     let items_text = file_text(&items_file);
     let strict = items_text.trim() == authored.items_text.trim();
     let alpha = normalize_source(&items_text).ok().as_ref() == authored.items_norm.as_ref();
+    // The shape-free seam (issue 279): parse-level, compile-independent.
+    let redraft_sigs = item_signatures(&items_file);
+    let alpha_sf_exact = redraft_sigs == authored.signatures;
+    let alpha_sf = signature_subset(&authored.signatures, &redraft_sigs);
     // (1) the redraft's items compile standalone — MANDATORY.
     let comp = oracle.compile_and_run("items", &items_text);
     if !comp.compiled {
         return ArmScore {
             strict,
             alpha,
+            parsed: true,
+            alpha_sf,
+            alpha_sf_exact,
             compiled: false,
             tests: None,
             self_tests: None,
@@ -1282,29 +1348,22 @@ pub fn score_arm(
         };
     }
     // (2) the authored tests splice against the redraft items.
-    let tests = match &authored.tests_text {
-        Some(tests_text) => {
-            let mut splice = items_text.clone();
-            splice.push('\n');
-            splice.push_str(tests_text);
-            let sp = oracle.compile_and_run("splice", &splice);
-            if !sp.compiled {
-                return ArmScore {
-                    strict,
-                    alpha,
-                    compiled: true,
-                    tests: None,
-                    self_tests: None,
-                    verdict: ArmVerdict::UndecidedSignature,
-                    note: format!(
-                        "authored tests do not compile against the redraft: {}",
-                        sp.detail
-                    ),
-                };
-            }
-            Some(sp.tests_passed == Some(true))
+    let tests = match authored_tests_leg(oracle, authored, &items_text) {
+        Err(detail) => {
+            return ArmScore {
+                strict,
+                alpha,
+                parsed: true,
+                alpha_sf,
+                alpha_sf_exact,
+                compiled: true,
+                tests: None,
+                self_tests: None,
+                verdict: ArmVerdict::UndecidedSignature,
+                note: detail,
+            };
         }
-        None => None, // vacuous: the authored arm carries no test surface
+        Ok(tests) => tests,
     };
     // (3) the writer's own tests — disclosed only.
     let self_tests = if own_tests.is_empty() {
@@ -1319,6 +1378,9 @@ pub fn score_arm(
         return ArmScore {
             strict,
             alpha,
+            parsed: true,
+            alpha_sf,
+            alpha_sf_exact,
             compiled: true,
             tests,
             self_tests,
@@ -1335,6 +1397,9 @@ pub fn score_arm(
     ArmScore {
         strict,
         alpha,
+        parsed: true,
+        alpha_sf,
+        alpha_sf_exact,
         compiled: true,
         tests,
         self_tests,
@@ -1420,6 +1485,12 @@ struct DomainStats {
     scoreable: usize,
     desc_match: usize,
     ctrl_match: usize,
+    desc_parseable: usize,
+    ctrl_parseable: usize,
+    desc_sf: usize,
+    ctrl_sf: usize,
+    desc_sf_exact: usize,
+    ctrl_sf_exact: usize,
     desc_vacuous: usize,
     ctrl_vacuous: usize,
     desc_ushape: usize,
@@ -1454,6 +1525,12 @@ impl DomainStats {
         self.scoreable += other.scoreable;
         self.desc_match += other.desc_match;
         self.ctrl_match += other.ctrl_match;
+        self.desc_parseable += other.desc_parseable;
+        self.ctrl_parseable += other.ctrl_parseable;
+        self.desc_sf += other.desc_sf;
+        self.ctrl_sf += other.ctrl_sf;
+        self.desc_sf_exact += other.desc_sf_exact;
+        self.ctrl_sf_exact += other.ctrl_sf_exact;
         self.desc_vacuous += other.desc_vacuous;
         self.ctrl_vacuous += other.ctrl_vacuous;
         self.desc_ushape += other.desc_ushape;
@@ -1561,7 +1638,7 @@ impl AuditReport {
     fn render_rows(&self, out: &mut String, stats: &mut BTreeMap<Domain, DomainStats>) {
         let _ = writeln!(
             out,
-            "\nper-rule (S=strict A=alpha C=compiled T=tests(pass/fail/vac) ST=self-tests):"
+            "\nper-rule (S=strict A=alpha SF=alpha_sf EX=alpha_sf_exact P=parsed C=compiled T=tests(pass/fail/vac) ST=self-tests):"
         );
         for r in &self.rules {
             let entry = stats.entry(r.domain).or_default();
@@ -1572,44 +1649,7 @@ impl AuditReport {
             entry.scoreable += 1;
             let Some(d) = &r.desc else { continue };
             let Some(c) = &r.ctrl else { continue };
-            let tests_str = |t: &Option<bool>| match t {
-                Some(true) => "pass",
-                Some(false) => "fail",
-                None => "vac",
-            };
-            let st_str = |t: &Option<bool>| match t {
-                Some(true) => "pass",
-                Some(false) => "fail",
-                None => "-",
-            };
-            let note = |s: &ArmScore| {
-                if s.note.is_empty() {
-                    String::new()
-                } else {
-                    format!(" [{}]", tail(&s.note, 80))
-                }
-            };
-            let _ = writeln!(
-                out,
-                "  {} {}\tdesc: S={} A={} C={} T={} ST={} → {}{} | ctrl: S={} A={} C={} T={} \
-                 ST={} → {}{}",
-                r.domain,
-                r.rule_id,
-                u8::from(d.strict),
-                u8::from(d.alpha),
-                u8::from(d.compiled),
-                tests_str(&d.tests),
-                st_str(&d.self_tests),
-                d.verdict,
-                note(d),
-                u8::from(c.strict),
-                u8::from(c.alpha),
-                u8::from(c.compiled),
-                tests_str(&c.tests),
-                st_str(&c.self_tests),
-                c.verdict,
-                note(c),
-            );
+            let _ = writeln!(out, "{}", Self::rule_row_line(r, d, c));
             if matches!(d.verdict, ArmVerdict::Match { .. }) {
                 entry.desc_match += 1;
                 if d.tests.is_none() {
@@ -1621,6 +1661,24 @@ impl AuditReport {
                 if c.tests.is_none() {
                     entry.ctrl_vacuous += 1;
                 }
+            }
+            if d.parsed {
+                entry.desc_parseable += 1;
+            }
+            if c.parsed {
+                entry.ctrl_parseable += 1;
+            }
+            if d.alpha_sf {
+                entry.desc_sf += 1;
+            }
+            if c.alpha_sf {
+                entry.ctrl_sf += 1;
+            }
+            if d.alpha_sf_exact {
+                entry.desc_sf_exact += 1;
+            }
+            if c.alpha_sf_exact {
+                entry.ctrl_sf_exact += 1;
             }
             if d.verdict == ArmVerdict::UndecidedShape {
                 entry.desc_ushape += 1;
@@ -1651,6 +1709,89 @@ impl AuditReport {
                 &mut entry.ctrl_declined,
             );
         }
+    }
+
+    /// One per-rule report row (the S/A/SF/EX/P/C/T/ST columns both arms).
+    fn rule_row_line(r: &RuleOutcome, d: &ArmScore, c: &ArmScore) -> String {
+        let tests_str = |t: &Option<bool>| match t {
+            Some(true) => "pass",
+            Some(false) => "fail",
+            None => "vac",
+        };
+        let st_str = |t: &Option<bool>| match t {
+            Some(true) => "pass",
+            Some(false) => "fail",
+            None => "-",
+        };
+        let note = |s: &ArmScore| {
+            if s.note.is_empty() {
+                String::new()
+            } else {
+                format!(" [{}]", tail(&s.note, 80))
+            }
+        };
+        format!(
+            "  {} {}\tdesc: S={} A={} SF={} EX={} P={} C={} T={} ST={} → {}{} | ctrl: \
+             S={} A={} SF={} EX={} P={} C={} T={} ST={} → {}{}",
+            r.domain,
+            r.rule_id,
+            u8::from(d.strict),
+            u8::from(d.alpha),
+            u8::from(d.alpha_sf),
+            u8::from(d.alpha_sf_exact),
+            u8::from(d.parsed),
+            u8::from(d.compiled),
+            tests_str(&d.tests),
+            st_str(&d.self_tests),
+            d.verdict,
+            note(d),
+            u8::from(c.strict),
+            u8::from(c.alpha),
+            u8::from(c.alpha_sf),
+            u8::from(c.alpha_sf_exact),
+            u8::from(c.parsed),
+            u8::from(c.compiled),
+            tests_str(&c.tests),
+            st_str(&c.self_tests),
+            c.verdict,
+            note(c),
+        )
+    }
+
+    /// The shape-free seam lines (issue 279): rates over parseable
+    /// replies; the bar adjudication lives in the bench record, not here.
+    fn render_shape_free(out: &mut String, overall: &DomainStats) {
+        let sf_rate = |matches: usize, n: usize| {
+            if n == 0 {
+                String::from("n/a")
+            } else {
+                format!(
+                    "{matches} ({:.1}%)",
+                    f64::from(u32::try_from(matches).unwrap_or(u32::MAX)) * 100.0
+                        / f64::from(u32::try_from(n).unwrap_or(u32::MAX))
+                )
+            }
+        };
+        let sf_delta = if overall.desc_parseable > 0 && overall.ctrl_parseable > 0 {
+            let d = f64::from(u32::try_from(overall.desc_sf).unwrap_or(u32::MAX)) * 100.0
+                / f64::from(u32::try_from(overall.desc_parseable).unwrap_or(u32::MAX));
+            let c = f64::from(u32::try_from(overall.ctrl_sf).unwrap_or(u32::MAX)) * 100.0
+                / f64::from(u32::try_from(overall.ctrl_parseable).unwrap_or(u32::MAX));
+            let delta_pts = d - c;
+            format!("{delta_pts:+.1} pts")
+        } else {
+            String::from("n/a")
+        };
+        let _ = writeln!(
+            out,
+            "shape-free subset (issue 279 seam, parseable n): desc {} · ctrl {} · Δ_sf {} | \
+             exact: desc {} · ctrl {}",
+            sf_rate(overall.desc_sf, overall.desc_parseable),
+            sf_rate(overall.ctrl_sf, overall.ctrl_parseable),
+            sf_delta,
+            sf_rate(overall.desc_sf_exact, overall.desc_parseable),
+            sf_rate(overall.ctrl_sf_exact, overall.ctrl_parseable),
+        );
     }
 
     fn render_summary(
@@ -1711,6 +1852,7 @@ impl AuditReport {
             "vacuous tests (MATCH rests on the alpha/strict columns alone): desc {} · ctrl {}",
             overall.desc_vacuous, overall.ctrl_vacuous
         );
+        Self::render_shape_free(out, &overall);
         // The pre-registered bars.
         match delta {
             Some(d) if d < 10.0 => {
