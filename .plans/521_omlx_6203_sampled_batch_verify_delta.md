@@ -1,6 +1,7 @@
 # Plan 521 — omlx #6203 sampled-batch verify DELTA batch (revisit; Research 521)
 
-**Status:** STAGED — UNCLAIMED (delta verdict gate session `f29145fb-1a69-432e-b578-bef880113f60` r2 AGREE; the B525/Plan 501 head LANDED `e4fc9849` 2026-12-14T14:32Z — authoring unblocked; re-derive the free batch/plan numbers at claim, the push is the arbiter).
+**Status:** STAGED — CLAIMED (delta verdict gate session `f29145fb-1a69-432e-b578-bef880113f60` r2 AGREE; the B525/Plan 501 head LANDED `e4fc9849` 2026-12-14T14:32Z — authoring unblocked; re-derive the free batch/plan numbers at claim, the push is the arbiter).
+**Claimed:** Omlx@m3, 1797310746, expires 2026-12-16T15:39:00+00:00
 
 - [ ] T0 — fresh shallow clone `.raw/omlx` at the pin `63e3e6d9c105143d2c887dfa2c723e6ba6561634` (Apache-2.0 re-verified in-tree), quote re-verification of every Research 521 row at THAT T0 (the recording-time clone is removed; a shortfall reads as staging, never failure).
 - [ ] T1 — dedup re-verification at claim HEAD: the six cross-source cousins (gpu_183 / gpu_111 / gpu_126 / gpu_123 / entries_06 / entries_87) + the omlx self-dedup greps (`sampler.?kind|kind.?homogen`, `scalar.?hoist`, `masked.*batch.*verify|mask-to-max` — expected ZERO) + one sweep for anything a sibling batch landed since recording (B525 landed 13 rules — re-grep the new entries files).
