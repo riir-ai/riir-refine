@@ -1,7 +1,8 @@
 # Issue 278 — the G1 store census range stopped at entries_gpu_184 (six batches absent) + 7 latent embedded-arm defects the backfill surfaced
 
 **Status:** OPEN
-**Claimed:** zed-f888178f@amo, 1797052554, expires 2026-12-14T06:00:00+00:00
+**Lease closed:** zed-f888178f@amo, 1797052554, expires 2026-12-14T06:00:00+00:00 — stolen 2026-12-14T03:31Z by zed-be8191d1@m3 with dead-proof (holder absent from amo rig status; zero session repo activity since the 2026-12-12T05:15Z claim commit, 46h) + steal notice mailed; the T2 repair this lease held is SUPERSEDED by i282 (72c269aa2 + 2b6521469 + a82a5d614)
+**Claimed:** zed-be8191d1@m3, 1797219065, expires 2026-12-16T03:31:05+00:00
 
 Found by the Batch 498 landing (Plan 475, 2026-12-12) while re-emitting the G1
 store per the Issue-260 standing rule.
