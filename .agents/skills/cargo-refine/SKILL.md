@@ -15,12 +15,19 @@ self-evolve trajectories on every apply.
 - Global binary `cargo refine` = `~/.cargo/bin/cargo-refine` → symlink to
   the sibling repo's release build (m3: `/Users/kat/git/riir-refine/`, amo:
   `/Users/katopz/git/riir-refine/`, Windows junction per the 10-11 record).
-  Build it with the RELEASE feature set + the verify features:
-  `cargo build --release --locked --features fix_verify,clippy_verify,latent_retrieval,points,net-mainnet,update_check`
-  (the bin's required-features are `latent_retrieval,rust_perf,clippy_lints`
-  — defaults since issue 190 T14a dropped kat_service; the prebuilt-style
-  set is `src/build_stamp.rs` RELEASE_FEATURES — points is the contribution
-  plane, kat_service/kat_transport stay OUT).
+  Build it with the CURRENT release set — `src/build_stamp.rs::RELEASE_FEATURES`
+  is the authority (this skill line drifts when features promote; a bin
+  built short prints `release set: STALE — missing …` + the exact rebuild
+  in its `--version`). The 2026-12-14 verified line (amo, HEAD bf2e3d0f2b99):
+  `cargo build --release --locked --features fix_verify,clippy_verify,latent_retrieval,points,net-mainnet,update_check,kernel_pregate,shader_perf,span_shape_dispatch,index_cache,ane_pregate --bin cargo-refine`
+  (the previous line — without `kernel_pregate,shader_perf,span_shape_dispatch,index_cache,ane_pregate`
+  — built a bin whose `--version` printed `release set: STALE — missing
+  span_shape_dispatch,index_cache`; the promoted set is release-only, so
+  bare cargo default stays light BY DECISION. kat_service/kat_transport
+  stay OUT — the T14 charitable sweep holds its hard-zero KAT classes.
+  On a toolchain-pinned repo, pass the pin explicitly from outside the
+  repo cwd (`cargo +1.99.0 … --manifest-path …`) — rustup resolves the
+  toolchain from the CWD, not the manifest path.)
 - Rebuild after rulewright source changes (same feature line, `--bin
   cargo-refine`) — the symlink keeps pointing at the rebuilt binary.
 - Fresh box without the sibling repo → fall back to manual fixes +
