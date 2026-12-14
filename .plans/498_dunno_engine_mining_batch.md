@@ -1,4 +1,4 @@
-# Plan 497 — Batch ~521 window: the dunno-engine transcription batch (STAGED, UNCLAIMED)
+# Plan 498 — Batch ~522 window (RENUMBERED 497→498 at recording: sibling lane e09f30edc claimed Batch 521/Plan 497 first — first-allocation wins, the push-date arbiter): the dunno-engine transcription batch (STAGED, UNCLAIMED)
 
 **Status:** STAGED — plan-first filed at verdict time 2026-12-14 (verdict gate session `d5bae679-806b-41de-bc27-03898f0f5e57`, round 1 AGREE with three binding conditions folded as T0/T1 gates below; Research 519 is the controlling record; the claim rides the authoring lane's allocation commit, the push is the arbiter)
 

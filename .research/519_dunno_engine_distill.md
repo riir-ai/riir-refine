@@ -1,12 +1,12 @@
 # Research 519 — Distill verdict: lotar/dunno-engine
 
-**Status:** DISTILLED — pending owner decision (verdict gate PASSED: delegated-owner round 1 AGREE, session `d5bae679-806b-41de-bc27-03898f0f5e57`, 2026-12-14; three binding conditions folded into Plan 497 T0/T1 as gates)
+**Status:** DISTILLED — pending owner decision (verdict gate PASSED: delegated-owner round 1 AGREE, session `d5bae679-806b-41de-bc27-03898f0f5e57`, 2026-12-14; three binding conditions folded into Plan 498 T0/T1 as gates)
 
-**Source:** github.com/lotar/dunno-engine — DUNNO Engine (Deep Unified Neural Network Optimizer) v1.0.2. Inspection 2026-12-14 (m3, zero cargo, zero GPU). Clone `.raw/dunno-engine`, PIN `2f7bcb8de6b3625740947993c08d28fb73c8cdc4` (tip at clone), **Apache-2.0** (in-tree LICENSE + NOTICE with full upstream attribution), REMOVED at the verdict commit; re-clone + re-pin at Plan 497 T0.
+**Source:** github.com/lotar/dunno-engine — DUNNO Engine (Deep Unified Neural Network Optimizer) v1.0.2. Inspection 2026-12-14 (m3, zero cargo, zero GPU). Clone `.raw/dunno-engine`, PIN `2f7bcb8de6b3625740947993c08d28fb73c8cdc4` (tip at clone), **Apache-2.0** (in-tree LICENSE + NOTICE with full upstream attribution), REMOVED at the verdict commit; re-clone + re-pin at Plan 498 T0.
 
 ## Verdict
 
-**YES B− corpus** (mixed transcription batch — kernel_opt GPU atoms + rust_perf serving/proxy atoms + sec faces; staged plan-first Plan 497, UNCLAIMED; nominal Batch ~521 window) / **lane intel MEDIUM** / **product coverage NONE-major** / **procedure NO**.
+**YES B− corpus** (mixed transcription batch — kernel_opt GPU atoms + rust_perf serving/proxy atoms + sec faces; staged plan-first Plan 498, UNCLAIMED; nominal Batch ~521 window) / **lane intel MEDIUM** / **product coverage NONE-major** / **procedure NO**.
 
 ## Source shape
 
@@ -39,7 +39,7 @@ Every win metric lives in CUDA sm_120 / Metal 4 / serving runtimes the validator
 1. **riir-infer Issue 1182 drift_guard** (DEFAULT-ON, Bench 1254 stride-256 calibration): the dunno KL verdict-threshold gate (median-KL bands + prefix-match floor + stratified-borderline escalation) is a second reference design for lossy-arm acceptance gating. Recommendation named-not-filed — the 1182 lane owns any pointer.
 2. **riir-infer 1179 (PAUSED specdec) + 1253 (MTP draft-block):** DFlash2 + suffix-lookup hybrid spec (`0062`/`0072`: suffix lookup from prompt/cache text as extra drafts + deeper suffix depth 11/15 + `effectiveVerifyRows` widening) = reference designs; suffix-lookup adjacency to the landed copy-drafts family (pico R2) checked at batch T1.
 3. **League:** NO scored row moves — cross-silicon (RTX 5090 / 6000 / M5 Max), arch-blocked model (Inkling-2-Mini-Derisked looped MoE); non-scoring reference class. Their Metal 3-way cells (Inkling 70/72, Qwen4 71/72, Cyber-Frost 68/72 General-72) are quality rows, not perf rows.
-4. **Prior-coverage hazard (the B402 lesson):** the base lineage (TensorFold `dc2ca8a1` + Mia `0001`–`0050`) sits inside actively-mined/watched surfaces; Plan 497 T0 greps every DUNNO patch atom against landed entries before authoring, with the ≥2-of-3 stop condition (verdict condition 3). The Mia `0001`–`0050` surface itself is UNREAD — a separate source, its own verdict if wanted.
+4. **Prior-coverage hazard (the B402 lesson):** the base lineage (TensorFold `dc2ca8a1` + Mia `0001`–`0050`) sits inside actively-mined/watched surfaces; Plan 498 T0 greps every DUNNO patch atom against landed entries before authoring, with the ≥2-of-3 stop condition (verdict condition 3). The Mia `0001`–`0050` surface itself is UNREAD — a separate source, its own verdict if wanted.
 
 ## Dedup evidence (3+ vocabularies, live greps at HEAD `91c03f0c2`)
 
@@ -52,10 +52,10 @@ graph-HEAL/recovery → 0 owners; majority/PGMD → 0 owners (hits = determinism
 ## Caveats
 
 - Fork-relative patch format = context lines only in this verdict's reads; no full-file reads of the resulting tree — quote re-verification owed at T0 (the patch + lines ARE the landed code).
-- Proxy read sampled (~100 of 9,816 lines: auth, sandbox, env config); `test_dunno_proxy.py` (309 KB), `bench_suite.py`, `swebench/`, `colab/`, `mac-metal/` scripts unread — re-read rows in Plan 497 T0.
+- Proxy read sampled (~100 of 9,816 lines: auth, sandbox, env config); `test_dunno_proxy.py` (309 KB), `bench_suite.py`, `swebench/`, `colab/`, `mac-metal/` scripts unread — re-read rows in Plan 498 T0.
 - All numbers self-reported, single-source; cross-silicon/cross-model cells never headroom.
 - Young fast-moving repo (re-clone + re-pin at T0); `VERSION`-driven releases move fast.
 - 5-vertex round-trips: the patch stack references Mia patches `0001`–`0050` as its base — those are a separate unmined surface, deliberately out of scope.
-- Verdict gate session `d5bae679-806b-41de-bc27-03898f0f5e57` (round 1 AGREE; conditions: R1-T1-adjacency gate, R5-lane-intel-only, prior-coverage stop condition) — recorded in Plan 497 as gating `- [ ]` rows.
+- Verdict gate session `d5bae679-806b-41de-bc27-03898f0f5e57` (round 1 AGREE; conditions: R1-T1-adjacency gate, R5-lane-intel-only, prior-coverage stop condition) — recorded in Plan 498 as gating `- [ ]` rows.
 
 NOTHING INVENTED — every quote read directly at the pinned clone this session; every corpus claim a live grep this session. Session: zed@m3 (user-directed @distill), epoch 1797240000.
