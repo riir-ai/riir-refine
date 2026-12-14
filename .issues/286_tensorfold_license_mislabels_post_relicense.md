@@ -1,6 +1,7 @@
 # Issue 286 — tensorfold license mislabels: MIT rows cite post-relicense pins (Apache-2.0 from 0.6.0)
 
 **Status:** OPEN — filed by the Batch 521 lane (zed-3ed34f39@amo, 2026-12-14) from the verdict-gate r1 condition (session `0545977d`, AGREE-with-conditions); repair routed, not executed this pass
+**Claimed:** zed-93aa9c7f@amo, 1797226487, expires 2026-12-16T06:00:00Z
 
 ## The finding
 
