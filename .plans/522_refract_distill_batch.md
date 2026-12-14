@@ -1,6 +1,7 @@
 # Plan 522 — Refract distill batch (CerebralCoding/refract)
 
-**Status:** staged UNCLAIMED — authoring waits for a free lane (B525/Plan 501 landed; queue discipline: same-pool staging, never a claim without a lease)
+**Claimed:** zed-3fc40dc3@amo, 1797273119, expires 2026-12-16T18:35:00+00:00
+**Status:** CLAIMED 2026-12-14T18:35Z (Batch 526 NOMINAL; claim row in `.distill/001_mining_queue_snapshot.md`) — authoring on disjoint files; landing gates deferred to the post-gate quiet window (amo mid-gate: sheriff exclusive POISONED ×125, B26 r4 + i1316 6-r3 queued). Verdict gate `396a5eb4-397c-4f28-a68f-d21506b84205` r1 AGREE, amendments folded (the round-1 record lives in Research 522 + the `.distill` verdict row).
 
 Source verdict: Research 522 (verdict gate session `396a5eb4-397c-4f28-a68f-d21506b84205` r1 AGREE, amendments folded). Pin `45411d9185639475f4484611fa91a935e4c2c718` (Apache-2.0); `.raw/refract` removed at the recording commit — re-clone at T0.
 
