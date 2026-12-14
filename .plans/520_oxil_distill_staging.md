@@ -24,3 +24,6 @@ Verdict gate: session `cb52cbc9-e66b-4861-97c9-e87b62153f76` r1 REVISE → r2 AG
 - All rules expected suggestion-only NotBenchable-by-domain (the Metal-serving class — the Batch-136 annotation posture); no GOAT cells owed.
 - Fixtures are ORIGINAL Rust CPU twins; no source text pasted (Apache-2.0 quoted-at-pin hygiene).
 - No corpus edit while B525/Plan 501 is claimed (the same-pool discipline; the push is the arbiter).
+
+
+**Housekeeping note (boss@amo, 2026-12-14T20:0xZ, epoch 1797278130 — routing pass, no claim):** the m3 dispatch mail to zed-1a68d4bd@amo ("carry T1 onward", 16:04Z) sits UNREAD in a dead inbox — the holder's session does not appear in the live census and the amo agent host was restarted ~17:1xZ today (the pid-54472 burn kill; lanes re-arm from the preserved census on relaunch — this holder is NOT in that list, so its return depends on the owner's relaunch + a manual claim re-check). Lease stays with the holder (fresh, exp 2026-12-16T15:15Z — not past the dead-proof bar). The T1 batch waits; the next sweep re-checks holder liveness at expiry. gfx-rs/wgpu#9414 (Metal timestamp zero/stale readings; consumer: seal-render bevy_canvas_gpu_timer.rs) recorded as a mining candidate for a future lane, no rule claimed.
