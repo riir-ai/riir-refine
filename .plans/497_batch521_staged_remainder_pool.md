@@ -1,8 +1,6 @@
 # Plan 497 — Batch 521: the 12-14b delta-sweep staged remainder pool
 
-**Status:** IN PROGRESS — claimed 2026-12-14T04:4xZ by zed-3ed34f39@amo
-
-**Claimed:** zed-3ed34f39@amo, 1797223418, expires 2026-12-16T04:43:38+00:00
+**Status:** COMPLETE — landed (see the LANDED row in `.distill/001_mining_queue_snapshot.md` for the landing commit hash; verdict session 0545977d r1 AGREE-with-conditions, all discharged; lease folded at the landing)
 
 The 12-14b sweep's remainder after Batch 520 took the five strongest rows: S1–S5 staged
 UNCLAIMED in the snapshot addendum ("Staged for the NEXT lane"). The queue head was left
@@ -26,10 +24,20 @@ discipline applied at the managed-job boundary). No GPU. Census 1-active-excl-se
 
 ## Tasks
 
-- [ ] T0: blobless clones `.raw/b521-tensorfold` @ `fb7791df` + `.raw/b521-vllm` @ `edc3932`; pins verified; every staged quote byte-verified via git show at the cited commit (S1 `64cbf11a`, S2 `52fd096b`, S3 `43c8ef2f`, S4 `84987bf`, S5 `7dbd4e0`); drift/gone verdicts per row
-- [ ] T0b: T1 dedup re-verification at landing HEAD (3+ vocabularies, the staged rows' own dedup notes re-run); S4/S5 rule-vs-face-or-drop adjudication
-- [ ] T2: authoring — kernel_opt `entries_gpu_200.rs` (S1 + S3) + rust_perf `entries_169.rs` (S2 + S4-if-rule); registration: kernel mod.rs (mod decl + extend) + goat_g1 census (expected_corpus_files + per_file_entries, the BOTH-LISTS law) + router count + tests.rs chain + health_views; rust_perf mod.rs + tests chain + router + health_views the same shape; ALL suggestion-only NotBenchable(-by-platform/-by-domain) decision content, no GOAT cells expected (asserted)
-- [ ] T3: fixtures `b521_kernel` + `b521_perf` — standalone rustc `-D warnings` debug AND `-C opt-level=3`, original models only, zero source text
-- [ ] T4: gates — lib default + domain postures (kernel, rust_perf_bench) · retrieval floors 30/0 · clippy `-D` ×3 (default + no-default + domain) · fmt gate · numbering gate + claim lint · dual_allocation 0/0/0 · pins_manifest --write + prose agree · count web one-landing (AGENTS ×2, README ×2, .docs ×2, health_views line+tree, router, tests chains) — cargo gates via `agent-mail rig run --shared --est` while the exclusive job holds amo
-- [ ] T5: verdict gate (delegated Claude verdict lane) BEFORE landing
-- [ ] T6: landing commit (LANDED row at the queue-state top + plan status + lease folded) + teardown (`.raw/b521-*` + `/tmp/b521*`)
+- [x] T0: blobless clones `.raw/b521-tensorfold` @ `fb7791df` (HEAD cbb2e25b, +27 past pin) + `.raw/b521-vllm` @ `edc3932` (HEAD bded28aa, +6); pins resolved as ancestors; every staged quote byte-verified via git show at the cited commit (S1 `64cbf11a`, S2 `52fd096b`, S3 `43c8ef2f`, S4 `84987bf`, S5 `7dbd4e0`); 0 GONE / 0 real drift; anchor corrections transcribed (ladder at model_qk_flags.zig:24-36, guard at model_layer_mlp.zig:135-136, build arms at engines/mlx_tf/build.zig:120/:129-136/:141-147, zeroBuffers INTRODUCED at 43c8ef2f — bf6e200a the DESCENDANT lifetime refinement)
+- [x] T0b: dedup re-verified at HEAD by the author lanes (3+ vocabularies per rule); S4 graded B− thin rule (layout); S5 face-or-drop DECIDED (below)
+- [x] T2: authoring — kernel_opt `entries_gpu_200.rs` (S1 + S3, both Dispatch) + rust_perf `entries_169.rs` (S2 measurement + S4 layout); registration: kernel mod.rs + goat_g1 census BOTH lists (range 1..=200, names.len 201) + kernel router 1226 + kernel tests chain + the cross-domain rust_perf witness 670; rust_perf mod.rs + tests_02/04/05 chains; health_views line (perf 670 / kernel 1226) + tree 2271; AGENTS ×2 + README ×2 + .docs kernel_opt+rust_perf heads; ALL suggestion-only NotBenchable(-by-platform/-by-domain), no GOAT cells, asserted
+- [x] T3: fixtures — kernel `b521_fixtures.rs` 10/10 #[test] debug AND -O; perf `b521_perf_fixtures.rs` main-report family 21/21 printed-PASS checks at debug AND -O (its --test compile exits 0/0 — the main() report IS the harness, no green-zero); defects caught en route: zero-length-buffer routing (kernel), the `as i64` round-trip false premise (perf — same-width as IS bit-preserving, rebuilt to the signed-domain-consumer hazard)
+- [x] T4: gates — lib default 4185/0 · rust_perf_bench 4224/0 · kernel 4185/0 · sec 4710/0 · retrieval_precision_regression_gate PASS · clippy -D ×3 CLEAN (4 authoring defects repaired: 2 unnecessary_hashes + 2 doc_markdown) · fmt PASS (my corpus mod.rs formatted; the PRE-EXISTING unpinned examples/rule_rebuild_rescore.rs from the sibling f9778da8 landing healed en-route rustfmt-only, disclosed) · numbering PASS after repairs (the .benchmarks/.highwater 187→188 bump + the legacy ratchet 11→12 re-pin, below) · claim lint clean · dual 0/0/0 · pins_manifest --write (1226/670[494]) + prose agree
+- [x] T5: verdict gate session `0545977d-6e3b-4909-92b4-6e31c19f84e5` r1 AGREE with conditions — all discharged (below)
+- [x] T6: landing + teardown (this commit)
+
+## Skipped / routed (with reasons)
+
+- [-] S5 the SM107 exact-fp16 oracle branch (vllm `7dbd4e0` #68284, thin/thin) — face-or-drop DECIDED at T0 + verdict r1 condition 2: recorded as a FACE CANDIDATE on the capability family (the B444 axis — entries_gpu_178's mode×capability precision law; entries_88's reference-round is the inverse direction), NOT landed this batch (test-fixture policy, not production fix-space). Route: the next capability-family lane claims it with a fresh T0 read of the vllm test file (tests/kernels/attention/test_minimax_m3.py, the oracle keyed current_platform.is_device_capability(107)).
+- License fact-check → `.issues/286_tensorfold_license_mislabels_post_relicense.md` (verdict r1 condition 3): the corpus's MIT-citing tensorfold rows ALL sit at POST-relicense pins (the first-hand ancestry census in the issue — every checked pin descends e3ac0eaad "Apache-2.0 from 0.6.0"); my batch's three cites are Apache-2.0 first-hand at the pin; the repair sweep is routed to the issue, not this pass.
+- Numbering ratchet 11→12 re-pinned UP with the reason (the .issues/279 blind re-file pair — 279_b499_metal_cell_tracked_unblock b30884f2 × 279_i274_reopen_shape_free_rescoring 5ac99080, both removed, the 245/232 class) + the `.benchmarks/.highwater` 187→188 bump (the i274 allocation f9778da8 landed without its bump) — the verdict r1 condition 4 route executed as repairs; the re-pin row in katgpt-rs `number_collisions_riir-refine.txt` is the record.
+
+## Verdict
+
+Verdict gate session `0545977d-6e3b-4909-92b4-6e31c19f84e5` r1 **AGREE with conditions** (2026-12-14) — all four discharged at the landing: (1) the S4 duplicate comment line fixed; (2) the S5 `- [-]` row above; (3) issue 286 filed with the ancestry census; (4) the ratchet re-pin + highwater bump landed.

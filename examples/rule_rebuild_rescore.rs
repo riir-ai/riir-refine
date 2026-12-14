@@ -14,8 +14,9 @@ fn main() {
     let dir = std::env::args()
         .nth(1)
         .unwrap_or_else(|| String::from("usage: rule_rebuild_rescore <reply-dir>"));
-    let mut writer = riir_refine::rule_rebuild_subagent::FileRedraftWriter::open(std::path::Path::new(&dir))
-        .unwrap_or_else(|m| panic!("reply tree does not open: {m}"));
+    let mut writer =
+        riir_refine::rule_rebuild_subagent::FileRedraftWriter::open(std::path::Path::new(&dir))
+            .unwrap_or_else(|m| panic!("reply tree does not open: {m}"));
     let report = riir_refine::rule_rebuild_audit::run_audit(
         &mut writer,
         &riir_refine::rule_rebuild_audit::RustcOracle::default(),
