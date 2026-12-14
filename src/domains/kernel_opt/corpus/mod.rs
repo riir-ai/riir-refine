@@ -2384,6 +2384,12 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::MemoryAccess,
         "A: memory access",
         &[
+            // Batch 523 +1 (Plan 499, dunno patches/0054 — the physical-charge
+            // ledger law): the usage counter charges cuMemCreate once,
+            // mappings touch nothing, failed releases stay counted, shared
+            // pages charge to the first holder and transfer as counted
+            // orphan_bytes.
+            "vmm-usage-counter-charges-physical-not-mappings",
             // Batch 500 +1 (Plan 477, tensorfold 08d044e4 #7556): the HIP
             // Flash-Next sparse_lanes LDS law — an operand shared by every
             // group/wave is NEVER staged per-group (the per-group copy
@@ -3082,6 +3088,7 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             // oracle passes — only the width differs).
             "constant-materializes-in-activation-dtype",
             "provenance-gated-majority-emission-lock", // Batch ~522 +1 (Plan 498, dunno patches/0084 — PGMD)
+            "adaptive-block-scale-evaluates-declared-candidates-by-mae", // Batch 523 +1 (Plan 499, dunno patches/0083 — the declared-candidate MAE selection law)
             "row-count-invariant-bits-split-keyed-on-weight-shape",
             "strided-interleave-split-ordered-merge-serial-reference",
             "gqa-head-position-row-packing-keys-read-once",

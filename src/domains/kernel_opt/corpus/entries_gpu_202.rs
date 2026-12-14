@@ -4,16 +4,23 @@
 //! github.com/lotar/dunno-engine @ `2f7bcb8d` (v1.0.2, Apache-2.0) — the
 //! SAME pin as Batch 522; T0 re-clone `.raw/dunno-engine` 2026-12-14,
 //! tip == pin EXACT (no re-pin; every quote below byte-verified at the
-//! pin this session). GOAT axis EMPTY by domain (`sm_120` CUDA + Metal 4
-//! + the served 26B looped-MoE NVFP4 are all outside the validators;
-//! `kernel_verify` is a STUB) — per-rule `NotBenchable` annotations, the
-//! Batch-136 taxonomy posture. The T0-GATE prior-coverage stop did NOT
-//! fire (S1's usage-counter vocabulary `PhysicalCharge|counted
-//! once|device_bytes|orphan_bytes` and S2's `fouroversix|MAE|block scale
-//! selection|inv_max` grep ZERO owners at claim HEAD; S3 demoted to the
-//! count-neutral face on `gpu_77` — its pairing mechanism IS the B227
-//! rider's, only the per-pair specials fallback is new). Face: `gpu_77`
-//! (the decode family's sixth member), never landed as a rule here.
+//! pin this session). GOAT axis EMPTY by domain (`sm_120` CUDA and
+//! Metal 4 plus the served 26B looped-MoE NVFP4 are all outside the
+//! validators; `kernel_verify` is a STUB) — per-rule `NotBenchable`
+//! annotations, the Batch-136 taxonomy posture. The T0-GATE
+//! prior-coverage stop did NOT fire (S1's usage-counter vocabulary
+//! `PhysicalCharge|counted once|device_bytes|orphan_bytes` and S2's
+//! `fouroversix|MAE|block scale selection|inv_max` grep ZERO owners at
+//! claim HEAD; S3 demoted to the count-neutral face on `gpu_77` — its
+//! pairing mechanism IS the B227 rider's, only the per-pair specials
+//! fallback is new). Face: `gpu_77` (the decode family's sixth member),
+//! never landed as a rule here.
+//!
+//! Rules: `vmm-usage-counter-charges-physical-not-mappings` (the
+//! physical-charge ledger law, patches/0054) and
+//! `adaptive-block-scale-evaluates-declared-candidates-by-mae` (the
+//! declared-candidate MAE selection law, patches/0083). Fixture:
+//! `fixtures/b523_fixtures.rs` (16/16 standalone debug AND -O).
 
 #![allow(dead_code)]
 
