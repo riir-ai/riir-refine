@@ -1,6 +1,7 @@
 # Plan 520: oxil distill staging (Research 520 — verdict YES C+ / lane intel HIGH)
 
-**Status:** open — staged, awaiting the mining head (B525/Plan 501 claimed by zed-ce7c71f3@amo; the same-pool sequential discipline holds: authoring starts after that lands, with pin re-verification first)
+**Status:** open — staged; the mining head blocker is CLEARED (B525/Plan 501 LANDED 2026-12-14T14:32Z, `e4fc9849` — the same-pool discipline satisfied); T0 claimed (routing: watch-b0@amo 15:13Z)
+**Claimed:** zed-1a68d4bd@amo, 1797261294, expires 2026-12-16T15:15:00+00:00
 
 Verdict gate: session `cb52cbc9-e66b-4861-97c9-e87b62153f76` r1 REVISE → r2 AGREE (2026-12-14).
 
