@@ -30,7 +30,7 @@ use crate::domains::rust_perf::PerfRule;
 pub fn b398_rules() -> Vec<PerfRule> {
     vec![PerfRule {
         rule_id: "prefix-commit-priced-worthiness-typed-outcome".to_string(),
-        name: "Prefix cache: price worthiness at COMMIT time; type the outcome"
+        name: "Prefix cache: price worthiness at COMMIT time; type the outcome FACE (count-neutral, Batch ~522 / Plan 498, lotar/dunno-engine @ 2f7bcb8d Apache-2.0, proxy/dunno_proxy.py::compact_context): the min-yield commit floor's SECOND INSTANCE at the compaction-frontier sink — a context-compaction frontier advance prices its own incremental yield beyond the pinned view against min_yield_chars (24,000 default) and returns the body UNCHANGED below it ('ONLY when the incremental yield beyond the currently pinned view is >= `min_yield_chars`' — the compaction's cost is a KV-prefix rebuild; a rebuild that frees too little is a loss, priced and refused), the same commit-worthiness law this rule owns at the cache-entry sink (the new rule nested-monotone-watermark-compaction-attempt-isolated, entries_170, owns the frontier structure — compose never merge). Quotes byte-verified at the pin this batch."
             .to_string(),
         category: "caching".to_string(),
         buggy_code: r#"/// NAIVE: every cancelled prefill commits — claim-time worthiness was

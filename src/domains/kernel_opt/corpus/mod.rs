@@ -2007,6 +2007,7 @@ mod entries_gpu_198;
 mod entries_gpu_199;
 mod entries_gpu_20;
 mod entries_gpu_200;
+mod entries_gpu_201;
 mod entries_gpu_21;
 mod entries_gpu_22;
 mod entries_gpu_23;
@@ -2265,6 +2266,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_198::entries());
     entries.extend(entries_gpu_199::entries());
     entries.extend(entries_gpu_200::entries());
+    entries.extend(entries_gpu_201::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -3077,6 +3079,7 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             // from a constant's/loader's dtype (two incidents; the
             // oracle passes — only the width differs).
             "constant-materializes-in-activation-dtype",
+            "provenance-gated-majority-emission-lock", // Batch ~522 +1 (Plan 498, dunno patches/0084 — PGMD)
             "row-count-invariant-bits-split-keyed-on-weight-shape",
             "strided-interleave-split-ordered-merge-serial-reference",
             "gqa-head-position-row-packing-keys-read-once",
@@ -3359,6 +3362,12 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             // bf6e200a — compose never merge).
             "simd-group-ownership-k-partition-roots",
             "batched-device-zero-single-command-buffer",
+            // Batch ~522 +2 (Plan 498, the dunno-engine transcription
+            // batch; verdict d5bae679 r1 AGREE): R1 the idle-warp
+            // collaborative decode reshape (B+ lead — patches/0071) +
+            // R2 the typed-refusal self-healing graph cache (patches/0075).
+            "idle-warp-collaborative-decode-reshape-tiny-tiles",
+            "typed-graph-refusal-self-heal-cap-cooldown",
             "likely-uniform-branch-loop-hint-skips-speculative-pre",
             // Batch 485 +1 (Plan 464 / Research 498): R1 the bit-identical
             // register-tile routing above a measured row crossover —
