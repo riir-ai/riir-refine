@@ -103,7 +103,12 @@ fn median(v: &mut [f64]) -> f64 {
 }
 
 // returns (median_a_ns, median_b_ns, ratio a/b)
-fn cell(name: &str, rounds: usize, f_a: &mut dyn FnMut() -> f32, f_b: &mut dyn FnMut() -> f32) -> (f64, f64, f64) {
+fn cell(
+    name: &str,
+    rounds: usize,
+    f_a: &mut dyn FnMut() -> f32,
+    f_b: &mut dyn FnMut() -> f32,
+) -> (f64, f64, f64) {
     for _ in 0..3 {
         black_box(f_a());
         black_box(f_b());
@@ -119,7 +124,12 @@ fn cell(name: &str, rounds: usize, f_a: &mut dyn FnMut() -> f32, f_b: &mut dyn F
         tb.push(t.elapsed().as_secs_f64() * 1e9);
     }
     let (ma, mb) = (median(&mut ta), median(&mut tb));
-    println!("{name}: a {:.0} ns vs b {:.0} ns -> a/b {:.3}", ma, mb, ma / mb);
+    println!(
+        "{name}: a {:.0} ns vs b {:.0} ns -> a/b {:.3}",
+        ma,
+        mb,
+        ma / mb
+    );
     (ma, mb, ma / mb)
 }
 
@@ -216,9 +226,15 @@ fn main() {
     );
 
     println!("== VERDICT LINES (pre-registered adjudication) ==");
-    println!("cell1 cache b1 U1/U4   ratio {r1:.3}  — predicted WIN (>1.05); 0.95-1.05 near-tie keeps-on-G1");
+    println!(
+        "cell1 cache b1 U1/U4   ratio {r1:.3}  — predicted WIN (>1.05); 0.95-1.05 near-tie keeps-on-G1"
+    );
     println!("cell2 DRAM  b1 U1/U4   ratio {r2:.3}  — predicted TIE (0.95-1.05)");
-    println!("cell3 cache b8 U4/tile ratio {r3:.3}  — FALSIFIER: U4 winning (<1.0) REFUTES the tiering");
-    println!("cell4 DRAM  b8 U4/tile ratio {r4:.3}  — the tile's home regime (tile win reads >1.0)");
+    println!(
+        "cell3 cache b8 U4/tile ratio {r3:.3}  — FALSIFIER: U4 winning (<1.0) REFUTES the tiering"
+    );
+    println!(
+        "cell4 DRAM  b8 U4/tile ratio {r4:.3}  — the tile's home regime (tile win reads >1.0)"
+    );
     println!("== end T4 cell ==");
 }
