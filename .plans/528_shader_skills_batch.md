@@ -1,7 +1,7 @@
 # Plan 528 — shader-skills batch (nominal Batch 532)
-**Status:** T0 verified, T1 dedup in progress — T4.1 and T4.2 verified, corpus mining remains open (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
-**Claimed:** codex-528-t1@m3, 1797330731, expires 2026-12-17T10:32:11Z
-**Scope:** T1.1–T1.3 corpus comparison only, no batch allocation.
+**Status:** T0 verified, T1 dedup complete, T2 pending — T4.1 and T4.2 verified, corpus mining remains open (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
+**Lease closed:** codex-528-t1@m3, 1797330731, expires 2026-12-17T10:32:11Z
+T1.1–T1.3 corpus comparison only, claimed in `4f8c73f1`. No batch allocated.
 **Lease closed:** codex-528-t0@m3, 1797328878, was expires 2026-12-17T10:01:18Z. T0 only, claimed in `49ac1c2b`. No batch reserved.
 **Lease closed:** codex-map@m3, 1797319526, was expires 2026-12-17T07:25:26Z. T4.1 and T4.2 only. Routed remaining mining to boss@amo (01a27898-3e97).
 
@@ -13,15 +13,15 @@
 
 ## Phase 1 — dedup closure (gates the authoring)
 
-- [ ] T1.1 S2 narrow re-grep: readback/fence/frames-in-flight vs gpu_23 (wait-before-first-read), gpu_60 (deadline-poll), gpu_146 (mapped-staging) — record commands + reads; S2 lands ONLY if the readback-ring axis is unowned, else face-or-drop
-- [ ] T1.2 S6 narrow re-grep: extraction/heapify/tie-order vs entries_120 + the extraction kin — record commands + reads; same gate
-- [ ] T1.3 S1 false-friend documentation: in-rule cite BOTH `reverse-scan-via-double-flip` (kernel_opt cumsum idiom) and entries_gpu_02 `identical-uniforms-share-single-slot` (uniform write-order exemption) as named non-coverage neighbors
+- [x] T1.1 S2 narrow re-grep: readback/fence/frames-in-flight vs gpu_23 (wait-before-first-read), gpu_60 (deadline-poll), gpu_146 (boot upload) — record commands + reads; S2 lands ONLY if the readback-ring axis is unowned, else face-or-drop
+- [x] T1.2 S6 narrow re-grep: extraction/heapify/tie-order vs entries_120 + the extraction kin — record commands + reads; same gate
+- [x] T1.3 S1 non-coverage documented below. T2.2 must cite both `reverse-scan-via-double-flip` (kernel_opt cumsum idiom) and entries_gpu_02 `identical-uniforms-share-single-slot` (uniform write-order exemption) as named non-coverage neighbors
 
 ## Phase 2 — authoring
 
 - [ ] T2.1 S1 fixture gate FIRST: the Rust fixture reproduces ALL THREE behaviors (backward search per read; last-update-wins replace-in-place; previous-frame preserved) and the rule lands only on OUR validator's ns/iter + alloc numbers — a fixture that only shows HashMap-beats-linear-scan DEMOTES S1 to a face in the same landing
-- [ ] T2.2 Author S1 (rust_perf, B+ lead) + S3 (shader_perf, B−) + S8 (shader_perf numerics annotations, 1–2 max, sine-hash lead) + S9 adjudication (face-or-rule vs entries_06)
-- [ ] T2.3 Author S2/S4/S5 (kernel_opt GPU-host + measurement) + S6/S7 (rust_perf io/layout) — each gated on its Phase-1 dedup closure; S5 face-or-rule vs `exact-pot-hiz-single-dispatch-lds-cascade` decided with both-direction cites
+- [ ] T2.2 Author S1 (rust_perf, B+ lead, include both T1.3 cross-references) + S3 (shader_perf, B−) + S8 (shader_perf numerics annotations, 1–2 max, sine-hash lead) + S9 adjudication (face-or-rule vs entries_06)
+- [ ] T2.3 S2 example only in `coalesced-readback-feedback-ring` if the saturation case adds coverage. Author S4/S5 (kernel_opt GPU-host + measurement) + S6/S7 (rust_perf io/layout) — each gated on its Phase-1 dedup closure; S5 face-or-rule vs `exact-pot-hiz-single-dispatch-lds-cascade` decided with both-direction cites
 - [ ] T2.4 Every fix-shaped row carries its upstream-state line (all rows `UPSTREAM: present-by-construction` — their own landed decisions; outbound-PR lane empty)
 
 ## Phase 3 — fixtures + gates
@@ -64,3 +64,31 @@ Git blob comparisons passed for 90 shader-skills files and three glsl-studies fi
 | S10 — pack pages for locality under bounded lookahead | B−, pending dedup | `streaming.md` L211–241 and L284–291 restrict filling to 12 subsequent sets of the same mesh and round. An alternative searching 256 sets across meshes reached 99% occupancy yet the gate view lacked 1,058 pages instead of 643. Measure missing pages per view alongside occupancy. L243–281 change several variables together, so their total gain cannot be attributed to lookahead. |
 | S11 — age cached-view demand by redraws | C+, possible existing eviction-policy example | `streaming.md` L90–105 describes eviction churn when shadows and GI skip redraws. Count redraw opportunities and retain an inactivity escape. Compare against the existing camera-epoch policy before considering a rule. |
 | S12 — reuse lower texture mips when promoting a tier | C+, example only | `streaming.md` L108–130 describes GPU copies plus fetching missing levels and rebinding on demotion. L179–209 measures an entire rollout and excludes real networks. No isolated timing supports a separate rule. |
+
+## T1 corpus comparison, 2026-12-15
+
+At `4f8c73f1`, the tracked scope covered 393 entry files. The searches below matched 107, 17 and 17 files respectively. These are discovery counts, not counts of equivalent rules. The evidence below compares the decision and the implementation.
+
+```sh
+git grep -ilE 'readback|fence|frames.in.flight|pixel.pack|map_async' 4f8c73f1 -- 'src/domains/*/corpus/entries*.rs'
+git grep -ilE 'heapify|binaryheap|bounded extraction|select_nth|partial_sort|priority.queue|tie.order' 4f8c73f1 -- 'src/domains/*/corpus/entries*.rs'
+git grep -ilE 'last.write.wins|last.update.wins|pending.index|reverse.scan|previous.frame|overwrite.in.place' 4f8c73f1 -- 'src/domains/*/corpus/entries*.rs'
+```
+
+Paths below are relative to `src/domains/<domain>/corpus/`.
+
+### S2 — reuse the existing Rust rule
+
+`rust_perf/entries_156.rs` L564–565, L685–712 and L715–725 already owns the asynchronous readback pool through `coalesced-readback-feedback-ring`. It selects an idle slot and handles completion against a captured epoch. Its example assumes a slot is free. Dive L449–452 and L496–499 adds one useful case for optional telemetry. With all slots busy, keep drawing and omit that sample. A future example must show no overwrite, no wait and no invented measurement. Required capture needs a separate backpressure policy. **Drop the standalone S2 rule.**
+
+The original `kernel_opt` leads cover different decisions. `entries_gpu_23.rs` L26 scopes a kernel dependency wait. `entries_gpu_60.rs` L56 and L74 bound polling and separate cold copies. `entries_gpu_146.rs` L28 bounds boot uploads. For readback, `entries_gpu_02.rs` L401 orders submission, `entries_gpu_03.rs` L352 reuses a growable stage, and `entries_gpu_07.rs` L108 rotates forward outputs until one final sync. None supersedes the Rust pool example.
+
+### S6 — retain for fixture verification
+
+The distinguishing requirement in T0’s `streaming/residency.rs` L469–495 is **successive bounded refills from one pending queue**. Build once from the current demand, prefer higher priority then lower page ID and keep the unissued tail for later refills. `rust_perf/entries_120.rs` L304 covers exact-key lookup and L538 schedules the longest tail tasks first. `entries_141.rs` L205 enforces a minimum drain of one, incorrect for a zero fetch allowance. `entries_161.rs` L409–431 keeps only a fixed sorted prefix. `kernel_opt/entries_gpu_05.rs` L885 partitions once and sorts the retained prefix. None of these preserves a refillable remainder under changing capacity. No matching owner was found in the searched entries.
+
+Before authoring, compare the complete emitted page-ID trace with a full-sort reference across zero capacity, ties crossing the budget, repeated refills, exhausted capacity and a fresh plan replacing old demand. Reject a fixture that tests just one top-k prefix. Measure build and all refills together, including the near-full-drain case.
+
+### S1 — carry two exclusions into T2.2
+
+`kernel_opt/entries_popcorn.rs` L1009–1012, `reverse-scan-via-double-flip`, reverses cumulative arithmetic with flips. The historical motion path searched for the most recent update to one instance. `kernel_opt/entries_gpu_02.rs` L457–458, `identical-uniforms-share-single-slot`, permits sharing because writes are byte-identical. In `motion.rs` L115–122 the replacement can differ in both transform and jump flag. T2.1 must preserve ordinary previous-frame motion and the jump exception before T2.2 can cite these exclusions in an authored entry. No corpus code changed here.
