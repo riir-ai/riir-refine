@@ -1,8 +1,10 @@
 # ClippyCorpus — BLAKE3-committed lint fix corpus
 
-The foundation (L0) of the clippy-fix pipeline. Each clippy lint is
+The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
+
+A diagnostic alone does not establish a safe edit. [Batch 533](../../.research/529_clippy_splitn.md) (`42596e2c`) excluded `suspicious_splitn` because changing the limit can alter both the fields returned and the number of predicate calls.
 
 ## ClippyFixEntry
 
