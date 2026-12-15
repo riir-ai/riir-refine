@@ -2527,7 +2527,18 @@ mod tests {
                     // correct routes from neighboring domains' spans. Floor
                     // = measured − 5 = 97 per the Plan-030 convention.
                     // Annotation only; gating stays killed (85% bar).
-                    97.0 / 195.0
+                    // Batch 528 re-pin (2026-12-15, Plan 525, the TurboNAX
+                    // DET_I32 batch + the interim B522..B527 span growth):
+                    // population 195 → 201 (the interim batches' labeled
+                    // spans), MEASURED 99/201 (49.3%) — +2 correct vs the
+                    // B411-era 97, but the +6-span denominator pushes the
+                    // ratio under the old 97/195 pin (the Batch-327
+                    // mechanism: the denominator follows the labeled set;
+                    // the interpolation/exactness/grid vocabulary of the
+                    // interim kernel rules is router-neutral, no span
+                    // flipped). Floor = measured − 5 = 94 per the Plan-030
+                    // convention. Annotation only; gating stays killed.
+                    94.0 / 201.0
                 }
                 // Batch 131 (2026-09-08, Plan 112): the two sec
                 // InputValidation adds (wire-frame alloc + secret-file

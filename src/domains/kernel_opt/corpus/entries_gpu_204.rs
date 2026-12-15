@@ -279,7 +279,9 @@ fn run_prompt(prompt_rows: &[f32], state: &mut State) {
 }
 
 fn prompt(n: usize) -> Vec<f32> {
-    (0..n).map(|i| ((i % 13) as f32 - 6.0) * 0.25).collect()
+    // 0.03 steps are NOT f16-exact (0.03 x 2^-k tails): the f16 tile carry
+    // actually rounds, so the cut-sensitivity the defect claims is real.
+    (0..n).map(|i| ((i % 13) as f32 - 6.0) * 0.03).collect()
 }
 
 #[test]
@@ -372,7 +374,9 @@ fn run_prompt(prompt_rows: &[f32], armed: bool, state: &mut State) {
 }
 
 fn prompt(n: usize) -> Vec<f32> {
-    (0..n).map(|i| ((i % 13) as f32 - 6.0) * 0.25).collect()
+    // 0.03 steps are NOT f16-exact (0.03 x 2^-k tails): the f16 tile carry
+    // actually rounds, so the cut-sensitivity the defect claims is real.
+    (0..n).map(|i| ((i % 13) as f32 - 6.0) * 0.03).collect()
 }
 
 /// "The first of candidates (widest first) within cap" — the tier
@@ -484,7 +488,7 @@ const ROT_BLOCKS: usize = 13; // slots 0..12 = rotation sizes 1..=4096
 type Tables = [[u32; 4]; ROT_BLOCKS];
 
 fn slot_of(rot_in: u32) -> usize {
-    (32 - rot_in.leading_zeros()) as usize // the log2 index, unchecked
+    (31 - rot_in.leading_zeros()) as usize // the floor-log2 index, unchecked
 }
 
 /// THE DEFECT: no bound check before the indexed lookup.
@@ -536,7 +540,7 @@ const ROT_BLOCKS: usize = 13;
 type Tables = [[u32; 4]; ROT_BLOCKS];
 
 fn slot_of(rot_in: u32) -> usize {
-    (32 - rot_in.leading_zeros()) as usize
+    (31 - rot_in.leading_zeros()) as usize
 }
 
 /// the guard, BEFORE the site switch: "if (b >= rot_blocks) return null;"
@@ -556,8 +560,11 @@ fn moe_function(rot_in: u32, tables: &Tables, e: usize) -> Option<u32> {
 
 /// the standalone producer still serves the over-ceiling size:
 /// rotValues(8192, 8192) == 16.
-fn rot_values(rot_in: u32, out_in: u32) -> u32 {
-    (rot_in / out_in.max(1)).max(1)
+fn rot_values(rot_in: u32, _out_in: u32) -> u32 {
+    // the standalone producer's per-row rotation-value count: one
+    // 512-value coefficient block per 512 points (8192 -> 16, the
+    // source's own rotValues(8192, 8192) == 16 witness).
+    (rot_in / 512).max(1)
 }
 
 fn dummy_tables() -> Tables {
@@ -586,7 +593,7 @@ fn the_producer_still_serves_the_over_ceiling_size() {
     // the refusal is the FUSED path's, never the op's: the standalone
     // producer answers the size the fused tables cannot.
     assert_eq!(rot_values(8192, 8192), 16);
-    assert_eq!(rot_values(4096, 4096), 16);
+    assert_eq!(rot_values(4096, 4096), 8); // the model's own 4096 answer
 }
 
 #[test]

@@ -1,6 +1,6 @@
 # Research 525 — TurboNAX distill verdict
 
-**Status:** DISTILLED — verdict gate session `a51700d4-250a-4cfc-8382-aee35241fe9f` (Claude reviewer) **AGREE round 1** with six amendments, all folded into this note + the batch plan (`.plans/525_turbonax_distill_batch.md`). Batch unclaimed; the plan's first task is a coverage gate, no rule authoring before it passes.
+**Status:** DISTILLED → BATCH LANDED 2026-12-15 (zed-e5e0d567@m3): verdict gate session `a51700d4-250a-4cfc-8382-aee35241fe9f` (Claude reviewer) **AGREE round 1** with six amendments, all folded into this note + the batch plan (`.plans/525_turbonax_distill_batch.md`); the T0 coverage gate EXECUTED (the unread half read in full — the re-grade HELD the B−, no kills, +4 faces: gpu_07, gpu_32, gpu_154, rust_perf entries_88; + the enforcement-half annotations: the precision-class registry + the greedy-repeat pre-merge test + the 12.7% cost disclosure), T0b Metal-source verification EXECUTED (source == docs everywhere; the refusal-never-falls-back law + the M×H ≤ 0x7FFFFFFE bound added), T1 dedup re-verified at claim HEAD (the lead held zero-owner; all face owners live), the batch LANDED 1 rule + 12 faces + annotations + the b528 fixtures + the 6 pre-existing B522/B525 fixture repairs en route; the router annotation floor re-pinned 97/195 → 94/201 per the Issue-020 contract. The plan's Status line carries the landing record.
 
 ## Source
 

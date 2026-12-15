@@ -475,13 +475,15 @@ fn the_tie_resolves_to_the_hvx_affine_candidate() {
 
 #[test]
 fn a_primary_win_still_beats_the_tiebreak() {
+    // unequal raw bytes: the primary decides — the hvx tiebreak never
+    // fires (smaller has the greater secondary, and still loses).
     let table = [
-        Candidate { name: "packed", raw_bytes: 2048, hvx_bytes: 2048 },
-        Candidate { name: "smaller", raw_bytes: 1024, hvx_bytes: 0 },
+        Candidate { name: "packed", raw_bytes: 2048, hvx_bytes: 0 },
+        Candidate { name: "smaller", raw_bytes: 1024, hvx_bytes: 2304 },
     ];
     assert_eq!(
         select_variants(&table).name,
-        "smaller",
+        "packed",
         "the primary metric dominates"
     );
 }
@@ -515,7 +517,7 @@ fn the_variant_table_carries_fn_pointers_not_flags() {
 // reads). Two per-list caps let the total reach 2x the budget.
 #![allow(dead_code)]
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum Status {
     Running,
     Completed,
@@ -585,7 +587,7 @@ fn two_per_list_caps_hold_twice_the_budget() {
 // has no reader); prompt-sized stages bypass the pool entirely.
 #![allow(dead_code)]
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum Status {
     Running,
     Completed,
@@ -614,7 +616,8 @@ impl StagePool {
         if s.payload.len() > MOST_BYTES {
             return; // prompt-sized: bypass, never resident
         }
-        self.waiting.push(s);
+        // the combined cap binds BEFORE the push: a full pool evicts
+        // (free-then-oldest) so held() never exceeds MOST_HELD.
         if self.held() >= MOST_HELD {
             if !self.free.is_empty() {
                 // "a free stage has no reader, so it is released before
@@ -630,6 +633,7 @@ impl StagePool {
                 self.waiting.remove(0); // the oldest waiting one
             }
         }
+        self.waiting.push(s);
     }
 
     /// "Oldest first, stages whose reader finished go free; the first

@@ -39,7 +39,7 @@ pub fn entries() -> Vec<KernelRule> {
         KernelRule {
             rule_id: "vmm-usage-counter-charges-physical-not-mappings".to_string(),
             gpu_concept: r#"MECHANISM (the physical-charge ledger law; category A — memory access, the usage-accounting axis of a VMM allocator): a device-memory USAGE counter is a promise to every consumer that reads it (admission budgets, headroom reports, OOM pre-checks), and under a virtual-memory manager that promise has a specific shape — the counter must follow PHYSICAL allocations, never virtual mappings. One physical allocation (`cuMemCreate`) can be mapped at N virtual addresses (`cuMemMap`); a counter that charges per mapping reports N× the true bytes, and one that charges at `cuMemMap` without releasing on unmap never lets the bytes go. THE SPECIMEN (lotar/dunno-engine patch 0054 @ 2f7bcb8d, "shared-kv-stack-on-v35-think-guard", Apache-2.0): the VMM wrapper wraps EVERY physical allocation in a counted charge whose comment states the law, verbatim (zig/src/cuda/memory.zig): "/// An allocation made by VMM counts once, regardless of how many virtual addresses map it." — `pub const PhysicalCharge = struct { reserve/finish/release }` over the SAME ledger the plain allocator feeds (`device_bytes`), so VMM bytes and flat bytes read as one number. THE CHARGE LADDER IS FAILURE-EXACT: `allocPhysical` reserves BEFORE the device call ("try memory.PhysicalCharge.reserve(len); errdefer memory.PhysicalCharge.finish(len, false); var handle...try d.check(v.api.create(&handle, len, &v.prop, 0), "cuMemCreate"); memory.PhysicalCharge.finish(len, true);") — a failed `cuMemCreate` releases the reservation through the errdefer WITHOUT ever entering the counter (the `allocated` flag gates which counter `finish` touches), a success flips the charge on exactly once; `freePhysical` releases only on `abi.success` ("if (rc == abi.success) { memory.PhysicalCharge.release(len); } else if (!quiet) { std.log.err("cuMemRelease failed ({d})", .{rc}); }") — a failed release keeps the bytes counted because the bytes still exist; the mappings themselves (`mapPhysical`/`mapPhysicalAccess`/`unmapPhysical`) touch NO counter at all. THE PAGE-LEVEL TRANSFER EXTENDS THE SAME LAW TO SHARING: the KV page pool's snapshot charge, verbatim (zig/src/families/inkling2/mini_pages.zig): "// charge each page to the first snapshot that holds it" then "if (page.snaps == 0) { page.owner = id; charged += p.g.page_bytes; } page.snaps += 1;" — a physical page held by N snapshots appears in exactly ONE snapshot's `charged` bytes (the first holder's), every later holder adds only the refcount; the accessor states the composition, verbatim (zig/src/families/inkling2/mini_snap.zig): "/// The storage a kept state holds: its copies, and (shared KV) the pages it alone was charged for." — `charged = k.buf.len + sp.charged`. THE ORPHAN HALF CLOSES THE LOOP: a snapshot whose charged snapshot is DROPPED while other snapshots still hold its pages leaves the bytes in `orphan_bytes`, verbatim: "/// Bytes of pages kept states hold whose charged state is gone (the prompt cache's spare storage)." and the close-out sweeps it loud ("if (p.orphan_bytes != 0) std.log.warn("Inkling KV pages: {d} MiB of kept states' pages still charged as spare at close", .{p.orphan_bytes >> 20});") — the bytes never leave the books, they TRANSFER to the cache's own spare and the transfer is disclosed. The admission promise rides the same ledger ("The scratch is device memory the page ledger would otherwise lease, so it is sized up front, not grown from" — pre-sized scratch charged beside the model), and the shared-cache premise is the win: "ledger leases them per request (lanes share one budget instead of each reserving a whole window)". DECISION CONTENT: (a) the charge point is `cuMemCreate`/`cuMemRelease` — physical lifetime — never `cuMemMap`/`cuMemUnmap` (mapping is aliasing, not consumption); (b) the reserve/finish split makes FAILED allocations invisible to the counter (reserve is a permission check, finish(allocated=false) discards) while failed RELEASES stay visible (the bytes are still resident); (c) shared pages charge to the FIRST holder and transfer as orphan bytes with a loud warn when the charged holder dies — the counter never double-counts a shared page and never drops one; (d) one ledger serves flat + VMM + scratch so every budget consumer reads one truthful number. REGIME: any VMM/cuMemCreate-class allocator with a usage counter, page pools sharing physical pages across logical holders, admission budgets priced off the counter. ANTI-REGIME: per-mapping charging (aliases multiply the report); charge-on-map-release-on-free (unmapped-but-resident bytes vanish from the books); per-holder charging of shared pages (N holders read N× the bytes); silently dropping orphaned charges (the books drift from `cuMemGetInfo` and every budget lies). KINSHIP (greps at claim HEAD over src/domains/kernel_opt/corpus/, 3+ vocabularies — 'PhysicalCharge|physical charge|counted once|device_bytes|orphan', 'usage counter|memory ledger|charge.*mapping', 'cuMemCreate|cuMemMap|vmm', every hit read): `repeat-axis-aliased-index-arena` (gpu_149) owns the LAYOUT half of count-once ("allocate per PAYLOAD, alias per ID, count its storage once") — the arena IS the sharing, the account follows; THIS owns the COUNTER half — the usage number's fidelity when physical bytes are shared or aliased (the layout may be exactly right and the counter still lie) — compose both directions (a shared arena needs both laws); `copy-source-quarantine-unproven-free-pinned` (gpu_111) owns HOST custody accounting under failure ("charged even past it, the bytes being in use already") — THIS the DEVICE physical-allocation ledger (a different plane, the same never-off-the-books discipline, cite); `fail-closed-page-pool-tlb-flush-before-remap` (gpu_196) owns the SAME pool family's translation-lifecycle correctness (flush gates, map/clear custody, quarantine) — no accounting axis there ("KV bytes and the zero-on-map behaviour are unchanged"), THIS the ledger fidelity, compose on the same pool class; `reservation-commit-capacity` class rules (rust_perf entries_58) own the ADMISSION accounting (reserve-then-commit) — THIS the USAGE-counter truth under sharing, adjacent. GRADE B−: a device-accounting law with a failure-exact charge ladder and a sharing-transfer contract; suggestion-only, the win lives in CUDA VMM serving shapes the validator cannot host (kernel_verify STUB). NotBenchable-by-platform (the Batch-136 taxonomy posture). NO GOAT cells owed, asserted (NotBenchable-by-platform). P113: upstream's own landed decision — outbound-PR lane empty by construction (the patch IS the upstream's tree). Source: lotar/dunno-engine @ 2f7bcb8d (v1.0.2, Apache-2.0) — patches/0054-shared-kv-stack-on-v35-think-guard.patch: zig/src/cuda/memory.zig (PhysicalCharge + the counted-once doc), zig/src/cuda/vmm.zig (allocPhysical/freePhysical/mapPhysicalAccess — the reserve/errdefer/release ladder), zig/src/families/inkling2/mini_pages.zig (the first-holder charge, `charged`, `orphan_bytes`, the close-out warn), zig/src/families/inkling2/mini_snap.zig (the charged accessor). T0 clone .raw/dunno-engine 2026-12-14, tip == verdict pin 2f7bcb8d EXACT, quotes byte-verified at the pin. Quotes verbatim at the pin. Batch 523 / Plan 499 (the dunno-engine follow-up slice, the Batch-522 landing addendum's staged atoms)."#.to_string(),
-            ref_shape: r"// ref_shape: the usage counter charges per MAPPING — one physical
+            ref_shape: r#"// ref_shape: the usage counter charges per MAPPING — one physical
 // allocation mapped at three virtual addresses reads triple, a failed
 // release vanishes from the books, and a shared page charges to every
 // holder.
@@ -82,7 +82,7 @@ fn one_physical_allocation_mapped_thrice_reads_triple() {
     for _ in 0..3 {
         vmm.map_physical(1 << 20);
     }
-    assert_eq!(vmm.ledger.device_bytes, 3 << 20, 'the counter reports 3 MiB for 1 MiB resident');
+    assert_eq!(vmm.ledger.device_bytes, 3 << 20, "the counter reports 3 MiB for 1 MiB resident");
     assert_eq!(vmm.mappings, 3);
 }
 
@@ -91,15 +91,19 @@ fn unmapping_drops_resident_bytes_from_the_books() {
     let mut vmm = NaiveVmm { ledger: UsageLedger::default(), mappings: 0 };
     vmm.map_physical(1 << 20);
     vmm.unmap_physical(1 << 20);
-    assert_eq!(vmm.ledger.device_bytes, 0, 'the physical page is still resident; the books say empty');
+    assert_eq!(vmm.ledger.device_bytes, 0, "the physical page is still resident; the books say empty");
 }
-"
+"#
             .to_string(),
-            opt_pattern: r"// optimized: the ledger follows PHYSICAL lifetime — reserve before
+            opt_pattern: r#"// optimized: the ledger follows PHYSICAL lifetime — reserve before
 // the device call, finish(allocated) only on success, release only on
 // a successful free; mappings touch nothing; shared pages charge to
 // the first holder and transfer as counted orphan bytes when the
 // charged holder drops. Reuses the ref_shape items: UsageLedger.
+#[derive(Default)]
+struct UsageLedger {
+    device_bytes: usize,
+}
 struct PhysicalCharge;
 
 impl PhysicalCharge {
@@ -192,11 +196,11 @@ impl Pool {
 fn one_physical_charge_three_mappings_one_mib() {
     let mut warned = 0;
     let mut vmm = Vmm { ledger: UsageLedger::default(), mapped: 0 };
-    vmm.alloc_physical(1 << 20, true, &mut warned).expect('create');
+    vmm.alloc_physical(1 << 20, true, &mut warned).expect("create");
     for _ in 0..3 {
         vmm.map_physical();
     }
-    assert_eq!(vmm.ledger.device_bytes, 1 << 20, 'the counter follows the physical allocation');
+    assert_eq!(vmm.ledger.device_bytes, 1 << 20, "the counter follows the physical allocation");
     assert_eq!(vmm.mapped, 3);
 }
 
@@ -205,17 +209,17 @@ fn failed_create_never_enters_the_counter() {
     let mut warned = 0;
     let mut vmm = Vmm { ledger: UsageLedger::default(), mapped: 0 };
     assert!(vmm.alloc_physical(4096, false, &mut warned).is_err());
-    assert_eq!(vmm.ledger.device_bytes, 0, 'reserve discarded by finish(allocated=false)');
+    assert_eq!(vmm.ledger.device_bytes, 0, "reserve discarded by finish(allocated=false)");
 }
 
 #[test]
 fn failed_release_keeps_the_bytes_counted() {
     let mut warned = 0;
     let mut vmm = Vmm { ledger: UsageLedger::default(), mapped: 0 };
-    vmm.alloc_physical(1 << 20, true, &mut warned).expect('create');
+    vmm.alloc_physical(1 << 20, true, &mut warned).expect("create");
     vmm.free_physical(1 << 20, false, &mut warned);
-    assert_eq!(warned, 1, 'the failed release is loud');
-    assert_eq!(vmm.ledger.device_bytes, 1 << 20, 'resident bytes stay on the books');
+    assert_eq!(warned, 1, "the failed release is loud");
+    assert_eq!(vmm.ledger.device_bytes, 1 << 20, "resident bytes stay on the books");
 }
 
 #[test]
@@ -223,13 +227,13 @@ fn shared_page_charges_to_first_holder_and_transfers_on_drop() {
     let mut pool = Pool { pages: vec![Page { snaps: 0, owner: 0, bytes: 65536 }], orphan_bytes: 0 };
     let s1 = pool.snapshot(0, 11);
     let s2 = pool.snapshot(0, 12);
-    assert_eq!(s1, 65536, 'the first holder carries the charge');
-    assert_eq!(s2, 0, 'a later holder adds only the refcount');
+    assert_eq!(s1, 65536, "the first holder carries the charge");
+    assert_eq!(s2, 0, "a later holder adds only the refcount");
     assert_eq!(pool.orphan_bytes, 0);
     pool.charged_holder_dropped(0);
-    assert_eq!(pool.orphan_bytes, 65536, 'the bytes transfer to the counted spare, disclosed');
+    assert_eq!(pool.orphan_bytes, 65536, "the bytes transfer to the counted spare, disclosed");
 }
-"
+"#
             .to_string(),
         },
         // ── S2 — the adaptive block-scale selection: a format that
@@ -281,7 +285,7 @@ fn quant_block_fixed(block: &[f32; 16], amax: f32, g: f32) -> f32 {
 }
 "
             .to_string(),
-            opt_pattern: r"// optimized: the declared adaptive rule evaluates BOTH candidates
+            opt_pattern: r#"// optimized: the declared adaptive rule evaluates BOTH candidates
 // through the shared divisor-parameterized scorer, guards early-outs
 // on same-byte/invalid, selects strictly-lower MAE with ties keeping
 // the legacy, and the warp-quad form computes before it synchronizes
@@ -355,18 +359,18 @@ fn block_scale_fouroversix_quad(
 
 #[test]
 fn adaptive_selection_picks_the_lower_mae_candidate() {
-    // values clustered at 5/8 of amax: amax/4 spreads them over the
-    // ladder's upper half, amax/6 parks them at the 6-saturation —
-    // amax/4 reconstructs better.
+    // values at 3/8 of amax: the amax/4 scale quantizes them exactly
+    // (1.5 x deq 2 = 3.0) while amax/6 rounds them up to 4 — amax/4
+    // reconstructs better, and the selection moves off the legacy byte.
     let amax = 8.0f32;
     let mut block = [0.0f32; 16];
     for v in block.iter_mut() {
-        *v = amax * 0.625;
+        *v = amax * 0.375;
     }
     let g = 1.0;
     let picked = block_scale_fouroversix_16(&block, amax, g);
     let legacy = block_scale_with_inv_max(amax, g, 1.0 / 6.0, &mut 0.0);
-    assert_ne!(picked.sf8, legacy.sf8, 'the adaptive rule moved off the legacy byte');
+    assert_ne!(picked.sf8, legacy.sf8, "the adaptive rule moved off the legacy byte");
 }
 
 #[test]
@@ -392,9 +396,9 @@ fn warp_quad_select_is_uniform_across_lanes() {
     for lane in 0..4 {
         picks.push(block_scale_fouroversix_quad(&lanes[lane], amax, g, true, cross));
     }
-    assert!(picks.windows(2).all(|w| w[0] == w[1]), 'every lane selects the SAME scale');
+    assert!(picks.windows(2).all(|w| w[0] == w[1]), "every lane selects the SAME scale");
 }
-"
+"#
             .to_string(),
         },
     ]
