@@ -1,6 +1,8 @@
 # Plan 537 — TPDE-blog cluster pool batch (rust_perf transcription, staged)
 
-**Status:** STAGED — plan-first, UNCLAIMED (the claim rides the authoring lane's allocation commit; Research 537 the controlling record; verdict gate AGREE session `7900e554-8fb2-4f4b-a47f-25ff31c3617d`).
+**Status:** STAGED — plan-first, CLAIMED by the distillation lane (Research 537 the controlling record; verdict gate AGREE session `7900e554-8fb2-4f4b-a47f-25ff31c3617d`).
+
+**Claimed:** distillation@m3, 1797353804, expires 2026-12-17T16:56:44Z
 
 Owner: @distill cluster of Maya Janzen's TPDE blog (technop.org/blog/tpde) + 14 links; routes **rust_perf** (concurrency + measurement-honesty), never kernel_opt. Sources: blog (POST-ONLY), rustc PRs #166135/#166961/#166685/#166732/#167038 (OPEN; heads pinned 2026-12-15: `3c4a0b06fb47` / `64e66414c247` / `422d981cd02d` / `8a6be58ea7b9` / `a75002387831`), wild `e150f35e` (moves daily), rustc-perf `78c8a3c0`, tpde `050927ee`, abi-cafe `94d38030` (NO/thin — lane-intel only).
 
