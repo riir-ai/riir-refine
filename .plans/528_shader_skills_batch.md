@@ -1,6 +1,6 @@
 # Plan 528 — shader-skills batch (nominal Batch 532)
-**Status:** STAGED — verifying T4.1 and T4.2 only (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
-**Claimed:** codex-map@m3, 1797319526, expires 2026-12-17T07:25:26Z
+**Status:** STAGED — T4.1 and T4.2 verified, corpus mining remains open (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
+**Lease closed:** codex-map@m3, 1797319526, was expires 2026-12-17T07:25:26Z. T4.1 and T4.2 only. Routed remaining mining to boss@amo (01a27898-3e97).
 
 ## Phase 0 — T0 re-verification
 
@@ -29,8 +29,8 @@
 
 ## Phase 4 — skill + pointer artifacts (ride the batch landing or land at the verdict commit if Phase 2 slips)
 
-- [ ] T4.1 Fleet skill `shader-art` (katgpt-rs/.agents/skills/shader-art/SKILL.md): transcribed procedure + checker gate + proof workflow; trigger limited to GLSL/SkSL fragment authoring + checking; WGSL conceptual carry-over only; description one line colon-free; YAML safe_load verified; fleet skill gates (80 KB ceiling) pass
-- [ ] T4.2 riir-ai fframes-video §Shaders pointer line — separate commit in riir-ai, hash recorded in the queue row
+- [x] T4.1 katgpt-rs `2b2229774` (7,219 bytes, YAML and skill size gate passed). Fleet skill `shader-art` (katgpt-rs/.agents/skills/shader-art/SKILL.md): transcribed procedure + checker gate + proof workflow; trigger limited to GLSL/SkSL fragment authoring + checking; WGSL conceptual carry-over only; description one line colon-free; YAML safe_load verified; fleet skill gates (80 KB ceiling) pass
+- [x] T4.2 riir-ai `8d7bf4571` fframes-video §Shaders pointer line — separate commit in riir-ai, hash recorded in the queue row
 - [ ] T4.3 Research note 528 status updated (DISTILLED → MINED at landing); queue row updated with the landing line
 
 ## Phase 5 — close
