@@ -545,6 +545,10 @@ elo_k_eff = ["katgpt-core/step_noise"]
 # byte-identical by construction (the whole module is cfg-gated).
 batch_diversity = ["katgpt-core/diffusion_diversity"]
 
+# katgpt-rs Issue 1273 T7a. Reuse the graph rows for a paired raw/centered
+# diagnostic. No retrieval, score or admission change.
+batch_excitation = ["batch_diversity", "katgpt-core/diagnostics"]
+
 # Issue 222 T2-unblock axis (a), the light arm: the SAME diffusion-diversity
 # readout over the Issue-126 trained two-tower RULE-side ψ directions (64-D,
 # BLAKE3-verified artifact, L2-normalized copies at the kNN seam) instead of

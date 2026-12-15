@@ -106,6 +106,10 @@ pub struct DomainReport {
     /// Corpus-level Div: μ uniform over EVERY entry of the domain (tagged
     /// or not) on one whole-domain kNN graph — the corpus spread scalar.
     pub corpus_div: f32,
+    /// Excitation of the same domain rows as the kNN graph. Fewer
+    /// than two rows cannot support a centered comparison.
+    #[cfg(feature = "batch_excitation")]
+    pub excitation: Option<katgpt_core::data_probe::Excitation>,
     /// Total entries in the domain corpus.
     pub total: usize,
     /// Spread of `div_ratio` over the rows where it is honest (`n ≥ 3`) —
@@ -328,6 +332,18 @@ fn report_from_vecs<const N: usize>(
         rows,
         untagged,
         corpus_div,
+        #[cfg(feature = "batch_excitation")]
+        excitation: (vecs.len() >= 2).then(|| {
+            use katgpt_core::data_probe::{ExcitationScratch, excitation_census};
+            // Keep the gain and floor aligned with katgpt-rs Research 712.
+            excitation_census(
+                vecs.as_flattened(),
+                N,
+                1.0,
+                1e-12,
+                &mut ExcitationScratch::with_capacity(N),
+            )
+        }),
         total,
         ratio_stats,
     }
@@ -579,6 +595,14 @@ pub fn render_summaries(reports: &[DomainReport]) -> String {
             None => {
                 out.push_str(" · newest none\n");
             }
+        }
+        #[cfg(feature = "batch_excitation")]
+        if let Some(score) = r.excitation {
+            let _ = writeln!(
+                out,
+                "batch-excitation {} n={} raw={:.6} centered={:.6}",
+                r.domain, r.total, score.raw, score.centered
+            );
         }
         // The T2-unblock axis (b): the honest-ratio spread answers the
         // variance question without reading the full table.
@@ -868,6 +892,33 @@ for row in rows { for (c, v) in row.cols.iter().enumerate() { acc[c] += *v as f3
         // n=1 row → no honest ratio → the spread line is withheld (an
         // honest absence, never a fabricated zero row).
         assert!(!s.contains("ratio spread"));
+        assert!(!s.contains("batch-excitation"));
+    }
+
+    #[test]
+    fn excitation_follows_the_graph_input_and_feature() {
+        let row = IntakeEntry {
+            rule_id: "a".into(),
+            tag_haystack: String::new(),
+            embed_text: String::new(),
+        };
+        // Equal opposite deviations about a nonzero mean. The single
+        // attainable mode has centered energy 1 and raw energy 2.
+        let r = report_from_vecs(
+            "test",
+            &[row.clone(), row],
+            DEFAULT_TAU,
+            DEFAULT_KNN_K,
+            &[[1., 1.], [1., -1.]],
+        );
+        let text = render_summaries(&[r]);
+        #[cfg(feature = "batch_excitation")]
+        assert!(
+            text.contains("batch-excitation test n=2 raw=0.630930 centered=1.000000"),
+            "{text}"
+        );
+        #[cfg(not(feature = "batch_excitation"))]
+        assert!(!text.contains("batch-excitation"));
     }
 
     #[test]

@@ -53,3 +53,15 @@ cargo test --release --features latent_retrieval --test latent_suggest_goat -- -
 
 - [`../01_orientation/build_commands.md`](../01_orientation/build_commands.md) — full build commands
 - [`../../scripts/ci_feature_guard.sh`](../../scripts/ci_feature_guard.sh) — CI gate
+
+## Rule embedding spread
+
+Add `batch_excitation` to a score-bench build to print raw and centered
+excitation for each domain with two or more rows. The report reuses the
+batch diversity graph's input vectors. It compares their variation
+against total energy and against energy after removing the shared mean.
+A large gap can describe the geometry of the embedding itself. The
+diagnostic leaves scores, retrieval and pass criteria unchanged.
+
+The feature uses `katgpt-core/diagnostics` from katgpt-rs `eb34a2479`.
+The paired corpus measurements are in katgpt-rs Research 712 (`92e5a253f`).
