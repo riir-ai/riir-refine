@@ -1,5 +1,6 @@
 # Plan 530 — TensorFold 1.4.3, nominal Batch 534
-**Status:** QUEUED — [Research 530](../.research/530_tensorfold_143_delta.md), verdict AGREE via /root/delta_verdict. No corpus edits yet.
+**Status:** Source audit in progress — [Research 530](../.research/530_tensorfold_143_delta.md), verdict AGREE via /root/delta_verdict. No corpus edits yet.
+**Claimed:** codex-fill-eval, 1797319808, expires 2026-12-17T07:30:08Z
 
 - [ ] Fetch, verify lease and batch slot, claim before implementation. Reclone the pinned tag, verify caller reach, repeat source and operator dedup across src and pending plans. Fold overlaps into existing entries.
 - [ ] Lead with an original Rust admission trace. Compare discovery off/on for four distinct suffixes plus unrelated control. Require identical tokens and state, three waits, fewer evaluated prefix rows and only one new mark, including the second follower. Test lookahead, retained final token, equal earlier chunk boundaries, mismatched owners, already passed cuts, disabled waits, outstanding byte/slot promises and allocation failure. No mutation on refusal. Timeout and producer cancellation must resume independently with no stranded waiter or budget leak. Reject an always-recompute arm on work count.
