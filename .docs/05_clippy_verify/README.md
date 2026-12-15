@@ -36,4 +36,6 @@ load-bearing validation for the inner loop.
 
 ## Result error extraction
 
+[Batch 537](../../.research/533_clippy_or_fun_call.md) shows why fallback edits need a success case. Both versions returned 7, but the lazy version skipped two updates and a panic.
+
 [Batch 536](../../.research/532_clippy_err_expect.md) reproduced a change in destructor order and panic formatting from Clippy’s machine-applicable `expect_err` edit. Keep this choice with the caller.

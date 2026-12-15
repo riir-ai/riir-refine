@@ -1,4 +1,4 @@
-> **CLAIM Batch 537 / Plan 533** — Clippy or_fun_call at 3908db84fa183f43713298ae61603ddaca755559. T0 source and controls, codex-spacing.
+> **CLOSED Batch 537 / Plan 533** — [Clippy or_fun_call](../.research/533_clippy_or_fun_call.md). Lazy fallback skipped counter updates and suppressed a panic. Review only.
 
 > **CLOSED Batch 536 / Plan 532** — [Clippy err_expect](../.research/532_clippy_err_expect.md). The compiler suggestion changed destructor order and panic output. No automatic edit.
 
