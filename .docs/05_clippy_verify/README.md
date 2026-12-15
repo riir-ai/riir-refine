@@ -33,3 +33,7 @@ load-bearing validation for the inner loop.
 
 - [`../04_pruner/honesty_contract.md`](../04_pruner/honesty_contract.md) —
   why the fast path's `lint_resolved` is always `true`
+
+## Result error extraction
+
+[Batch 536](../../.research/532_clippy_err_expect.md) reproduced a change in destructor order and panic formatting from Clippy’s machine-applicable `expect_err` edit. Keep this choice with the caller.
