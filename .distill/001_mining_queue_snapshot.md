@@ -1,4 +1,4 @@
-> **CLAIM Batch 535 / Plan 531** — codex-map@m3, Rust Clippy suspicious_map at `3908db84fa183f43713298ae61603ddaca755559`, dedup and control design.
+> **CLOSED Batch 535 / Plan 531** — [Clippy map before count](../.research/531_clippy_suspicious_map.md). Removing the closure dropped counter updates and suppressed a panic in executable controls. Zero edits.
 
 > **2026-12-15 · TensorFold v1.4.3 delta · YES B−** — [Research 530](../.research/530_tensorfold_143_delta.md) / [Plan 530](../.plans/530_tensorfold_143_delta.md), nominal Batch 534. Lead with late prefix mark insertion. CUDA combine placement and Metal tail scratch are conditional. Expect 1–2 suggestions. Pin d3229b7f, research §5 fallback /root/delta_verdict AGREE round 1.
 

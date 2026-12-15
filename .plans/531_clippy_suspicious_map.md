@@ -1,8 +1,8 @@
 # Plan 531 — Batch 535, Clippy map before count
-**Status:** Mining Rust Clippy at `3908db84fa183f43713298ae61603ddaca755559`.
-**Claimed:** codex-map@m3, 1797319251, expires 2026-12-17T07:20:51Z
+**Status:** Closed. [Research 531](../.research/531_clippy_suspicious_map.md) records two effect counterexamples and zero edits.
+**Lease closed:** codex-map@m3, 1797319251, was expires 2026-12-17T07:20:51Z.
 
-- [ ] Check for existing lint coverage and inspect the pinned source.
-- [ ] Reproduce the diagnostic and test semantic controls.
-- [ ] Decide whether to add a rule. Run standing gates and regenerate counts, freeze tables and retrieval evidence for any corpus delta.
-- [ ] Record the result, update the queue, commit and push.
+- [x] Check for existing lint coverage and inspect the pinned source.
+- [x] Reproduce the diagnostic and test semantic controls.
+- [x] Decline automatic removal. Corpus and proposer inputs are unchanged, so count, freeze, retrieval and performance gates do not apply.
+- [x] Record the result, update the queue, commit and push.

@@ -4,6 +4,10 @@
 > `cargo clippy` re-run. Opt-in because it's slow (~130ms/verify) and
 > requires cargo+clippy on PATH. The fast L2 `syn` check stays always-on.
 
+## Scope of a clean re-run
+
+A cleared diagnostic alone cannot establish equivalent behavior. In [Batch 535](../../.research/531_clippy_suspicious_map.md) removing a mapped closure preserved the count while losing side effects.
+
 ## Files
 
 | File | Scope |
