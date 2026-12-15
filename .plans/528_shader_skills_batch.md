@@ -1,5 +1,7 @@
 # Plan 528 — shader-skills batch (nominal Batch 532)
-**Status:** T0 verified, T1 dedup open — T4.1 and T4.2 verified, corpus mining remains open (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
+**Status:** T0 verified, T1 dedup in progress — T4.1 and T4.2 verified, corpus mining remains open (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
+**Claimed:** codex-528-t1@m3, 1797330731, expires 2026-12-17T10:32:11Z
+**Scope:** T1.1–T1.3 corpus comparison only, no batch allocation.
 **Lease closed:** codex-528-t0@m3, 1797328878, was expires 2026-12-17T10:01:18Z. T0 only, claimed in `49ac1c2b`. No batch reserved.
 **Lease closed:** codex-map@m3, 1797319526, was expires 2026-12-17T07:25:26Z. T4.1 and T4.2 only. Routed remaining mining to boss@amo (01a27898-3e97).
 

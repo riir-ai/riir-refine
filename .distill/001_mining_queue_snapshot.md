@@ -1,4 +1,4 @@
-> **[Plan 528](../.plans/528_shader_skills_batch.md) T0 verified** — both shader pins checked. Dive uses a first-free pool. S10–S12 are candidates only. T1 dedup remains open, no corpus batch reserved.
+> **[Plan 528](../.plans/528_shader_skills_batch.md) T0 verified** — both shader pins checked. Dive uses a first-free pool. S10–S12 are candidates only. T1 dedup in progress under codex-528-t1@m3, no corpus batch reserved.
 
 > **CLOSED Batch 537 / Plan 533** — [Clippy or_fun_call](../.research/533_clippy_or_fun_call.md). Lazy fallback skipped counter updates and suppressed a panic. Review only.
 
