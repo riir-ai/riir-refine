@@ -637,7 +637,31 @@ fn the_unkeyed_wildcard_boot_is_the_hazard() {
     covers on the accepted surface: an ignored misconfiguration in a disabled feature is \
     accepted-and-ignored by another name, and publish-AFTER-admission keeps the disabled \
     host state byte-identical. Compose: the host refuses a no-reader option BY NAME; the face \
-    the dependent option whose validity must be checked in the disabled posture too."
+    the dependent option whose validity must be checked in the disabled posture too. \
+    REQUEST-SCOPED POSTURE FACE (Batch 538 / Plan 538, count-neutral, NVlabs/SoloSpec @ \
+    aa145d6dd803230bbb76cb178a88358a56f60d4c, MIT + Apache-2.0 NVIDIA patch mods — \
+    `sglang-request-controls.patch` + `sglang-sampling-seed-range.patch`, quotes re-derived \
+    at the T0 clone 2026-12-15): the PER-REQUEST capability admission instance — a serving \
+    POSTURE that cannot honor ordinary request controls refuses them BY NAME at the edge \
+    BEFORE generation: `validate_solospec_sampling` collects logit_bias, min_new_tokens \
+    ('min_tokens in the OpenAI API'), presence/frequency/repetition penalties off their \
+    neutral values, and the four grammar-mask fields ('These four native fields all select \
+    a per-token grammar mask. OpenAI constrained response formats and tool choices lower \
+    to them.' — regex/ebnf/json_schema/structural_tag) into ONE typed refusal: 'SoloSpec \
+    does not support ' + the names + '. Use ordinary autoregressive decoding for these \
+    controls.' — the NAMED FALLBACK posture is part of the refusal; the streaming path \
+    validates BEFORE the response headers are sent (the http_server arm: 'Reject unsupported \
+    controls before sending streaming response headers'); the LOAD-BEARING SCOPING HALF: \
+    the control refusal is posture-scoped (gated on dllm_algorithm in LinearSpec/GemmaSelfSpec \
+    — other algorithms keep the controls) while the seed-domain validation is deliberately \
+    posture-UNGATED ('sampling_seed must be a signed 64-bit integer.' checked for EVERY \
+    algorithm — the shared wire-field law does not inherit the posture's capability limits). \
+    THE AXIS SPLIT (this face vs its hosts): B515's own law owns bind-time server CONFIG \
+    options with no reader; `retired-mode-named-refusal-not-deletion` (B412) owns retired \
+    DECLARED MODES; THIS instance owns per-REQUEST controls the engine could nominally \
+    parse but the serving posture cannot honor — validated per-request at the edge, \
+    pre-generation, naming the fallback. The signed-64 seed bound (-2^63 <= seed < 2^63, \
+    type-checked) rides the sampling-seed-range patch's reshape of the same gate."
                 .to_string(),
             buggy_code: r#"// NAIVE: the sidecar parser accepts any spelling into a default and
 // nothing reads the field — an option with no behaviour is a promise
