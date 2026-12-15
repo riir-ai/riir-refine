@@ -23,3 +23,7 @@
 
 - [`../03_drafter/`](../03_drafter/README.md) — L1 consumes corpus entries
 - [`../09_lessons/freeze_thaw_pattern.md`](../09_lessons/freeze_thaw_pattern.md) — the freeze/thaw convention
+
+### Late prefix discovery
+
+[Plan 530](../../.plans/530_tensorfold_143_delta.md) records the serial admission control landed in `aa3eab6e`. It checks row counts, final states, failed reservations, cancellation and timeout. The CUDA and Metal candidates still require device controls. No corpus entry or performance claim follows from the trace.
