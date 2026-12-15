@@ -36,13 +36,19 @@ fn seed_corpus_has_expected_entry_count() {
     // + Batch 513: the omarchy-ane M6 dual-ANE wave (Plan 486 /
     // Research 514 — 2 rules, joshuaswarren/omarchy-ane @ 8e5cb999 MIT
     // + the author's blog; the R2 falsifier priced NOT-fired in-rule).
+    // + Batch 517: the mlx-serve staged residue R6 (Plan 493 / Research
+    // 515 landing addendum — 1 rule, quant-reads-copied-from-reference).
+    // + Batch 530: the omarchy-ane delta re-distill wave (Plan 539 /
+    // Research 539 — 3 rules @ re-pin 8d5850662: the fenced-submit
+    // two-regime, the host-LUT chain NaN narrowing, the envelope rung
+    // pick — + 4 count-neutral faces on their owners).
     // Hard-pinned
     // the flat-key way (the dist_gates precedent — the manifest key is
     // FLAT, `ane_rules: N`, so there is no nested count() read):
     // `scripts/pins_manifest.py` reconcile-checks this count against the
     // committed manifest at every posture, so a drift reds the gate —
     // never a silent count change.
-    assert_eq!(corpus.entries.len(), 35);
+    assert_eq!(corpus.entries.len(), 38);
 }
 
 #[test]
@@ -1177,4 +1183,72 @@ fn b517_mlx_staged_residue_rules_present() {
     // the annotation + source pin discipline
     assert!(r6_notes.contains("NotBenchable-by-domain"));
     assert!(r6_notes.contains("@ "));
+}
+
+#[test]
+fn b530_omarchy_ane_rules_present() {
+    let corpus = build_ane_seed_corpus();
+    // R1: the fenced-submit two-regime — the B+ LEAD; the worker-only-async
+    // premise + the runway + the falsifier all in-rule.
+    let d1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-submit-fence-presignaled-worker-only-async")
+        .expect("D1 present");
+    assert_eq!(d1.family, AneFamily::Serving);
+    let d1_notes = d1.context_notes().expect("D1 notes");
+    assert!(d1_notes.contains("guaranteed before SUBMIT_SYNC returns"));
+    assert!(d1_notes.contains("ane-hybrid-pipeline-block-granularity-not-layer-interleave"));
+    assert!(d1_notes.contains("corpus/fixtures/b530_ane.rs"));
+    // R2: the host-LUT chain NaN narrowing — the exhaustive 65536 gate
+    // is MANDATORY in-rule (the ported-numeric-algorithm law).
+    let d3 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-host-lut-bridge-replays-chain-nan-narrowing")
+        .expect("D3 present");
+    assert_eq!(d3.family, AneFamily::Numerics);
+    let d3_notes = d3.context_notes().expect("D3 notes");
+    assert!(d3_notes.contains("canonical qNaN"));
+    assert!(d3_notes.contains("65536"));
+    assert!(d3_notes.contains("ane-activation-tables-measured-no-closed-form"));
+    assert!(d3_notes.contains("corpus/fixtures/b530_ane.rs"));
+    // R3: the envelope rung pick — lean-first, the typed per-host refusal,
+    // the K>S loud exit; the adjacencies adjudicated (A7 + entries_173 + B513 R2).
+    let d4 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-envelope-srun-batch-verify-lean-first-typed-refusal")
+        .expect("D4 present");
+    assert_eq!(d4.family, AneFamily::Serving);
+    let d4_notes = d4.context_notes().expect("D4 notes");
+    assert!(d4_notes.contains("maxdiff ~0.92"));
+    assert!(d4_notes.contains("ane-budget-envelope"));
+    assert!(d4_notes.contains("dual-engine-ktile-stack-host-half-join"));
+    assert!(d4_notes.contains("corpus/fixtures/b530_ane.rs"));
+    // The faces are count-neutral: the owners carry them in notes.
+    let gap = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-prediction-gap-fewer-bigger-calls")
+        .expect("prediction-gap present");
+    let gap_notes = gap.context_notes().expect("gap notes");
+    assert!(gap_notes.contains("Batch 530"));
+    assert!(gap_notes.contains("row-batching"));
+    assert!(gap_notes.contains("13.86"));
+    assert!(gap_notes.contains("2.139"));
+    let cap = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-cap-wall-window-aliasing-two-part-witness")
+        .expect("cap-wall present");
+    let cap_notes = cap.context_notes().expect("cap notes");
+    assert!(cap_notes.contains("Batch 530"));
+    assert!(cap_notes.contains("EOPNOTSUPP"));
+    assert!(cap_notes.contains("ESHUTDOWN"));
+    // the new rules carry the annotation + a source pin
+    for notes in [d1_notes, d3_notes, d4_notes] {
+        assert!(notes.contains("NotBenchable-by-domain"));
+        assert!(notes.contains("@ "));
+    }
 }

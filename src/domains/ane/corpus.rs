@@ -48,7 +48,7 @@ const MLXS: &str = "ddalcu/mlx-serve @ 96311b26 (docs/reference.md; the Batch-39
 const MLXSG: &str = "ddalcu/mlx-serve @ 96311b26 (docs/gotchas/engine-mlx.md)";
 const ANE_CG: &str = "computer-graphics-tools/ane @ 319b2cba (the direct AppleNeuralEngine.framework bindings; MIT in-tree; the uzu exp/ane dep layer below — the tip UNMOVED at this batch's T0 re-clone, HEAD == pin verified)";
 const ANE_M2: &str = "123-code/Apple-Neural-Engine @ 57c9eb1e (the M2 (h14g) measured oracle + the author's M2-ANE blog; NO LICENSE — transcription-only, decision content quoted, original Rust fixtures; HEAD == pin at the batch T0)";
-const OMARCHY_ANE: &str = "joshuaswarren/omarchy-ane @ 8e5cb999 (MIT in-tree at the pin; receipts/2026-12-11-m6-h18-{res160-ceiling,fused-multilayer,batched-prefill}/README.md + ane/h18; the narrative pin is the author's blog https://joshuawarren.com/blog/qwen4-35b-dual-ane-m6-linux/ — POST-ONLY, live-fetched 2026-12-13)";
+const OMARCHY_ANE: &str = "joshuaswarren/omarchy-ane @ 8d5850662 (re-pinned at the Batch 530 T0; was 8e5cb999 at B513 — the 74-commit delta 8e5cb999..8d585066 re-verified the load-bearing quote sites: the res160 receipt + ANE_H18_RES_HARD_MAX 160 (ane_h18_progtab.h:43), the w82 README lever row, the SUBMIT_SYNC fence contract (ane_accel.h:186-192), lut_bridge.c, pick_envelope_s; MIT in-tree at the pin; receipts/ + ane/h18 + tools/qwen4; the narrative pin is the author's blog https://joshuawarren.com/blog/qwen4-35b-dual-ane-m6-linux/ — POST-ONLY, live-fetched 2026-12-13)";
 const MLXSM: &str = "ddalcu/mlx-serve @ 96311b26 (docs/gotchas/models-media.md)";
 const MLXSV3: &str = "ddalcu/mlx-serve @ 00687aaa2703aab2ca285a3a7a0182584ada8dbb (tag v26.12.3, MIT in-tree; the B515/B517 pin; src/sdk/quant/fp4.zig)";
 const ANNOTATION: &str = "suggestion-only, NotBenchable-by-domain (the win metric lives in the CoreML/ANE runtime; no validator on this box hosts it) — measure on the target host before adopting";
@@ -1314,7 +1314,33 @@ impl Tensor {
                  tok/s) — the overlap succeeded and the bottleneck MOVED; reading a stall-free \
                  overlap as a win without re-reading the bottleneck is the measured-negative class. \
                  Next levers per the source: batched/chained kernel-side submission collapsing the \
-                 per-layer ioctls into one trip.")),
+                 per-layer ioctls into one trip. FACE (Batch 530 / Plan 539 / Research 539 — the \
+                 LEVER DISCRIMINATION row, D9; {OMARCHY_ANE} at the re-pin 8d5850662; the receipts \
+                 wave — the magnitudes live HERE per the D2/D9 ownership split): the H18 amortization \
+                 lever is **ROW-BATCHING, not launch amortization** — \"The measured H18 amortization \
+                 lever is **row-batching**, not launch\" (receipts/2026-12-12-w82-ane-wavefront-verify/ \
+                 README.md:146): serial vs callm burst at N=4/8/12/16 = 0.82x/0.93x/0.96x/0.97x — \
+                 the burst NEVER wins, converging to parity (the model's premise was wrong on H18: \
+                 the serial ack path ALREADY overlaps the next submit with in-flight execution — each \
+                 ~350 us matvec covers the next submit); row-batching amortizes EXECUTION through \
+                 the single ~350 us firmware-ack window, not submission: batch-K decode verify 7.19x/ \
+                 10.55x/13.86x at K=4/6/8 (5018.1 us serial vs 362.1 us batched at K=8, bit-exact real \
+                 outputs, l00-gate0-h18g-fixed3). The dual-engine wavefront arm was FALSIFIED on the \
+                 pre-fix driver (w82): idle near-parity (747 us vs ~682 us serial cost) COLLAPSING to \
+                 21.5 ms under any concurrent CPU load (~29x the 341 us single-engine arm) — the \
+                 host-poll-bound finish drain starves; after the w7S patched callm build + the driver \
+                 fix, the SAME arm measured 2.139x (receipts/2026-12-15-w7r-m6-h18g-wavefront/) — the \
+                 falsification was the DRIVER's finish path, not the mechanism. SUBMIT_BATCH fixed \
+                 tax (the D6 crossover face, same batch, #756): ~40-90 us/submit across 0.041-1.187 ms \
+                 programs (T6001 M1 Max) — a fixed per-submit tax, never amortized away by count; and \
+                 on identical submits SUBMIT_BATCH moved only ~0.5-1.8% — \"the win is overlap, not \
+                 syscall count\" (w7s-pipelined-dispatch). THE ATTRIBUTION DISCIPLINE behind this row \
+                 (the D2 half, carried as the general FACE on rust_perf \
+                 instrumented-attribution-not-production-times): the batcher's burst measured parity \
+                 (1.037x) while the ENGINE-PARALLELISM axis — same 32-program work serial on eng0 as \
+                 the control — owned the win; isolate the parallelism axis before attributing a \
+                 batched-submission win to the batcher (no magnitudes there by the split). FACE \
+                 default held: the lever row rides here, never a second owner.")),
         },
         // ── A10 (B) — concurrent same-function calls corrupt silently ──────
         AneRule {
@@ -3665,7 +3691,35 @@ struct Window;"#
                  witness, the one-arm-is-not-the-rule falsifier, the tamper arm). {ANNOTATION}. Sources: {OMARCHY_ANE} \
                  (receipts/2026-12-11-m6-h18-res160-ceiling/README.md; ane/h18/ \
                  ane_h18_progtab.h:43 + ane_h18_main.c:3904-3913; the blog's \"Measuring the \
-                 144-program firmware ceiling\" section)."
+                 144-program firmware ceiling\" section). FACE (Batch 530 / Plan 539 / Research 539 — \
+                 the DRIVER TYPED-REFUSAL family extension, D7, count-neutral; {OMARCHY_ANE} at the \
+                 re-pin 8d5850662 — the commits read at the tip, never re-lands R1/R2's shapes): the \
+                 same driver's refusal-ladder hardening corroborates the typed-refusal half of the \
+                 witness law at four new sites — (a) #780 refuse resident call on embedded-input \
+                 programs (issue #731): a resident call whose ANEP io table embeds its inputs wedges \
+                 the ENGINE (the embedded-io DMA lane undriven, 5 s call timeout, the recovery unload \
+                 unanswered, the slot HELD, the engine dead until reboot); the fix refuses BEFORE any \
+                 td is built — -EOPNOTSUPP + a ratelimited dev_err naming the embedded input, and \
+                 \"embedded-input programs still retain and report their io table honestly - the \
+                 refusal is at the call, not the retain, so the resident session survives for its \
+                 other programs\" — the CALL-site vs RETAIN-site refusal split is the design content; \
+                 (b) #784 name why a resident open returns ESHUTDOWN: a timed-out call whose \
+                 terminate also goes unanswered sets live_broken; the next open returned ESHUTDOWN \
+                 \"with no line of its own\" — the fix logs the reason + the last program id and \
+                 publishes broken on ane_stats (\"this change only makes the refusal say why\"); (c) \
+                 #787 the resident-program workspace bounds receipt (r100): H18 exposes no BO ABI — \
+                 the bounds are 640 MiB/program, 160 MiB/buffer, 144 programs/engine x2, proven 428 \
+                 MiB program (receipts/r100-ane-memory-budget/README.md; the M1/T6001 BO ladder arms \
+                 measure 3580/4095 MiB largest-BO — per-ABI tables, never interpolated); (d) the \
+                 libane hardening trio #782/#783/#785: exact byte checks replacing integer-quotient \
+                 dense fast-path checks (trailing-padding overreads), the sync-fence EINVAL BEFORE \
+                 the ioctl (\"so the kernel never installs and leaks a sync_file fd\"), overflow-checked \
+                 BO sizing, the thread-unsafe global stderr reassignment removed, LOADIDX channel \
+                 mapping fixed, BAR binding ref derivation hardened — every refusal typed at the site \
+                 that can check it. REGIME note for the family: a refusal that says WHY (the named \
+                 reason + the state that caused it) is the difference between a recoverable session \
+                 and a reboot — the face rides the witness rule's typed-refusal half, never a second \
+                 rule."
             )),
         },
 
@@ -3912,6 +3966,356 @@ fn gpu_flush(v: f32) -> f32 {
                  variant mis-decodes the corner codes and the probe catches it; \
                  f517_r6_subnormal_flush — the mxfp4 code-0 product flushes to 0 on both \
                  sides). {ANNOTATION}. Source: {MLXSV3}."
+            )),
+        },
+
+        // ── Batch 530 (Plan 539 / Research 539) — the omarchy-ane delta
+        // re-distill wave: the fenced-submit two-regime, the host-LUT
+        // NaN-payload chain, the envelope rung pick — 3 rules + 4 faces
+        // (D2 on rust_perf entries_05, D9/D6 on ane-prediction-gap,
+        // D7 on ane-cap-wall-window-aliasing — all count-neutral).
+        // ── R1 (B+ LEAD) — ABI-1 fenced submission: concurrent execs
+        //    serialize on the engine; worker threads are the ONLY async
+        //    submit mechanism ──────────────────────────────────────
+        AneRule {
+            rule_id: "ane-submit-fence-presignaled-worker-only-async".to_string(),
+            ane_concept: "on a driver whose concurrent exec ioctls queue and serialize on the \
+                          engine while SUBMIT_SYNC returns with its out-fence already \
+                          signaled, host worker threads are the ONLY async submit \
+                          mechanism — pipeline through double-buffered dispatch with >=2 \
+                          execs of device runway ahead of every host bridge, never by \
+                          expecting the driver to overlap"
+                .to_string(),
+            trigger: "a host loop driving an accelerator whose submit ioctl is blocking with the \
+                      completion fence pre-signaled on return (ABI-1-class fenced submission), \
+                      about to be made asynchronous"
+                .to_string(),
+            buggy_code: r#"// The host wants blocks pipelined and assumes the driver
+// overlaps concurrent execs — it fires three execs in a row
+// from one thread and waits each before submitting the next.
+// Wall = sum of execs: the driver queued them and serialized.
+fn run_blocks(prog: &Prog) {
+    for b in 0..N {
+        let fence = prog.exec_blocking(b); // returns pre-signaled
+        fence.wait_explicitly();           // waits on an already-set fence
+        bridge(b);                          // engine idles through the bridge
+    }
+}
+
+struct Prog;
+struct Fence;
+
+impl Fence {
+    fn wait_explicitly(&self) {}
+}
+
+impl Prog {
+    fn exec_blocking(&self, _b: usize) -> Fence {
+        Fence
+    }
+}"#
+                .to_string(),
+            fixed_code: r#"// FIXED: worker threads + double-buffered submit order.
+// Each Prog instance gets one worker thread; the submit order
+// gu0,gu1,dn0,gu2,dn1,... keeps two execs of device runway
+// ahead of every host bridge (dn_{i-2} precedes gu_i on-device,
+// so a buffer is free to re-bridge once gu_i completes). The
+// fence needs NO explicit wait — ABI 1 guarantees it signaled
+// before SUBMIT_SYNC returned.
+struct Dispatcher {
+    workers: Vec<SubmitWorker>, // one per Prog instance
+    runway: usize,              // in-flight cap, >= 2
+}
+
+impl Dispatcher {
+    fn submit(&mut self, w: usize, task: Task) -> Result<(), Full> {
+        if self.in_flight() >= self.runway {
+            return Err(Full); // bridge before submitting further
+        }
+        self.workers[w].submit_off_thread(task); // the blocking ioctl
+        Ok(())                                   // runs on the worker
+    }
+
+    fn in_flight(&self) -> usize {
+        0
+    }
+}
+
+struct Full;
+struct Task;
+struct SubmitWorker;
+
+impl SubmitWorker {
+    fn submit_off_thread(&self, _t: Task) {}
+}"#
+                .to_string(),
+            family: AneFamily::Serving,
+            notes: Some(format!(
+                "THE TWO-REGIME, verbatim at the pin: \"On ABI 1 (h13) concurrent exec ioctls \
+                 queue in the driver and serialize on the engine -- SUBMIT_SYNC returns with its \
+                 out-fence already signaled, so worker threads are the only async submit \
+                 mechanism.\" (verify_batch_k.py docstring) and the header contract: \"the fd is \
+                 readable/pollable (POLLIN = the task's terminal completion is already visible, \
+                 which on this driver is guaranteed before SUBMIT_SYNC returns, ABI 1 completion \
+                 contract)\" (ane/src/uapi/drm/ane_accel.h:186-192, DRM_ANE_SUBMIT_SYNC 0x0b + \
+                 ANE_SUBMIT_SYNC_OUT_FENCE 1u<<0). THE WORKER (the source's own design): \
+                 SubmitWorker = \"One Prog + one worker thread: submit() issues the blocking \
+                 ane_exec ioctl off the caller's thread, done.set() fires when the kernel \
+                 returns ... Two workers on double-buffered instances of the same .anec let a \
+                 loop pipeline blocks: submit gu_{{i+1}} while bridging block i.\" \
+                 (tools/qwen4/ane_direct.py SubmitWorker). THE RUNWAY: the submit order \
+                 `gu0,gu1,dn0,gu2,dn1,...` leaves two execs of device runway ahead of every \
+                 bridge, and `dn_{{i-2}}` always precedes `gu_i` on-device, so a buffer is free \
+                 to re-bridge once `gu_i` completes (receipts/2026-12-15-w7s-pipelined- \
+                 dispatch/README.md, measured -5% to -8% on independent consecutive blocks). \
+                 BIT-IDENTICAL by construction: same .anec execs, same mapped surfaces, same \
+                 LUT bridge — only submit timing changes; and \"SUBMIT_BATCH helped only \
+                 ~0.5-1.8% on identical submits — the win here is overlap, not syscall count\" \
+                 (same receipt; the syscall-count lever's face rides \
+                 ane-prediction-gap-fewer-bigger-calls). THE SCOPE CLAUSE (load-bearing): the \
+                 win applies to INDEPENDENT consecutive blocks — in a DEPENDENT chain (the next \
+                 layer of one sequence, the next verify step) block i+1's input does not exist \
+                 until dn_i completes and its bridge runs, so gu_{{i+1}} cannot be \
+                 pre-submitted and the arm hides nothing; the win is for concurrent \
+                 sequences/batches/sessions interleaved through the same resident weights. THE \
+                 BLOCK-STAT DISCLOSURE (the measurement shape, in-rule): the pipelined arm's \
+                 per-block number is a ROUND MEAN (total wall / rounds, pipeline fill + drain \
+                 included), never a per-block median — a pipelined-vs-serial A/B quoting \
+                 medians on the pipelined side misprices the drain. KINSHIP: \
+                 ane-hybrid-pipeline-block-granularity-not-layer-interleave owns the pipeline \
+                 GRANULARITY axis (which units interleave) — THIS owns the submit-MECHANISM \
+                 axis (how a single unit's blocking ioctl goes async); compose cite, never \
+                 merge. ane-prediction-gap-fewer-bigger-calls owns the per-call gap THIS rule \
+                 hides UNDER (fewer, bigger calls first; runway pipelining hides the host \
+                 bridge inside the remaining calls). FALSIFIER (standing): a driver-side-async \
+                 posture (concurrent execs pipeline WITHOUT workers — wall < sum of execs) \
+                 demotes this rule to a face on that driver; per-ABI scope (ABI-2 changed BO \
+                 sizing, #782). Fixture: src/domains/ane/corpus/fixtures/b530_ane.rs \
+                 (f530_d1_* — the two-regime arms, the runway cap, the falsifier). \
+                 {ANNOTATION}. Sources: {OMARCHY_ANE} (ane/src/uapi/drm/ane_accel.h:186-206; \
+                 tools/qwen4/ane_direct.py SubmitWorker; tools/qwen4/verify_batch_k.py \
+                 docstring; receipts/2026-12-15-w7s-pipelined-dispatch/README.md)."
+            )),
+        },
+        // ── R2 (B) — the host-LUT bridge narrows NaN payloads like the
+        //    CHAIN, never like the hardware ──────────────────────────
+        AneRule {
+            rule_id: "ane-host-lut-bridge-replays-chain-nan-narrowing".to_string(),
+            ane_concept: "a fused single-pass replacement of a library ufunc chain must narrow \
+                          NaN payloads the way the CHAIN did — per-operand source selection \
+                          (LUT-NaN → operand → product), never the hardware fcvt/fmul \
+                          canonical qNaN — and the 65536-pattern fp16 domain makes the \
+                          EXHAUSTIVE equivalence gate the cheap proof"
+                .to_string(),
+            trigger: "a fused numeric bridge or lookup-table fast path replacing a library \
+                      elementwise chain over half-precision data, whose store converts through \
+                      hardware narrow ops"
+                .to_string(),
+            buggy_code: r#"// The fused bridge multiplies LUT[g] by u and stores fp16
+// via hardware convert ops. On NaN lanes the hardware fcvt
+// emits the canonical qNaN where the numpy chain narrowed the
+// wide NaN's payload; fmul canonicalizes where numpy propagated
+// the first NaN operand's payload. Digests diverge on NaN lanes.
+fn bridge(g: &[u16], u: &[u16], lut: &[f64], out: &mut [u16]) {
+    for i in 0..g.len() {
+        let a = lut[g[i] as usize];
+        let ud = f16_to_f64(u[i]);
+        let p = a * ud;
+        out[i] = hw_convert_f16(p); // fcvt: canonical qNaN on NaN
+    }
+}
+
+fn f16_to_f64(_b: u16) -> f64 {
+    0.0
+}
+
+fn hw_convert_f16(_v: f64) -> u16 {
+    0
+}"#
+                .to_string(),
+            fixed_code: r#"// FIXED: the per-operand source selection — narrow from the
+// operand the chain's product would carry: the LUT value's NaN
+// first, then the widened operand's, then the product's; RNE
+// everywhere else. Verified by the EXHAUSTIVE 65536-pattern
+// gate (all fp16 patterns x NaN payloads x +/-inf x subnormals).
+fn bridge(g: &[u16], u: &[u16], lut: &[f64], out: &mut [u16]) {
+    for i in 0..g.len() {
+        let a = lut[g[i] as usize];
+        let ud = f16_to_f64(u[i]);
+        out[i] = if a != a {
+            narrow_nan64(a) // LUT-NaN: payload from a
+        } else if ud != ud {
+            narrow_nan64(ud) // operand-NaN: payload from ud
+        } else {
+            let p = a * ud;
+            if p != p {
+                narrow_nan64(p) // inf*0-class product NaN
+            } else {
+                f64_to_f16_rne(p)
+            }
+        };
+    }
+}
+
+fn narrow_nan64(v: f64) -> u16 {
+    let b = v.to_bits();
+    let m = ((b >> 42) & 0x3ff) as u16;
+    ((b >> 48) as u16 & 0x8000) | 0x7c00 | if m == 0 { 1 } else { m }
+}
+
+fn f16_to_f64(_b: u16) -> f64 {
+    0.0
+}
+
+fn f64_to_f16_rne(_v: f64) -> u16 {
+    0
+}"#
+                .to_string(),
+            family: AneFamily::Numerics,
+            notes: Some(format!(
+                "THE LAW, verbatim at the pin: \"_Float16 converts compile to single-step fcvt \
+                 on aarch64 (round-to-nearest-even, matching numpy's fp64->fp16 and fp32->fp16 \
+                 casts) -- except NaN, where fcvt emits the canonical qNaN and numpy narrows \
+                 the wide NaN's payload instead. numpy's multiply also propagates the first NaN \
+                 operand's payload where hardware fmul canonicalizes, so NaN lanes are narrowed \
+                 from the operand that numpy's product would carry, keeping every lane \
+                 bit-identical.\" (tools/qwen4/lut_bridge.c:13-19); the per-operand helpers \
+                 narrow_nan64/narrow_nan32 implement the selection (LUT-NaN -> operand -> \
+                 product, the mantissa top-10-bits payload, all-zero -> the smallest NaN). THE \
+                 CONTEXT: \"Fused silu-LUT * up bridge for the envelope MLP block paths ... \
+                 bit-identical replacement for the np.take(lut) + np.multiply + strided-store \
+                 ufunc chain ... The LUT contents stay the caller's problem: each caller tables \
+                 silu over all 65536 fp16 patterns with the same ufunc chain it always used, so \
+                 NaN/inf patterns and the fp32/fp64 product rounding are unchanged\" (the file \
+                 header). THE GATE IS THE POINT: \"fp16 has only 65536 bit patterns\" — the \
+                 exhaustive equivalence gate (all patterns x NaN payloads x +/-inf x \
+                 subnormals) is CHEAP and mandatory for any ported numeric algorithm (the \
+                 ported-numeric-algorithm law); sampled fixtures miss exactly the payload \
+                 corners (the mxfp4 code-0 subnormal class, B517's lesson). THE LUT-DOMAIN \
+                 SPLIT: the caller-side table covers all 65536 fp16 patterns (D3's LUT is the \
+                 caller's; the BRIDGE is the store path) — distinct from \
+                 ane-activation-tables-measured-no-closed-form (the DEVICE's measured tables, \
+                 a different substrate — compose) and from exact-fp16-hex-literal-emission \
+                 (B445, the emitter serialization axis). Measured -11..-23% block wall (the \
+                 NEON fast path #805 carried it further); measured on one host class, \
+                 provenance. KINSHIP: rust_perf entries_88 reference-round family (the \
+                 reference-runtime-parity genus — THIS is the chain-semantics member; compose \
+                 cite). REGIME: any fused bridge over half-precision chains (numpy -> C/Rust \
+                 ports, LUT fast paths, fused activation*mul stores). ANTI-REGIME: chains with \
+                 no NaN reachability (plain finite data — the RNE-only path is identical \
+                 either way); targets where the reference itself is hardware-narrowed. Fixture: \
+                 src/domains/ane/corpus/fixtures/b530_ane.rs (f530_d3_* — the EXHAUSTIVE \
+                 65536-pattern arm, the hardware-divergence arm, the tamper arm). \
+                 {ANNOTATION}. Sources: {OMARCHY_ANE} (tools/qwen4/lut_bridge.c:11-52; \
+                 tools/qwen4/verify_batch_k.py docstring; receipts/2026-12-15-w7r-lut-bridge/ + \
+                 2026-12-15-w7p-lut-neon/README.md)."
+            )),
+        },
+        // ── R3 (B) — the envelope rung pick: smallest covering lean rung,
+        //    the typed per-ABI parity-envelope refusal ────────────────
+        AneRule {
+            rule_id: "ane-envelope-srun-batch-verify-lean-first-typed-refusal".to_string(),
+            ane_concept: "batch K candidate rows through one S-row envelope program — probe the \
+                          LEAN rung family first (a covering lean rung beats the fat fallback \
+                          family even below its capacity), refuse a K > S call instead of \
+                          silently truncating the real rows, and carry the fat-run \
+                          parity-envelope refusal PER HOST (a fat rung that produced wrong \
+                          outputs on one ABI is refused on hosts that observed it, never \
+                          globally)"
+                .to_string(),
+            trigger: "a decode-verify or batched serving loop choosing an envelope program rung \
+                      for K rows from a minted family of S-row packs"
+                .to_string(),
+            buggy_code: r#"// The picker sorts ALL rungs by size and takes the biggest
+// that fits, trusting the fat family because it predates the
+// lean one; a K bigger than the chosen S silently truncates the
+// real rows; and the fat S>=256 packs — wrong outputs on one
+// host's ABI — are still admitted everywhere.
+fn pick_rung(k: usize, rungs: &[(usize, bool)]) -> usize {
+    let mut best = 0usize;
+    for (s, _fat) in rungs {
+        if *s >= k {
+            best = *s; // last (largest) fit wins — wrong direction
+        }
+    }
+    best.min(k) // silent truncation of the real rows
+}
+
+fn main() {}"#
+                .to_string(),
+            fixed_code: r#"// FIXED: lean-first probe, K > S refuses, the fat refusal
+// is per-host and typed.
+struct Rung {
+    s: usize,
+    lean: bool,
+}
+
+struct Host {
+    rungs: Vec<Rung>,
+    fat_large_refused: bool, // observed wrong outputs on THIS ABI
+}
+
+impl Host {
+    fn pick_envelope_s(&self, k: usize) -> Option<usize> {
+        let covering = |r: &Rung| r.s >= k;
+        let lean = self.rungs.iter().find(|r| r.lean && covering(r));
+        if let Some(r) = lean {
+            return Some(r.s);
+        }
+        self.rungs
+            .iter()
+            .find(|r| {
+                !r.lean && covering(r)
+                    && !(r.s >= 256 && self.fat_large_refused)
+            })
+            .map(|r| r.s)
+    }
+}
+
+fn main() {}"#
+                .to_string(),
+            family: AneFamily::Serving,
+            notes: Some(format!(
+                "THE PICKER, read at the pin (tools/qwen4/verify_batch_k.py pick_envelope_s): \
+                 the lean constant-folded guN/downK pairs are probed first — \"at every \
+                 coverage they beat the fat envpack_gu/envpack_down family (S=144 lean ~1.12 \
+                 ms/block vs S=128 fat ~1.48 ms on jw16), so a covering lean rung is the \
+                 fastest batched choice regardless of padding\"; the fat rungs \"remain for \
+                 hosts that never minted guN/downK, and stop at 128\". THE REFUSAL: \"the fat \
+                 S >= 256 packs produced wrong outputs on T6001 ABI-1 (K=1 already diverges at \
+                 maxdiff ~0.92)\" — a PER-HOST typed refusal (the fat_large_refused flag \
+                 shape), never a global family ban: on a host that never observed it the fat \
+                 rung is the legitimate covering pick. THE PARITY GATE: every batched run \
+                 carries dK = max|y[:K] - oracle[:K]| with PARITY-FAIL -> exit 1 (never a \
+                 green zero); and \"a K > S misuse now exits instead of silently truncating \
+                 the real rows\" (the w7s receipt — the loud exit is the load-bearing half; a \
+                 silent truncation turns a coverage bug into a wrong-but-plausible score). \
+                 THE FLOOR: \"S=144 is the envelope floor (mil-hwxc's apple-parity-matvec table \
+                 starts at 144 rows)\" — the family's first lean rung; the stale \"S<=128 \
+                 ceiling\" note was FALSIFIED by the guN/downK 256/512 verification \
+                 (#794/#796) — never carry a family ceiling note past its own falsification. \
+                 THE FLAT-WALL LAW (the measured shape): \"Exec walls are ~flat in S, so the \
+                 smallest covering lean rung is always the right pick\" (the w7s auto-S sweep: \
+                 K=64..512 all PARITY-OK, us/candidate monotone DOWN in K at the covering \
+                 rung) — the pick is smallest-covering, never largest-fitting. Measured \
+                 7.19x/10.55x/13.86x at K=4/6/8 batch-K decode verify (the receipts wave); \
+                 per-host magnitudes, provenance. KINSHIP: ane-prediction-gap-fewer-bigger- \
+                 calls owns the CALL-COUNT law (batch rows to amortize the fixed gap; THIS \
+                 owns WHICH S-row rung serves K rows and the refusal discipline — compose); \
+                 ane-budget-envelope owns the measured-stable MEMORY envelope (a different \
+                 mechanism, adjudicated at the verdict); rust_perf entries_173 owns the kernel \
+                 reduction tier (a different axis); dual-engine-ktile-stack-host-half-join \
+                 (B513 R2) owns the TWO-ENGINE weight-pair stack (THIS is single-engine \
+                 row-coverage). REGIME: batched decode-verify rows, MLP envelope passes, any \
+                 rung-family pick over padded S-row programs. ANTI-REGIME: single-row serving \
+                 (no rung choice exists); families where walls grow with S past the covering \
+                 point (then largest-fitting is wrong differently — measure the family's own \
+                 wall curve first). Fixture: src/domains/ane/corpus/fixtures/b530_ane.rs \
+                 (f530_d4_* — the lean-first arm, the K>S exit, the per-host refusal, the \
+                 no-refusal-flag contrast arm). {ANNOTATION}. Sources: {OMARCHY_ANE} \
+                 (tools/qwen4/verify_batch_k.py:11-16, 92-110, 340-375; \
+                 receipts/2026-12-15-w7s-jw16-s144-envelope-rung/README.md + \
+                 2026-12-15-w7s-envelope-mid-rungs/ + 2026-12-12-jw16-h13-batched-ffn/)."
             )),
         },
     ]
