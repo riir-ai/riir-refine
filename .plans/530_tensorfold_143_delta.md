@@ -1,6 +1,6 @@
 # Plan 530 — TensorFold 1.4.3, nominal Batch 534
-**Status:** Source and admission checks complete, Metal control in progress, CUDA pending — [Research 530](../.research/530_tensorfold_143_delta.md), verdict AGREE via /root/delta_verdict. No corpus edits yet.
-**Claimed:** codex-metal@m3, 1797320335, expires 2026-12-17T07:38:55Z
+**Status:** Source and admission checks complete, Metal control queued, CUDA pending — [Research 530](../.research/530_tensorfold_143_delta.md), verdict AGREE via /root/delta_verdict. No corpus edits yet.
+**Lease closed:** codex-metal@m3, 1797320335, was expires 2026-12-17T07:38:55Z
 **Lease closed:** codex-fill-eval, 1797319808, was expires 2026-12-17T07:30:08Z
 
 - [x] Fetch, verify lease and batch slot, claim before implementation. Reclone the pinned tag, verify caller reach, repeat source and operator dedup across src and pending plans. Fold overlaps into existing entries.
@@ -23,3 +23,5 @@ Run `bash .plans/b534_metal.sh` on M5 with macOS 26 or later and the matching Sw
 The 12 paired cells cover 63, 64 and 65 rows, two and nine K groups, a forced guarded full tile and separate padded readouts for the partial tiles. Invalid input rows contain BF16 NaNs. Normal stores must leave the output guard untouched. The padded readout must show zero. Both arms must match an exact integer oracle for the live rows. This is a correctness check on the pinned shader and makes no claim about deployed path selection or speed.
 
 The `--source-only` run on m3 rejected the lookahead mutation and deletion of each barrier. All six generated source variants compiled with the offline Metal 4.0 compiler. Device checks are still pending.
+
+Fixture `8fb56e6aa` is queued on amo as exclusive job `01a278a7-dab8-7070-a7b6-a1e063209a23`. The rig could not resolve the new commit at submission, so the runner carries the two fixture files with BLAKE3 pins and the pinned external shader. Read `~/rr-530-8fb56e6aa-verdict.log` there on notification to `codex-fill-eval@m3`. Require exit zero, a named M5 device, all 12 paired rows and the final PASS before checking the Metal task. Source validation alone does not satisfy it.
