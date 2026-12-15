@@ -3,7 +3,7 @@
 **Date:** 2026-12-15
 **Research:** [.research/538_SoloSpec_NVlabs.md](../.research/538_SoloSpec_NVlabs.md) · research half [riir-infer .research/59](../../riir-infer/.research/59_SoloSpec_LoRA_Self_Speculation.md) · training recipe [riir-train plan 762](../../riir-train/.plans/762_solospec_lora_self_drafter_recipe.md)
 **Source:** NVlabs/SoloSpec @ `aa145d6dd803230bbb76cb178a88358a56f60d4c` (MIT + Apache-2.0 patch mods + upstream third-party terms)
-**Status:** AUTHORING COMPLETE — T0-T6 executed (claim d04cecc3; the landing commit follows; G1 PASS 362/0, lib 4186/0, clippy -D clean, fixtures 8/8 + embedded 23, count web one-landing, store re-emitted 1253 rows; T7 verdict gate + teardown + lease fold PENDING this turn)
+**Status:** LANDED 2026-12-15 — Batch 538 complete: entries_gpu_210 ×4 + faces ×2 (gpu_173, sec entries_09) + N1-N6 header notes; fixtures b538 8/8 + embedded arms 23 green debug AND -O; G1 full cascade 362 green / 0 FAIL, store re-emitted 1253 rows; lib 4186/0; clippy -D clean; count web one-landing; landing `9f6a6508`; verdict gate session `59a40803-e4c2-473b-a9b9-207b7b7d164c` r1 AGREE (verified first-hand, zero blockers, nits folded); T7 teardown done (`.raw/SoloSpec` 18M + /tmp scratch removed, df 109→106Gi)
 **Claimed:** zed-c580564b@amo, 1797374898, expires 2026-12-17T22:48:18Z
 
 ---
@@ -19,7 +19,7 @@ Land the SoloSpec corpus slate: 4 rules (R1 prediction-carry B; R2 block-shared-
 - [x] T4 — standing gates: lib postures, clippy -D touched surfaces, retrieval floors (corpus delta), fmt, numbering gate, claim lint, dual_allocation pre-push, pins_manifest --write + prose agree, count web one-landing.
 - [x] T5 — score-bench/freeze/release NOT owed (corpus-only suggestion delta — the B368 disclosure class, disclosed).
 - [ ] T6 — research 538 → landing addendum (the verdict rows consumed); AGENTS/README/.docs count web; queue snapshot LANDED row.
-- [ ] T7 — verdict gate at landing (Protocol A re-check incl. P113); teardown `.raw/SoloSpec` + /tmp scratch at the landing commit; lease fold.
+- [x] T7 — verdict gate at landing (Protocol A re-check incl. P113); teardown `.raw/SoloSpec` + /tmp scratch at the landing commit; lease fold.
 
 ## Honest caveats
 
