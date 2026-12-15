@@ -1,3 +1,5 @@
+> **Plan 528 T0 verification** — codex-528-t0@m3 checks gokayfem/shader-skills at `6b5b79a6` and gokayfem/glsl-studies at `fbd8580b`. No corpus batch reserved.
+
 > **CLOSED Batch 537 / Plan 533** — [Clippy or_fun_call](../.research/533_clippy_or_fun_call.md). Lazy fallback skipped counter updates and suppressed a panic. Review only.
 
 > **CLOSED Batch 536 / Plan 532** — [Clippy err_expect](../.research/532_clippy_err_expect.md). The compiler suggestion changed destructor order and panic output. No automatic edit.
