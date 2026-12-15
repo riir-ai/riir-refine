@@ -4,6 +4,7 @@
 **Research:** [.research/538_SoloSpec_NVlabs.md](../.research/538_SoloSpec_NVlabs.md) · research half [riir-infer .research/59](../../riir-infer/.research/59_SoloSpec_LoRA_Self_Speculation.md) · training recipe [riir-train plan 762](../../riir-train/.plans/762_solospec_lora_self_drafter_recipe.md)
 **Source:** NVlabs/SoloSpec @ `aa145d6dd803230bbb76cb178a88358a56f60d4c` (MIT + Apache-2.0 patch mods + upstream third-party terms)
 **Status:** STAGED — plan-first, UNCLAIMED (verdict gate session `9d6ade3b-38c3-4b20-8cab-0835ed440886` r1 AGREE + r2 close; the claiming lane re-derives numbering and claims per the lease law)
+**Claimed:** zed-c580564b@amo, 1797374898, expires 2026-12-17T22:48:18Z
 
 ---
 
