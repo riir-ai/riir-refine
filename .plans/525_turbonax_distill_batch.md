@@ -1,6 +1,7 @@
 # Plan 525 — TurboNAX distill batch (the DET_I32 lead + faces)
 
 **Status:** STAGED UNCLAIMED — verdict gate AGREE round 1 (session `a51700d4-250a-4cfc-8382-aee35241fe9f`); research note `.research/525_turbonax_distill.md` same commit. Source pin `aa0091957f28c48d1923234ad29e6eeda053dca2` (Apache-2.0 + MIT components). Claim = append `**Claimed:**` under this Status line + push (48 h expiry; the push the arbiter). Batch T0 re-clones `.raw/turbonax` at the pin — never verdict against a stale checkout.
+**Claimed:** zed-e5e0d567@m3, 1797304200, expires 2026-12-17T03:10:00Z
 
 - [ ] **T0 coverage gate (BLOCKS EVERYTHING, verdict-gate amendment 5):** re-clone at the pin; read the verdict-time unread half — `docs/kernels/{hint4-moe,gather,bf16-gemms,pack,modes}.md`, `docs/formats/hint4.md`, the 2,070-line paper body — and RE-GRADE the yield before any authoring row (the B− stands on ~60% doc coverage; the unread half may add candidates or kills). Record the re-grade in this plan.
 - [ ] **T0b DET_I32 Metal-source verification (before any corpus edit):** read the mode ladder in `src/w8a8/hint8_moe_fused.metal` + `.zig` at the pin — bounds (mode-1 ±1023.99 clip, modes-2/4/5 ±2^31 clamp), `tnx_held_mask`/hover skip + NaN arm, overflow-store behaviors (Y_HI full array / hash table probe ≤128 / deferred mode 5), MODE 23 sorted + MODE 44 slot paths, the DEFAULT posture (`stage2DetMode` = 2) and the auto-sort conditions (`TNX_MOE_S2_SORTED_MIN_M` ≥ 512). If source contradicts the docs anywhere, the rule text follows the SOURCE.
