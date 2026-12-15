@@ -1,5 +1,5 @@
 # Research 530 — TensorFold 1.4.3 release delta
-**Status:** DISTILLED — pending owner decision
+**Status:** Source and admission checks complete. Conditional GPU arms remain unverified.
 
 2026-12-15 · **YES B−**, nominal Batch 534, [Plan 530](../.plans/530_tensorfold_143_delta.md). Research §5 independent fallback review `/root/delta_verdict` AGREE round 1. Expect 1–2 suggestions after falsification. No measured win or promotion. The previous C+ applied to parallel-V and small-M only. Both remain duplicates.
 
@@ -16,3 +16,11 @@
 **Lead.** Gemma4 text-only opt-in without drafter or vision. Only after ordinary matching fails, reserve one still-ahead boundary under the host lock, charge bytes and slot, then let followers wait within a bound. The deterministic evidence is avoided duplicate prefix evaluations. The upstream four-suffix fixture expects three waits and identical tokens. A wait can cost more than recomputation. A CPU loop cannot establish serving latency. All three are suggestion-only, NotBenchable by domain on the ordinary validator. Plan 530 separates mechanism checks from deployment measurements.
 
 **Routing.** Live rule_id counts were 685 rust_perf and 1,247 kernel_opt. 21 Rust IDs mention prefix or snapshot, a lexical count only. No new library family, self-evolve integration or independent agent procedure. The league and source shelves supplied no matching open workload. riir-infer Issue 1329 (35e9af59) is gated multi-instance routing, whereas this is one host sharing a live fill. No inference from other hardware. Recheck all paths and license notices at mining time.
+
+## Pin audit on December 15
+
+The fresh v1.4.3 checkout resolved to `d3229b7fd64c3769e53cc522c8f2124f96a31712` (Apache 2.0). Paths below start at `zig/`.
+
+- `src/core/lane_host_prefix.zig:42,70` checks wait eligibility and ordinary matches first. `lane_fork.zig:20–83` compares earlier boundaries, checks space after outstanding promises and inserts a single mark. `src/native/gemma4.zig:148` requires explicit opt-in without a drafter or vision. Searches for fork marks, common cuts and in-flight prefixes found no equivalent in the plans or corpus. Rust entries 89, 135 and 174 reuse or retain existing state.
+- `kernels/cuda/roce_bulk.cu:438–513` distinguishes remote sends from the local rank contribution. The launch wrapper is exercised by `src/cuda/roce_bulk_test.zig` with fake dispatch. The CPU simulator in `src/fabric/tp/roce_bulk_plan.zig:533` cannot establish device parity. A real transport test requires an active HCA and libibverbs. No such multi-rank rig was identified. GPU entries 84, 102 and 204 cover adjacent arithmetic and transport concerns.
+- `kernels/metal/deepseek_v41/fp8_mma.metal:166–222` uses the second bank for guarded activations. `src/families/deepseek_v41/metal/pipelines.zig:99` has no NAX qualification. The contract test injects qualification but compares against the SIMD path. A same-arithmetic three-bank control and forced qualified tail run are required on M5 before claiming parity. GPU entries 15 and 50 cover padding or double buffering separately.
