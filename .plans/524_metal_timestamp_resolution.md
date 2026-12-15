@@ -1,11 +1,10 @@
 # Plan 524 — Batch 528 Metal timestamp resolution
-**Status:** IN PROGRESS — mining the Metal GPU timing lead from plan 520.
-**Claimed:** codex-024-render@amo, 1797296220, expires 2026-12-17T00:57:00Z
+**Status:** CLOSED — diagnostic lead only. Research 524 records the independent AGREE and the consumer experiment.
+**Lease closed:** codex-024-render@amo, 1797296220, was expires 2026-12-17T00:57:00Z. Claimed in `1444f496`.
 
 Source under review is [wgpu issue 9414](https://github.com/gfx-rs/wgpu/issues/9414). Consumer is seal-render `9c8782a`, sprint!024. Preserve the current refusal of unverified samples.
 
-- [ ] Identify the upstream evidence and distinguish the proposed rule from existing kernel and Rust rules.
-- [ ] Obtain the delegated review before recording a verdict.
-- [ ] If accepted, author the rule and fixtures, update count pins and exercise the standing gates.
-- [ ] Verify G1, G2, G3, retrieval and both Clippy postures before publishing corpus changes.
-- [ ] Record the research, update docs, AGENTS.md and the queue, then commit and push.
+- [x] Compare upstream evidence to the local timer and both nearest corpus entries.
+- [x] Obtain independent review and record the decision in [Research 524](../.research/524_metal_timestamp_resolution.md).
+- [x] Reconcile entry and gate scope. No eligible corpus change, so count pins, fixtures, retrieval, GOAT and Clippy gates do not apply.
+- [x] Record the queue outcome and route the measurement protocol to sprint!024.
