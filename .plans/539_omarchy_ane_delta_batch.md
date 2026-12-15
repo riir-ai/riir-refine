@@ -1,20 +1,21 @@
 # Plan 539 — omarchy-ane delta re-distill batch (nominal Batch 530)
 
 **Status:** STAGED — plan-first, zero corpus edits; verdict gate session `46c4fb40-0930-4d10-9142-d5cf47fc457c` r1 AGREE-conditional, all four conditions folded below; research note `.research/539_omarchy_ane_delta_re_distill.md` is the verdict record; queue snapshot row rides the same commit.
+**Claimed:** Omarchy-ane@m3, 1797358601, expires 2026-12-17T18:16:41+00:00
 
 The source is the SECOND visit: B513/Plan 486 landed 2026-12-14 at pin `8e5cb999…` (ane 32→34); the tip has since moved **73 commits** (PRs #739→#804, 2026-12-11→12-15, 140 files, 16,743 insertions). This batch mines that delta. ane live count at verdict time: **35** (B517's R6 landed post-B513).
 
 ## Gate conditions (from the verdict gate — blocking, in order)
 
-- [ ] G1 (condition 1) re-derive both counts at T0: the ane corpus live rule count (35 at verdict time — never hand-carry the stale 34), and the delta range re-derived from the NEW tip (73 commits was the verdict-time figure; the tip WILL have moved)
+- [x] G1 (condition 1) re-derive both counts at T0: the ane corpus live rule count (35 at verdict time — never hand-carry the stale 34), and the delta range re-derived from the NEW tip (73 commits was the verdict-time figure; the tip WILL have moved) — DERIVED 2026-12-15: live count **35** (pins_manifest.json `ane_rules = 35` AND `grep -c 'rule_id:'` on `src/domains/ane/corpus.rs` = 35, consistent); delta **74 commits**, `8e5cb999..8d585066` (tip moved +1 past the verdict pin `15ccaf35`: #805 the qwen4 NEON silu-LUT fast path — joins the batch's candidate surface)
 - [ ] G2 (condition 2) D2's dedup vs the rust_perf measurement-honesty family wording — `instrumented-attribution-not-production-times` (entries_05:746), `unset-control-arm-silent-default-parity` (entries_05:779), `acceptance-band-derived-from-own-axis-measured-cv` (entries_99:185), the B109/B115 class (entries_106/133); record the FACE-vs-rule decision in the entry's adjudications
 - [ ] G3 (condition 3) D2/D9 ownership split — D9 carries the ane lever row (w82 README:146) + all magnitudes; D2 carries the general attribution discipline with NO magnitudes; the same receipt never lands evidence twice
 - [ ] G4 (condition 4) D5 evidence-or-demote — find the receipt citation + a killing test for mapped-in-place-chain at T0, else note-only; nothing lands on the dossier's say-so
 
 ## T0 — re-pin + verification
 
-- [ ] fetch origin; pin tip sha + LICENSE re-verify (MIT expected); re-clone `.raw/omarchy-ane` at the pinned tip (the verdict-time clone was torn down per the `.raw` law)
-- [ ] re-derive the delta range from the new tip (the verdict-time range was `8e5cb999..15ccaf35`, 73 commits — expect drift)
+- [x] fetch origin; pin tip sha + LICENSE re-verify (MIT expected); re-clone `.raw/omarchy-ane` at the pinned tip (the verdict-time clone was torn down per the `.raw` law) — DONE 2026-12-15: pinned NEW tip `8d58506629e5185d9d2047e26b9b2e35d2bca50a` (main == origin/main), LICENSE MIT re-verified at tip (Copyright 2022 Eileen Yoon), `.raw/omarchy-ane` re-cloned at it
+- [x] re-derive the delta range from the new tip (the verdict-time range was `8e5cb999..15ccaf35`, 73 commits — expect drift) — **74 commits**, `8e5cb999..8d585066`, PRs #739→#805
 - [ ] read the unread files (never citable in fixed_code until read): `verify_batch_k.py` tail (S>130 paths), `session_wide_block.py` body, `ane_wavefront.py` serial-fallback tail, the IRQ-wake diffs (#777/#779), `ane/src/uapi/drm/ane_accel.h` full text
 - [ ] dedup re-verification at landing HEAD (3+ vocabularies): wavefront/callm/burst, double-buffer/out-fence/pre-signaled/runway, NaN-payload narrowing, envelope-S-rung/S-row, mapped-in-place/pipe-traffic; the adjacencies adjudicated in-rule (A7 `ane-budget-envelope` memory envelope; entries_173 reduction tier; `ane-hybrid-pipeline-block-granularity-not-layer-interleave` granularity axis — compose, never merge)
 - [ ] confirm B513 R1/R2 shapes are NOT re-landed (D1/D3/D4 are disjoint axes: submit-mechanism, host-bridge numerics, program-envelope batching)
