@@ -1,6 +1,7 @@
 # Plan 536: InVeil sec transcription batch (R1/R2/R3 from the PBFT + Tenderbake violations)
 
-**Status:** STAGED — plan-first, UNCLAIMED (deliberately no `**Claimed:**` line; the claim rides the authoring lane's allocation commit — the push is the arbiter)
+**Status:** CLAIMED — authoring lane engaged (see the `**Claimed:**` line below; STAGED history: plan-first, the claim rides the authoring lane's allocation commit — the push is the arbiter)
+**Claimed:** zed-826d7366@amo, 1797378587, expires 2026-12-17T23:49Z
 
 Controlling record: `riir-refine/.research/536_InVeil_Agentic_Protocol_Verification_Distill.md` (verdict YES B− corpus, gate sessions `f9b60859` r1 AGREE + `bbcd782c` close AGREE). Source: github.com/verse-lab/InVeil (Apache-2.0) + arXiv:2612.22330v1, pin `42ff1c9eada0d815972577d3b9ce71c5009b5c23`. Nominal Batch 530 window. Zero GPU; the cargo half needs a free window.
 
