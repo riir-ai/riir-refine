@@ -1,7 +1,7 @@
 # Plan 534 — Batch 538, Clippy iter_overeager_cloned
-**Status:** In progress. Check whether moving clone calls preserves observable behavior.
-**Claimed:** codex-pvp100, 1797333823, expires 2026-12-17T11:23:43Z
+**Status:** Closed. [Research 534](../.research/534_clippy_iter_overeager_cloned.md) found a change in observable clone count. Review only.
+**Lease closed:** codex-pvp100, 1797333823, expires 2026-12-17T11:23:43Z
 
-- [ ] Check upstream and prior coverage.
-- [ ] Replay compiler edits with a counted Clone and a control.
-- [ ] Record the decision and update the mining index.
+- [x] Check upstream and prior coverage.
+- [x] Replay compiler edits with a counted Clone and a control.
+- [x] Record the decision and update the mining index.

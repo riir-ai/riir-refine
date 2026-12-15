@@ -1,6 +1,6 @@
 > **[Plan 528](../.plans/528_shader_skills_batch.md) T0 verified** — both shader pins checked. Dive uses a first-free pool. S10–S12 are candidates only. T1 complete. S2 belongs with the existing feedback ring. S1 and S6 need fixtures. No corpus batch reserved.
 
-> **CLOSED Batch 537 / Plan 533** — [Clippy or_fun_call](../.research/533_clippy_or_fun_call.md). Lazy fallback skipped counter updates and suppressed a panic. Review only.
+> **CLOSED Batch 538 / Plan 534** — [Clippy iter_overeager_cloned](../.research/534_clippy_iter_overeager_cloned.md). Filtering before cloning skipped a counted call. Review only.
 
 > **CLOSED Batch 536 / Plan 532** — [Clippy err_expect](../.research/532_clippy_err_expect.md). The compiler suggestion changed destructor order and panic output. No automatic edit.
 
