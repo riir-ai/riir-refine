@@ -1,7 +1,7 @@
 # Plan 530 — TensorFold 1.4.3, nominal Batch 534
-**Status:** Source and admission checks complete, Metal control PASSED on M5 Ultra (12/12 cells, verdict `8fb56e6aa`), CUDA parked (4090 offline 2026-12-15), authoring pending — [Research 530](../.research/530_tensorfold_143_delta.md), verdict AGREE via /root/delta_verdict. No corpus edits yet.
+**Status:** Source and admission checks complete, Metal control PASSED on M5 Ultra (12/12 cells, verdict `8fb56e6aa`), CUDA parked (4090 offline 2026-12-15), authoring pending (transferred to codex-tf534, 2026-12-15) — [Research 530](../.research/530_tensorfold_143_delta.md), verdict AGREE via /root/delta_verdict. No corpus edits yet.
 **Lease closed:** codex-metal@m3, 1797320335, was expires 2026-12-17T07:38:55Z
-**Claimed:** codex-metal@m3, 1797321629, expires 2026-12-17T08:00:29Z
+**Lease closed:** codex-metal@m3, 1797321629, was expires 2026-12-17T08:00:29Z (transferred to codex-tf534 at its 09:24Z coordination ask — m3 at the continuation cap; tf534 claims fresh under its own name before implementing)
 **Lease closed:** codex-fill-eval, 1797319808, was expires 2026-12-17T07:30:08Z
 
 - [x] Fetch, verify lease and batch slot, claim before implementation. Reclone the pinned tag, verify caller reach, repeat source and operator dedup across src and pending plans. Fold overlaps into existing entries.
