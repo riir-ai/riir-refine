@@ -1,14 +1,13 @@
 # Plan 528 — shader-skills batch (nominal Batch 532)
-**Status:** T0 verification in progress — T4.1 and T4.2 verified, corpus mining remains open (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
-**Claimed:** codex-528-t0@m3, 1797328878, expires 2026-12-17T10:01:18Z
-**Scope:** T0 only. No batch number allocated.
+**Status:** T0 verified, T1 dedup open — T4.1 and T4.2 verified, corpus mining remains open (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
+**Lease closed:** codex-528-t0@m3, 1797328878, was expires 2026-12-17T10:01:18Z. T0 only, claimed in `49ac1c2b`. No batch reserved.
 **Lease closed:** codex-map@m3, 1797319526, was expires 2026-12-17T07:25:26Z. T4.1 and T4.2 only. Routed remaining mining to boss@amo (01a27898-3e97).
 
 ## Phase 0 — T0 re-verification
 
-- [ ] T0.1 Re-clone both repos at the pinned shas into `.raw/`; record any drift vs this verdict (shader-skills is release-tagged and fast-moving — the pin is load-bearing)
-- [ ] T0.2 Re-verify every quoted line at the pins: glsl-studies prompt.md learnings + host table + pass-sharing + temporal gates + GPU-timer discipline; shader-skills performance-audit CPU table + vegetation-performance + streaming + checker SHADER_RULES + depth_pyramid.rs doc; mark per-row verified/not
-- [ ] T0.3 Coverage gate BEFORE any authoring: read the unread residue (worlds/dive source main.js + shaders.js, the checker's bundler half, evals/, streaming.md fully) — any new candidate found joins the ranked table with its own grade; nothing lands unread
+- [x] T0.1 Re-clone both repos at the pinned shas into `.raw/`; record any drift vs this verdict (shader-skills is release-tagged and fast-moving — the pin is load-bearing)
+- [x] T0.2 Re-verify every quoted line at the pins: glsl-studies prompt.md learnings + host table + pass-sharing + temporal gates + GPU-timer discipline; shader-skills performance-audit CPU table + vegetation-performance + streaming + checker SHADER_RULES + depth_pyramid.rs doc; mark per-row verified/not
+- [x] T0.3 Coverage gate BEFORE any authoring: read the unread residue (worlds/dive source main.js + shaders.js, the checker's bundler half, evals/, streaming.md fully) — any new candidate found joins the ranked table with its own grade; nothing lands unread
 
 ## Phase 1 — dedup closure (gates the authoring)
 
@@ -39,3 +38,27 @@
 
 - [ ] T5.1 Commit+push by name (never -A); dual_allocation re-run after final rebase before push
 - [ ] T5.2 Teardown: `.raw/` clones + /tmp fixtures removed in the same commit; df -h / in the landing row
+
+## T0 source evidence, 2026-12-15
+
+Both upstream HEADs matched Research 528's full Git pins at fetch time. References below use one-based source lines. This review checked source and reported measurements only. It made no local performance measurements and allocated no batch number.
+
+- **glsl-studies** at `fbd8580b87b6b29578f3a4a0f9249128a7de64c9`, `prompt.md` L51–56 and L68 confirm the compact blend bound, runner-up error 219, conservative Voronoi bound, deferred shading, invariant lifetime, signed-domain guards and weave reversal. Research 528's “verbatim” claim is too strong. The source spells out maximum channel error instead of using the label `maxDiff`. L84–88 cover compile polling, separate culling, resolution tiers, bounded frames and staged capture. L90–96 confirm invalidation-based sharing and 1/16 ray count. L100–101 cover history reset and rejection. L108 requires late timer polling, disjoint-sample rejection and separate wall timing.
+- **S2 verified with a correction.** `tools/gallery.js` L171–180 gates animation draws on a signaled fence. It does not establish a rotating capture implementation. At shader-skills `6b5b79a60355a65126fede68501b22306bfc43be`, `worlds/dive/source/src/main.js` L373–388, L449–452 and L496–499 use six first-free readback slots. A saturated pool skips timestamps and keeps rendering. “Ring” is descriptive only. L535–551 confirm the 9.8–13.6 ms band, 11.7/ms factor, 0.5–1.7 clamp and staged pixel/distance adjustment.
+- **S3 and S4 verified** in the prompt passages above. `skills/shader-art-coding/references/frame-budgets.md` L17–21 independently distinguishes timing domains and invalid queries.
+- **S5 verified** in `worlds/landscape-engine/crates/solstice-render/src/gi/depth_pyramid.rs` L1–6. A screen-aligned nearest-depth hierarchy serves traces. Culling uses farthest depth on a power-of-two grid.
+- **S8 verified with scope limit.** `skills/shader-art-coding/scripts/glsl_tools.py` L350–354 rejects the listed sine-hash forms and warns on rounding. L365–367 checks literal smoothstep edges separately. It does not prove the order of computed edges.
+- **S9 verified** in `worlds/landscape-engine/docs/vegetation-performance.md` L26–28 and L70–72. The two forest comparisons use different scene sizes. The 27.58 MiB at capacity 262,144 excludes pipelines and screen-sized targets. First use pays the allocation cost.
+- **S1 verified.** In the landscape engine, `docs/performance-audit.md` L50–55, L62–75 reports six-round median read/move times of 17.1014 → 0.0394 ms for 8,192 objects and 308.5094 → 0.1608 ms for 32,768, with matching checksums. The historical reverse scan is documented there. At the pin, `crates/solstice-render/src/motion.rs` L110–122, L214–215 and L252–269 implement direct lookup, overwrite and previous-transform preservation. A jump intentionally settles the new transform immediately. Include that exception in T2.1.
+- **S6 and S7 verified.** The same audit L57–60 and L75–80 reports matching order and header savings of about 32 bytes/page on 64-bit and 16 on wasm32. The larger heap entry precludes a total-memory claim. In `crates/solstice-render/src/streaming/residency.rs` L14–47 both graph directions use flat storage. L172–174 and L469–495 build a heap with smaller page IDs winning equal priorities and bound extraction by remaining fetch capacity.
+- **D1 verified as context.** In the landscape engine, `apps/viewer/web/auto-quality.js` L1–21 and L37–44 cover downward-only scaling, high-DPI fallback and skipping loading reports. `docs/streaming.md` L40–43 and L85–89 cover parent-first installation and bounded installs. `docs/vegetation-performance.md` L92 and L99 require isolated timing and alternating order. `frame-budgets.md` L13–24 specifies ABBA. Dive's `shaders.js` L435–437 fades vegetation by distance.
+
+### Coverage and ranking additions
+
+Git blob comparisons passed for 90 shader-skills files and three glsl-studies files, including both MIT licenses. The 76 evaluation files contain 34 distinct blobs. The nine positive and three negative tasks test skill activation, checker traces and output rather than runtime speed (`evals/README.md` L3–12 and the case graders). No paid evaluation was run. Dive's `main.js` L395–447 merges cell runs in near-row order. Its `shaders.js` L685–755 implements reduced-resolution shafts with depth-aware blur and upsampling, a concrete S3 example. The bundler in `glsl_tools.py` L223–329 computes a name closure, retains library order, excludes user definitions and preserves directive and comment boundaries. This is a tooling example with no measured performance claim.
+
+| Candidate | Grade | Evidence and disposition |
+|---|---|---|
+| S10 — pack pages for locality under bounded lookahead | B−, pending dedup | `streaming.md` L211–241 and L284–291 restrict filling to 12 subsequent sets of the same mesh and round. An alternative searching 256 sets across meshes reached 99% occupancy yet the gate view lacked 1,058 pages instead of 643. Measure missing pages per view alongside occupancy. L243–281 change several variables together, so their total gain cannot be attributed to lookahead. |
+| S11 — age cached-view demand by redraws | C+, possible existing eviction-policy example | `streaming.md` L90–105 describes eviction churn when shadows and GI skip redraws. Count redraw opportunities and retain an inactivity escape. Compare against the existing camera-epoch policy before considering a rule. |
+| S12 — reuse lower texture mips when promoting a tier | C+, example only | `streaming.md` L108–130 describes GPU copies plus fetching missing levels and rebinding on demotion. L179–209 measures an entire rollout and excludes real networks. No isolated timing supports a separate rule. |
