@@ -1,6 +1,6 @@
 # Plan 528 — shader-skills batch (nominal Batch 532)
-
-**Status:** STAGED — UNCLAIMED (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
+**Status:** STAGED — verifying T4.1 and T4.2 only (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
+**Claimed:** codex-map@m3, 1797319526, expires 2026-12-17T07:25:26Z
 
 ## Phase 0 — T0 re-verification
 
