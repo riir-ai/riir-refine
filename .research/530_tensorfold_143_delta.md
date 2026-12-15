@@ -1,5 +1,5 @@
 # Research 530 — TensorFold 1.4.3 release delta
-**Status:** Source and admission checks complete. Conditional GPU arms remain unverified.
+**Status:** Source and admission checks complete; Metal arm verified on M5 Ultra (12/12 cells PASS, plan 530 verdict `8fb56e6aa`, 2026-12-15); CUDA arm unverified (4090 offline 2026-12-15). No corpus edits yet.
 
 2026-12-15 · **YES B−**, nominal Batch 534, [Plan 530](../.plans/530_tensorfold_143_delta.md). Research §5 independent fallback review `/root/delta_verdict` AGREE round 1. Expect 1–2 suggestions after falsification. No measured win or promotion. The previous C+ applied to parallel-V and small-M only. Both remain duplicates.
 
