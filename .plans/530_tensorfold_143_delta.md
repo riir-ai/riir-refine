@@ -15,3 +15,11 @@
 The source lease landed at `bf3bc710`. Run `clippy-driver --edition=2021 --test -D warnings .plans/b534_admission.rs -o "$scratch/admission"` with a fresh scratch directory, then execute the binary. Two tests passed. The serial trace counted 45 evaluated rows without sharing and 21 with one eight-row mark and three followers. Timeout, producer cancellation before publication and forced recomputation returned to 45 with identical output and no outstanding promises. Allocation refusal is injected. This tests work accounting under a host lock and makes no claim about concurrent scheduling or latency.
 
 See the caller audit in [Research 530](../.research/530_tensorfold_143_delta.md). Corpus publication waits for the device conditions above. No latency benchmark was run.
+
+## Metal device check
+
+Run `bash .plans/b534_metal.sh` on M5 with macOS 26 or later and the matching Swift toolchain. The wrapper fetches the external shader at the audited revision and verifies its BLAKE3. Set `B534_SHADER` to an existing copy to run offline. The Swift harness changes the guarded activation bank only, prohibits the SIMD fallback and requires the pipeline to report exactly 8192 or 12288 static threadgroup bytes.
+
+The 12 paired cells cover 63, 64 and 65 rows, two and nine K groups, a forced guarded full tile and separate padded readouts for the partial tiles. Invalid input rows contain BF16 NaNs. Normal stores must leave the output guard untouched. The padded readout must show zero. Both arms must match an exact integer oracle for the live rows. This is a correctness check on the pinned shader and makes no claim about deployed path selection or speed.
+
+The `--source-only` run on m3 rejected the lookahead mutation and deletion of each barrier. All six generated source variants compiled with the offline Metal 4.0 compiler. Device checks are still pending.
