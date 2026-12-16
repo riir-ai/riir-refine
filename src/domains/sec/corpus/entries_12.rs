@@ -15,7 +15,7 @@
 //! while sibling paths receive the same effect-bearing kind; a reader
 //! later builds a decision from the never-written state).
 //!
-//! Source: github.com/verse-lab/InVeil (Apache-2.0, LICENSE in tree) +
+//! Source: github.com/verse-lab/`InVeil` (Apache-2.0, LICENSE in tree) +
 //! arXiv:2612.22330v1 — published TLA+ protocol models with in-tree
 //! counterexample evidence confirmed by the specification authors
 //! ("the flaws are in the models, and both had no prior proofs").

@@ -360,7 +360,7 @@
 //! Batch 516 (2026-12-14, Plan 492 / Research 516 residue): the subrosa
 //! residue — the two rows plan 488 T3b deferred (amo's lane, f6cdefc1).
 //!
-//! Batch 539 (2026-12-15, Plan 536 / Research 536): the InVeil `sec`
+//! Batch 539 (2026-12-15, Plan 536 / Research 536): the `InVeil` `sec`
 //! transcription — three suggest-only `InputValidation` rules in the
 //! consensus/ledger state-machine family in `entries_12`:
 //! `quorum-counts-distinct-senders-not-message-multiplicity` (R1, the
@@ -377,7 +377,7 @@
 //! `P_` path receives the same Endorse kind; `get_decision` reads the
 //! never-written lock).
 //!
-//! Source verse-lab/InVeil @ `42ff1c9e` Apache-2.0 and
+//! Source verse-lab/`InVeil` @ `42ff1c9e` Apache-2.0 and
 //! arXiv:2612.22330v1 — published-model violations with in-tree
 //! counterexamples confirmed by the specification authors; T0 re-clone
 //! at the pin, tip unmoved, EVERY quote byte-verified (incl. the R3
