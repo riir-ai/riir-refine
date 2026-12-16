@@ -81,6 +81,14 @@ All live-state verified this session (2026-12-16):
 - Skill: `../katgpt-rs/.agents/skills/ghostlog-verify/SKILL.md` (separate repo commit).
 - `.raw/reflex` REMOVED at this commit; all quotes re-verify at Plan 541 T0 re-clone.
 
+## Recording — the pilot LANDED (2026-12-17, zed-a1bfe780@m3)
+
+- **riir-chain issue 195: GATE GREEN — the Verus scoped pilot is a GO at its pre-registered scope.** Merge `0c9ee32f` on riir-chain develop (pilot commits 97f67cf3 / 0a4b109e / cc38b291 rebased on 8674782a); issue file REMOVED per the noise rule — riir-chain HISTORY.md 2026-12-17 is the record. Landing verdict: delegated session `c48261b3-1998-47d1-ac64-e4502197721e` round 1 AGREE.
+- **Scope wording (the verdict's requirement): PORT-VERIFIED + PARITY-BOUND — never "riir-chain source verified".** The refinement is proved on the port (`.proofs/verus/src/port/`); its link to the shipped fold helpers is the parity lane (strong but empirical).
+- Gate receipt: riir-chain `.proofs/verus/verification-summary.md` — 194 verified / 0 errors ×2 (verus 0.2026.12.13.c2ee748), top theorem `theorem_exec_run_round` composes (host premises only), 6/6 negative controls rejected (incl. the verdict-added falsifiers: the 33-distinct max-over-all claim and the honest-minority agreement claim), parity lane 231 cases byte-identical vs the real crates on the merged tip, constraints hold (no assume/admit/external_body on protocol logic; port ledger ≈ 1.0% vs the 15% bar; ≈ 26 h of the 42 h cap).
+- Measured value (riir-chain `.proofs/verus/findings.md` F1): three SPEC-side bugs caught — hand-written spec statements that were mathematically false; the verifier refused them. The method's value proposition reproduced on the first shakedown.
+- Fleet-wide posture UNCHANGED (the scope decision stands): Verus lives in riir-chain `.proofs/` only; the `ghostlog-verify` skill transcribes the procedure; a second surface (T3 riir-infer-dist) is NOT filed until the work queue asks. Kill-bar/cap lessons: none fired; the toolchain pin + provisioning recipe are recorded in riir-chain `.proofs/verus/TOOLCHAIN.md` + `parity/README.md` (the blake3 rlib must be built by the same rustc release the verus binary reports).
+
 ## Caveats
 
 1. The corpus yield is CONDITIONAL on the findings-docs mining pass (Plan 541 T0) — this verdict graded the summary table + playbook + overview; candidate grades may shift a band either way at re-derivation, and the plan pre-registers that re-derivation as its first task.
