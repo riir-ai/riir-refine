@@ -1,5 +1,7 @@
 # Plan 541: ReFlex findings-transcription batch — sec consensus/retry/config-bound rules from the ReFlex verified-systems findings
 
+**Claimed:** zed-amo-idle-b542, 1797450261, expires 2026-12-18T19:10:00Z
+
 **Status:** STAGED-UNCLAIMED — plan-first per the distill law; verdict gate session `d9b927a6-45bb-4b4d-84ac-4543355a18c6` (r1 REVISE discharged → r2 recorded at the staging landing). Research 541 is the verdict of record. Nominal batch: next free at execution (541 in flight on amo = Lachesis; expect 542+).
 
 **Date:** 2026-12-16
