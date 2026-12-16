@@ -5,12 +5,12 @@
 //! @ `bff6b9f7802ff73a7f4776241f99f93f0fa5f50b` (Apache-2.0; transcription-only) —
 //! quotes verified at source. M1 NARROWED per verdict rider 5 to the delay-control
 //! atom (order-vs-latency attribution); the broader control-must-fire law is CITED
-//! as existing fleet law (the canary rule + `proof_negative_test.sh` + gpu_162's
+//! as existing fleet law (the canary rule + `proof_negative_test.sh` + `gpu_162`'s
 //! recorded mvm litmus-mutant practice), never restated. R1/R2 carried in-rule
 //! (hardware-observed methodology, author practice; A100/H200/B300 author-reported,
 //! "not re-measured in-fleet — no NVIDIA box"). Dedup re-verified at the claim HEAD
-//! `d961a75b`: entries_08 `aa-control-prices-the-fidelity-instrument` (comparator
-//! noise — compose), entries_116 R6 `on-disk-layout-check-proves-the-clone-happened`
+//! `d961a75b`: `entries_08` `aa-control-prices-the-fidelity-instrument` (comparator
+//! noise — compose), `entries_116` R6 `on-disk-layout-check-proves-the-clone-happened`
 //! (prove the mechanism RAN — adjacent axis, adjudicated in-rule), the B109/B181/B182
 //! loud-zero family (cited never restated). NotBenchable-by-domain (measurement
 //! honesty — no validator prices the attribution axis). Suggestion-tier.

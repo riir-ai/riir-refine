@@ -2933,7 +2933,7 @@ fn batch35_concepts_covered() {
         c.contains("reuse count exceeds one") && c.contains("never enters smem"),
         "staging gate concept"
     );
-    // C: kernelize floor (header 52 + resident.rs L688-688)
+    // C: kernelize floor (header 52 + resident.rs L687-688)
     let c = concept("kernelize-host-chain-after-sync-batching-floor");
     assert!(
         c.contains("sync floor of 2") && c.contains("2 syncs x 26 layers = 52"),
@@ -2954,7 +2954,7 @@ fn batch35_concepts_covered() {
     // H: adapter grad join (mod.rs L197-204 + L613-630 + L931-933)
     let c = concept("adapter-grad-join-mirrors-forward-delta-insertion-point");
     assert!(
-        c.contains("immortal by construction") && c.contains("Issue 688 H2"),
+        c.contains("immortal by construction") && c.contains("Issue 687 H2"),
         "adapter join concept"
     );
     // A: alias live handle (dispatch.rs L387-392 + L498-503)
@@ -3923,7 +3923,7 @@ fn batch43_concepts_covered() {
             .gpu_concept
             .clone()
     };
-    // A: mutable-input-scratch-residency-write-per-call (corrector.rs L461-477 vs L686-688/L729-737)
+    // A: mutable-input-scratch-residency-write-per-call (corrector.rs L461-477 vs L686-687/L729-737)
     let c = concept("mutable-input-scratch-residency-write-per-call");
     assert!(
         c.contains("same residency discipline")
@@ -27341,7 +27341,7 @@ fn batch417_adjudications_present() {
 #[test]
 fn batch418_riders_present() {
     // Batch 418 (Plan 414 / Research 449, nathanrs/tunazip @
-    // 571509688de MIT): two count-neutral riders on their owners — the R2
+    // 571509687de MIT): two count-neutral riders on their owners — the R2
     // per-intrinsic rounding rider on hip-affine (gpu_83) and the R3
     // stream-key/integer-threshold face on counter-derived-seed (gpu_03).
     let corpus = build_kernel_seed_corpus();
@@ -27352,7 +27352,7 @@ fn batch418_riders_present() {
         .unwrap_or_else(|| panic!("hip-affine present"));
     for marker in [
         "RIDING LAW (Batch 418",
-        "571509688de3bd73",
+        "571509687de3bd73",
         "__dmul_rn",
         "__dadd_rn",
         "can't fuse a multiply and an add",
@@ -27371,7 +27371,7 @@ fn batch418_riders_present() {
         .unwrap_or_else(|| panic!("counter-derived-seed present"));
     for marker in [
         "FACE (Batch 418",
-        "571509688de3bd73",
+        "571509687de3bd73",
         "STREAM-KEY DOMAIN FOLD",
         "stream_key(self.seed, DROPOUT_DOMAIN",
         "threshold = round(drop_probability * (1 << UNIFORM_BITS))",
