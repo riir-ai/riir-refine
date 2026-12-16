@@ -152,7 +152,10 @@ pub fn expected_corpus_files() -> Vec<String> {
     // Batch 538 (Plan 538 / Research 538): entries_gpu_210 joins AT
     // LANDING (the SoloSpec LoRA-self-speculation batch — the two-vec()
     // shape: entries() holds KO1+KO2, entries_late() holds KO3+KO4).
-    for n in 1..=211 {
+    // Batch 543 (Plan 521 / Research 521): the range cap follows the
+    // landing — entries_gpu_212 joins (the omlx PR #6203 delta, the
+    // discipline holding).
+    for n in 1..=212 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -508,6 +511,9 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         // Batch 541 (Plan 540 / Research 540): entries_gpu_211 joins AT LANDING (the Lachesis
         // PTX-semantics batch — K1/K2/K3 the memory-model laws).
         entries_gpu_211,
+        // Batch 543 (Plan 521 / Research 521): entries_gpu_212 joins AT LANDING (the omlx
+        // PR #6203 sampled-batch verify delta — the kind-routing law).
+        entries_gpu_212,
         entries_gpu_37,
         entries_gpu_36,
         entries_gpu_01,
@@ -1433,7 +1439,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 212); // Batch 541 (Plan 540 / Research 540): entries_gpu_211 joins AT LANDING (popcorn + gpu_01..211 — the Lachesis PTX-semantics batch, the memory-model laws) prior: Batch 538 (Plan 538 / Research 538): entries_gpu_210 joins AT LANDING (popcorn + gpu_01..210 — the SoloSpec LoRA-self-speculation batch) // Batch 538 (Plan 538 / Research 538): entries_gpu_210 joins AT LANDING (the SoloSpec LoRA-self-speculation batch; popcorn + gpu_01..210) prior: Batch 503 slice 2 (Plan 481 / Research 509): entries_gpu_209 joins AT LANDING (the SmartImposter impostor-family kernel half; popcorn + gpu_01..209) prior: Batch 528 rebase (Plan 525): entries_gpu_208 joins AT LANDING (the TurboNAX DET_I32 batch — RENUMBERED 207→208 at the rebase, the B529 dual-allocation collision; popcorn + gpu_01..208) prior: Batch 529 (Plan 526): entries_gpu_207 joins AT LANDING (popcorn + gpu_01..207 — the mlx-serve PR-1692 delta batch, the discipline holding) prior: Issue-287 repair + Batch 526 (Plan 522): entries_gpu_204 + entries_gpu_205 join (the B525 blind repaired — both lists, this commit) + entries_gpu_206 joins AT LANDING (the refract batch; popcorn + gpu_01..206)
+        assert_eq!(names.len(), 213); // Batch 543 (Plan 521 / Research 521): entries_gpu_212 joins AT LANDING (popcorn + gpu_01..212 — the omlx PR #6203 sampled-batch verify delta, the kind-routing law) prior: Batch 541 (Plan 540 / Research 540): entries_gpu_211 joins AT LANDING (popcorn + gpu_01..211 — the Lachesis PTX-semantics batch, the memory-model laws) prior: Batch 538 (Plan 538 / Research 538): entries_gpu_210 joins AT LANDING (popcorn + gpu_01..210 — the SoloSpec LoRA-self-speculation batch) // Batch 538 (Plan 538 / Research 538): entries_gpu_210 joins AT LANDING (the SoloSpec LoRA-self-speculation batch; popcorn + gpu_01..210) prior: Batch 503 slice 2 (Plan 481 / Research 509): entries_gpu_209 joins AT LANDING (the SmartImposter impostor-family kernel half; popcorn + gpu_01..209) prior: Batch 528 rebase (Plan 525): entries_gpu_208 joins AT LANDING (the TurboNAX DET_I32 batch — RENUMBERED 207→208 at the rebase, the B529 dual-allocation collision; popcorn + gpu_01..208) prior: Batch 529 (Plan 526): entries_gpu_207 joins AT LANDING (popcorn + gpu_01..207 — the mlx-serve PR-1692 delta batch, the discipline holding) prior: Issue-287 repair + Batch 526 (Plan 522): entries_gpu_204 + entries_gpu_205 join (the B525 blind repaired — both lists, this commit) + entries_gpu_206 joins AT LANDING (the refract batch; popcorn + gpu_01..206)
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));

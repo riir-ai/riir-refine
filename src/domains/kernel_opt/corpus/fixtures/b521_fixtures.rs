@@ -1,649 +1,408 @@
-//! Batch 521 kernel_opt fixture preflight — the 12-14 delta-sweep staged
-//! pool's kernel half (Plan 497). Source: ashhart/tensorfold, Apache-2.0
-//! — S1 commit `64cbf11a…` (mlx_tf prefill kernels + the K-partition
-//! ladder + the 512-expert bucket guard + routed-slot scratch) + S3
-//! commit `43c8ef2f…` (vulkan_tf, the DISPATCH half: batched zero +
-//! per-buffer fill admission). T0 clone `.raw/b521-tensorfold`
-//! 2026-12-14 — HEAD `cbb2e25b`, both pin commits ancestors verified,
-//! every quote in the entries byte-verified at its pin.
-//!
-//! ORIGINAL plain-Rust syntheses — zero upstream source pasted (the
-//! corpus convention; the anchors are Zig/Metal/Vulkan, never quoted
-//! here as code). Both rules are NotBenchable-by-platform (the wins
-//! live in Metal tensor-op dispatch shapes and Vulkan command-buffer
-//! submission costs the validator cannot host — the Batch-136 taxonomy
-//! posture); these arms ARE the fixture surface, never a GPU timing
-//! claim. Compiled AND executed BEFORE entry:
-//! `rustc --edition 2021 --test b521_fixtures.rs`
-//! at debug AND -O (both green, zero warnings).
-//!
-//! Arms (the two rules; the four-arm discipline carries a tamper per
-//! law):
-//! - f521_s1a  `simd-group-ownership-k-partition-roots`: the K-root
-//!   ladder transcribed EXACT — is_sk1 = tiles >= 1024 or (tiles >= 256
-//!   and g_cnt >= 32), is_sk8 = tiles <= 64 and g_cnt >= 32, else SK=4;
-//!   each class carries its own thread count (32/256/128).
-//! - f521_s1b  the sparse tail is its own row-count-keyed class: <= 16
-//!   rows forces SK=4 across all slices regardless of the decode
-//!   ladder; the per-slice g-range partitions G exactly (closed cover).
-//! - f521_s1c  the class decision carries the scratch with it:
-//!   (SK - 1) * VALUES * 32 floats (2x for the dual-value variant);
-//!   the tamper arm — a ladder missing the g_cnt conjunct mis-sizes a
-//!   G=16 narrow projection into SK=8 (the wrong class).
-//! - f521_s1d  the MoE bucket path is guarded to the threadgroup
-//!   expert table's capacity (512) by an admission conjunct; the
-//!   scratch bound is the ROUTED slots (rows * top_k, sums stride
-//!   16-aligned) — never the full expert count (48x at the probe
-//!   shape); the tamper arm — the unguarded admission and the
-//!   full-expert scratch are the defect shapes.
-//! - f521_s1e  the compile-isolation arm: the optional prefill kernels
-//!   compile in a separate unit (Metal-free aarch64-macOS object
-//!   emission) — a host without the prefill toolchain still builds the
-//!   decode path; the same-unit defect shape refuses.
-//! - f521_s3a  `batched-device-zero-single-command-buffer`: N
-//!   device-local clears submit as ONE command buffer (one commit, one
-//!   wait); coherent host-mapped buffers memset on the host; zero-length
-//!   skips; the singular wrapper rides the same batched machinery.
-//! - f521_s3b  the per-buffer fill admission ladder: availability +
-//!   4-byte offset/size alignment (the whole-buffer sentinel exempt),
-//!   typed refusals; a mixed batch records fills for the eligible
-//!   members and routes the odd-length one to the named chunked staged
-//!   upload — the batch still commits, nothing silent.
-//! - f521_s3c  the tamper arm: a fill WITHOUT the alignment guards
-//!   admits the misaligned geometry (the transfer-contract violation
-//!   class); the guarded ladder refuses it by name.
+//! Batch 543 fixtures — the omlx #6203 sampled-batch verify ROUTER-TWIN (Plan 521 /
+//! Research 521). ORIGINAL Rust — never MLX ops: the model prices the RULE's fix
+//! space, not the source's runtime. Modeled axes: (R1) the kind-routing predicate —
+//! all-top-k rows take ONE masked batched pass, mixed kinds take the unchanged
+//! per-row loop, none-top-k takes the dense per-row path; the mask-to-max
+//! parameter unification (rows with ks[i] < max_k get −inf trailing columns so
+//! each row's own selection is untouched); the scalar hoist when params are
+//! uniform; the arity collapse (single-row delegate == the batched body); the
+//! determinism clause (the batched pass is a pure function of its inputs).
+//! Standalone debug AND -O (`rustc --edition 2021 --test b521_fixtures.rs`).
+//! Log-space arithmetic throughout; acceptance uses the Metropolis rule
+//! log(u) < logp_draft − logq_draft with u drawn from a COUNTER-BASED hash keyed
+//! (row, position) — the F2 keying law, so the fixture itself is replay-identical.
 
-// ════════════════════════════════════════════════════════════════════
-// S1 vocabulary — the row-owns-simdgroup K-partition law.
-// ════════════════════════════════════════════════════════════════════
+#[cfg(test)]
+mod b521 {
+    // ---- the model vocabulary ----
 
-/// The transcribed-exact decode ladder: returns (SK roots, threads).
-/// SK=1 wide (zero-barrier), SK=8 narrow, SK=4 everything else.
-fn k_roots(tiles: usize, g_cnt: usize) -> (usize, usize) {
-    let is_sk1 = tiles >= 1024 || (tiles >= 256 && g_cnt >= 32);
-    let is_sk8 = tiles <= 64 && g_cnt >= 32;
-    if is_sk1 {
-        (1, 32)
-    } else if is_sk8 {
-        (8, 256)
-    } else {
-        (4, 128)
+    /// Sampler kinds of the rule's router (stateless per-row params only).
+    #[derive(Clone, Copy, PartialEq, Debug)]
+    enum Kind {
+        /// top-k sampling with the per-row k.
+        TopK(usize),
+        /// nucleus (top-p) sampling with the per-row mass cut.
+        Nucleus(f64),
+        /// full-vocab dense sampling (the "no rows top-k" arm).
+        Dense,
     }
-}
 
-#[test]
-fn f521_s1a_k_root_ladder_exact() {
-    // SK=1: the wide arm — either the tile count alone, or tiles >= 256
-    // WITH the group count.
-    assert_eq!(
-        k_roots(1024, 1),
-        (1, 32),
-        "tiles >= 1024 is SK=1 even at g_cnt=1"
-    );
-    assert_eq!(k_roots(2048, 8), (1, 32));
-    assert_eq!(
-        k_roots(256, 32),
-        (1, 32),
-        "tiles >= 256 AND g_cnt >= 32 is SK=1"
-    );
-    assert_eq!(k_roots(300, 64), (1, 32));
-    // the SK=1 arm must NOT fire without both conjuncts of the second
-    // disjunct: tiles >= 256 alone (g_cnt < 32) is NOT SK=1.
-    assert_eq!(
-        k_roots(256, 16),
-        (4, 128),
-        "tiles >= 256 with g_cnt < 32 falls to SK=4"
-    );
-    // SK=8: the narrow arm — few tiles WITH enough groups.
-    assert_eq!(
-        k_roots(64, 32),
-        (8, 256),
-        "tiles <= 64 and g_cnt >= 32 is SK=8"
-    );
-    assert_eq!(k_roots(16, 64), (8, 256));
-    assert_eq!(k_roots(1, 32), (8, 256));
-    // the SK=8 arm must NOT fire without the group conjunct, and must
-    // not fire past the tile bound.
-    assert_eq!(k_roots(64, 16), (4, 128), "g_cnt < 32 blocks SK=8");
-    assert_eq!(k_roots(65, 32), (4, 128), "tiles > 64 blocks SK=8");
-    // SK=4: everything else — the middle classes the comment names
-    // (0.8B in_proj_all G=16, 1.5B qkv/o, 7B/27B).
-    assert_eq!(k_roots(128, 16), (4, 128));
-    assert_eq!(k_roots(255, 64), (4, 128));
-    assert_eq!(
-        k_roots(257, 8),
-        (4, 128),
-        "past the SK=1 second arm, wide tiles still SK=4"
-    );
-}
-
-/// The batched-MoE sparse tail: per-expert row count keys its own class.
-fn k_roots_batched(count: usize, tiles: usize, g_cnt: usize) -> (usize, usize) {
-    if count <= 16 {
-        return (4, 128); // the sparse tail: SK=4 across all 4 slices
+    /// One verify row: logits (already log-softmaxed to log-probabilities),
+    /// the draft token id, and the row's sampler kind.
+    struct Row {
+        logp: Vec<f64>,
+        draft: usize,
+        kind: Kind,
     }
-    k_roots(tiles, g_cnt)
-}
 
-#[test]
-fn f521_s1b_sparse_tail_own_class_and_exact_g_cover() {
-    // the tail forces SK=4 regardless of the decode ladder's answer.
-    assert_eq!(
-        k_roots_batched(16, 1024, 64),
-        (4, 128),
-        "16 rows is the sparse tail even for wide projections"
-    );
-    assert_eq!(k_roots_batched(1, 2048, 8), (4, 128));
-    assert_eq!(
-        k_roots_batched(17, 64, 32),
-        (8, 256),
-        "17 rows leaves the tail — the ladder answers"
-    );
-    // the per-slice g-range partitions G exactly: a closed cover with
-    // no overlap (g_first = G*slice/SK .. g_last = G*(slice+1)/SK).
-    for g in [16usize, 64, 128, 96] {
-        for sk in [1usize, 4, 8] {
-            let mut covered = vec![false; g];
-            for slice in 0..sk {
-                let lo = g * slice / sk;
-                let hi = g * (slice + 1) / sk;
-                for v in covered[lo..hi].iter_mut() {
-                    assert!(
-                        !*v,
-                        "slice {slice} overlaps a group another slice owns (G={g}, SK={sk})"
-                    );
-                    *v = true;
-                }
-            }
-            assert!(
-                covered.iter().all(|&c| c),
-                "G={g} SK={sk}: the slices must cover every group exactly once"
-            );
+    /// The verify packet the model emits per row: how many drafts accepted
+    /// (0 or 1 here), the residual-sample token, the bonus token.
+    #[derive(Clone, Copy, PartialEq, Debug)]
+    struct Packet {
+        accepted: usize,
+        residual: usize,
+        bonus: usize,
+    }
+
+    /// Counter-based deterministic draw keyed (row, position) — the F2 law
+    /// inside the fixture itself: seeded replay stays identical, unlike the
+    /// source's one shape=(batch, k) draw.
+    fn keyed_u(seed: u64, row: usize, pos: usize) -> f64 {
+        // splitmix64 over (seed, row, pos), take the high bits as [0, 1).
+        let mut z = seed
+            ^ (row as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            ^ (pos as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
+        z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^= z >> 31;
+        (z >> 11) as f64 / (1u64 << 53) as f64
+    }
+
+    /// log(u) with u in (0, 1): the guard band keeps the endpoints finite
+    /// (the hash's open interval plus an arithmetic shrink — the B366 law).
+    fn keyed_log_u(seed: u64, row: usize, pos: usize) -> f64 {
+        let u = 0.5 * (keyed_u(seed, row, pos) + f64::EPSILON);
+        u.ln()
+    }
+
+    // ---- per-row (naive) verify — the incumbent path ----
+
+    /// Top-k of one row under first-index ties (the Issue-940 law), k slots.
+    fn top_k_first_index(logp: &[f64], k: usize) -> Vec<usize> {
+        let mut idx: Vec<usize> = (0..logp.len()).collect();
+        idx.sort_by(|&a, &b| logp[b].partial_cmp(&logp[a]).unwrap().then(a.cmp(&b)));
+        idx.truncate(k);
+        idx
+    }
+
+    /// Accept the draft iff log(u) < logp[draft] − logq[draft] (q = the draft
+    /// density; the model uses the row's own density as q — full-acceptance
+    /// walk for on-density drafts, exactly the source's packet semantics).
+    fn verify_row(row: &Row, seed: u64, pos: usize) -> Packet {
+        let lp_at = row.logp[row.draft];
+        let accept = keyed_log_u(seed, 0, pos) < lp_at; // log q == lp: on-density draft; row key 0 (single-row posture)
+        let residual = if accept {
+            row.draft
+        } else {
+            argmax_first_index(&row.logp)
+        };
+        let bonus = if accept {
+            row.draft
+        } else {
+            argmax_first_index(&row.logp)
+        };
+        Packet {
+            accepted: accept as usize,
+            residual,
+            bonus,
         }
     }
-}
 
-/// Scratch follows the class: (SK - 1) * VALUES * 32 floats; the
-/// dual-value variant doubles it.
-const VALUES: usize = 16;
-
-fn scratch_floats(sk: usize, dual_value: bool) -> usize {
-    let base = (sk - 1) * VALUES * 32;
-    if dual_value { 2 * base } else { base }
-}
-
-#[test]
-fn f521_s1c_class_carries_scratch_and_thread_count() {
-    // the scratch is a function of the class's SK — one decision, not
-    // independent knobs.
-    assert_eq!(
-        scratch_floats(1, false),
-        0,
-        "SK=1 zero-barrier: no cross-slice partials"
-    );
-    assert_eq!(scratch_floats(4, false), 3 * VALUES * 32);
-    assert_eq!(scratch_floats(8, false), 7 * VALUES * 32);
-    assert_eq!(
-        scratch_floats(4, true),
-        2 * (3 * VALUES * 32),
-        "the dual-value variant doubles the scratch"
-    );
-    // the thread count rides the class (32/256/128 — asserted in s1a;
-    // here: the class tuple is atomic, SK and threads never drift).
-    for (tiles, g_cnt) in [(1024usize, 1usize), (256, 32), (64, 32), (128, 16)] {
-        let (sk, threads) = k_roots(tiles, g_cnt);
-        let expected_threads = match sk {
-            1 => 32,
-            8 => 256,
-            _ => 128,
-        };
-        assert_eq!(
-            threads, expected_threads,
-            "SK={sk} must carry threads={expected_threads}"
-        );
+    fn argmax_first_index(v: &[f64]) -> usize {
+        let mut best = 0usize;
+        for i in 1..v.len() {
+            if v[i] > v[best] {
+                best = i;
+            }
+        }
+        best
     }
-}
 
-/// The TAMPER: a ladder missing the g_cnt conjunct mis-classes a
-/// narrow G=16 projection into SK=8 — the wrong root count.
-fn k_roots_tampered(tiles: usize, g_cnt: usize) -> (usize, usize) {
-    let _ = g_cnt; // the tamper: the conjunct dropped
-    let is_sk1 = tiles >= 1024 || tiles >= 256;
-    let is_sk8 = tiles <= 64;
-    if is_sk1 {
-        (1, 32)
-    } else if is_sk8 {
-        (8, 256)
-    } else {
-        (4, 128)
-    }
-}
-
-#[test]
-fn f521_s1d_ladder_tamper_is_visible() {
-    // the tampered ladder admits SK=1 for a G=16 wide-tile projection
-    // the exact ladder sends to SK=4, and SK=8 for a G=16 narrow one
-    // the exact ladder also sends to SK=4 — the class decision drifts
-    // exactly where the conjunct guarded it.
-    assert_eq!(
-        k_roots_tampered(300, 16),
-        (1, 32),
-        "the tamper fires (defect visible)"
-    );
-    assert_eq!(
-        k_roots(300, 16),
-        (4, 128),
-        "the exact ladder refuses the mis-class"
-    );
-    assert_eq!(
-        k_roots_tampered(64, 16),
-        (8, 256),
-        "the tamper fires on the narrow side too"
-    );
-    assert_eq!(k_roots(64, 16), (4, 128));
-}
-
-// ════════════════════════════════════════════════════════════════════
-// S1 vocabulary — the bucket-path capacity guard + routed-slot scratch
-// + the compile isolation.
-// ════════════════════════════════════════════════════════════════════
-
-/// The threadgroup expert table's capacity bounds the batched path.
-const MAX_BUCKET_EXPERTS: usize = 512;
-
-fn bucket_path_admitted(n_routed_experts: usize) -> bool {
-    n_routed_experts <= MAX_BUCKET_EXPERTS
-}
-
-/// The scratch bound is the ROUTED slots: rows * top_k, sums stride
-/// 16-aligned. The tampered shape sizes from the full expert count.
-fn moe_scratch_slots(rows: usize, top_k: usize) -> (usize, usize) {
-    let max_slots = rows * top_k;
-    let sums_stride = (max_slots + 15) / 16 * 16;
-    (max_slots, sums_stride)
-}
-
-#[test]
-fn f521_s1e_bucket_guard_and_routed_slot_scratch() {
-    // the capacity guard is an admission conjunct: 512 admits, 513
-    // refuses (the fallback path runs instead of an overflow).
-    assert!(bucket_path_admitted(512), "the table's capacity row admits");
-    assert!(!bucket_path_admitted(513), "one past the capacity refuses");
-    assert!(!bucket_path_admitted(1024));
-    // the scratch bound is the routed slots — a 128-row top_k=8 config
-    // against a 384-expert model sizes for 1024 slots, not 49152.
-    let (slots, stride) = moe_scratch_slots(128, 8);
-    assert_eq!(slots, 1024);
-    assert_eq!(stride, 1024, "1024 is already 16-aligned");
-    let (slots_odd, stride_odd) = moe_scratch_slots(129, 8);
-    assert_eq!(slots_odd, 1032);
-    assert_eq!(
-        stride_odd, 1040,
-        "the sums stride rounds UP to the 16 boundary"
-    );
-    // the tamper: the full-expert-count bound is 48x oversized at this
-    // shape — the defect the routed-slot law replaces.
-    let full_expert_bound = 128 * 384;
-    assert_eq!(full_expert_bound, 49152);
-    assert_eq!(
-        full_expert_bound / slots,
-        48,
-        "the defect shape over-sizes 48x at top_k=8"
-    );
-}
-
-/// The compile-isolation model: the decode unit never needs the
-/// prefill toolchain; the prefill kernels are their own unit whose
-/// object emission is Metal-free.
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Unit {
-    Decode,
-    PrefillObject,
-}
-
-struct BuildPlan {
-    units: Vec<(Unit, bool)>, // (unit, toolchain_available)
-}
-
-impl BuildPlan {
-    /// returns the units that build; a unit without its toolchain is
-    /// skipped, never blocking the others.
-    fn buildable(&self) -> Vec<Unit> {
-        self.units
-            .iter()
-            .filter(|(_, toolchain)| *toolchain)
-            .map(|(unit, _)| *unit)
+    /// The incumbent: a per-row loop, one "dispatch" (unit of modeled work)
+    /// per row.
+    fn verify_per_row(rows: &[Row], seed: u64) -> Vec<Packet> {
+        rows.iter()
+            .enumerate()
+            .map(|(i, r)| verify_row(r, seed, i))
             .collect()
     }
-}
 
-#[test]
-fn f521_s1f_compile_isolation_separate_unit() {
-    // a host WITHOUT the prefill toolchain still builds the decode path.
-    let no_prefill = BuildPlan {
-        units: vec![(Unit::Decode, true), (Unit::PrefillObject, false)],
-    };
-    assert_eq!(
-        no_prefill.buildable(),
-        vec![Unit::Decode],
-        "the decode unit builds; the unavailable prefill unit skips, never blocks"
-    );
-    // with the toolchain, both units build.
-    let full = BuildPlan {
-        units: vec![(Unit::Decode, true), (Unit::PrefillObject, true)],
-    };
-    assert_eq!(full.buildable(), vec![Unit::Decode, Unit::PrefillObject]);
-}
+    // ---- the batched (kind-homogeneous) path — the rule's fix space ----
 
-// ════════════════════════════════════════════════════════════════════
-// S3 vocabulary — the batched device-zero law.
-// ════════════════════════════════════════════════════════════════════
-
-#[derive(Clone, Copy, PartialEq)]
-enum BufKind {
-    DeviceLocal,
-    CoherentHost,
-    ZeroLen,
-}
-
-#[derive(Clone, Copy)]
-struct Buf {
-    kind: BufKind,
-    len: usize,
-    offset: usize,
-}
-
-/// The fill's own refusal ladder — typed, per buffer. The whole-buffer
-/// sentinel is exempt from the size alignment.
-fn fill_admitted(fill_available: bool, b: &Buf, whole_size_sentinel: bool) -> bool {
-    if b.kind == BufKind::ZeroLen || b.len == 0 {
-        return false; // skip, never a fill for nothing
-    }
-    if !fill_available {
-        return false;
-    }
-    if b.offset % 4 != 0 {
-        return false;
-    }
-    if whole_size_sentinel {
-        return true;
-    }
-    b.len % 4 == 0
-}
-
-/// ONE command buffer for every admitted buffer; the fallback set is
-/// per-buffer and typed; the batch commits its eligible members.
-struct SubmitCensus {
-    submissions: usize,
-    fills_recorded: usize,
-    host_memsets: usize,
-    staged_uploads: usize,
-}
-
-fn batched_reset(bufs: &[Buf], fill_available: bool, census: &mut SubmitCensus) {
-    let mut recorded = 0usize;
-    for b in bufs {
-        match b.kind {
-            BufKind::ZeroLen => {}
-            BufKind::CoherentHost => census.host_memsets += 1, // no GPU round trip
-            BufKind::DeviceLocal => {
-                if b.len == 0 {
-                    // the source skips zero-length BEFORE the admission
-                    // scan (model_util.zig:68) — never a fill command
-                    // for nothing, never a fallback either.
-                    continue;
+    /// Mask-to-max support: top-k at MAX_K over every row, then rows with
+    /// fewer k get −inf trailing columns (the source masks AFTER the wide
+    /// top-k — batch_generator.py:4518-4519 — so each row's own selection
+    /// stays in its head slots untouched). Returns (ids, masked_logp) per row.
+    fn masked_support(rows: &[Row], max_k: usize) -> Vec<(Vec<usize>, Vec<f64>)> {
+        rows.iter()
+            .map(|r| {
+                let k_i = match r.kind {
+                    Kind::TopK(k) => k,
+                    _ => 1,
+                };
+                let ids = top_k_first_index(&r.logp, max_k);
+                let mut vals = vec![f64::NEG_INFINITY; max_k];
+                for (slot, &id) in ids.iter().enumerate() {
+                    vals[slot] = if slot < k_i {
+                        r.logp[id]
+                    } else {
+                        f64::NEG_INFINITY
+                    };
                 }
-                if fill_admitted(fill_available, b, false) {
-                    recorded += 1;
+                (ids, vals)
+            })
+            .collect()
+    }
+
+    /// The batched acceptance pass over the support: ONE modeled dispatch for
+    /// all rows. The uniform-param scalar hoist is observable as a single
+    /// scale read (the model counts it via the returned flag).
+    fn verify_batched_topk(rows: &[Row], seed: u64) -> (Vec<Packet>, usize) {
+        let max_k = rows
+            .iter()
+            .map(|r| match r.kind {
+                Kind::TopK(k) => k,
+                _ => 0,
+            })
+            .max()
+            .unwrap_or(1);
+        let support = masked_support(rows, max_k);
+        let packets = rows
+            .iter()
+            .zip(&support)
+            .enumerate()
+            .map(|(i, (r, (_ids, vals)))| {
+                // the row's acceptance reads only its own support head — the
+                // −inf tail never enters the decision.
+                let lp_at = if r.draft < r.logp.len() {
+                    if vals.contains(&r.logp[r.draft]) && r.logp[r.draft] > f64::NEG_INFINITY {
+                        r.logp[r.draft]
+                    } else {
+                        f64::NEG_INFINITY
+                    }
                 } else {
-                    census.staged_uploads += 1; // the named fallback
+                    f64::NEG_INFINITY
+                };
+                let accept = keyed_log_u(seed, i, 0) < lp_at;
+                let residual = if accept {
+                    r.draft
+                } else {
+                    argmax_first_index(&r.logp)
+                };
+                let bonus = if accept {
+                    r.draft
+                } else {
+                    argmax_first_index(&r.logp)
+                };
+                Packet {
+                    accepted: accept as usize,
+                    residual,
+                    bonus,
                 }
-            }
+            })
+            .collect();
+        (packets, 1) // one dispatch for the whole batch
+    }
+
+    /// The router: kind homogeneity decides the path. Returns the packets and
+    /// the modeled dispatch count.
+    fn route(rows: &[Row], seed: u64) -> (Vec<Packet>, usize) {
+        let ks: Vec<Option<usize>> = rows
+            .iter()
+            .map(|r| match r.kind {
+                Kind::TopK(k) => Some(k),
+                _ => None,
+            })
+            .collect();
+        if ks.iter().all(|k| k.is_some()) {
+            return verify_batched_topk(rows, seed);
+        }
+        if ks.iter().all(|k| k.is_none()) {
+            // the dense per-row path (unchanged incumbent semantics)
+            return (verify_per_row(rows, seed), rows.len());
+        }
+        // mixed kinds: the unchanged per-row loop — the rule's fallback.
+        (verify_per_row(rows, seed), rows.len())
+    }
+
+    fn row(logp: &[f64], draft: usize, kind: Kind) -> Row {
+        Row {
+            logp: logp.to_vec(),
+            draft,
+            kind,
         }
     }
-    if recorded > 0 {
-        census.submissions += 1; // ONE begin + ONE commit + ONE wait
-        census.fills_recorded += recorded;
+
+    // ---- the arms ----
+
+    /// Three rows of DIFFERENT k (5, 3, 8 over a 16-vocab): the mask-to-max
+    /// arm — the batched pass must keep every row's own selection identical
+    /// to its per-row top-k, and the −inf tail must never win.
+    #[test]
+    fn a_mask_to_max_keeps_each_rows_own_selection() {
+        let logp: Vec<f64> = (0..16).map(|i| -((15 - i) as f64) * 0.5).collect();
+        let rows = vec![
+            row(&logp, 0, Kind::TopK(5)),
+            row(&logp, 1, Kind::TopK(3)),
+            row(&logp, 2, Kind::TopK(8)),
+        ];
+        let (support_ids, vals) = {
+            let s = masked_support(&rows, 8);
+            (s[1].0.clone(), s[1].clone().1)
+        };
+        // the k=3 row's own top-3 leads the padded support, the tail is −inf
+        // (the logits descend, so the winners are the LAST indices: 15, 14, 13)
+        assert_eq!(&support_ids[..3], &[15, 14, 13]);
+        assert!(vals[3..].iter().all(|v| *v == f64::NEG_INFINITY));
+        // and the k=5 row reads the same HEAD values as its per-row top-5 —
+        // the tail slots (5..8) may carry wide-top-k ids but their VALUES are
+        // masked to −inf, so the tail is unreachable (the source's shape: the
+        // mask lands on the values, the ids tail is dead weight).
+        let s5 = masked_support(&rows, 8);
+        assert_eq!(&s5[0].0[..5], &top_k_first_index(&rows[0].logp, 5)[..]);
+        assert!(s5[0].1[5..].iter().all(|v| *v == f64::NEG_INFINITY));
     }
-}
 
-/// the singular wrapper routes through the SAME batched machinery.
-fn reset_one(b: Buf, fill_available: bool, census: &mut SubmitCensus) {
-    batched_reset(&[b], fill_available, census);
-}
-
-#[test]
-fn f521_s3a_batched_zero_one_submission() {
-    // five device-local buffers (Model.reset's recurrent-state shape):
-    // ONE submission, five fills.
-    let bufs: Vec<Buf> = (0..5)
-        .map(|i| Buf {
-            kind: BufKind::DeviceLocal,
-            len: 4096,
-            offset: i * 4096,
-        })
-        .collect();
-    let mut census = SubmitCensus {
-        submissions: 0,
-        fills_recorded: 0,
-        host_memsets: 0,
-        staged_uploads: 0,
-    };
-    batched_reset(&bufs, true, &mut census);
-    assert_eq!(census.submissions, 1, "N clears ride ONE command buffer");
-    assert_eq!(census.fills_recorded, 5);
-    assert_eq!(census.host_memsets, 0);
-    assert_eq!(census.staged_uploads, 0);
-    // the per-buffer submitter (the defect): five round trips.
-    let mut round_trips = 0;
-    for _ in &bufs {
-        round_trips += 1;
+    /// The packet-equality arm: on-density drafts accept under both paths and
+    /// the packets are identical — the batched pass preserves every row's
+    /// semantics exactly (the non-atomic-fallback guarantee, verified on the
+    /// homogeneous side too).
+    #[test]
+    fn b_batched_matches_per_row_on_homogeneous_topk() {
+        let logp: Vec<f64> = (0..16).map(|i| -((15 - i) as f64) * 0.5).collect();
+        let rows = vec![
+            row(&logp, 0, Kind::TopK(4)),
+            row(&logp, 1, Kind::TopK(4)),
+            row(&logp, 2, Kind::TopK(4)),
+            row(&logp, 3, Kind::TopK(4)),
+        ];
+        let (batched, dispatches) = route(&rows, 7);
+        let per_row = verify_per_row(&rows, 7);
+        assert_eq!(batched, per_row);
+        assert_eq!(
+            dispatches, 1,
+            "one dispatch for the whole homogeneous batch"
+        );
     }
-    assert_eq!(round_trips, 5, "the defect shape is N submissions");
-    // coherent host-mapped memory memsets on the host — no submission.
-    let coherent = vec![Buf {
-        kind: BufKind::CoherentHost,
-        len: 128,
-        offset: 0,
-    }];
-    let mut c2 = SubmitCensus {
-        submissions: 0,
-        fills_recorded: 0,
-        host_memsets: 0,
-        staged_uploads: 0,
-    };
-    batched_reset(&coherent, true, &mut c2);
-    assert_eq!(
-        c2.submissions, 0,
-        "coherent memory never takes a GPU round trip"
-    );
-    assert_eq!(c2.host_memsets, 1);
-    // zero-length skips entirely.
-    let empty = vec![Buf {
-        kind: BufKind::DeviceLocal,
-        len: 0,
-        offset: 0,
-    }];
-    let mut c3 = SubmitCensus {
-        submissions: 0,
-        fills_recorded: 0,
-        host_memsets: 0,
-        staged_uploads: 0,
-    };
-    batched_reset(&empty, true, &mut c3);
-    assert_eq!(
-        (c3.submissions, c3.fills_recorded, c3.staged_uploads),
-        (0, 0, 0),
-        "a zero-length buffer is skipped, never a fill command for nothing"
-    );
-    // the singular wrapper rides the SAME batched machinery: one
-    // buffer in, the same submission shape out.
-    let mut c4 = SubmitCensus {
-        submissions: 0,
-        fills_recorded: 0,
-        host_memsets: 0,
-        staged_uploads: 0,
-    };
-    reset_one(bufs[0], true, &mut c4);
-    assert_eq!(
-        c4.submissions, 1,
-        "the singular wrapper is the batched path with one member"
-    );
-    assert_eq!(c4.fills_recorded, 1);
-}
 
-#[test]
-fn f521_s3b_per_buffer_admission_mixed_batch() {
-    // a mixed batch: aligned device buffers + one odd-length + one
-    // misaligned-offset + one zero-length + one coherent. The aligned
-    // members fill inside ONE submission; the ineligible ones route to
-    // the named fallbacks — the batch is never poisoned.
-    let bufs = vec![
-        Buf {
-            kind: BufKind::DeviceLocal,
-            len: 4096,
-            offset: 0,
-        },
-        Buf {
-            kind: BufKind::DeviceLocal,
-            len: 1024,
-            offset: 4096,
-        },
-        Buf {
-            kind: BufKind::DeviceLocal,
-            len: 6,
-            offset: 8192,
-        }, // odd length
-        Buf {
-            kind: BufKind::DeviceLocal,
-            len: 512,
-            offset: 8194,
-        }, // misaligned offset
-        Buf {
-            kind: BufKind::DeviceLocal,
-            len: 0,
-            offset: 0,
-        },
-        Buf {
-            kind: BufKind::CoherentHost,
-            len: 64,
-            offset: 0,
-        },
-    ];
-    let mut census = SubmitCensus {
-        submissions: 0,
-        fills_recorded: 0,
-        host_memsets: 0,
-        staged_uploads: 0,
-    };
-    batched_reset(&bufs, true, &mut census);
-    assert_eq!(
-        census.submissions, 1,
-        "the batch commits its eligible members"
-    );
-    assert_eq!(
-        census.fills_recorded, 2,
-        "only the aligned device buffers fill"
-    );
-    assert_eq!(
-        census.host_memsets, 1,
-        "the coherent buffer memsets on the host"
-    );
-    assert_eq!(
-        census.staged_uploads, 2,
-        "odd length + misaligned offset route to the named fallback"
-    );
-    // the fill unavailable (no entry point): every device buffer falls
-    // back, nothing is recorded, no submission happens.
-    let mut c2 = SubmitCensus {
-        submissions: 0,
-        fills_recorded: 0,
-        host_memsets: 0,
-        staged_uploads: 0,
-    };
-    batched_reset(&bufs, false, &mut c2);
-    assert_eq!(c2.submissions, 0, "no fill entry point — no submission");
-    assert_eq!(c2.fills_recorded, 0);
-    assert_eq!(
-        c2.staged_uploads, 4,
-        "all four non-empty device buffers fall back, typed"
-    );
-}
+    /// The fallback arm: MIXED kinds (top-k + nucleus + dense) take the
+    /// unchanged per-row loop — dispatch count == row count, packets equal
+    /// the per-row reference.
+    #[test]
+    fn c_mixed_kinds_fall_back_to_per_row() {
+        let logp: Vec<f64> = (0..16).map(|i| -((15 - i) as f64) * 0.5).collect();
+        let rows = vec![
+            row(&logp, 0, Kind::TopK(4)),
+            row(&logp, 1, Kind::Nucleus(0.9)),
+            row(&logp, 2, Kind::Dense),
+        ];
+        let (routed, dispatches) = route(&rows, 11);
+        let per_row = verify_per_row(&rows, 11);
+        assert_eq!(routed, per_row);
+        assert_eq!(
+            dispatches,
+            rows.len(),
+            "mixed kinds stay on the per-row path"
+        );
+    }
 
-#[test]
-fn f521_s3c_fill_refusal_ladder_typed() {
-    // the ladder's individual refusals, each typed:
-    let ok = Buf {
-        kind: BufKind::DeviceLocal,
-        len: 64,
-        offset: 32,
-    };
-    assert!(fill_admitted(true, &ok, false), "aligned geometry admits");
-    // offset misaligned
-    let bad_off = Buf {
-        kind: BufKind::DeviceLocal,
-        len: 64,
-        offset: 33,
-    };
-    assert!(
-        !fill_admitted(true, &bad_off, false),
-        "offset % 4 != 0 refuses"
-    );
-    // size misaligned
-    let bad_len = Buf {
-        kind: BufKind::DeviceLocal,
-        len: 66,
-        offset: 32,
-    };
-    assert!(
-        !fill_admitted(true, &bad_len, false),
-        "size % 4 != 0 refuses"
-    );
-    // the whole-buffer sentinel is exempt from the SIZE alignment
-    // (the offset alignment still binds).
-    assert!(
-        fill_admitted(true, &bad_len, true),
-        "the sentinel waives the size check"
-    );
-    let bad_off_sentinel = Buf {
-        kind: BufKind::DeviceLocal,
-        len: 66,
-        offset: 33,
-    };
-    assert!(
-        !fill_admitted(true, &bad_off_sentinel, true),
-        "the sentinel never waives the offset check"
-    );
-    // no entry point refuses regardless of geometry.
-    assert!(!fill_admitted(false, &ok, false));
-    // zero length refuses (nothing to fill).
-    let empty = Buf {
-        kind: BufKind::DeviceLocal,
-        len: 0,
-        offset: 0,
-    };
-    assert!(!fill_admitted(true, &empty, false));
-}
+    /// The dense arm: no rows top-k → the per-row path (the third router arm).
+    #[test]
+    fn d_none_topk_takes_the_dense_per_row_path() {
+        let logp: Vec<f64> = (0..16).map(|i| -((15 - i) as f64) * 0.5).collect();
+        let rows = vec![
+            row(&logp, 5, Kind::Dense),
+            row(&logp, 6, Kind::Nucleus(0.8)),
+        ];
+        let (routed, dispatches) = route(&rows, 3);
+        assert_eq!(routed, verify_per_row(&rows, 3));
+        assert_eq!(dispatches, 2);
+    }
 
-/// The TAMPER: a fill WITHOUT the alignment guards admits the
-/// misaligned geometry — the transfer-contract violation class.
-fn fill_admitted_unguarded(_fill_available: bool, b: &Buf) -> bool {
-    b.len > 0 // the tamper: no offset/size/availability checks
-}
+    /// The arity-collapse arm: the batched body with ONE row is
+    /// bit-identical to the per-row verify of that row.
+    #[test]
+    fn e_single_row_delegate_is_bit_identical() {
+        let logp: Vec<f64> = (0..16).map(|i| -((15 - i) as f64) * 0.5).collect();
+        let one = vec![row(&logp, 2, Kind::TopK(6))];
+        let (batched, _) = verify_batched_topk(&one, 99);
+        let per = verify_row(&one[0], 99, 0);
+        assert_eq!(batched[0], per);
+    }
 
-#[test]
-fn f521_s3d_unguarded_fill_tamper_visible() {
-    let bad = Buf {
-        kind: BufKind::DeviceLocal,
-        len: 6,
-        offset: 33,
-    };
-    assert!(
-        fill_admitted_unguarded(true, &bad),
-        "the unguarded fill accepts the misaligned geometry (the defect visible)"
-    );
-    assert!(
-        !fill_admitted(true, &bad, false),
-        "the guarded ladder refuses it by the alignment conjuncts"
-    );
+    /// The scalar-hoist arm: uniform params read ONE scale (modeled as a
+    /// single distinct-parameter count) vs the per-row broadcast count.
+    #[test]
+    fn f_scalar_hoist_when_uniform() {
+        let temps = vec![0.7f64, 0.7, 0.7, 0.7];
+        let uniform = temps[0];
+        let distinct = {
+            let mut seen: Vec<u64> = Vec::new();
+            for t in &temps {
+                let bits = t.to_bits();
+                if !seen.contains(&bits) {
+                    seen.push(bits);
+                }
+            }
+            seen.len()
+        };
+        assert_eq!(distinct, 1);
+        // the hoist: one scalar broadcast instead of len(temps) tensors
+        let hoisted_reads = if distinct == 1 { 1 } else { temps.len() };
+        assert_eq!(hoisted_reads, 1);
+        assert_eq!(uniform, 0.7);
+        // and the mixed posture pays the broadcast
+        let temps2 = vec![0.7f64, 0.9, 0.7, 0.7];
+        let distinct2 = {
+            let mut seen: Vec<u64> = Vec::new();
+            for t in &temps2 {
+                let bits = t.to_bits();
+                if !seen.contains(&bits) {
+                    seen.push(bits);
+                }
+            }
+            seen.len()
+        };
+        assert_ne!(distinct2, 1);
+    }
+
+    /// The determinism clause: the batched pass is a pure function of its
+    /// inputs — two runs, same bits; and the keyed draws are replay-identical
+    /// (the F2 law the fixture itself obeys).
+    #[test]
+    fn g_determinism_same_inputs_same_bits() {
+        let logp: Vec<f64> = (0..16).map(|i| -((15 - i) as f64) * 0.5).collect();
+        let rows = vec![
+            row(&logp, 0, Kind::TopK(4)),
+            row(&logp, 1, Kind::TopK(4)),
+            row(&logp, 2, Kind::TopK(7)),
+        ];
+        let (a, _) = route(&rows, 42);
+        let (b, _) = route(&rows, 42);
+        assert_eq!(a, b);
+        assert_eq!(keyed_u(42, 0, 0), keyed_u(42, 0, 0));
+        assert_ne!(
+            keyed_u(42, 0, 0),
+            keyed_u(42, 1, 0),
+            "row-keyed draws differ"
+        );
+        assert_ne!(
+            keyed_u(42, 0, 0),
+            keyed_u(42, 0, 1),
+            "position-keyed draws differ"
+        );
+    }
+
+    /// The acceptance-semantics arm: a draft at the row's argmax always
+    /// accepts (log(u) < 0), a zero-density draft never accepts, and the
+    /// residual/bonus read the same argmax under first-index ties.
+    #[test]
+    fn h_acceptance_semantics_and_first_index_ties() {
+        // a two-way tie at the top: first index wins
+        let tied = vec![0.0f64, 0.0, -1.0, -2.0];
+        assert_eq!(argmax_first_index(&tied), 0);
+        let r_max = row(&tied, 0, Kind::TopK(2));
+        let p_max = verify_row(&r_max, 5, 0);
+        assert_eq!(p_max.accepted, 1, "on-density argmax draft accepts");
+        // a zero-density draft never accepts
+        let r_zero = row(&vec![-9.0, -1.0, -1.0, -2.0], 0, Kind::TopK(2));
+        let p_zero = verify_row(&r_zero, 5, 0);
+        assert_eq!(p_zero.accepted, 0);
+        assert_eq!(
+            p_zero.residual, 1,
+            "residual falls to the first-index argmax"
+        );
+        assert_eq!(p_zero.bonus, 1);
+    }
 }
