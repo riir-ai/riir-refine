@@ -1,7 +1,6 @@
 # Plan 536: InVeil sec transcription batch (R1/R2/R3 from the PBFT + Tenderbake violations)
 
-**Status:** CLAIMED — authoring lane engaged (see the `**Claimed:**` line below; STAGED history: plan-first, the claim rides the authoring lane's allocation commit — the push is the arbiter)
-**Claimed:** zed-826d7366@amo, 1797378587, expires 2026-12-17T23:49Z
+**Status:** LANDED-PASS 2026-12-16 — Batch 539 / Plan 536 COMPLETE (verdict gate pending this fold). **Lease closed:** zed-826d7366@amo (authoring, claim 1797378587, exp 2026-12-17T23:49Z) + zed-48d34b4b@amo (the context-overflow continuation — T3 checkpoint `360b1da1`, T4/T5 execution, gate fixes `b9639a26`, doc-lint fixes `4a07ae52`+`9cd59654`+`79805edd`), folded 2026-12-16T17:4xZ at the green gate; scope complete, nothing left in-lease.
 
 Controlling record: `riir-refine/.research/536_InVeil_Agentic_Protocol_Verification_Distill.md` (verdict YES B− corpus, gate sessions `f9b60859` r1 AGREE + `bbcd782c` close AGREE). Source: github.com/verse-lab/InVeil (Apache-2.0) + arXiv:2612.22330v1, pin `42ff1c9eada0d815972577d3b9ce71c5009b5c23`. Nominal Batch 530 window. Zero GPU; the cargo half needs a free window.
 
@@ -32,16 +31,16 @@ Controlling record: `riir-refine/.research/536_InVeil_Agentic_Protocol_Verificat
 
 ## Phase 4 — gates + pins
 
-- [ ] T4.1 sec corpus tests + clippy `-D` at the touched postures + retrieval floors both lanes + fmt (bare, touched files).
-- [ ] T4.2 Count pins one-landing: `pins_manifest --write` + AGENTS + README + `.docs/11_domains/sec.md` + health_views + the count web (counts re-derived live, never hand-typed).
-- [ ] T4.3 freeze/score-bench NOT owed (zero clippy_lints delta — sec corpus only); binary rebuild NOT owed (suggestion-only, no proposer surface).
+- [x] T4.1 sec corpus tests + clippy `-D` at the touched postures + retrieval floors both lanes + fmt (bare, touched files) — **GREEN at v8g `01a27fe6-e930` (exit 0, amo shared, main-clone at `79805edd`): sec lib 4711/0 (v8f log), clippy −D at sec + all-features clean, pooled retrieval suite 4877/0 (span_source_defaults + retrieval_sweep_report + rerank_sweep all ok, 387.6s), fmt clean (rustfmt --check + the B541 landing's notripwire adjudication for b539_sec_fixtures born-clean).** The road: T4 was held on the sprint520 r16 exclusive window (coordination honored, zero cargo until closure); then v1–v8g iterated through the exclusive-vs-shared lane swap (sprint!533's shared-for-correctness posture), the mirror-staging learning curve (10-sibling closure via cargo metadata; the runner's cd-into-repo recipe), TWO foreign B541 checkpoint defects (the paren + the bench_spec cfg — zed-3fc40dc3 fixed both, my gate legs caught them), the B541 T4 interlock (12 count-web failures under f45292cc's takeover, repaired at their landing `dc9d6b5fc`), and my own 8 doc_lazy_continuation (the `+ arXiv:` markdown bullet root) + doc_markdown (bare InVeil) fixes.
+- [x] T4.2 Count pins one-landing: `pins_manifest --write` + AGENTS + README + `.docs/11_domains/sec.md` + health_views + the count web (counts re-derived live, never hand-typed) — **LANDED `b9639a26` (sec 156→159 across the web) + B541's landing `dc9d6b5fc` wrote the reconciled manifest (sec 159, notbenchable 510); the post-green --write re-run produced ZERO diff — idempotence proven.**
+- [x] T4.3 freeze/score-bench NOT owed (zero clippy_lints delta — sec corpus only); binary rebuild NOT owed (suggestion-only, no proposer surface).
 
-⚠ T4 is HELD behind the sprint520 r16 exclusive window on amo (coordination: zed-d006d0ca@amo — the plan-538-era G1/fix-storm ran through r15; the r16 quiet-window run fc94fdac is LIVE; no cargo until the end-mail). Partial state: entries_12 + fixtures compile-and-pass at the standalone posture (T3.1); lib-level clippy at `--all-features` green through the doc-lint fixes; the remaining T4 rows run after the window closes.
+⚠ T4 history: HELD behind the sprint520 r16 exclusive window (coordination honored); discharged 2026-12-16T17:37Z at v8g green. Partial state at hold time: entries_12 + fixtures compile-and-pass at the standalone posture (T3.1); lib-level clippy at `--all-features` green through the doc-lint fixes; the remaining T4 rows ran after the window closed.
 
 ## Phase 5 — records + landing
 
-- [ ] T5.1 Mark Research 536 `**Status:**` → LANDED line appended (keep DISTILLED history), queue snapshot LANDING row.
-- [ ] T5.2 Commit + push on develop; `dual_allocation_gate.py` re-run immediately before the commit (DONE pre-commit: 0/0/0); `.raw/InVeil` removed at the landing commit.
+- [x] T5.1 Research 536 `**Status:**` → LANDED (line 3, the full receipt; DISTILLED history kept at line 5); queue snapshot LANDING row in place (the landing receipt written at the authoring checkpoint, amended by the landing).
+- [x] T5.2 Commit + push on develop (the landing commits: checkpoint `360b1da1` + gate fixes `b9639a26`/`4a07ae52`/`9cd59654`/`79805edd`; `dual_allocation_gate.py` re-run pre-commit: 0/0/0); `.raw/InVeil` removed + `/tmp/b539_sec_{dbg,opt}` removed at the close.
 
 ## Honest yield expectation
 
