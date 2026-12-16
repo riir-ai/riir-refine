@@ -375,15 +375,17 @@
 //! `canonical-handling-path` (R3, the R0 T0 GATE PASSED — Tenderbake's
 //! `updateEndorsable` locks only in the `E`/`E_` arms while the observer
 //! `P_` path receives the same Endorse kind; `get_decision` reads the
-//! never-written lock). Source verse-lab/InVeil @ `42ff1c9e` Apache-2.0
+//! never-written lock).
+//!
+//! Source verse-lab/InVeil @ `42ff1c9e` Apache-2.0
 //! + arXiv:2612.22330v1 — published-model violations with in-tree
 //! counterexamples confirmed by the specification authors; T0 re-clone
 //! at the pin, tip unmoved, EVERY quote byte-verified (incl. the R3
-//! quote the research had carried project-page-sourced). T0.4 sweep
+//! quote the research had carried project-page-sourced). The T0.4 sweep
 //! finds Tenderbake issue 2 (the pQC wrong-anchor + formation-round
-//! check — a progress defect) — RECORDED never landed (anti-
-//! yield-inflation; stages a future candidate). Fixtures `b539_sec`
-//! 3 laws, standalone debug AND -O.
+//! check — a progress defect) — RECORDED never landed
+//! (anti-yield-inflation; stages a future candidate). Fixtures
+//! `b539_sec`: 3 laws, standalone debug AND -O.
 
 use super::SecRule;
 use crate::corpus::Corpus;
