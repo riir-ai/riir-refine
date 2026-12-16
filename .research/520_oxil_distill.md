@@ -1,6 +1,6 @@
 # Research 520: zach0028/oxil distill — verdict + mining candidates
 
-**Status:** DISTILLED — verdict gate session `cb52cbc9-e66b-4861-97c9-e87b62153f76` r1 REVISE → r2 AGREE; staging plan `.plans/520_oxil_distill_staging.md` allocated the same commit; owner decision = whether the staged batch (1–3 rules + 4–6 faces) proceeds after the B525/Plan 501 head lands
+**Status:** RECORD — Batch 544 LANDED 2026-12-17 (riir-refine, authoring lease zed-c9896862@m3; 2 rust_perf rules + 5 faces landed per the pre-registered envelope; the 16 T2 residue candidates staged `.plans/542_oxil_t2_residue_staging.md`; the i1183 trigger notice landed riir-infer `5bd51fc8`; landing admission verdict `6a3644e8` r1 AGREE). Prior status: DISTILLED — verdict gate session `cb52cbc9-e66b-4861-97c9-e87b62153f76` r1 REVISE → r2 AGREE; staging plan `.plans/520_oxil_distill_staging.md` allocated the same commit; owner decision = whether the staged batch (1–3 rules + 4–6 faces) proceeds after the B525/Plan 501 head lands
 
 **Verdict gate:** delegated-owner negotiation session `cb52cbc9-e66b-4861-97c9-e87b62153f76` — round 1 REVISE (five findings, all applied with first-hand verification), round 2 AGREE. Session id recorded here per the distill-skill gate law.
 
