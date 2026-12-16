@@ -1,6 +1,6 @@
 # Research 541 — ReFlex (reflex-prover) distill verdict
 
-**Status:** DISTILLED — pending owner decision
+**Status:** DISTILLED — LANDED as Batch 542 (2026-12-16, entries_13 ×5 + the KAD-03 face, all five candidates SURVIVED the T0 re-derivation)
 
 ## Source + provenance
 
@@ -87,3 +87,12 @@ All live-state verified this session (2026-12-16):
 2. The sec rules' regime conditions are external-system-shaped (quorum/credit/TCP/retry) — most land suggestion-only **NotBenchable-by-domain** (the dial9/B136 annotation class). B− rests on decision content; it is NOT a GOAT-cell claim.
 3. Cost + toolchain: any actual verification campaign is verdict-gated through issue 195's pre-registered cap and kill bar; a second proof toolchain (Verus) exists only inside the scoped pilot until its gate pays.
 4. 108★/14 forks is a young project; pin drift is expected — every future citation re-clones and re-pins (the batch T0 law).
+
+## Recording — Batch 542 landing (2026-12-16, zed-amo-idle-b542@amo)
+
+- LANDED: `entries_13.rs` ×5 suggest-only NotBenchable-by-domain (C1 delta-rs D1 retry-ownership [InputValidation], C2 config-bound-at-intake KAD-11/12/13+TCP-02/03 [InputValidation], C3 quinn Q5 credit-check-vs-saturating-counter [Numerics], C4 raftrs Finding 9 request-instance binding [InputValidation], C5 qdrant E1b/E1c replay-revalidation [InputValidation]) + the KAD-03 FACE count-neutral on entries_12's `quorum-counts-distinct-senders-not-message-multiplicity` — sec 159 → 164, workspace total 2325 → 2330.
+- **Pin drift disclosed (the caveat-4 expectation):** the clone moved `c7f6215a` → `e244672c` (3 commits; ONLY qdrant/findings.md changed, +84 additive lines from the new theorem run #39 — the re-derivation read at the NEW head, strictly more evidence).
+- **Corrections carried in-rule (the T0 re-derivation's findings):** (a) the research note's case ids are the SUMMARY's — findings-doc ids are KAD-11/12/13 (the doc's KAD-10 is a different bug) + E1b/E1c + D1/D2; (b) `R-01` = raftrs Finding 9 and the verdict's "(raft-rs #600)" is NOT SUPPORTED anywhere in the docs — struck; (c) the quinn premise was INVERTED in the verdict's line — the counter's adds ARE saturating, the CHECK's arithmetic is not (the rule carries the corrected mechanism); (d) C1 grounds on D1 alone (DL-02→D2 is a different law — no fault injected); (e) C5's E1c was FIXED upstream post-pin (#11569) — decision content only.
+- Upstream postures per the P113 law: delta-rs D1 unreported (open fix space, recorded never auto-filed); libp2p KAD-11/12/13 open + smoltcp TCP-02 #1235 open + TCP-03 unreported; quinn Q5 unreported (port fix verifies, 352 upstream tests green on the patched tree); raftrs Finding 9 not-reported-by-decision with the etcd SIBLING fix LANDED (raft#397); qdrant E1b #12177 open.
+- Gates: fixtures b542_sec standalone debug AND -O, 0 warnings, both postures exit 0 (the gate caught THREE model defects en route: the C4 advance semantics [pop the prefix up-to-and-including, not the first match], the C5 crash-window state [the abort lands before the op's own change — the doc's TWO-active-replica shape], and the C3 absent-work class [the `let _ =` discarded verdict let -O delete the overflow panic — bound + black_box]); lib 4711/0 at the sec posture + 0 failed at default; clippy -D clean at both postures; retrieval floors HELD 30/0 latent (270 s, no re-pin); pins_manifest --write (sec 164); count web one-landing (AGENTS §Role, README feature row, .docs/11_domains/sec.md, tests.rs one-landing chain 164, health_views line 164 + total 2330); score-bench NOT owed (corpus-only suggestion delta, the B368/B515 class); the method axis EXCLUDED per the verdict (ghostlog-verify skill + riir-chain issue 195 pilot are the homes).
+- Session: zed-amo-idle-b542@amo, epoch 1797450261; lease exp 2026-12-18T19:10Z (folded at landing).

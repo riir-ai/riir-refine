@@ -109,7 +109,23 @@ the anti-regime arm: a map-keyed vote table cannot double-count). Source: verse-
 (results/counterexamples/pbft-counterexamples/counterexamples/README.md lines 22-24 + \
 benchmark/bft/pbft/reference/tlc/counterexample/senders_viewchange.diff at the pin), \
 Apache-2.0 + arXiv:2612.22330v1. T0 clone .raw/InVeil 2026-12-15, quotes byte-verified at the \
-pin, clone removed at the landing commit. Batch 539 / Plan 536 / Research 536."
+pin, clone removed at the landing commit. Batch 539 / Plan 536 / Research 536. ⛔ KAD-03 FACE \
+(Batch 542, reflex-prover/reflex @ `e244672c`, MIT — docs/ghost-log/libp2p/findings.md \
+KAD-03, the SECOND domain instance of this law, OPPOSITE failure direction): the same law — \
+count DISTINCT principals, never entry/message multiplicity — keyed on the DESTINATION-ENTRY \
+multiset instead of the sender set: libp2p `put_record_to` with `[P, P]` and `Quorum::All` \
+derives `required=2` from the duplicate-ENTRY destination list while the contacted reality \
+is the distinct set (one peer, once), so \"Even its matching acknowledgement leaves \
+`quorum_all_succeeded=false`\" — a genuine quorum is made IMPOSSIBLE (a liveness hole) where \
+the PBFT duplicates make a forged quorum EASIER (a safety hole); the fix deduplicates \
+destinations BEFORE computing quorum (\"deduplicate destinations before computing quorum and \
+reuse that buffer for the iterator. The witness has `required=1` and \
+`quorum_all_succeeded=true`\"). The direction split is the face's content: sender-id keying (PBFT, \
+count-MESSAGES) vs destination-entry keying (KAD-03, count-REQUIRED-from-multiset) — one law, \
+two keying surfaces, opposite holes. Upstream: libp2p issue #6882 OPEN (per the summary row); \
+the port fix landed on the `libp2p-kad-fixes` branch with a regression test that fails on \
+upstream. Face fold: count-neutral — this note only, no new rule (Batch 542 / Plan 541 / \
+Research 541)."
                 .to_string(),
             buggy_code: r"// THE TRAP: the quorum counts MESSAGES. One Byzantine
 // replica sends two different view-change messages for the same
