@@ -377,8 +377,8 @@
 //! `P_` path receives the same Endorse kind; `get_decision` reads the
 //! never-written lock).
 //!
-//! Source verse-lab/InVeil @ `42ff1c9e` Apache-2.0
-//! + arXiv:2612.22330v1 — published-model violations with in-tree
+//! Source verse-lab/InVeil @ `42ff1c9e` Apache-2.0 and
+//! arXiv:2612.22330v1 — published-model violations with in-tree
 //! counterexamples confirmed by the specification authors; T0 re-clone
 //! at the pin, tip unmoved, EVERY quote byte-verified (incl. the R3
 //! quote the research had carried project-page-sourced). The T0.4 sweep
