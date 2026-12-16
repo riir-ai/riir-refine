@@ -116,7 +116,6 @@ pin, clone removed at the landing commit. Batch 539 / Plan 536 / Research 536."
 // view — both valid, both signed — and fills two quorum slots.
 // Three honest replicas exist (quorum = 2*F+1 = 3 for F=1); the
 // count reaches 3 with only two honest senders.
-three honest senders.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ViewChange {
     pub view: u64,
