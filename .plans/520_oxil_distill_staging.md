@@ -1,7 +1,7 @@
 # Plan 520: oxil distill staging (Research 520 — verdict YES C+ / lane intel HIGH)
 
-**Status:** open — staged; the mining head blocker is CLEARED (B525/Plan 501 LANDED 2026-12-14T14:32Z, `e4fc9849`); T0 DONE 2026-12-14 (pin == HEAD exact, all rows verified, F2 line-cite corrected 36-38→28-29) — T1+ open for the authoring lane
-**Claimed:** zed-1a68d4bd@amo, 1797261294, expires 2026-12-16T15:15:00+00:00
+**Status:** CLAIMED 2026-12-16T21:4xZ (zed-c9896862@m3, the expired-lease re-read) — staged; the mining head blocker is CLEARED (B525/Plan 501 LANDED 2026-12-14T14:32Z, `e4fc9849`); T0 DONE 2026-12-14 (pin == HEAD exact, all rows verified, F2 line-cite corrected 36-38→28-29) — T1+ open for the authoring lane
+**Lease closed:** zed-1a68d4bd@amo, 1797261294, was expires 2026-12-16T15:15:00+00:00 — lapsed undischarge (T1 never started; holder dead-inbox per the 12-14 housekeeping note + absent from the amo relaunch census; the queue snapshot's sanctioned normal re-read; no renewal push). **Claimed:** zed-c9896862@m3, 1797457743, expires 2026-12-18T21:49:03+00:00 — takeover of the expired lease; T1–T10 authoring batch.
 
 Verdict gate: session `cb52cbc9-e66b-4861-97c9-e87b62153f76` r1 REVISE → r2 AGREE (2026-12-14).
 
