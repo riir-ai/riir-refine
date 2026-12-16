@@ -1,6 +1,8 @@
 # Research 536: InVeil — Agentic Verification of Distributed Protocols (arXiv:2612.22330) — dual distill verdict + FV-culture lane map
 
-**Status:** DISTILLED — pending owner decision
+**Status:** LANDED 2026-12-16 — Batch 539 / Plan 536 COMPLETE (entries_12 ×3 sec, all three candidates landed; the R3 T0 gate PASSED — the Tenderbake `updateEndorsable` quote found verbatim at the pin, the project-page-sourced risk discharged; fixtures b539_sec 22/22 standalone debug AND -O; T0.4 found Tenderbake issue 2 — the pQC wrong-anchor + formation-round check — RECORDED never landed per anti-yield-inflation, stages a future candidate). History: DISTILLED — pending owner decision → the plan carried the batch (claim c300f999).
+
+**Status (superseded):** DISTILLED — pending owner decision
 
 ## Source + provenance
 

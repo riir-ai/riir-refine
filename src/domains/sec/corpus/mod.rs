@@ -359,6 +359,31 @@
 //!
 //! Batch 516 (2026-12-14, Plan 492 / Research 516 residue): the subrosa
 //! residue — the two rows plan 488 T3b deferred (amo's lane, f6cdefc1).
+//!
+//! Batch 539 (2026-12-15, Plan 536 / Research 536): the InVeil `sec`
+//! transcription — three suggest-only `InputValidation` rules in the
+//! consensus/ledger state-machine family in `entries_12`:
+//! `quorum-counts-distinct-senders-not-message-multiplicity` (R1, the
+//! LEAD — the published PBFT model counts view-change MESSAGES, not
+//! senders; one Byzantine sender fills two slots; the fix projects onto
+//! the sender key at EVERY threshold site, the upstream 3-site diff),
+//! `authority-transition-adopts-latest-committed-state` (R2 — the same
+//! model's second cause: a handover computes `min-s` but never adopts
+//! it, so the new primary re-derives next-seq from its stale log and
+//! reuses a committed sequence number; adopt the checkpoint, move the
+//! replay floor, derive above it), and `effect-write-scoped-to-`
+//! `canonical-handling-path` (R3, the R0 T0 GATE PASSED — Tenderbake's
+//! `updateEndorsable` locks only in the `E`/`E_` arms while the observer
+//! `P_` path receives the same Endorse kind; `get_decision` reads the
+//! never-written lock). Source verse-lab/InVeil @ `42ff1c9e` Apache-2.0
+//! + arXiv:2612.22330v1 — published-model violations with in-tree
+//! counterexamples confirmed by the specification authors; T0 re-clone
+//! at the pin, tip unmoved, EVERY quote byte-verified (incl. the R3
+//! quote the research had carried project-page-sourced). T0.4 sweep
+//! finds Tenderbake issue 2 (the pQC wrong-anchor + formation-round
+//! check — a progress defect) — RECORDED never landed (anti-
+//! yield-inflation; stages a future candidate). Fixtures `b539_sec`
+//! 3 laws, standalone debug AND -O.
 
 use super::SecRule;
 use crate::corpus::Corpus;
@@ -375,6 +400,7 @@ mod entries_08;
 mod entries_09;
 mod entries_10;
 mod entries_11;
+mod entries_12;
 
 #[cfg(test)]
 mod tests;
@@ -398,5 +424,6 @@ fn entries() -> Vec<SecRule> {
     entries.extend(entries_09::entries());
     entries.extend(entries_10::entries());
     entries.extend(entries_11::entries());
+    entries.extend(entries_12::entries());
     entries
 }
