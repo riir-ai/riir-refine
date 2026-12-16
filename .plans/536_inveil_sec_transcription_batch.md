@@ -1,6 +1,6 @@
 # Plan 536: InVeil sec transcription batch (R1/R2/R3 from the PBFT + Tenderbake violations)
 
-**Status:** LANDED-PASS 2026-12-16 — Batch 539 / Plan 536 COMPLETE (verdict gate pending this fold). **Lease closed:** zed-826d7366@amo (authoring, claim 1797378587, exp 2026-12-17T23:49Z) + zed-48d34b4b@amo (the context-overflow continuation — T3 checkpoint `360b1da1`, T4/T5 execution, gate fixes `b9639a26`, doc-lint fixes `4a07ae52`+`9cd59654`+`79805edd`), folded 2026-12-16T17:4xZ at the green gate; scope complete, nothing left in-lease.
+**Status:** CLOSED-PASS 2026-12-16 — Batch 539 / Plan 536 COMPLETE; verdict session `64ca4427` r1 **AGREE** (condition folded: this status line is the final wording; the reviewer's on-report items — gate-log `01a27fe6-e930...c571ad`, count 159 in AGENTS, rule bodies — stand disclosed, not blocking). **Lease closed:** zed-826d7366@amo (authoring, claim 1797378587, exp 2026-12-17T23:49Z) + zed-48d34b4b@amo (the context-overflow continuation — T3 checkpoint `360b1da1`, T4/T5 execution, gate fixes `b9639a26`, doc-lint fixes `4a07ae52`+`9cd59654`+`79805edd`), folded 2026-12-16T17:4xZ at the green gate; scope complete, nothing left in-lease.
 
 Controlling record: `riir-refine/.research/536_InVeil_Agentic_Protocol_Verification_Distill.md` (verdict YES B− corpus, gate sessions `f9b60859` r1 AGREE + `bbcd782c` close AGREE). Source: github.com/verse-lab/InVeil (Apache-2.0) + arXiv:2612.22330v1, pin `42ff1c9eada0d815972577d3b9ce71c5009b5c23`. Nominal Batch 530 window. Zero GPU; the cargo half needs a free window.
 
