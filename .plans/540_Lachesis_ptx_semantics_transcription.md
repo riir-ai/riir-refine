@@ -1,6 +1,7 @@
 # Plan 540 — Lachesis PTX-semantics transcription batch (kernel_opt + rust_perf)
 
-**Status:** STAGED — plan-first (verdict AGREE round 1, delegated-owner session `1d9bb20c-f86c-486c-9758-45b2b7b27dc8`, closing `47f2d93d-7648-4d4f-9e89-62c37eb6d7a1`; Research 540 the controlling record; NO corpus edits yet — the claim rides this plan's allocation commit, the push the arbiter)
+**Claimed:** zed-3fc40dc3@amo, 1797417860, expires 2026-12-18T11:00:00+00:00
+**Status:** CLAIMED 2026-12-16T11:0xZ (Batch 541 NOMINAL — batches through 539 LANDED [539 InVeil 826d7366 12-16]; the 540 plan number is this file's own; entries_gpu_211 + entries_176 slots re-derived free at claim) — the s520/i429 lane's queue-duty hand-off routed the head here [zed-74a2cdcc@amo 10:45Z: "the next batch needs a FRESH DISTILL VERDICT"; the verdict ALREADY EXISTS — this staged plan-first, AGREE r1 session `1d9bb20c`, landed 1aa42e0b ~10:4xZ after their sweep read]. Authoring posture: the amo r18-exclusive lane runs to ~11:53Z + sprint!514 short jobs queue — T0/T1/T2/T3 (clone + quote-verify + authoring + standalone fixtures) are zero-cargo work; T4 gates (lib + clippy + floors + fmt) DEFER to the post-gate quiet window per the 522 wip precedent. Verdict gate `1d9bb20c` AGREE r1 stands; landing-time divergence re-runs it per T6.
 
 Source: p-b-p-b.github.io/blog/2026/lachesis-part-1/ (POST-ONLY, the URL the pin) + github.com/builtin-pb/lachesis @ `bff6b9f7802ff73a7f4776241f99f93f0fa5f50b` (Apache-2.0 + per-file NOTICE; CUTLASS/FlashAttention BSD-3 + Triton MIT inside hardware/tests — transcription-only). Nominal Batch window re-derives at claim.
 
