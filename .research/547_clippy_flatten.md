@@ -1,5 +1,5 @@
 # Clippy map_flatten receiver and output types
-**Status:** Reproduced on the installed binary. Verification of the fix is pending under [Plan 547](../.plans/547_clippy_flatten.md).
+**Status:** Closed. Issue 288 fixed in `90e9d072` under [Plan 547](../.plans/547_clippy_flatten.md).
 
 [Upstream at 56931712](https://github.com/rust-lang/rust-clippy/blob/56931712712139c28551fa8737ee38ffc35f4557/clippy_lints/src/methods/map_flatten.rs#L14-L76)
 checks the receiver and iterator output. A comment can lower the
@@ -40,3 +40,16 @@ diagnostics separately from the fix summary.
 The regression check compares automatic and explicit results against the
 typed program and re-runs Clippy and the assertion. A separate CLI fixture
 includes an Unspecified suggestion to test preservation of a comment.
+
+## Verification
+
+Amo job `7cc0508a` passed all seven repo_posture_cli tests and Clippy
+with warnings denied for the CLI and that test target, using default
+features plus latent_retrieval, kat_service and fix_verify. Concurrent
+builds preclude timing claims. The job then stopped at the offline service
+gate. A local replay using the same debug binary and the CLI fixture's
+service settings completed both modes. Automatic and explicit feeds each
+applied four typed edits, matched the expected source byte for byte, passed
+the runtime assertion and cleared all map_flatten diagnostics. The Result
+example exposes a separate bind_instead_of_map warning on the new and_then.
+The installed binary was left unchanged.

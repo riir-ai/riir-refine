@@ -100,3 +100,9 @@ producing Option and `flat_map` on other supported iterators. Re-run
 `cargo clippy -- -D clippy::map_flatten` after a fix. A compile rollback
 can leave diagnostics even when the summary says 100% fixed.
 [Research 547](../../.research/547_clippy_flatten.md) includes a four-site replay.
+
+Issue 288 was fixed in `90e9d072`. When Clippy reports map_flatten in a
+file, the fixer relies on the compiler suggestions for that lint throughout
+the file. This also preserves sites where Clippy declines an automatic
+edit. Without a matching diagnostic the existing syntax proposer remains
+available.

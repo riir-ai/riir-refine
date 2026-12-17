@@ -2,7 +2,7 @@
 
 > **Closed Plan 548** — [Clippy identity filtering](../.research/548_clippy_filter_map.md). An inherent flatten changed the result. No automatic edit.
 
-> **Claim Plan 547** codex-ba2cc7faac31@amo. Rust Clippy 56931712712139c28551fa8737ee38ffc35f4557 map_flatten, source pinned before deduplication.
+> **Closed Plan 547** — [Typed map_flatten edits](../.research/547_clippy_flatten.md) shipped in `90e9d072`. Batch 155 reused. No corpus or frozen table changes.
 
 > **Closed Plan 546** — [Clippy fold dispatch](../.research/546_clippy_unnecessary_fold.md). Four machine-applicable suggestions preserved values but changed the trace on a custom iterator. Review only. No corpus count change.
 
