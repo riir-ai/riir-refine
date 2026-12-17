@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard parity and release comparison pending · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard slot parity passed, timing pending · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -571,9 +571,11 @@ until an eligible insertion reaches a replaceable match_same_arms slot.
 Cache the answer only within that chunk. Preserve every protection,
 candidate order and policy check. Keep file parsing and probe work fixed.
 
-- [ ] Compare every eligible insertion slot including abstentions and count
-  both guard invocation totals on the five regression sources (amo 0c7316f3).
-  Reject any displacement difference. Verify identical ranked outputs.
+- [x] Release replay ff690ad6 matched every eligible insertion slot,
+  including abstentions, across 3,548 spans and 45 additions. Guard calls
+  fell from 2,189 to 20 (2,169 avoided, 99.09%). The earlier debug run
+  0c7316f3 stopped before comparison. This measures calls only.
+- [ ] Verify complete ranked outputs in the isolated run 214d05a9.
 - [ ] If calls fall, compare eager and lazy release scans against the same
   incumbent under isolation. Require improvement over eager and retain
   the 1.10× ceiling against incumbent. Fewer calls alone cannot pass.
