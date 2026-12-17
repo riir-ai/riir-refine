@@ -1,6 +1,6 @@
 # 544 — Gradiated/grad: post-training stack (first-visit distill verdict)
 
-**Status:** MINED — standalone fixtures verified, corpus integration open
+**Status:** MINED — standalone fixtures verified, Batch 549 integrated, full gate pending
 
 **Source:** https://github.com/Gradiated/grad — "Open-source post-training stack for developers. Train, evaluate and ship task-specific models." Inspected 2026-12-17 (zed@m3). Clone `riir-refine/.raw/grad` @ `151d2dd63fa730e4b1c9a2116df02b62502b1c12` (2026-12-17 00:40Z — pushed the same day; a beta repo, pin load-bearing, batch T0 re-clones). LICENSE verified MIT at the pin ("MIT License / Copyright (c) 2026 Gradiated"). Crates.io-published surfaces: `grad-sdk`, `grad-cli@0.4.2` (README install rows). First visit — grep of every workspace `.research/`/`.plans/`/`.distill/` for `gradiated` = ZERO hits this session (no prior distill verdict exists).
 
@@ -105,3 +105,7 @@ done
 rm "$work/check"
 rmdir "$work"
 ```
+
+## Batch 549
+
+The corpus adds one optional security suggestion and three rust_perf suggestions. The new constructors compiled in isolation with and without bench fields. Syn parsed the four pairs in both configurations. The local manifest uses the previous counts plus these four entries. T5 must compare it with a fresh compiled dump. The timing harness has no added rows.

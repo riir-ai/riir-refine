@@ -7471,3 +7471,26 @@ fn batch548_pseudocode_parses() {
     #[cfg(feature = "rust_perf_bench")]
     assert!(entry.bench_spec.is_none());
 }
+
+#[test]
+fn batch549_pseudocode_parses() {
+    let corpus = build_perf_seed_corpus();
+    for (id, category) in [
+        ("keyed-post-idempotency-retry-matrix", "io"),
+        ("incremental-parser-resumes-scan-at-last-offset", "io"),
+        (
+            "repeated-observations-averaged-within-prompt-group",
+            "measurement-honesty",
+        ),
+    ] {
+        let mut matches = corpus.entries.iter().filter(|r| r.rule_id == id);
+        let rule = matches.next().expect("missing Plan 544 rule");
+        assert!(matches.next().is_none(), "duplicate {id}");
+        assert_eq!(rule.category, category);
+        assert!(rule.context_notes.is_some());
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(rule.bench_spec.is_none());
+    }
+}
