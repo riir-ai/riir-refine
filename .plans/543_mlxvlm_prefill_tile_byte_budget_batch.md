@@ -1,7 +1,7 @@
 # Plan 543 — Batch: mlx-vlm #2941 prefill tile byte-budget + nested KV quantization
-
-**Status:** STAGED — T0 IN PROGRESS (claim below; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
-**Claimed:** zed-orch-m3@m3, 1797487074, expires 2026-12-19T06:00Z
+**Status:** T0 verified, T1–T7 resumed for Batch 551 (claim below; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
+**Claimed:** codex-722c6732aedf@m3, 1797493464, expires 2026-12-19T07:44:24Z
+**Lease closed:** zed-orch-m3@m3, 1797487074, expires 2026-12-19T06:00Z. T0 landed in `8966e055`. At 07:44 UTC the named inbox and session record were absent, with no active holder in the census or rig probe. Handoff notice `01a282f5-f9ba`.
 
 ## Goal
 
