@@ -1,22 +1,22 @@
 //! Entries slice 15 — Batch 552, the `metal-virtio` sec transcription
 //! batch (Plan 535 / Research 535 — the defilantech/metal-virtio
 //! macOS virtio-gpu host): FOUR suggest-only rules —
-//! `parse-once-snapshot-double-fetch` (R1, the A− LEAD, InputValidation —
+//! `parse-once-snapshot-double-fetch` (R1, the A− LEAD, `InputValidation` —
 //! input living in memory a second writer can mutate between validation
 //! and use is copied to a private buffer ONCE; only the copy is parsed)
-//! + `sandbox-self-check-exact-denial-enumeration` (R2, ProcessState —
-//! a spawned worker's confinement self-check is verified EXACTLY: every
-//! named check reported denied, any ALLOWED or MISSING check refuses,
-//! work held until verified, on a deadline) + \
-//! `allowlist-generated-from-surface-uncheckable-omitted` (R3,
-//! InputValidation, review-checklist grade — a dispatch allowlist over
-//! an untrusted caller's API is GENERATED from the real surface, methods
-//! with unchecked index/offset/range args LEFT OFF by construction,
-//! omissions counted into a reasons file, reviewed exemptions explicit
-//! named sets) + `quota-release-at-actual-free` (R4, InputValidation —
-//! quota accounting releases at the resource's ACTUAL free, never at the
-//! free request; in-flight users keep the count; the release runs in the
-//! resource's own deallocator).
+//! + `sandbox-self-check-exact-denial-enumeration` (R2, `ProcessState` —
+//!   a spawned worker's confinement self-check is verified EXACTLY: every
+//!   named check reported denied, any ALLOWED or MISSING check refuses,
+//!   work held until verified, on a deadline) + \
+//!   `allowlist-generated-from-surface-uncheckable-omitted` (R3,
+//!   `InputValidation`, review-checklist grade — a dispatch allowlist over
+//!   an untrusted caller's API is GENERATED from the real surface, methods
+//!   with unchecked index/offset/range args LEFT OFF by construction,
+//!   omissions counted into a reasons file, reviewed exemptions explicit
+//!   named sets) + `quota-release-at-actual-free` (R4, `InputValidation` —
+//!   quota accounting releases at the resource's ACTUAL free, never at the
+//!   free request; in-flight users keep the count; the release runs in the
+//!   resource's own deallocator).
 //!
 //! Source: github.com/defilantech/`metal-virtio` (Apache-2.0, LICENSE in
 //! tree) @ pin `39d1bfc63f68147bc8406a56539e09e96a97c8c1` — a virtio-gpu
@@ -33,7 +33,7 @@
 //! construction (Swift/ObjC repo, mechanisms are the source's own
 //! landed decisions). Fixture: `fixtures/b552_sec_fixtures.rs`
 //! (standalone debug AND -O before entry). Batch 552 / Plan 535 /
-//! Research 535. (The rust_perf half of the batch — R5, the windowed
+//! Research 535. (The `rust_perf` half of the batch — R5, the windowed
 //! dirty-flag coherence row — lands in
 //! `rust_perf/corpus/entries_186.rs` the same commit.)
 
@@ -105,7 +105,7 @@ host/Sources/mvgpu-host/VirtioGPU.swift:179), Apache-2.0. T0 clone .raw/metal-vi
 2026-12-17, quotes byte-verified at the pin, clone removed at the landing commit. \
 Batch 552 / Plan 535 / Research 535."
                 .to_string(),
-            buggy_code: r#"// THE TRAP: validate from the ring view, then re-read the same
+            buggy_code: r"// THE TRAP: validate from the ring view, then re-read the same
 // view at execute time. The guest FEEDS the ring concurrently — the
 // payload between the two reads is the attacker's, and the bounds
 // the validator checked no longer describe the bytes being used.
@@ -162,9 +162,9 @@ pub fn handle_request(view: &RingView<'_>) -> Result<Request, ParseError> {
     let opcode = u32::from_le_bytes(view.bytes[0..4].try_into().unwrap());
     Ok(Request { opcode, payload })
 }
-"#
+"
             .to_string(),
-            fixed_code: r#"// THE FIX: copy the request out of guest memory ONCE, at the
+            fixed_code: r"// THE FIX: copy the request out of guest memory ONCE, at the
 // boundary; every later read parses the private copy. An oversize
 // request is answered from its header alone — the rest is never
 // copied (the amplitude face: the snapshot cost is bounded by the
@@ -211,7 +211,7 @@ pub fn handle_request(shared: &[u8]) -> Result<Request, ParseError> {
     let payload = snapshot[HEADER_LEN..].to_vec();
     Ok(Request { opcode, payload })
 }
-"#
+"
             .to_string(),
             family: SecFamily::InputValidation,
         },
@@ -607,7 +607,7 @@ host/Sources/MsgExec/MsgExec.m:1058-1060 at the pin), Apache-2.0. T0 clone \
 .raw/metal-virtio 2026-12-17, quotes byte-verified at the pin, clone removed at the \
 landing commit. Batch 552 / Plan 535 / Research 535."
                 .to_string(),
-            buggy_code: r#"// THE TRAP: the budget ledger is updated in the REQUEST path.
+            buggy_code: r"// THE TRAP: the budget ledger is updated in the REQUEST path.
 // A guest's unref releases the count immediately — while the queued
 // command still holds the buffer. The freed count admits the next
 // request, and real usage walks past the budget.
@@ -644,9 +644,9 @@ impl Queue {
         self.pending.push((handle, bytes));
     }
 }
-"#
+"
             .to_string(),
-            fixed_code: r#"// THE FIX: the release lives in the buffer's OWN deallocator,
+            fixed_code: r"// THE FIX: the release lives in the buffer's OWN deallocator,
 // at actual free — and in-flight holders keep the count until
 // their retain ends.
 use std::collections::HashMap;
@@ -690,7 +690,7 @@ impl BudgetLedger {
         self.used_bytes + bytes <= self.budget_bytes
     }
 }
-"#
+"
             .to_string(),
             family: SecFamily::InputValidation,
         },
