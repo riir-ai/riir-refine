@@ -1,3 +1,5 @@
+> **Claim Plan 550** codex-6ff6c66aee4f@m3 mines rust-clippy search_is_some at 56931712712139c28551fa8737ee38ffc35f4557. Stage T0.
+
 > **Closed Plan 549** — [Clippy filter_map_next](../.research/549_clippy_filter_map_next.md). MachineApplicable changed a value. Review only.
 
 > **Closed Plan 548** — [Clippy identity filtering](../.research/548_clippy_filter_map.md). An inherent flatten changed the result. No automatic edit.
