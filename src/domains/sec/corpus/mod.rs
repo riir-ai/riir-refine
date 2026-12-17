@@ -345,7 +345,15 @@
 //! unevaluated view reports default row-contiguous strides until eval;
 //! probe-unknown-tri-state kin); the mamba zero-groups-before-remainder
 //! predicate (`mamba2_decode.zig:35` — `groups > 0` before the `%`
-//! divides). The B398 parseIp4 fail-open face supersession (#1335 —
+//! divides). ANNOTATION (Batch 552, Plan 535 / Research 535 — the
+//! validateSharedMemory composition gap, decision content recorded
+//! never landed): metal-virtio's `validateSharedMemory` — a component's
+//! own `validate()` passes while the COMPOSITION fails later (the PCI
+//! BAR lands in the guest MMIO window only under direct boot, silently);
+//! the derived constraint must be validated at configuration time with
+//! a refusal naming the sizes that work (fleet kin: the riir-grams A5
+//! boot-drift law) — closer to the fleet's own boot laws than a corpus
+//! rule, so the verdict routed it to this annotation row. The B398 parseIp4 fail-open face supersession (#1335 —
 //! nullable parseIp4, localhost→127.0.0.1, boot fail-closed) was
 //! ALREADY carried at B508's landing — not re-landed here. Source:
 //! ddalcu/mlx-serve @ `00687aaa2703aab2ca285a3a7a0182584ada8dbb`
@@ -405,6 +413,7 @@ mod entries_11;
 mod entries_12;
 mod entries_13;
 mod entries_14;
+mod entries_15;
 
 #[cfg(test)]
 mod tests;
@@ -431,5 +440,6 @@ fn entries() -> Vec<SecRule> {
     entries.extend(entries_12::entries());
     entries.extend(entries_13::entries());
     entries.extend(entries_14::entries());
+    entries.extend(entries_15::entries());
     entries
 }
