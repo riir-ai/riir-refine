@@ -1,7 +1,7 @@
 # Plan 535 — metal-virtio distill batch, nominal Batch 539
 
 **Status:** VERDICT LANDED — plan-first staged for the authoring batch. [Research 535](../.research/535_metal_virtio.md), verdict gate AGREE round 1 (session `564d0e3e-9223-4b8e-a805-2a89fc2c8a22`, six conditions folded). No corpus edits yet.
-**Claimed:** zed@m3, 1797350050, expires 2026-12-17T15:54:10Z
+**Claimed:** zed-54282406@amo, 1797524783, expires 2026-12-19T16:26:00+00:00
 
 Source: `defilantech/metal-virtio` @ pin `39d1bfc63f68147bc8406a56539e09e96a97c8c1` (Apache-2.0; shallow clone removed at the verdict landing commit — T0 re-clones). Routing: **sec** primary (R1–R4) + **rust_perf io** secondary (R5). All rows suggestion-only, `bench_spec: None`, `NotBenchable-by-domain` — zero GOAT cells (criterion-1 domain failures, the dial9/Batch-136 annotation class; disclosed per row). Yield estimate 3–5 rules + 5–8 faces + 1–2 annotations.
 
