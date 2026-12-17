@@ -1,3 +1,5 @@
+> **Claim Plan 551** codex-6ff6c66aee4f@m3 mines rust-clippy map_all_any_identity at 56931712712139c28551fa8737ee38ffc35f4557. Stage T0.
+
 > **Closed Plan 550** — [Clippy search_is_some](../.research/550_clippy_search_is_some.md). An inherent any changed the result. Review only.
 
 > **Closed Plan 549** — [Clippy filter_map_next](../.research/549_clippy_filter_map_next.md). MachineApplicable changed a value. Review only.
