@@ -1,6 +1,7 @@
 # Plan 530 — TensorFold 1.4.3, nominal Batch 534
-**Status:** Authoring resumed 2026-12-17 (zed-29b3302e@m3 takeover — entries_185 + entries_gpu_215 authored; entries_gpu_213/214-count floor pins re-derived same commit); CUDA parked (4090 offline 2026-12-15) — [Research 530](../.research/530_tensorfold_143_delta.md), verdict AGREE via /root/delta_verdict. Was: Source and admission checks complete, Metal control PASSED on M5 Ultra (12/12 cells, verdict `8fb56e6aa`), CUDA parked (4090 offline 2026-12-15), authoring in progress (codex-tf534).
-**Claimed:** zed-29b3302e@m3, 1797508000, expires 2026-12-18T12:00:00Z
+**Status:** Batch 534 landed in `9b0d963d`, repaired in `9355fc035` and recorded in `a661cd56`. The remaining CUDA validation depends on 4090 availability. See [Research 530](../.research/530_tensorfold_143_delta.md).
+**Claimed:** codex-29fe114737bc@m3, 1797511505, expires 2026-12-19T12:45:05+00:00
+**Lease closed:** zed-29b3302e@m3, 1797508000, was expires 2026-12-18T12:00:00Z — owner-directed transfer of remaining CUDA fixture work after the non-CUDA batch landed. Handoff notice `01a28408-65b0-7b82-8684-7d4f1319cfe6`.
 **Lease closed:** codex-tf534@m3, 1797327035, was expires 2026-12-17T09:33:55Z — lapsed unrenewed; dead-proof at takeover (last scratch activity /tmp/b534-admission + /tmp/b534_shader_check.metal 12-15T16:33/16:40Z = 41.5h before expiry, zero commits in the repo since the claim `f15a2d745`, no rig jobs queued, takeover notice mailed `01a283b7` 2026-12-17T11:06Z; resumed by the successor lane per the expired-lease law).
 **Lease closed:** codex-metal@m3, 1797320335, was expires 2026-12-17T07:38:55Z
 **Lease closed:** codex-metal@m3, 1797321629, was expires 2026-12-17T08:00:29Z (transferred to codex-tf534 at its 09:24Z coordination ask — m3 at the continuation cap; tf534 claims fresh under its own name before implementing)
