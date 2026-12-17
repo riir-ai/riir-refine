@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, clean timing and deferred policy test pending · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, span reuse under test · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -603,15 +603,38 @@ leaves substantial overhead. Keep b15e1294 as the independent repeat.
 The resolver caches crate directives, but the probe still parses each
 file for conditional items and local policy before finding a candidate.
 
-- [ ] Compare incumbent, lazy guard with eager file policy, and the same
+- [x] Compare incumbent, lazy guard with eager file policy, and the same
   guard with policy resolved on the first structurally matching candidate
   in a reached file. Cache success or failure for this file and pass only.
   Keep parsing in the timed region. Preserve abstention on parse failure,
   conditional spans and disabled lints. Count policy parses in audit only.
-- [ ] Require exact ordered IDs, score bits and instantiation flags across
+- [x] Require exact ordered IDs, score bits and instantiation flags across
   3,548 spans with 45 additions per recovery arm. Run all six permutations
   twice in isolation. Require paired median deferred/incumbent ≤ 1.10 and
   deferred/lazy guard < 1.00. Keep transfer and semantic gates separate.
+
+**Cost gate missed** (amo a3eb663e, release, isolated, no runner alert).
+File policy parses fell 337 → 27. Both recovery arms matched on all
+3,548 ordered outputs with 45 additions apiece. Across 12 balanced rounds,
+median full scans took 1.1092 s incumbent, 1.4822 s lazy guard and 1.2368 s
+deferred. Median paired ratios were 1.33687 lazy/incumbent, 1.11647
+deferred/incumbent and 0.83499 deferred/lazy. The 16.50% saving still
+leaves overhead 1.65 percentage points above budget.
+
+Free RAM 67.6 GiB at timing start. Largest other RSS users were Zed,
+mds_stores and RustDesk. Commit limits unavailable. Timing start and end
+after initial load refusal and successful settling follow.
+
+```text
+PROVENANCE: power=AC Power load=4.97 swap=3592.81M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=4.18 swap=3584.81M canary=skipped powermode=0(auto) ane=ok
+```
+
+- [ ] Test sharing the same span AST for ranking and structural probes
+  via mark_instantiation_with_file (temporary build 14ee4dd6). Preserve
+  parse failure abstention and deferred file policy. Keep the same output
+  checks and 12 balanced rounds. Require shared/deferred below 1.00 and
+  shared/incumbent at most 1.10.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
