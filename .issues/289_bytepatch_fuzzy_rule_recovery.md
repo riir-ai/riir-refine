@@ -311,6 +311,29 @@ rustc dep-info for source membership before accepting an insertion. Fail on
 empty coverage or a labeled span outside coverage. File membership does
 not prove item reachability. The five sources are now diagnostic only.
 
+**Coverage regression failed** (exit 101). The debug/deps-only scan
+missed 60 spans with Clippy events, including the builder parity row.
+It blocked 12 insertions across the fresh cohort, including a confirmed
+doc_markdown rescue in riir-rethink at examples/instinct_teacher_ft.rs
+(chunk start 344). Zero unmatched insertions is therefore inconclusive.
+These are coverage errors in the temporary audit. No product change.
+
+**Paired replay** (amo `01a283aa-fdcb-73e3-8177-2e34f4d296b8`).
+Compare debug/deps alone with its union with debug/examples from the
+same clean per-repository Clippy build. Require the original blind
+counts to reproduce and every labeled span to have coverage. Preserve
+the existing two builder witnesses, zero-loss and zero-unconfirmed
+checks. The expected counts below are assertions, not measured results.
+
+| Repo | Original blind | Eligible positives | Expected blocked | Expected added |
+|---|---:|---:|---:|---:|
+| riir-builder (parity) | 1 | 22 | 0 | 12 |
+| riir-reflex | 9 | 102 | 0 | 19 |
+| riir-instinct | 21 | 48 | 2 | 5 |
+| riir-rethink | 29 | 21 | 7 | 1 |
+| riir-refab | 0 | 80 | 0 | 10 |
+| riir-reframe | 0 | 147 | 2 | 15 |
+
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
 [Bench 027](../.benchmarks/027_t35_g1_recovery.md) found 9 of 14 top-one
