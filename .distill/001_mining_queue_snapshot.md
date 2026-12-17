@@ -45,7 +45,7 @@
 
 > **CLOSED Batch 535 / Plan 531** — [Clippy map before count](../.research/531_clippy_suspicious_map.md). Removing the closure dropped counter updates and suppressed a panic in executable controls. Zero edits.
 
-> **2026-12-15 · TensorFold v1.4.3 delta · YES B−** — [Research 530](../.research/530_tensorfold_143_delta.md) / [Plan 530](../.plans/530_tensorfold_143_delta.md), nominal Batch 534. Lead with late prefix mark insertion. CUDA combine placement and Metal tail scratch are conditional. Expect 1–2 suggestions. Pin d3229b7f, research §5 fallback /root/delta_verdict AGREE round 1.
+> **LANDED 2026-12-17 (zed-29b3302e@m3 takeover): TensorFold v1.4.3 delta · YES B− — Batch 534 COMPLETE** — [Research 530](../.research/530_tensorfold_143_delta.md) / [Plan 530](../.plans/530_tensorfold_143_delta.md): entries_185 ×1 (late-prefix-mark-on-follower-miss, caching, B) + entries_gpu_215 ×1 (guarded-tail-bank-repurposes-activation-stage, MemoryAccess, conditional B−, Deployed reach C); the CUDA conditional arm stays PARKED with its 4090 cell. G1 PASS 362/0 store 1261 rows; lib 4234/0 wide + clippy -D + fmt green on amo re-run `01a28401-e657` exit 0 (the wide gate caught 15 count-web pins, repaired `9355fc035`); pins manifest 1261/703/524; count web one-landing; landing `9b0d963dd`. Prior: **2026-12-15 · TensorFold v1.4.3 delta · YES B−** — Lead with late prefix mark insertion. CUDA combine placement and Metal tail scratch are conditional. Expect 1–2 suggestions. Pin d3229b7f, research §5 fallback /root/delta_verdict AGREE round 1.
 
 > **CLOSED Batch 533 / Plan 529** — [Clippy split limits](../.research/529_clippy_splitn.md). Nine diagnostics reproduced. Changing the bound can invoke a previously skipped predicate. Zero automatic edits.
 
