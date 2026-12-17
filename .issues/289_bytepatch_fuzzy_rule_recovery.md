@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** T1 protected control passed regression, fresh validation pending · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** T1 protected control failed fresh validation, compilation coverage under review · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -270,6 +270,46 @@ Use the same five-source bootstrap and support checks. Fail on any
 individual rule loss or unconfirmed insertion. Report the first three
 repos as related sources in a sensitivity check, collapsing them to one
 group. Do not use this diagnostic to claim semantic or cost parity.
+
+**Frozen holdout failed** (amo `01a283a1-e55d-79d2-b76c-2e0dac58839e`,
+exit 101). All five scans completed. The final assertion rejected 11
+unconfirmed additions on ten distinct chunks, each with no attributed
+findings. The generic failure text included these under incomplete repos.
+No individual gold rule or span hit was lost at any measured depth.
+
+| Source | Spans | Positive | Added | Unconfirmed |
+|---|---:|---:|---:|---:|
+| riir-reflex | 893 | 102 | 19 | 0 |
+| riir-instinct | 448 | 48 | 7 | 2 |
+| riir-rethink | 529 | 21 | 8 | 7 |
+| riir-refab | 452 | 80 | 10 | 0 |
+| riir-reframe | 1466 | 147 | 17 | 2 |
+| Total | 3788 | 398 | 61 | 11 |
+
+| Depth | Misses before | After | Reduction | 5-source LB95 | 3-group LB95 |
+|---|---:|---:|---:|---:|---:|
+| 1 | 280 | 245 | 12.5% | 6.42 pp | 8.02 pp |
+| 3 | 241 | 204 | 15.4% | 7.93 pp | 8.56 pp |
+| 5 | 220 | 184 | 16.4% | 7.93 pp | 8.56 pp |
+| Pool | 101 | 76 | 24.8% | 4.20 pp | 5.08 pp |
+
+Bounds use the empirical fifth percentile of paired recall gains across
+3,125 and 27 ordered resamples respectively. The sensitivity check pools
+the first three sources. Neither positive bound overrides the failed guard.
+
+All unmatched paths have feature gates at the source pins. In riir-instinct,
+tetris_blend.rs and tetris_lane.rs require tetris. In riir-rethink,
+decstat_verify.rs requires decstat. The judge example esc_sthiti_judge_cell,
+esc_audit.rs, esc_utility.rs and escalating_backend.rs require serve-encoder.
+The esc_utility.rs chunk at line 113 accounted for both rules. In riir-reframe,
+scene.rs and scene_nn.rs require scene_gs. Feature declarations alone cannot
+prove what Cargo compiled. Do not report these as confirmed false positives.
+
+**Coverage regression** (amo `01a283a6-6405-7aa0-a956-5d412147b294`).
+Keep all spans and existing labels. Use a fresh target per repo and check
+rustc dep-info for source membership before accepting an insertion. Fail on
+empty coverage or a labeled span outside coverage. File membership does
+not prove item reachability. The five sources are now diagnostic only.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
