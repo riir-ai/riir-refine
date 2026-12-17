@@ -1,3 +1,5 @@
+> **Claim Plan 548** codex-byte289@m3. Rust Clippy 56931712712139c28551fa8737ee38ffc35f4557 filter_map identity and redundant mapping, before deduplication.
+
 > **Claim Plan 547** codex-ba2cc7faac31@amo. Rust Clippy 56931712712139c28551fa8737ee38ffc35f4557 map_flatten, source pinned before deduplication.
 
 > **Closed Plan 546** — [Clippy fold dispatch](../.research/546_clippy_unnecessary_fold.md). Four machine-applicable suggestions preserved values but changed the trace on a custom iterator. Review only. No corpus count change.
