@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** T1 paired AST regression passed, promotion withheld · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** OPEN · T1 frozen transfer failed coverage and gain gates · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -528,6 +528,29 @@ Report it separately. No replacement or pooling with development rows.
   scan and dep-info index outside the clock. Report absolute times, paired
   median ratio and pass counts. Reject above 1.10× as a provisional
   offline budget. This cannot certify cold end-to-end time or peak memory.
+
+### Frozen transfer result · amo d5c50b60 · protocol 7205b45d3
+
+**Withhold promotion.** The run exited 101. All three sources had positive
+and no-event spans. Three labeled spans lacked compilation evidence.
+
+| Source | Positive / no event | Blind | Top-one misses | Top-five misses |
+|---|---:|---:|---:|---:|
+| riir-viewbridge | 4 / 106 | 2 | 4 → 4 | 3 → 3 |
+| riir-repack | 6 / 42 | 1 | 3 → 2 | 3 → 2 |
+| riir-llm | 1 / 5 | 0 | 1 → 1 | 0 → 0 |
+
+Both guards recovered the same repack span at every depth with zero
+unmatched additions and zero observed displaced gold rules. Descriptively,
+top-one misses fell 8 → 7, top-three and top-five 6 → 5, pool 3 → 2.
+Eight of 27 ordered draws omit repack, so both fifth percentiles are zero.
+Excluding repack leaves zero rescues on five positives. No AST advantage
+or BytePatch result follows.
+
+- [ ] Replay as regression only. Include immediate Cargo debug/build
+  subdirectories in the dep-info walk alongside deps and examples. Require
+  coverage of crates/riir-viewbridge-core/build.rs lines 38 and 101 and
+  crates/repack/build.rs line 9. Retain the original failure and all gates.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
