@@ -239,7 +239,8 @@ enum Metric {
                  — but then name the normalizer in the claim). Source: ddalcu/mlx-serve \
                  @ 96311b26 (docs/gotchas/models-media.md, \"A metric taken after a global \
                  normalization measures the normalizer (ACE-Step)\"); every quote byte-verified \
-                 at the clone this session."
+                 at the clone this session. \
+                 FACE (Batch 537, Plan 537 / Research 537 §5, count-neutral — the DISCARD-CONTAMINATED axis companion): rustc-perf @ 102d702d5b16 bencher.rs:201-205, the quote byte-verbatim: 'If the gathered metrics were produced with self profile enabled, then they are not realistic. Do not store the metrics that are affected by self-profiling' — `stats.retain(|k,_| k.starts_with(\"size:\"))` under the gather flag. THE AXIS ADJUDICATION (both directions): THIS rule picks the honest metric BEFORE the normalizer (metric-after-normalizer); the rustc-perf carve-out DISCARDS the instrument-affected rows AFTER the gather (the instrument already ran — the affected measurements are thrown away, not re-picked); compose (a contaminated normalizer-downstream metric fails BOTH — re-pick AND discard). The carve-out landed as the rule `self-profile-contamination-carve-out` (entries_187, same batch)."
                     .to_string(),
             ),
             #[cfg(feature = "rust_perf_bench")]

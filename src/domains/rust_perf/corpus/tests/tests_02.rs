@@ -171,8 +171,8 @@ fn forty_three_annotated_rules_carry_context_notes() {
         .collect();
     assert_eq!(
         annotated.len(),
-        660, // Batch 552 adds one annotated rule (entries_186, Plan 535 / Research 535); prior Batch 534 adds one (entries_185).
-        "expected 660 annotated rules after Batch 552 (entries_186 carries context_notes, Plan 535 / Research 535); prior: expected 659 annotated rules after Batch 534"
+        668, // Batch 537 adds EIGHT annotated rules (entries_187, Plan 537 / Research 537 — the TPDE-blog cluster pool); prior Batch 552 adds one (entries_186).
+        "expected 668 annotated rules after Batch 537 (entries_187 carries context_notes, Plan 537 / Research 537); prior: expected 660 annotated rules after Batch 552"
     );
     assert!(annotated.contains(&"neon-tbl-replicate-2bit-codec-sdot-block-rescale")); // Batch 204 -- the NotBenchable-on-x86_64 note + the staged M3 GOAT + the B62 bench-design law
     assert!(annotated.contains(&"dataflow-fixpoint-convergence-traversal-order")); // Batch 202 -- the NotBenchable decision-content note (the pin B202's landing missed)
@@ -290,7 +290,7 @@ fn context_notes_backward_compatible_serde() {
     let annotated = back.iter().filter(|e| e.context_notes.is_some()).count();
     assert_eq!(
         annotated,
-        660 // Batch 552 adds one annotated rule (entries_186, Plan 535 / Research 535); prior Batch 534 adds one (entries_185).
+        668 // Batch 537 adds EIGHT annotated rules (entries_187, Plan 537 / Research 537 — the TPDE-blog cluster pool); prior Batch 552 adds one (entries_186).
     );
     // Simulate a pre-field snapshot: strip `context_notes` from JSON.
     // (A real old snapshot simply omits the key; serde(default) → None.)
@@ -334,8 +334,8 @@ fn drafter_propagates_context_notes_from_perf_corpus() {
         .collect();
     assert_eq!(
         annotated.len(),
-        660, // Batch 552 adds one annotated rule (entries_186, Plan 535 / Research 535); prior Batch 534 adds one (entries_185).
-        "expected 660 annotated rules after Batch 552 (entries_186 carries context_notes, Plan 535 / Research 535); prior: expected 659 annotated rules after Batch 534"
+        668, // Batch 537 adds EIGHT annotated rules (entries_187, Plan 537 / Research 537 — the TPDE-blog cluster pool); prior Batch 552 adds one (entries_186).
+        "expected 668 annotated rules after Batch 537 (entries_187 carries context_notes, Plan 537 / Research 537); prior: expected 660 annotated rules after Batch 552"
     );
     assert!(
         annotated

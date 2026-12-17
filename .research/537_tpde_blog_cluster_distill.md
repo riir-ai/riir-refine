@@ -1,6 +1,6 @@
 # Research 537 — TPDE-blog cluster distill (blog + 14 links, five-lane inspection)
 
-**Status:** DISTILLED — pending owner decision.
+**Status:** LANDED — Batch 537 (`entries_187` ×8, Plan 537, 2026-12-17; the landing row in `.distill/001_mining_queue_snapshot.md`; R-blog-1/R-blog-2/R1/R4/R5/W1/P1/P2 as rules — all five pre-registered falsifiers PASSED as fixture arms — R2 + R3 as count-neutral faces, W2/W3 deferred to batch 2, the tpde/abi-cafe cluster 6 faces; the distill's verdict gate AGREE session `7900e554` and every quote at the T0 re-verified pins).
 
 **Provenance:** user-directed @distill of Maya Janzen's blog https://technop.org/blog/tpde/ ("Making rustc faster with TPDE", 2026-12-08) + the owner mandate "check ALL links mentioned there with subagent for distill — don't skip". Inspection 2026-12-15, five parallel read-only lanes (zero cargo, zero GPU; no rust-lang/rust clone — PRs via API + .diff; repo clones shallow into `.raw/`, pinned, REMOVED after report). Verdict gate: delegated-owner round 1 **AGREE**, session `7900e554-8fb2-4f4b-a47f-25ff31c3617d`, six amendments folded (listed §9). This note is the controlling record; the staged pool rides `.plans/537_tpde_blog_cluster_pool.md` (UNCLAIMED — the claim rides the authoring lane's allocation commit); queue slot in `.distill/001_mining_queue_snapshot.md` (row "STAGED DISTILL — 2026-12-15c").
 

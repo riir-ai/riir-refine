@@ -7513,3 +7513,211 @@ fn batch534_pseudocode_parses() {
     #[cfg(feature = "rust_perf_bench")]
     assert!(rule.bench_spec.is_none());
 }
+
+/// Batch 537 (Plan 537 / Research 537 — the TPDE-blog cluster pool) — the
+/// eight rules' presence + category + syn-parse + context needles, and the
+/// load-bearing face pins (the `entries_72` elastic lead + the `entries_111`
+/// projection pole + the `entries_83` abi-cafe instance). Fixtures
+/// `fixtures/b537_perf_fixtures.rs` (47/47 executed at debug AND -O before
+/// entry — the five pre-registered falsifiers ran as arms and all PASSED).
+#[test]
+#[allow(clippy::too_many_lines)] // the per-rule pin table IS the payload (data, not logic)
+fn batch537_rules_present_and_pinned() {
+    let corpus = build_perf_seed_corpus();
+    // the corpus count moved 704 -> 712 and must read the manifest pin
+    // (the one-landing law — pins_manifest --write in the same commit)
+    assert_eq!(
+        corpus.entries.len(),
+        crate::pins_manifest::count("rust_perf", "rules"),
+        "rust_perf corpus count must read the manifest pin"
+    );
+    let expected = [
+        (
+            "flamegraph-work-share-not-wall-time-parallel-pipeline",
+            "measurement-honesty",
+            vec![
+                "NotBenchable-by-domain",
+                "SUMMED across a parallel pipeline",
+                "span TIMELINE (Perfetto)",
+                "parallel-idle",
+                "wall-sensitivity",
+                "technop.org/blog/tpde",
+                "entries_125",
+                "b537_perf_fixtures.rs f537_fb_i",
+                "falsifier (i) PASSED",
+                "Batch 537",
+            ],
+        ),
+        (
+            "backend-stage-only-vs-end-to-end-tier",
+            "measurement-honesty",
+            vec![
+                "NotBenchable-by-domain",
+                "tiers separately",
+                "tier label",
+                "fallback drag",
+                "MaskRay",
+                "counter-table",
+                "entries_108",
+                "Batch 537",
+            ],
+        ),
+        (
+            "producer-inline-execution-backpressure",
+            "concurrency",
+            vec![
+                "NotBenchable-by-domain",
+                "#166135",
+                "3c4a0b06fb47",
+                "INLINE on the producer thread",
+                "admission regulator",
+                "try_acquire",
+                "stack size",
+                "queue-open: handoff",
+                "entries_02",
+                "entries_06",
+                "falsifier (iii) PASSED",
+                "Batch 537",
+            ],
+        ),
+        (
+            "two-level-parallelization-when-outer-fan-out-concentrated",
+            "concurrency",
+            vec![
+                "NotBenchable-by-domain",
+                "#166732",
+                "8a6be58ea7b9",
+                "concentrated fan-out",
+                ">= 8",
+                "Icount",
+                "next_depths.clone",
+                "AtomicBool",
+                "Relaxed",
+                "entries_06",
+                "falsifier (iv) PASSED",
+                "Batch 537",
+            ],
+        ),
+        (
+            "producer-side-unit-size-cap-at-eligibility",
+            "concurrency",
+            vec![
+                "NotBenchable-by-domain",
+                "#167038",
+                "16aeb152ed4b",
+                "unreasonably large",
+                "2 * threshold",
+                "perf-regression",
+                "binary-size trade",
+                "entries_163",
+                "falsifier (ii) PASSED",
+                "Batch 537",
+            ],
+        ),
+        (
+            "two-phase-bucketed-parallel-string-dedup",
+            "concurrency",
+            vec![
+                "NotBenchable-by-domain",
+                "wild",
+                "0d47817b995e",
+                "string_merging.rs",
+                "hash-then-insert",
+                "sharded_offset_map",
+                "Research 155",
+                "BYTE-IDENTICAL",
+                "OP-COUNT DROP",
+                "Batch 537",
+            ],
+        ),
+        (
+            "benched-build-pins-its-own-parallelism",
+            "measurement-honesty",
+            vec![
+                "NotBenchable-by-domain",
+                "102d702d5b16",
+                "competing for jobserver tokens",
+                "variance",
+                "pinned -j1",
+                "determinism, not speed",
+                "pins the thing UNDER TEST",
+                "entries_104",
+                "Batch 537",
+            ],
+        ),
+        (
+            "self-profile-contamination-carve-out",
+            "measurement-honesty",
+            vec![
+                "NotBenchable-by-domain",
+                "102d702d5b16",
+                "self profile enabled",
+                "not realistic",
+                "size:",
+                "DISCARDED, never stored",
+                "entries_94",
+                "Batch 537",
+            ],
+        ),
+    ];
+    for (id, category, notes_needles) in expected {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-537 rule '{id}' missing from corpus"));
+        assert_eq!(e.category, category, "batch-537 '{id}' category");
+        assert!(
+            syn::parse_file(&e.buggy_code)
+                .and_then(|_| syn::parse_file(&e.fixed_code))
+                .is_ok(),
+            "batch-537 '{id}' fixtures must parse"
+        );
+        assert!(
+            e.context_notes.is_some(),
+            "batch-537 '{id}' must be annotated"
+        );
+        let notes = e.context_notes.as_deref().unwrap_or_default();
+        for needle in notes_needles {
+            assert!(
+                notes.contains(needle),
+                "batch-537 '{id}' notes missing needle: {needle}"
+            );
+        }
+    }
+    // the F3 face landed count-neutral on its OWNER (entries_72)
+    let host = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "thread-spawn-per-call-pool-reuse")
+        .expect("thread-spawn-per-call-pool-reuse host present");
+    let notes = host.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("FACE (Batch 537")
+            && notes.contains("#166961")
+            && notes.contains("ELASTIC-SIZING LEAD"),
+        "batch-537 F3 face must ride thread-spawn-per-call-pool-reuse's notes"
+    );
+    // the F5 face landed count-neutral on its OWNER (entries_111)
+    let host = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "parallel-results-identical-ordered-merge-impure-fallback")
+        .expect("parallel-results-identical-ordered-merge-impure-fallback host present");
+    let notes = host.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("FACE (Batch 537") && notes.contains("#166685"),
+        "batch-537 F5 face must ride parallel-results-identical-ordered-merge's notes"
+    );
+    // the F1 face landed count-neutral on its OWNER (entries_83)
+    let host = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "singleflight-identical-work-per-content-key")
+        .expect("singleflight-identical-work-per-content-key host present");
+    let notes = host.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("FACE (Batch 537") && notes.contains("abi-cafe"),
+        "batch-537 F1 face must ride singleflight-identical-work-per-content-key's notes"
+    );
+}
