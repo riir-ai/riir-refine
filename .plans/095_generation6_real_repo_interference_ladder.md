@@ -1,8 +1,8 @@
 # Plan 095 — generation 6: the real-repo interference ladder (Bench 069 reopen candidate #2)
-**Status:** RECORD — checking completion evidence for queue cleanup.
-**Claimed:** codex-29fe114737bc@m3, 1797506292, expires 2026-12-19T11:18:12+00:00
+**Status:** CLOSED — Generation 6 real-repository interference landed in `211ccc815`. See [Bench 073](../.benchmarks/073_generation6_real_repo_shape_ladder.md).
+**Lease closed:** codex-29fe114737bc@m3, 1797506292, expires 2026-12-19T11:18:12+00:00 — verified the landed record and completed checklist.
 
-Status: **RECORD** (design pre-registered before implementation; the
+**Result** (design pre-registered before implementation; the
 premise was falsified by mining, the real-shape salvage landed and was
 ADMITTED — see §1a/§1b; record: `.benchmarks/073`)
 

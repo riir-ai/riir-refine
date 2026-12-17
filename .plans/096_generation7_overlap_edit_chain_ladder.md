@@ -1,8 +1,8 @@
 # Plan 096 — generation 7: the overlap-edit-chain ladder (Bench 069 candidate #3)
-**Status:** RECORD — checking completion evidence for queue cleanup.
-**Claimed:** codex-29fe114737bc@m3, 1797506292, expires 2026-12-19T11:18:12+00:00
+**Status:** CLOSED — Generation 7 overlapping edits landed in `faa6db1e`. See [Bench 074](../.benchmarks/074_generation7_overlap_chain_ladder.md).
+**Lease closed:** codex-29fe114737bc@m3, 1797506292, expires 2026-12-19T11:18:12+00:00 — verified the landed record and completed checklist.
 
-Status: **RECORD** — gen-7 **ADMITTED** at 78.26% < v1 96.23% (M5 gate),
+**Result** — gen-7 **ADMITTED** at 78.26% < v1 96.23% (M5 gate),
 deterministic ×3, freeze 15/15 (0 standing exclusions), drift ×2. Design
 pre-registered before implementation (plan-first discipline). Bench 069
 §"What actually remains" candidate #3, the last unexecuted difficulty axis:

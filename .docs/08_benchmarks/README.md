@@ -65,3 +65,9 @@ diagnostic leaves scores, retrieval and pass criteria unchanged.
 
 The feature uses `katgpt-core/diagnostics` from katgpt-rs `eb34a2479`.
 The paired corpus measurements are in katgpt-rs Research 712 (`92e5a253f`).
+
+## Interference and overlapping edits
+
+- [Generation 6 real-repository interference](../../.benchmarks/073_generation6_real_repo_shape_ladder.md) · [Plan 095](../../.plans/095_generation6_real_repo_interference_ladder.md) · `211ccc815`
+- [Generation 7 overlapping edits](../../.benchmarks/074_generation7_overlap_chain_ladder.md) · [Plan 096](../../.plans/096_generation7_overlap_edit_chain_ladder.md) · `faa6db1e`
+- [P11 proposer fixes](../../.benchmarks/075_p11_proposer_fixes.md) · [Plan 099](../../.plans/099_p11_intake_proposer_fixes.md) · `784b6735`
