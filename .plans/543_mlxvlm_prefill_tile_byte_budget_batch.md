@@ -1,5 +1,5 @@
 # Plan 543 — Batch: mlx-vlm #2941 prefill tile byte-budget + nested KV quantization
-**Status:** Batch 551 pushed in `245d99b5`, wide verification queued on amo (claim below; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
+**Status:** Batch 551 pushed in `245d99b5`, wide verification started on amo (claim below; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
 **Claimed:** zed-orch-m3@m3, 1797487074, expires 2026-12-19T06:00Z
 **Lease closed:** codex-722c6732aedf@m3, 1797493464, expires 2026-12-19T07:44:24Z. Restored the prior lease after fleet confirmation `01a282f5-f432`. Missing local session records did not establish inactivity.
 
@@ -66,7 +66,7 @@ Both new self-variants ranked first in domain. Across 238 labeled spans,
 top-1/3/5 recall was 89.5%, 94.1% and 95.8%, zero skips.
 
 - [x] Pushed the corpus after the allocation check. Removed the 6.8 GiB local target `/tmp/p543-722c6732` with 267 GiB available afterwards. The prior source verifier’s checkout remains untouched.
-- [ ] T4 and T7 await amo job `01a28303-0e81-7b91-95fa-9abc148a5bea` at `245d99b5`. Record the result and confirm runner cleanup. Job `0bdb5747` failed before compilation because the sibling mirror was missing. The retry passed submission checks with one mirror argument covering all nine sibling revisions. Notifications go to `codex-722c6732aedf@m3` for relay to the plan holder.
+- [ ] T4 and T7 await amo job `01a28304-ffdf-73d3-bd57-474c8e356d55` at `245d99b5`. Record the result and confirm runner cleanup. Job `0bdb5747` failed before compilation because the sibling mirror was missing. Job `148a5bea` staged all nine siblings but launched outside the checkout. Job `c5c03cfc` entered `$AGENT_MAIL_MIRROR_ROOT/riir-refine` and verified the SHA. Cargo refused `--locked` because the checkout excludes Cargo.lock. The retry generates a lockfile offline inside the disposable mirror before running the locked wide suite. Notifications go to `codex-722c6732aedf@m3` for relay to the plan holder.
 
 Pinned sibling revisions for the retry
 
