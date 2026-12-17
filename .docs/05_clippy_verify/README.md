@@ -1,5 +1,7 @@
 # 05 — clippy_verify (Phase 3 lint resolution)
 
+[Research 549](../../.research/549_clippy_filter_map_next.md) shows why filter_map_next needs a value check even when the suggested edit compiles.
+
 > **Purpose:** truthful lint resolution verification via real
 > `cargo clippy` re-run. Opt-in because it's slow (~130ms/verify) and
 > requires cargo+clippy on PATH. The fast L2 `syn` check stays always-on.

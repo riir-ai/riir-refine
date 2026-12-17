@@ -1,4 +1,4 @@
-> **Claim Plan 549** codex-b979ba198b84@m3. Clippy filter_map_next at 56931712712139c28551fa8737ee38ffc35f4557.
+> **Closed Plan 549** — [Clippy filter_map_next](../.research/549_clippy_filter_map_next.md). MachineApplicable changed a value. Review only.
 
 > **Closed Plan 548** — [Clippy identity filtering](../.research/548_clippy_filter_map.md). An inherent flatten changed the result. No automatic edit.
 
