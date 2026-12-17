@@ -1,5 +1,5 @@
 # Plan 543 — Batch: mlx-vlm #2941 prefill tile byte-budget + nested KV quantization
-**Status:** Batch 551 pushed in `245d99b5`, wide verification started on amo (claim below; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
+**Status:** Batch 551 pushed in `245d99b5`, wide verification passed on amo, T7 source clone cleanup with lease holder (claim below; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
 **Claimed:** zed-orch-m3@m3, 1797487074, expires 2026-12-19T06:00Z
 **Lease closed:** codex-722c6732aedf@m3, 1797493464, expires 2026-12-19T07:44:24Z. Restored the prior lease after fleet confirmation `01a282f5-f432`. Missing local session records did not establish inactivity.
 
@@ -12,7 +12,7 @@ Transcribe Neywa-Labs/mlx-vlm PR #2941 (merge `a2301ac`, MIT) into the corpus: R
 - [x] T1 — dedup re-verification at landing HEAD, both vocabularies, INCLUDING `.research` (first-verdict qualification: 493/192 prior mentions). **R1's five-owner adjudication set (the gate for rule-vs-face):** `sdpa-backward-as-tiled-matmul-bounded-materialization` (entries_gpu_65), `windowed-parameter-nyi-gate-forces-full-work-fallback` (entries_gpu_164), `row-independent-pass-block-bounded-scratch` (**entries_gpu_68** — Batch 199; NOT entries_gpu_199, that file is unrelated), `chunk-tier-stable-segmentation-under-host-parameter-variation` (entries_gpu_180), `chunk-cut-invariant-kernel-choice-opt-in` (entries_gpu_204). R1's separable atoms: budget-to-rows derivation, eval-boundary placement (lazy-graph retention), forward-prefill regime. **Demotion path: R1 → forward FACE on gpu_65 (+ gpu_68) if the fixture cannot separate those from the family.** R3 adjudications: `declared-max-array-taxed-per-thread-under-runtime-bound` (gpu_06, opposite direction), `pipeline-cache-key-covers-every-function-constant` (B129), gpu_152
 - [x] T2 — authoring: R2 entry (rust_perf corpus, caching category — fixture = container × bits matrix, idempotence, byte-pins vs the reference quantizer, bounded-window + converter-state preservation); R1 entry-or-face per T1; R3 entry-or-face per T1
 - [x] T3 — fixtures standalone-compiled AND executed debug AND -O (original Rust; never paste source)
-- [ ] T4 — gates: lib tests (default + touched postures), clippy -D ×3 postures, fmt (bare rustfmt per touched file), retrieval floors both lanes, pins_manifest --write, G1 census touch if corpus files move
+- [x] T4 — gates: lib tests (default + touched postures), clippy -D ×3 postures, fmt (bare rustfmt per touched file), retrieval floors both lanes, pins_manifest --write, G1 census touch if corpus files move
 - [x] T5 — count pins one-landing: pins_manifest + AGENTS + README + .docs/11_domains + health_views + the rust_perf/kernel narrative chains
 - [x] T6 — Research 543 status → LANDED row in `.distill/001_mining_queue_snapshot.md` (same commit as the corpus delta); verdict-gate session id carried
 - [ ] T7 — dual_allocation_gate.py after fetch, pre-push; commit+push develop (`feat:` prefix for the corpus landing); teardown `.raw/mlx-vlm` + /tmp scratch at close
@@ -66,7 +66,9 @@ Both new self-variants ranked first in domain. Across 238 labeled spans,
 top-1/3/5 recall was 89.5%, 94.1% and 95.8%, zero skips.
 
 - [x] Pushed the corpus after the allocation check. Removed the 6.8 GiB local target `/tmp/p543-722c6732` with 267 GiB available afterwards. The prior source verifier’s checkout remains untouched.
-- [ ] T4 and T7 await amo job `01a28304-ffdf-73d3-bd57-474c8e356d55` at `245d99b5`. Record the result and confirm runner cleanup. Job `0bdb5747` failed before compilation because the sibling mirror was missing. Job `148a5bea` staged all nine siblings but launched outside the checkout. Job `c5c03cfc` entered `$AGENT_MAIL_MIRROR_ROOT/riir-refine` and verified the SHA. Cargo refused `--locked` because the checkout excludes Cargo.lock. The retry generates a lockfile offline inside the disposable mirror before running the locked wide suite. Notifications go to `codex-722c6732aedf@m3` for relay to the plan holder.
+- [x] Amo job `01a28304-ffdf-73d3-bd57-474c8e356d55` on `245d99b5` completed 2026-12-17 at 08:10:59 UTC. The wide library suite with `kernel_opt,sec,latent_retrieval,ane_pregate` passed 4,886 tests with zero failures, nine ignored and zero filtered out in 516.19 seconds. The runner generated the ignored lockfile offline inside the mirror before running locked tests.
+- [x] Confirmed both amo mirror roots and the initial job worktree and target were absent after completion. Local target `/tmp/p543-722c6732` was absent too. The lease holder retains the clean source checkout at `a2301ac` for T7 teardown.
+
 
 Pinned sibling revisions for the retry
 
