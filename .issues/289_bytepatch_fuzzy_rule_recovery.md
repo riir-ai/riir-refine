@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** T1 Clippy pilot measured, GOAT inconclusive · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** T1 expanded Clippy control measured, promotion refused · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -157,6 +157,47 @@ For the five fresh sources, enumerate all 5^5 ordered repository bootstrap
 samples with replacement. Recompute paired net rescues divided by sampled
 positive spans. Require the lower fifth percentile above zero at both
 depths. This diagnostic cannot certify edits, latency or BytePatch.
+
+### Five fresh repositories · fixed-depth control result
+
+The frozen expansion passed its execution checks. Exclude the pilot from
+the following totals. The 1,884 spans include 153 positives, 1,534 without
+attributed findings and 197 with only out-of-vocabulary findings.
+
+| Repo | Positive | Top-one misses | Top-five misses | Insertions | Unconfirmed | Displaced gold rules |
+|---|---:|---:|---:|---:|---:|---|
+| riir-reflexer | 19 | 14 → 12 | 9 → 8 | 2 | 0 | 1 at depth 3 |
+| riir-grams | 4 | 3 → 2 | 3 → 2 | 1 | 0 | 0 |
+| riir-shader | 92 | 60 → 51 | 46 → 38 | 13 | 0 | 1 at depth 1 |
+| riir-kat | 37 | 24 → 17 | 21 → 14 | 7 | 0 | 0 |
+| riir-auth | 1 | 1 → 1 | 0 → 0 | 5 | 5 | 1 at depth 3 |
+
+| Depth | Before | Rescued | Lost span hits | After | Relative miss reduction | 95% lower bound on hit-rate gain |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 102 | 19 | 0 | 83 | 18.6% | 9.87 pp |
+| 3 | 87 | 17 | 1 | 71 | 18.4% | 5.26 pp |
+| 5 | 79 | 17 | 0 | 62 | 21.5% | 7.69 pp |
+| Pool | 41 | 13 | 0 | 28 | 31.7% | 4.55 pp |
+
+The lower bound is ordered value 157 of 3,125 (one-based). Each draw
+weights by positive spans. These are percentage points of recall, distinct
+from the relative change in misses. Only five source groups were observed.
+
+**Decision.** The two-rule control clears the numeric miss-reduction test
+against the incumbent. Refuse promotion. A valid top-one label in riir-shader
+was displaced by another valid label. An any-label hit hid this loss.
+In riir-auth the sole positive lost its top-three hit. Retain these cases
+as regressions. No BytePatch arm ran.
+
+All five unconfirmed insertions were doc_markdown in riir-auth at
+`adbae9c3`, spanning src/ban.rs lines 513 and 636, src/bridge.rs line 771,
+src/se_account.rs line 308 and src/session.rs line 76 (chunk starts).
+Three were on spans without findings. src/lib.rs line 31 allows this lint
+crate-wide. The default build also excludes bridge and se_account. The
+scanner cannot adjudicate those insertions as semantic false positives or
+certify them clean. Keep the original counts. A follow-up must distinguish
+enabled lint coverage from suppressed or unbuilt code and report individual
+label displacement alongside span hits. These sources are now diagnostic.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
