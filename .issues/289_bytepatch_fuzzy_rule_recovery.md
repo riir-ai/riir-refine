@@ -142,6 +142,22 @@ the two rules frozen as a comparator. Require fresh independent source
 groups, clean paired controls and cost measurements before promotion.
 This pilot evaluated no BytePatch weights.
 
+### Frozen expansion · amo job 01a28394-f9d5-7552-beee-c5cf48c20f1a
+
+Replay the two pilot repos first for parity and BLAKE3 deduplication.
+Score the fresh cohort separately, in order, at riir-refine `01266e791`.
+The new sources are riir-reflexer `c6baf05c`, riir-grams `d1344162`,
+riir-shader `57adc899`, riir-kat `39889775` and riir-auth `adbae9c3`.
+Keep the two rules, order, structural checks and candidate depth fixed.
+Report lost individual gold rules at each depth as well as lost span hits.
+Flag unmatched insertions for review. An incomplete scan or empty positive
+or no-event group cannot count as success. Preserve each failed row.
+
+For the five fresh sources, enumerate all 5^5 ordered repository bootstrap
+samples with replacement. Recompute paired net rescues divided by sampled
+positive spans. Require the lower fifth percentile above zero at both
+depths. This diagnostic cannot certify edits, latency or BytePatch.
+
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
 [Bench 027](../.benchmarks/027_t35_g1_recovery.md) found 9 of 14 top-one
