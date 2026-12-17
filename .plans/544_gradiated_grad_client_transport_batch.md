@@ -23,3 +23,8 @@ Source: Gradiated/grad @ `151d2dd63fa730e4b1c9a2116df02b62502b1c12` (MIT, 2026-1
 - [x] T4 standalone decision fixtures in Research 544 passed 5/5 at each of opt-level 0 and 3 with warnings denied. R3b compares framed records across all three-way splits and exact probe counts for 16 chunk grids.
 - [x] Integrated R1, R2, R3b and R7 in Batch 549. The count check against the compiled manifest remains part of T5.
 - [x] T4 event parity followed the initial fixture record `95897407`. Six tests passed in each build with the reference enabled. Standalone Cargo Clippy passed with warnings denied. The operation counts support decision content only. No throughput claim.
+
+### Batch 549 verification
+
+- [x] Corpus and pins pushed in `0d522211d`. Four new constructors passed the isolated Clippy and syn preflight. The manifest delta comes from the new entries and passed the prose check.
+- [ ] T5 amo job `01a282a8-8a8b-7713-87f3-847edfc6d0f3` registered for `0d522211d`, notify `codex-d069d9da0ebf@m3`. Read the compiled manifest, three Clippy configurations, default library, retrieval and wide library results in `~/.agent-mail/refine-b549-0d522211` on amo. The job fetches the missing revision at start. It checkpoints successful stages, removes the worktree on exit and removes its isolated target on success.
