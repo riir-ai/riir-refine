@@ -1,6 +1,7 @@
 # Plan 543 — Batch: mlx-vlm #2941 prefill tile byte-budget + nested KV quantization
 
-**Status:** STAGED — UNCLAIMED (the claim rides the authoring lane's allocation commit; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
+**Status:** STAGED — T0 IN PROGRESS (claim below; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
+**Claimed:** zed-orch-m3@m3, 1797487074, expires 2026-12-19T06:00Z
 
 ## Goal
 
