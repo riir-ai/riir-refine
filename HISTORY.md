@@ -37,6 +37,7 @@ ledger pointer, per the compaction law):
 - **2026-12-17 · Batch 545** (Plan 542 T1): entries_178 ×1 (busy-actor-defers-synchronous-recovery-to-job-boundary,
   B+); the companion atom folded as a count-neutral FACE on entries_141. Verdicts 71ccee6b r1 REVISE folded +
   2fb3cf37 r1 AGREE.
+- **2026-12-17 · Plan 530 CLOSED** (owner call, session zed-f9206f4f@m3 — Batch 534 stands LANDED `9b0d963d`, repair `9355fc035`, record `a661cd56`): the parked CUDA conditional fixture leg owner-dropped — CUDA is not a prod target and the cell was never a promotion gate (both landed rows suggestion-only); the arithmetic half stays witnessed by the host smoke (240 runs / 20,736 outputs EXACT vs the materialized ascending-order fold oracle at upstream `share_lo` `d3229b7f` semantics; own-first mutation broke 684/20736 — the cancellation witness). Claim `codex-29fe114737bc@m3` (exp 2026-12-19T12:45:05Z) folded by owner call — holder never surfaced (likely the overflowed predecessor inbox); the 4090 returned 2026-12-17 and the cell stayed optional. Plan file removed (recoverable at `a661cd56`); research Status + queue snapshot rows carry the closure.
 - **2026-12-17 · Batch 546** (Plan 542 T2): entries_179 ×2 (commit-width-keyed-on-consumer-emission +
   position-carrying-windowed-cache-skip-span-invalidates-never-bridges, both adjudicated RULE vs entries_177
   per the kinship note). Verdict 14c1e0a2 r1 REVISE folded → r2 AGREE + landing cd608c5c r1 AGREE.
