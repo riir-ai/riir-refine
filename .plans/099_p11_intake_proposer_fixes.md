@@ -1,4 +1,6 @@
 # Plan 099: P11 intake proposer fixes — the nrl deref splice, fresh-binding uniquing, capacity nested-block descent
+**Status:** RECORD — checking completion evidence for queue cleanup.
+**Claimed:** codex-29fe114737bc@m3, 1797506292, expires 2026-12-19T11:18:12+00:00
 
 Status: RECORD — all tasks complete 2026-09-06; implementation `766da16`, records in Bench 075
 **Numbering note (the 848 class, live):** authored as Plan 097 from a pre-push highwater read while sibling sessions concurrently allocated Plan 097 (Batch 118) AND Plan 098 (Batch 119), both pushed first. Push-wins tie-breaker applied twice: this plan renumbered 097→098→099 before pushing. Commit messages citing "plan 097 T1-T5" refer to THIS plan.

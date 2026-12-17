@@ -1,4 +1,6 @@
 # Plan 096 — generation 7: the overlap-edit-chain ladder (Bench 069 candidate #3)
+**Status:** RECORD — checking completion evidence for queue cleanup.
+**Claimed:** codex-29fe114737bc@m3, 1797506292, expires 2026-12-19T11:18:12+00:00
 
 Status: **RECORD** — gen-7 **ADMITTED** at 78.26% < v1 96.23% (M5 gate),
 deterministic ×3, freeze 15/15 (0 standing exclusions), drift ×2. Design

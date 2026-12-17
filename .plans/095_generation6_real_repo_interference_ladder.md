@@ -1,4 +1,6 @@
 # Plan 095 — generation 6: the real-repo interference ladder (Bench 069 reopen candidate #2)
+**Status:** RECORD — checking completion evidence for queue cleanup.
+**Claimed:** codex-29fe114737bc@m3, 1797506292, expires 2026-12-19T11:18:12+00:00
 
 Status: **RECORD** (design pre-registered before implementation; the
 premise was falsified by mining, the real-shape salvage landed and was
