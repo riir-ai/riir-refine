@@ -7497,3 +7497,19 @@ fn batch549_pseudocode_parses() {
         assert!(rule.bench_spec.is_none());
     }
 }
+
+#[test]
+fn batch534_pseudocode_parses() {
+    let corpus = build_perf_seed_corpus();
+    let rule = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "late-prefix-mark-on-follower-miss")
+        .expect("missing Plan 530 rule");
+    assert_eq!(rule.category, "caching");
+    assert!(rule.context_notes.is_some());
+    syn::parse_file(&rule.buggy_code).expect("original pattern");
+    syn::parse_file(&rule.fixed_code).expect("suggestion");
+    #[cfg(feature = "rust_perf_bench")]
+    assert!(rule.bench_spec.is_none());
+}

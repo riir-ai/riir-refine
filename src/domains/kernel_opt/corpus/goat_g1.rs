@@ -154,8 +154,10 @@ pub fn expected_corpus_files() -> Vec<String> {
     // shape: entries() holds KO1+KO2, entries_late() holds KO3+KO4).
     // Batch 543 (Plan 521 / Research 521): the range cap follows the
     // landing — entries_gpu_212 joins (the omlx PR #6203 delta, the
-    // discipline holding).
-    for n in 1..=214 {
+    // discipline holding). Batch 534 (Plan 530 / Research 530): the
+    // range cap follows the landing — entries_gpu_215 joins (the
+    // TensorFold 1.4.3 guarded-bank survivor).
+    for n in 1..=215 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -516,6 +518,9 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         entries_gpu_212,
         entries_gpu_213,
         entries_gpu_214,
+        // Batch 534 (Plan 530 / Research 530): entries_gpu_215 joins AT
+        // LANDING (the TensorFold 1.4.3 guarded-bank survivor).
+        entries_gpu_215,
         entries_gpu_37,
         entries_gpu_36,
         entries_gpu_01,

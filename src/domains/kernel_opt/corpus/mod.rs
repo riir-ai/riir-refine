@@ -2022,6 +2022,7 @@ mod entries_gpu_211;
 mod entries_gpu_212;
 mod entries_gpu_213;
 mod entries_gpu_214;
+mod entries_gpu_215;
 mod entries_gpu_22;
 mod entries_gpu_23;
 mod entries_gpu_24;
@@ -2293,6 +2294,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_212::entries());
     entries.extend(entries_gpu_213::entries());
     entries.extend(entries_gpu_214::entries());
+    entries.extend(entries_gpu_215::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
