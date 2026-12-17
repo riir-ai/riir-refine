@@ -1,6 +1,6 @@
 # Plan 543 — Batch: mlx-vlm #2941 prefill tile byte-budget + nested KV quantization
-**Status:** Batch 551 pushed in `245d99b5`, wide verification passed on amo, T7 source clone cleanup with lease holder (claim below; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
-**Claimed:** zed-orch-m3@m3, 1797487074, expires 2026-12-19T06:00Z
+**Status:** LANDED — Batch 551 corpus `245d99b5`; wide verification PASS (amo job `8e356d55`, shared 4c, pinned 9-sibling mirror @ `245d99b5`: wide lib **4886 passed / 0 failed / 9 ignored** in 516 s; job closed, mirror auto-torn-down, verified on-box 08:2xZ). Prior: verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face (delivered: R1+R2 rules, R3 as the module-130 extension)
+**Lease closed:** zed-orch-m3@m3, 1797487074, was expires 2026-12-19T06:00Z — folded at the T4 wide-PASS close (the lease was restored and held by codex-722c6732aedf@m3 per the row below; the closing act is the 08:2xZ docs commit)
 **Lease closed:** codex-722c6732aedf@m3, 1797493464, expires 2026-12-19T07:44:24Z. Restored the prior lease after fleet confirmation `01a282f5-f432`. Missing local session records did not establish inactivity.
 
 ## Goal
@@ -12,10 +12,10 @@ Transcribe Neywa-Labs/mlx-vlm PR #2941 (merge `a2301ac`, MIT) into the corpus: R
 - [x] T1 — dedup re-verification at landing HEAD, both vocabularies, INCLUDING `.research` (first-verdict qualification: 493/192 prior mentions). **R1's five-owner adjudication set (the gate for rule-vs-face):** `sdpa-backward-as-tiled-matmul-bounded-materialization` (entries_gpu_65), `windowed-parameter-nyi-gate-forces-full-work-fallback` (entries_gpu_164), `row-independent-pass-block-bounded-scratch` (**entries_gpu_68** — Batch 199; NOT entries_gpu_199, that file is unrelated), `chunk-tier-stable-segmentation-under-host-parameter-variation` (entries_gpu_180), `chunk-cut-invariant-kernel-choice-opt-in` (entries_gpu_204). R1's separable atoms: budget-to-rows derivation, eval-boundary placement (lazy-graph retention), forward-prefill regime. **Demotion path: R1 → forward FACE on gpu_65 (+ gpu_68) if the fixture cannot separate those from the family.** R3 adjudications: `declared-max-array-taxed-per-thread-under-runtime-bound` (gpu_06, opposite direction), `pipeline-cache-key-covers-every-function-constant` (B129), gpu_152
 - [x] T2 — authoring: R2 entry (rust_perf corpus, caching category — fixture = container × bits matrix, idempotence, byte-pins vs the reference quantizer, bounded-window + converter-state preservation); R1 entry-or-face per T1; R3 entry-or-face per T1
 - [x] T3 — fixtures standalone-compiled AND executed debug AND -O (original Rust; never paste source)
-- [x] T4 — gates: lib tests (default + touched postures), clippy -D ×3 postures, fmt (bare rustfmt per touched file), retrieval floors both lanes, pins_manifest --write, G1 census touch if corpus files move
+- [x] T4 — gates: lib tests (default + touched postures), clippy -D ×3 postures, fmt (bare rustfmt per touched file), retrieval floors both lanes, pins_manifest --write, G1 census touch if corpus files move — LOCAL legs passed 2026-12-17 (4,193 default lib + 3,568 expanded, clippy -D ×3, G1 362/0 incl. R1 parse-only row, retrieval recall 89.5/94.1/95.8 top-1/3/5 over 238 spans, zero skips — see the T4 note below); WIDE leg PASS amo `8e356d55` (4886/0/9 in 516 s, exit 0)
 - [x] T5 — count pins one-landing: pins_manifest + AGENTS + README + .docs/11_domains + health_views + the rust_perf/kernel narrative chains
 - [x] T6 — Research 543 status → LANDED row in `.distill/001_mining_queue_snapshot.md` (same commit as the corpus delta); verdict-gate session id carried
-- [ ] T7 — dual_allocation_gate.py after fetch, pre-push; commit+push develop (`feat:` prefix for the corpus landing); teardown `.raw/mlx-vlm` + /tmp scratch at close
+- [x] T7 — dual_allocation_gate.py after fetch, pre-push; commit+push develop (`feat:` prefix for the corpus landing); teardown `.raw/mlx-vlm` + /tmp scratch at close — push `245d99b5` + allocation check done at landing; teardown completed 08:2xZ 2026-12-17 (`.raw/mlx-vlm` removed by the closing lane; `/tmp/p543-722c6732` was removed at the corpus push; amo mirror `01a28303` auto-torn-down, verified absent)
 - [x] Lane intel follow-through (recorded-not-filed in Research 543): the home-stack clean report stands — no riir-infer issue (both defect classes verified absent, session evidence in the research note); if a league model ever gains a dense additive bias, gpu_65/gpu_68 + the budget law are the reference design
 
 ## Non-goals
@@ -70,7 +70,7 @@ top-1/3/5 recall was 89.5%, 94.1% and 95.8%, zero skips.
 - [x] Confirmed both amo mirror roots and the initial job worktree and target were absent after completion. Local target `/tmp/p543-722c6732` was absent too. The lease holder retains the clean source checkout at `a2301ac` for T7 teardown.
 
 
-Pinned sibling revisions for the retry
+- [x] T4/T7 close-out (zed-4f8221c0@m3, 08:2xZ 2026-12-17): the wide verification job `8e356d55` reached exit 0 — `test result: ok. 4886 passed; 0 failed; 9 ignored; finished in 516.19s` (the log tail was read on-box before purge; the rig end-mail path delivered the fixture-job mails but the wide job's own end-mail was consumed by the holder's live lane — the log is the receipt). The failed pre-retry chain stands recorded in the note above (0bdb5747 / 148a5bea / c5c03cfc — sibling-mirror and `--locked` classes, each named).
 
 ```text
 katgpt-rs@3f8142a0b3314e3a449f30d29622420e11daa705
