@@ -48,3 +48,5 @@ load-bearing validation for the inner loop.
 results alone cannot validate replacing a fold. The compiler edits invoked
 custom `sum` and `product` implementations that the original code bypassed.
 Keep `unnecessary_fold` out of automatic fixes for unknown iterators.
+
+[Research 548](../../.research/548_clippy_filter_map.md) shows why a compiling MachineApplicable edit still needs a method resolution check. An inherent `flatten` changed the returned value.
