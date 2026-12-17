@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** T1 protected control failed fresh validation, compilation coverage under review · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** T1 paired coverage regression passed, promotion withheld · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -333,6 +333,28 @@ checks. The expected counts below are assertions, not measured results.
 | riir-rethink | 29 | 21 | 7 | 1 |
 | riir-refab | 0 | 80 | 0 | 10 |
 | riir-reframe | 0 | 147 | 2 | 15 |
+
+**Paired replay passed** (2026-12-17, exit 0, one test). All six rows
+matched the preregistered counts. Adding debug/examples to debug/deps
+restored coverage for 59 labeled spans across the five sources and one
+builder parity span. Zero labeled spans remained outside the file set.
+The confirmed doc_markdown suggestion in instinct_teacher_ft.rs at chunk
+344 returned. Both builder documentation witnesses passed.
+
+On the five sources alone, 1,171 of 3,788 spans lacked file coverage.
+Keep them in the scan denominator and abstain on additions there.
+The 11 blocked additions exactly matched the original unconfirmed set
+on ten chunks. All 50 retained additions had a matching in-span Clippy
+label. No individual labeled rule or span hit was lost at depths 1, 3,
+5 or pool. On 398 positives, misses remained 280 → 245, 241 → 204,
+220 → 184 and 101 → 76 respectively. Exclude builder from these totals.
+
+**Decision.** Keep coverage-aware recovery as an offline comparator.
+The paired test verifies the audit repair on reused sources. File-level
+dep-info cannot establish item-level reachability, label alignment to a
+specific edit, or semantic safety. The frozen holdout failure stands.
+Fresh validation, the rust_perf arm, clean controls, costs and the
+BytePatch comparison remain open.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
