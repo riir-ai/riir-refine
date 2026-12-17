@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** T1 Clippy structural audit measured, independent verification pending · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** T1 Clippy pilot measured, GOAT inconclusive · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -115,6 +115,32 @@ with no Clippy events. Report every inserted rule without matching
 in-context evidence separately. A silent Clippy run on a span does
 not establish semantic cleanliness. Two repositories alone do not
 establish the independent source-group confidence bound.
+
+**Independent pilot result, 2026-12-17.** The pinned amo test passed.
+Of 158 deduplicated spans, 27 had an in-vocabulary Clippy finding, 122
+had no attributed Clippy event and nine had only out-of-vocabulary events.
+Compute the miss rates on the 27 positives. Each cell shows misses before
+and after the control. Lost span hits were zero at every depth on both repos.
+
+| Depth | riir-builder (22) | riir-ledger (5) | Combined (27) | Relative miss reduction |
+|---|---:|---:|---:|---:|
+| 1 | 15 → 6 | 4 → 4 | 19 → 10 | 47.4% |
+| 3 | 13 → 5 | 2 → 2 | 15 → 7 | 53.3% |
+| 5 | 13 → 5 | 2 → 2 | 15 → 7 | 53.3% |
+| Pool | 7 → 3 | 2 → 2 | 9 → 5 | 44.4% |
+
+All 12 insertions came from riir-builder and matched a Clippy label in
+the same span. No insertion occurred on the 77 builder or 45 ledger spans
+without attributed findings. This checks rule identity at span granularity.
+It does not establish edit location, compilation or semantic safety.
+
+**GOAT inconclusive.** All rescues came from one source. Resampling two
+repositories with replacement gives four equally likely ordered pairs.
+The ledger-only pair has zero gain at both depths, so the one-sided 95%
+percentile lower bound is zero. The strict positive bound fails. Keep
+the two rules frozen as a comparator. Require fresh independent source
+groups, clean paired controls and cost measurements before promotion.
+This pilot evaluated no BytePatch weights.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
