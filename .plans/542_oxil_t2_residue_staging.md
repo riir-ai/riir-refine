@@ -1,5 +1,6 @@
 # Plan 542: oxil T2 residue staging (the 16 candidates the B544 read found)
-**Status:** STAGED — filed at the Batch 544 landing (Plan 520's T2 verdict condition 3: "the 16 candidates get a real route, not just rows in a T2 table"); each row needs its own T1 owner check + pre-registration before any batch claims it. Order below is by the readers' grades.
+**Status:** CLAIMED — T1 only (the B+ head row, batch 545 candidate) 2026-12-17T00:2xZ (zed-40ad90dc@m3); rows T2–T16 stay staged for their own cycles
+**Claimed:** zed-40ad90dc@m3, 1797459820, expires 2026-12-18T00:30:00+00:00
 
 **Provenance:** zach0028/oxil @ `6d55885b5cc81beb4a5ec89e7634f7aef266ea13` (Apache-2.0), read end-to-end at the pin by three parallel readers during Plan 520's T2 (2026-12-17, this lane). Zero-owner greps were run at the 12-17 corpus HEAD; EVERY row re-runs its greps at its own batch's claim HEAD (the corpus moves between batches — the readers' zero-owner claims are evidence, never pins). The landing admission verdict (`6a3644e8` r1 AGREE) declined same-batch admission for exactly one reason: none of these passed a pre-registration; being strong is a reason to head the NEXT batch, not to skip the gate.
 
