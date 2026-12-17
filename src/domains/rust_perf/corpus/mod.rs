@@ -9,7 +9,9 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 694 entries across 15 categories as of `Batch 547` (+1: the oxil T2 residue
+//! 695 entries across 15 categories as of Batch 548 (+1 caching rule in
+//! `entries_181`, Plan 542 T5). Short misses bypass replacement and reusable
+//! media must fit both spare slots and bytes. Prior 694 as of `Batch 547` (+1: the oxil T2 residue
 //! R-B row — `entries_180`, Plan 542 T3: `side-output-capture-gated-on-consumer-retention-window`
 //! [dispatch, B− — an expensive side-output capture chain is gated by the bounded
 //! consumer's retention window (`total - capacity`, computed once; the predicate
@@ -1136,6 +1138,7 @@ mod entries_178;
 mod entries_179;
 mod entries_18;
 mod entries_180;
+mod entries_181;
 mod entries_19;
 mod entries_20;
 mod entries_21;
@@ -1702,6 +1705,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_178::entries());
     entries.extend(entries_179::entries());
     entries.extend(entries_180::entries());
+    entries.extend(entries_181::entries());
     Corpus::new(entries)
 }
 

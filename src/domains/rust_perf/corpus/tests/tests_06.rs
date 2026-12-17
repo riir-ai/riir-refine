@@ -7456,3 +7456,18 @@ fn batch502_pareto_benches() {
         }
     }
 }
+
+#[test]
+fn batch548_pseudocode_parses() {
+    let corpus = build_perf_seed_corpus();
+    let entry = corpus
+        .entries
+        .iter()
+        .find(|rule| rule.rule_id == "ephemeral-side-request-must-not-evict-hot-session")
+        .expect("missing Batch 548 admission rule");
+    assert_eq!(entry.category, "caching");
+    syn::parse_file(&entry.buggy_code).expect("Batch 548 miss path");
+    syn::parse_file(&entry.fixed_code).expect("Batch 548 guarded admission");
+    #[cfg(feature = "rust_perf_bench")]
+    assert!(entry.bench_spec.is_none());
+}
