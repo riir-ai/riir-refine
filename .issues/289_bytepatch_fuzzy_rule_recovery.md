@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 frozen transfer failed coverage and gain gates · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** OPEN · T1 coverage regression passed, transfer gain unproven · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -547,10 +547,20 @@ Eight of 27 ordered draws omit repack, so both fifth percentiles are zero.
 Excluding repack leaves zero rescues on five positives. No AST advantage
 or BytePatch result follows.
 
-- [ ] Replay as regression only. Include immediate Cargo debug/build
+- [x] Replay as regression only. Include immediate Cargo debug/build
   subdirectories in the dep-info walk alongside deps and examples. Require
   coverage of crates/riir-viewbridge-core/build.rs lines 38 and 101 and
   crates/repack/build.rs line 9. Retain the original failure and all gates.
+
+**Regression be26ac22 passed.** Build-script dep-info restored the two
+remaining viewbridge labels and one repack label. Blind labels fell from
+three to zero. The 21 excluded viewbridge spans remain unverified. Neither
+the five-source parity counts nor the three-source paired counts changed.
+Both guards still rescue only the same repack span. The gain gate remains
+unmet. The fix applies to the offline probe only.
+
+The first release attempt (2b9fb986) failed preflight at load 7.85
+against the 6.0 ceiling. Exclude it from the timing comparison.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
