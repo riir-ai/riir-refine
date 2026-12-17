@@ -439,6 +439,21 @@ The failed frozen validation remains on record. This regression used
 those failures to design its guards and cannot establish generalization.
 No automatic edits, production promotion or BytePatch gain follow from it.
 
+### Paired guard attribution · amo 01a283ba-0f23-7722-9d20-ba21f67a2113
+
+Hold the five-source matcher, coverage, policy, candidate order and
+documentation protections fixed. Compare neither new guard, item only,
+match only and both on each span before advancing. Exclude builder from
+attribution. Keep its parity checks. Require both endpoint rescue vectors
+(37/45/45/39 and 20/41/42/37), displaced-label counts and unmatched
+additions to reproduce. Record the four-arm rescue membership of each
+span at each depth (bits 1, 2, 4 and 8 in arm order). For top-one
+rescues removed by the joint guard, group by repo, incumbent rule and
+membership. Separate shared losses from losses unique to one guard.
+Report safety failures for each arm alongside recovery. This is a
+diagnostic on reused examples. Do not tune on these rows and call them
+independent validation.
+
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
 [Bench 027](../.benchmarks/027_t35_g1_recovery.md) found 9 of 14 top-one
