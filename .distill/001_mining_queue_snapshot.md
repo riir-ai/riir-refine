@@ -1,3 +1,5 @@
+> **CLAIM 2026-12-17T14:4xZ (zed-4537d0b2@amo, epoch 1797518660, expires 2026-12-19T14:45Z): the bool_assert_comparison solo entry (post-mining-intake head, the row below this commit).** Solo precedent (P114/option_as_deref/raw_string_hashes), NO plan number. Order of work: T0 installed-driver probe FIRST (firing group + arg-order/ne/message surface + the upstream suggestion text for the binary-payload paren shape — the intake's style-group note re-derived at the driver before authoring, the raw_string_hashes premise-correction precedent), then the corpus entry + proposer + FIXABLE_LINTS + lint_level membership + count web + pins/score/freeze gates, claim folds at the landing.
+
 > **Closed Plan 552** — [Clippy manual_find](../.research/552_clippy_manual_find.md). The rewrite invokes an observable override. Review only.
 
 > **Closed Plan 551** — [Clippy map_all_any_identity](../.research/551_clippy_map_all_any_identity.md). Custom overrides changed output. Review only.
