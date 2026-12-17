@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** T1 Clippy ranking measured, structural audit pending · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** T1 Clippy structural audit measured, independent verification pending · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -45,11 +45,43 @@ Of 616 top-five misses, 317 already had a candidate and 299 had none in the
 retained pool. Only the latter group tests additional retrieval coverage.
 The pool follows active exclusions. Absence alone does not locate the cause.
 
-For 518 of the 767 present rows no matching rule had `instantiates` set.
-Structural mode intentionally excludes some proposers. Before training,
-test the independently labeled rules directly on absent spans and separate
-unsupported, unparseable and non-firing cases. Preserve all safety checks.
-The rust_perf baseline and BytePatch comparison remain unmeasured.
+## T1 direct structural audit · 2026-12-17
+
+Amo job `01a2833e-f046-7be0-9b38-9d9dd791a3ff` at the same pin reproduced
+both rank rows exactly. For each eligible row, parse the original span with
+`syn::parse_file` and probe every gold rule with `mark_instantiation_with_file`
+in Structural mode. Check equality with each overlapping ranked flag (591
+rule comparisons passed). For silent spans, test All mode diagnostically.
+Classify once per span in this order after a successful parse.
+
+| Missing from pool | Structural | All only | Eligible but silent | No eligible rule, silent | Parse failed | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| Excludes doc_markdown | 51 | 2 | 35 | 52 | 58 | 198 |
+| Includes doc_markdown | 68 | 0 | 0 | 0 | 33 | 101 |
+| Total | 119 | 2 | 35 | 52 | 91 | 299 |
+
+The 119 spans have 119 distinct code hashes. Their 123 firing rule/span
+pairs include 68 doc_markdown, 38 use_self, 7 unreadable_literal, 4
+items_after_statements, 2 match_same_arms, 2 uninlined_format_args,
+1 map_unwrap_or and 1 match_bool. The first two account for 106/123 pairs.
+Run targeted deterministic probes as a simple control before any training.
+
+Of the 767 rows with a gold candidate, 249 had a confirmed gold rule in
+the pool. Probing every label confirmed 294 rows, exposing 45 additional
+multi-label rows where the pool held a different, unconfirmed gold rule.
+Keep these separate from the 119 complete misses.
+
+Correction to the preliminary source census (862). Splitting at the first
+`];` stopped inside a comment. Reading through the declaration terminator
+on its own line yields 100 FIXABLE_LINTS names and 874/1066 spans with an
+eligible label before parsing. Eligibility alone is insufficient.
+
+**Decision.** 119/299 (39.8%) are candidates for recovery by the existing
+structural path. Probing with gold labels is an oracle diagnostic. It does
+not demonstrate retrieval gain, compile success or semantic correctness.
+Keep the 91 parse failures separate for source-context replay. Do not widen
+admission to All. Independent verification, rust_perf labels and held-out
+comparisons remain open. No training or promotion on these counts alone.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
