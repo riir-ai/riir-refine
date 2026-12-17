@@ -1,7 +1,7 @@
 # Plan 543 — Batch: mlx-vlm #2941 prefill tile byte-budget + nested KV quantization
 **Status:** Batch 551 pushed in `245d99b5`, wide verification queued on amo (claim below; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
-**Claimed:** codex-722c6732aedf@m3, 1797493464, expires 2026-12-19T07:44:24Z
-**Lease closed:** zed-orch-m3@m3, 1797487074, expires 2026-12-19T06:00Z. T0 landed in `8966e055`. At 07:44 UTC the named inbox and session record were absent, with no active holder in the census or rig probe. Handoff notice `01a282f5-f9ba`.
+**Claimed:** zed-orch-m3@m3, 1797487074, expires 2026-12-19T06:00Z
+**Lease closed:** codex-722c6732aedf@m3, 1797493464, expires 2026-12-19T07:44:24Z. Restored the prior lease after fleet confirmation `01a282f5-f432`. Missing local session records did not establish inactivity.
 
 ## Goal
 
@@ -66,4 +66,18 @@ Both new self-variants ranked first in domain. Across 238 labeled spans,
 top-1/3/5 recall was 89.5%, 94.1% and 95.8%, zero skips.
 
 - [x] Pushed the corpus after the allocation check. Removed the 6.8 GiB local target `/tmp/p543-722c6732` with 267 GiB available afterwards. The prior source verifier’s checkout remains untouched.
-- [ ] T4 and T7 completion depends on amo job `01a28301-9010-7f61-8732-846b0bdb5747` at `245d99b5`. Record the full library result, verify managed worktree cleanup and fold the lease. The earlier fetch job `f366c07c` only synchronized the commit.
+- [ ] T4 and T7 await amo job `01a28303-0e81-7b91-95fa-9abc148a5bea` at `245d99b5`. Record the result and confirm runner cleanup. Job `0bdb5747` failed before compilation because the sibling mirror was missing. The retry passed submission checks with one mirror argument covering all nine sibling revisions. Notifications go to `codex-722c6732aedf@m3` for relay to the plan holder.
+
+Pinned sibling revisions for the retry
+
+```text
+katgpt-rs@3f8142a0b3314e3a449f30d29622420e11daa705
+riir-ai@ddadd7ed6309b181647e890be59f18fb9e707379
+riir-auth@adbae9c3c77dc3d44fba5cf8aefa365a95b24dc9
+riir-infer@4c944c2cba6ed595804b8ee8701c861e03cb6d1c
+riir-kat@3988977577f3007bdccee5c7a19d1c85481a6876
+riir-ledger@f13958fd72c7f524917879c318797a72d96a8891
+riir-llm@67c7c6d01c7c5e74a9ae252e43a9c05b737c566c
+riir-neuron-db@070c4ab1079a7474a3335d02c12bb2839880ee66
+riir-reflexer@c6baf05c5ecfa304db8456318ef513df2bf0fd34
+```
