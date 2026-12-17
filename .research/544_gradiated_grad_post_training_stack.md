@@ -1,6 +1,6 @@
 # 544 — Gradiated/grad: post-training stack (first-visit distill verdict)
 
-**Status:** DISTILLED — pending owner decision
+**Status:** MINED — standalone fixtures verified, corpus integration open
 
 **Source:** https://github.com/Gradiated/grad — "Open-source post-training stack for developers. Train, evaluate and ship task-specific models." Inspected 2026-12-17 (zed@m3). Clone `riir-refine/.raw/grad` @ `151d2dd63fa730e4b1c9a2116df02b62502b1c12` (2026-12-17 00:40Z — pushed the same day; a beta repo, pin load-bearing, batch T0 re-clones). LICENSE verified MIT at the pin ("MIT License / Copyright (c) 2026 Gradiated"). Crates.io-published surfaces: `grad-sdk`, `grad-cli@0.4.2` (README install rows). First visit — grep of every workspace `.research/`/`.plans/`/`.distill/` for `gradiated` = ZERO hits this session (no prior distill verdict exists).
 
@@ -21,9 +21,9 @@ Polyglot post-training stack, 8 Rust workspace members (`auth/rust`, `sdks/rust`
 | R3a | `sse-client-parser-line-cap` | sec InputValidation / B−, pre-registered demotion | `sdks/rust/src/sse.rs:29-50` (fully read this session) | `buf.extend_from_slice(chunk)` + per-line `data.push(...)` with NO cap anywhere (grep MAX/cap/truncate/limit = zero; both call sites — `events.rs` RunEventStream + `trainer.rs` sample stream — feed raw chunks). A hostile/misbehaving origin or middlebox balloons client memory with a newline-free stream. UPSTREAM: ABSENT at pin → fix-shaped, outbound-PR eligible (`SseParser` is pub, `lib.rs:63`). **Pre-registered demotion (r1):** if the attacker position can't be argued beyond hostile-origin at T0, demote to hardening note + PR lead per the security pre-flow's "missing limit without a demonstrated path" clause; the code's own Decode error naming "a proxy may be buffering the stream" (`events.rs` connect()) is the argument seed. |
 | R3b | `incremental-parser-resumes-scan-at-last-offset` | rust_perf io / B, BENCHABLE-shaped | same `sse.rs:29-50` | The push-parser CPU axis (r1 finding): `feed()` runs `self.buf.iter().position(...)` from index 0 per chunk, `drain(..pos+skip)` is O(remaining) per line, each line copies twice (`to_vec` then `from_utf8_lossy`); a terminator-free prefix makes the rescan quadratic in (chunks × prefix). Cost path demonstrable WITHOUT an attacker: an ordinary buffering proxy or one long `data:` line. **Strongest kin (dedup run this session):** `bufread-scan-in-buffer-scratch-fragment` (entries_30, B244) whose context_notes carry "THE RESCAN-AVOIDANCE" verbatim (bstr io.rs:322-326) — THAT owns the PULL-side shape (fill_buf zero-copy drain, reused scratch, alloc axis; the buffer refills, never accumulates); THIS owns the PUSH-side shape (feed-bytes/pull-events accumulating buffer; offset-carry so the scan resumes at the last scanned position) — compose-cite both directions, rule-distinct (neither shape implies the other's obligation). Other `rescan` grep hits are unrelated prose (entries_39 fixture name, entries_142 raster prose); entries_103:38 a cross-reference, not a collision (r2). Exact semantics (same events, byte-identical parse) + deterministic scan-count fixture + quadratic→linear magnitude. **T0 pre-registers the fixture: chunk count × no-terminator-prefix length, bytes-scanned count** (r2 condition); keep-as-decision-content fallback if the validator can't host the cell. |
 | R5 | `router-metadata-background-load-never-counts-against-deadline` (face-or-rule at T0) | rust_perf caching/concurrency / B− | `sdks/rust/src/routing.rs` consts + `InfoState` | Metadata TTL 300 s (`ROUTER_INFO_TTL`); background load timeout 5 s that "never counts against a select's timeout" (select deadline 3 s, `DEFAULT_ROUTER_TIMEOUT`); failure backoff 30 s sticky (`InfoState.failed`); `watch::Receiver` = single-flight metadata load. Faces: `singleflight-identical-work-per-content-key` (entries_83 — the watch::Receiver positive instance) + `compat-fallback-observable-once` (B508 — grad's `SelectResponse{fallback: bool, fallback_reason}` is the observable-fallback positive instance). The background-load-vs-deadline atom is the possible rule half; face-or-rule call at T0. |
-| R7 | `repeated-observations-averaged-within-prompt-group` (face-or-rule at T0) | measurement-honesty / B− | `core/src/router.rs:1-60` | "Router groups are prompts, not rows" (module doc verbatim); group id = SHA256 of canonically-sorted turns (`sort_all_objects` then digest, :17-23); repeated observations averaged within group before scoring; `by_session` remap for single-session groups. Compose both directions with `score-is-lower-median-pair-never-mean` (B402 — THAT owns paired-control score selection with an anti-cherry-pick direction; THIS owns repeated-observation dedup weighting of the SAME prompt — adjacent, distinct axis). The canonical-content-digest group identity is the second atom. |
+| R7 | `repeated-observations-averaged-within-prompt-group` (face-or-rule at T0) | measurement-honesty / B− | `core/src/router.rs:1-60` | "Router groups are prompts, not rows" (module doc verbatim); explicit group ID wins, otherwise use the first 24 hex digits of the SHA256 digest of canonical turns (`sort_all_objects` then digest, :17-23); repeated observations averaged within group before scoring; `by_session` remap for single-session groups. Compose both directions with `score-is-lower-median-pair-never-mean` (B402 — THAT owns paired-control score selection with an anti-cherry-pick direction; THIS owns repeated-observation dedup weighting of the SAME prompt — adjacent, distinct axis). The canonical-content-digest group identity is the second atom. |
 
-**Faces (count-neutral, positive instances, on their OWNERS):** deadline split — JSON calls carry a total per-request timeout; streaming downloads and SSE carry only connect + read-idle timeouts (`transport.rs` Deadline::Streaming doc) → `per-read-timeout-vs-request-deadline` (sec) positive instance; env-isolated child spawn — `server/trainer/src/lib.rs` `isolate()` strips `DATABASE_URL`/`GRAD_*`/`ADMIN_API_KEY_HASH`/`GRAD_SECRETS_KEY` names before exec → agent-child / B393 minimal-env positive instance; prefix-preserving secret redaction — `_redact_secrets` (rollouts.py:326-336) keeps the header prefix ("Bearer [REDACTED]") across a 3-group match → SensitiveData family (`sensitive_data_boundary` owns the regex-boundary axis — compose; Python source, Rust fixture per the transcription law); stream-reconnect policy — first connection failure returns at once, an OPEN stream reconnects ≤ 20 (`MAX_EVENT_RECONNECTS`) with 500 ms base backoff + Last-Event-ID resume + cursor dedup (`events.rs`) → face-or-rule vs B331 at T0; stream content-type gate naming the proxy ("expected a text/event-stream response, got '…' (a proxy may be buffering the stream)", events.rs connect()) → diagnosability note on the same host.
+**Faces (count-neutral, positive instances, on their OWNERS):** deadline split — JSON calls carry a total per-request timeout; streaming downloads and SSE carry only connect + read-idle timeouts (`transport.rs` Deadline::Streaming doc) → `per-read-timeout-vs-request-deadline` (rust_perf entries_55) positive instance; env-isolated child spawn — `server/trainer/src/lib.rs` `isolate()` removes named variables including `DATABASE_URL`/`GRAD_DATABASE_URL`/`ADMIN_API_KEY_HASH`/`GRAD_SECRETS_KEY` names before exec → agent-child / B393 minimal-env positive instance; prefix-preserving secret redaction — `_redact_secrets` (rollouts.py:326-336) keeps the header prefix ("Bearer [REDACTED]") across a 3-group match → SensitiveData family (`sensitive_data_boundary` owns the regex-boundary axis — compose; Python source, Rust fixture per the transcription law); stream-reconnect policy — first connection failure returns at once, an OPEN stream reconnects ≤ 20 (`MAX_EVENT_RECONNECTS`) with 500 ms base backoff + Last-Event-ID resume + cursor dedup (`events.rs`) → face-or-rule vs B331 at T0; stream content-type gate naming the proxy ("expected a text/event-stream response, got '…' (a proxy may be buffering the stream)", events.rs connect()) → diagnosability note on the same host.
 
 **Dropped from corpus, kept as lane intel:** budget-cap honest billing — `max_cost_usd` validated positive at plan time (`core/src/request.rs:208-209`); the run stops with status `stopped_budget`; "It counts the whole step that crossed max_cost_usd; billing stops at the cap" (`sdks/rust/src/generated.rs:3184`); resume with a higher cap keeps checkpoints (generated.rs:3323) — product/eval-harness lane intel, not a Rust-shaped corpus rule. Cost estimates at plan (`grad train --plan`). Calibrated LRs (below).
 
@@ -37,7 +37,7 @@ Polyglot post-training stack, 8 Rust workspace members (`auth/rust`, `sdks/rust`
 - `long.poll` → `server_read_timeout` context only.
 - `redact` → `sensitive_data_boundary` (boundary-miss axis — compose).
 - R3b kin: `bufread_scan` → `bufread-scan-in-buffer-scratch-fragment` (entries_30:183) — the pull-side rescan-avoidance owner, compose-cited; `rescan|offset-carry` greps → unrelated prose only.
-- The sec HTTP-client family (~10 rules: `connect-timeout-walk-over-resolved-addrs`, `per-read-timeout-vs-request-deadline`, `server-connection-without-read-timeout`, `egress-clients-built-at-one-construction-site`, `auth-header-not-marked-sensitive`, `http-proxy-uppercase-ignored-httpoxy`, `client-ip-from-untrusted-forwarded-header`, `custom-header-mutation-gate-unanswered-preflight`) — none owns the redirect-credential, idempotency-key, SSE-parser, or offset-carry axes. Product coverage: grad extends this family on the client-transport axis (reqwest-ecosystem adjacent).
+- The cross-domain HTTP-client family (~10 rules: `connect-timeout-walk-over-resolved-addrs`, `per-read-timeout-vs-request-deadline`, `server-connection-without-read-timeout`, `egress-clients-built-at-one-construction-site`, `auth-header-not-marked-sensitive`, `http-proxy-uppercase-ignored-httpoxy`, `client-ip-from-untrusted-forwarded-header`, `custom-header-mutation-gate-unanswered-preflight`) — none owns the redirect-credential, idempotency-key, SSE-parser, or offset-carry axes. Product coverage: grad extends this family on the client-transport axis (reqwest-ecosystem adjacent).
 
 ## Lane intel (HIGH)
 
@@ -62,10 +62,177 @@ Polyglot post-training stack, 8 Rust workspace members (`auth/rust`, `sdks/rust`
 
 ## Queue slot
 
-Plan `544` STAGED plan-first UNCLAIMED (`riir-refine/.plans/544_gradiated_grad_client_transport_batch.md`; both highwaters 543→544 at the filing commit). Nominal batch number re-derives at claim (first-claim-wins). Batch scope: R1 + R2 + R3a + R3b (+ R5/R7 per their face-or-rule calls) + the faces — 4–5 rules + 5–7 faces post-falsification expected. Teardown: `.raw/grad` removed at the filing commit (this verdict's clone); the batch T0 re-clones at the pin.
+Plan 544 claimed at `cc56e566`. The checkpoint below supersedes the initial candidate ranking.
 
 ## Provenance
 
 - Verdict gate: `request_verdict` session `bba6726d-5578-48b8-9115-7fbcc97bf6fd` (claude_code reviewer), r1 REVISE → r2 AGREE; the reviewer re-checked the pin in the clone directly (transport doc block, entries_30 kin, README cost line) and handed back two citation corrections, both folded.
 - Session: zed@m3, epoch 1797517000 (2026-12-17).
 - Cleanup: `rm -rf riir-refine/.raw/grad` rides the filing commit.
+
+## Mining checks at cc56e566
+
+Fresh MIT checkout at the source pin. In `transport.rs`, lines 258–279 define the policy predicates and 645–690 combine them with limits. Normalize resolved URLs before comparing origins. A missing location follows the ordinary error path. Reuse one key throughout a logical operation. The retry fixture covers HTTP responses only. Connection loss and authentication refresh have separate branches.
+
+The server redirect rule in sec entries_02 validates a target supplied to a server. R1 protects the client across hops. The ambiguous-create rule in sec entries_13 verifies ownership after an ambiguous response. R2 decides whether a replay is allowed. In rust_perf, entries_30 handles fragments in a pull reader. R3b tracks the first unexamined byte in a push reader, including a pending CR across chunks. Streaming deadline examples belong in entries_55. A reconnect after an established stream uses the retry classification from entries_64 with a cursor and deduplication (`events.rs` 253–273, 317–356, 401). The trainer removes a list of named variables (`server/trainer/src/lib.rs` 35–51). The Python replacement preserves a matched prefix (`rollouts.py` 326–336).
+
+### OwnerGate decisions
+
+- R5 SKIP standalone, Claude `4c0cacea-45ac-475c-af55-3d2f577641c5`. Use the singleflight and observable fallback examples in rust_perf entries_83 and entries_160. The separate bootstrap wait applies only with no cached metadata and no fallback (`routing.rs` 380–395). It can increase overall time. A strict end-to-end budget must cover both waits.
+- R7 DO standalone, Claude `85249816-2168-455f-b891-2b03e81a4edc`. B402 selects a representative trial. Equal prompt weights address repetition within each model and split before combining groups (`core/src/router.rs` 15–43, 273–277, 338–340). A row-weighted policy remains appropriate for a traffic-weighted target.
+- R3a stays a hardening note. The public parser accumulates partial lines and event data (`sse.rs` 29–50, 86 and `lib.rs` 63). A diagnostic mentioning proxy buffering supplies no evidence of an independent actor controlling the stream.
+
+### Original decision fixtures
+
+The inputs below assume resolved origins and a service that guarantees keyed replay. A queue capacity refusal is distinct from ordinary throttling.
+
+```rust
+use std::time::Duration;
+
+type Origin<'a> = (&'a str, &'a str, u16);
+
+fn follow(method: &str, initial: Origin<'_>, next: Origin<'_>, followed: u8) -> bool {
+    followed < 5 && matches!(method, "GET" | "HEAD") && initial == next
+}
+
+fn replay(method: &str, keyed: bool, status: u16, delay: Option<Duration>,
+          capacity_refusal: bool, remaining: u8) -> bool {
+    if remaining == 0 || capacity_refusal || delay.is_some_and(|d| d > Duration::from_secs(60)) {
+        return false;
+    }
+    match status {
+        429 => true,
+        409 => keyed && delay.is_some(),
+        408 | 500 | 502 | 503 | 504 => keyed || matches!(method, "GET" | "HEAD" | "PUT" | "DELETE"),
+        _ => false,
+    }
+}
+
+fn balanced(groups: &[&[f64]]) -> Option<f64> {
+    let (total, count) = groups.iter().filter(|g| !g.is_empty()).fold(
+        (0.0, 0usize), |(s, n), g| (s + g.iter().sum::<f64>() / g.len() as f64, n + 1)
+    );
+    (count > 0).then(|| total / count as f64)
+}
+
+#[test]
+fn redirect_boundary() {
+    let home = ("https", "a.example", 443);
+    for method in ["GET", "HEAD"] {
+        assert!(follow(method, home, home, 4));
+        assert!(!follow(method, home, home, 5));
+        for other in [("http", home.1, 443), ("https", "b.example", 443), ("https", home.1, 444)] {
+            assert!(!follow(method, home, other, 0));
+        }
+    }
+    assert!(!follow("POST", home, home, 0));
+}
+
+#[test]
+fn response_policy() {
+    let limit = Some(Duration::from_secs(60));
+    for keyed in [false, true] {
+        for hint in [None, limit] {
+            assert_eq!(replay("POST", keyed, 409, hint, false, 1), keyed && hint.is_some());
+            assert!(replay("POST", keyed, 429, hint, false, 1));
+            assert!(!replay("POST", keyed, 429, hint, true, 1));
+            for code in [408, 500, 502, 503, 504] {
+                assert_eq!(replay("POST", keyed, code, hint, false, 1), keyed);
+                assert!(replay("PUT", keyed, code, hint, false, 1));
+            }
+        }
+    }
+    assert!(!replay("GET", false, 503, Some(Duration::from_millis(60001)), false, 1));
+    assert!(!replay("POST", true, 503, limit, false, 0));
+    assert!(!replay("POST", true, 404, limit, false, 1));
+}
+
+#[test]
+fn group_weighting() {
+    let a = [1., 1., 1., 0.];
+    let b = balanced(&[&[0.625; 3], &[0.625]]).unwrap();
+    assert!(a.iter().sum::<f64>() / 4. > b);
+    assert_eq!(balanced(&[&a[..3], &a[3..]]), Some(0.5));
+    assert!(0.5 < b);
+    for first in [&[0., 1.][..], &[0., 1., 0., 1.]] {
+        assert_eq!(balanced(&[first, &[1.], &[]]), Some(0.75));
+    }
+    assert_eq!(balanced(&[&[]]), None);
+}
+```
+
+### R3b acceptance criteria
+
+Require identical record bytes, including CRLF split across pushes, empty lines and pending suffixes. For k equal chunks of width w without a terminator, require exactly wk(k+1)/2 inspections for restart and wk for carry. This counts delimiter probes only. It excludes copying, storage and wall time.
+
+```rust
+fn records(chunks: &[&[u8]], carry: bool) -> (Vec<Vec<u8>>, Vec<u8>, usize) {
+    let mut buf = Vec::new();
+    let mut rows = Vec::new();
+    let mut cursor = 0;
+    let mut probes = 0;
+    for chunk in chunks {
+        buf.extend_from_slice(chunk);
+        let mut start = 0;
+        if !carry {
+            cursor = 0;
+        }
+        while cursor < buf.len() {
+            let byte = buf[cursor];
+            probes += 1;
+            if byte == b'\r' && cursor + 1 == buf.len() {
+                break;
+            }
+            if matches!(byte, b'\r' | b'\n') {
+                rows.push(buf[start..cursor].to_vec());
+                cursor += usize::from(byte == b'\r' && buf.get(cursor + 1) == Some(&b'\n'));
+                start = cursor + 1;
+            }
+            cursor += 1;
+        }
+        buf.drain(..start);
+        cursor -= start;
+    }
+    (rows, buf, probes)
+}
+
+#[test]
+fn splits() {
+    let bytes = b"one\r\ntwo\rthree\n\ntail\r";
+    for i in 0..=bytes.len() {
+        for j in i..=bytes.len() {
+            for carry in [false, true] {
+                let (lines, tail, _) = records(&[&bytes[..i], &bytes[i..j], &bytes[j..]], carry);
+                assert_eq!(lines, [&b"one"[..], b"two", b"three", b""]);
+                assert_eq!(tail, b"tail\r");
+            }
+        }
+    }
+}
+
+#[test]
+fn probes() {
+    for k in [1, 2, 8, 64] {
+        for w in [1, 7, 128, 1024] {
+            let block = vec![b'x'; w];
+            let mut chunks = vec![block.as_slice(); k];
+            let expected = vec![b'x'; k * w];
+            for carry in [false, true] {
+                let (lines, tail, n) = records(&chunks, carry);
+                assert!(lines.is_empty());
+                assert_eq!(tail, expected);
+                assert_eq!(n, if carry { k * w } else { k * w * (k + 1) / 2 });
+            }
+            chunks.push(b"\r");
+            chunks.push(b"\n\n");
+            for carry in [false, true] {
+                let (lines, tail, _) = records(&chunks, carry);
+                assert_eq!(lines, [expected.as_slice(), b""]);
+                assert!(tail.is_empty());
+            }
+        }
+    }
+}
+```
+
+Standalone Rust tests passed 5/5 with warnings denied in both builds. Extract the two Rust blocks below the mining checks into one file and run `rustc --edition 2021 --test -D warnings -C opt-level=0`, then repeat at level 3. This verifies the proposed decisions and record framing. Full event decoding and retrieval gates remain open.
