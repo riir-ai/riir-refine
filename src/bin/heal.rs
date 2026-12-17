@@ -18283,6 +18283,16 @@ fn main() {
             // in katgpt-pruners under --domain clippy). `auto` (None) keeps
             // both; `kernel` runs neither (kernel proposers are Phase 5).
             let (run_perf, run_clippy, run_sec) = fix_domain_scopes(args.domain);
+            // Only Clippy knows whether this file needs and_then, filter_map
+            // or flat_map. Keep the syntax proposer out of every pass when
+            // Clippy diagnosed the lint, including declined suggestions.
+            let typed_flatten = run_clippy
+                && clippy_feed.as_ref().is_some_and(|feed| {
+                    feed.iter().any(|d| {
+                        d.lint == "map_flatten"
+                            && riir_refine::draft::clippy_feed::paths_ref_match(&d.file, &display)
+                    })
+                });
             #[cfg(not(feature = "sec"))]
             let _ = run_sec; // only consumed under the `sec` feature
             // The bench-target guard (2026-09-16 intake, P30): applying a
@@ -18465,7 +18475,9 @@ fn main() {
                         // stands down (the auto re-admit at run end watches
                         // exactly this — a fresh diagnostic naming the lint
                         // while the rule was skipped re-admits it).
-                        if active_set.excludes("clippy", lint) {
+                        if (typed_flatten && lint == "map_flatten")
+                            || active_set.excludes("clippy", lint)
+                        {
                             continue;
                         }
                         let collected = riir_refine::domains::clippy_lints::proposers

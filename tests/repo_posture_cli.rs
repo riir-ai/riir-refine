@@ -314,3 +314,78 @@ fn rejects_apply_notbenchable_without_posture() {
         "the misuse message must name the requirement:\n{text}"
     );
 }
+
+#[test]
+fn map_flatten_uses_typed_suggestions_and_preserves_declined_sites() {
+    let mut src = String::new();
+    let mut feed = String::new();
+    let mut expected = String::new();
+    for (name, receiver, arg, method, applicability) in [
+        ("opt", "Some(1)", "Some", "and_then", "MachineApplicable"),
+        (
+            "res",
+            "Ok::<_, ()>(1)",
+            "Ok",
+            "and_then",
+            "MachineApplicable",
+        ),
+        ("iter", "(0..3)", "Some", "filter_map", "MachineApplicable"),
+        (
+            "array",
+            "(0..3)",
+            "|x| [x]",
+            "flat_map",
+            "MachineApplicable",
+        ),
+        (
+            "comment",
+            "Some(1)",
+            "/*keep*/ Some",
+            "and_then",
+            "Unspecified",
+        ),
+    ] {
+        let prefix = format!("fn {name}() {{ let _ = {receiver}.");
+        let start = src.len() + prefix.len();
+        let call = format!("map({arg}).flatten()");
+        let end = start + call.len();
+        let line = src.lines().count() + 1;
+        let replacement = format!("{method}({arg})");
+        src.push_str(&format!("{prefix}{call}; }}\n"));
+        let output = if applicability == "MachineApplicable" {
+            &replacement
+        } else {
+            &call
+        };
+        expected.push_str(&format!("{prefix}{output}; }}\n"));
+        let mut span = serde_json::json!({
+            "file_name": "src/lib.rs", "line_start": line, "byte_start": start,
+            "byte_end": end, "is_primary": true
+        });
+        let mut msg = serde_json::json!({
+            "level": "warning", "code": {"code": "clippy::map_flatten"}, "spans": [span]
+        });
+        span["suggestion_applicability"] = applicability.into();
+        span["suggested_replacement"] = replacement.into();
+        msg["children"] = serde_json::json!([{"level":"help","spans":[span]}]);
+        feed.push_str(&serde_json::json!({"reason":"compiler-message","message":msg}).to_string());
+        feed.push('\n');
+    }
+    let dir = fixture_dir(Some(&feed));
+    std::fs::write(dir.join("src/lib.rs"), src).unwrap();
+    let (code, log) = heal(
+        &dir,
+        &[
+            "--fix",
+            "--no-fmt",
+            "--no-verify",
+            "--clippy-json",
+            "feed.json",
+            "src/lib.rs",
+        ],
+    );
+    let actual = std::fs::read_to_string(dir.join("src/lib.rs")).unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
+    assert_eq!(code, Some(0), "{log}");
+    assert_eq!(actual, expected, "{log}");
+}
