@@ -41,3 +41,8 @@ Corpus commit `0d522211d` added the four rules. Amo job `dfc6d0f3` verified the 
 The last write determines whether motion retains the previous position or jumps
 immediately. The opt-in `rust_perf_bench` test `p528_pending_motion_admission`
 measures both implementations before the rule can enter the corpus.
+
+Reduced feature coverage (`2f803c7f`) keeps Batch 481's Rust assertions active
+without the kernel corpus. Batches 409 and 443 check their kernel rules even
+when the ANE corpus is disabled. Each cross-domain assertion runs when its
+owning domain is compiled.
