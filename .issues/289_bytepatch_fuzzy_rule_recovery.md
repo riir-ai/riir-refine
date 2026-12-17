@@ -454,6 +454,33 @@ Report safety failures for each arm alongside recovery. This is a
 diagnostic on reused examples. Do not tune on these rows and call them
 independent validation.
 
+**Attribution passed** (2026-12-17). Both endpoint vectors and safety
+failures reproduced. The same 399 positive spans were scored in each arm.
+
+| Guards | Rescues at 1 / 3 / 5 / pool | Gold rules lost at each depth | Unconfirmed additions |
+|---|---|---:|---:|
+| Neither | 37 / 45 / 45 / 39 | 1 | 1 |
+| Conditional items | 35 / 42 / 42 / 37 | 1 | 0 |
+| Match family | 22 / 44 / 45 / 39 | 0 | 1 |
+| Both | 20 / 41 / 42 / 37 | 0 | 0 |
+
+The match guard alone removed 15 of 17 top-one rescues (88.2%, mask 3).
+All 15 protected match_same_arms, 12 in seal-std and three in riir-react.
+The item guard alone removed two (mask 5), byte_char_slices in riir-deployer
+and assign_op_pattern in seal-std. Twenty survived all arms (mask 15).
+No shared or interaction-only losses occurred. At depth three, match cost
+one rescue and item cost three. At five and pool, only item cost rescues
+(three and two). Each guard prevented a different observed failure.
+
+**Next diagnostic** (amo `01a283bd-244e-76c0-a17a-d8982cd979ff`).
+Keep item protection and all other rule guards fixed. For match_same_arms,
+test a syntax-tree guard over all arm pairs within each match, including
+nonadjacent pairs. Protect equal bodies, opaque macros and parse failures.
+Require the broad guard to reproduce all four rescue counts and retain
+the original safety witnesses. Count gains and losses by span against
+the broad arm. Structural inequality cannot prove typed inequality.
+This is a regression diagnostic only.
+
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
 [Bench 027](../.benchmarks/027_t35_g1_recovery.md) found 9 of 14 top-one
