@@ -1,6 +1,5 @@
 # Research 528 — shader-skills distill (gokayfem/shader-skills) + glsl-studies delta re-verdict
-
-**Status:** DISTILLED — pending owner decision
+**Status:** MINED — Plan 528, Batch 550, `fb07cb24` (2026-12-17).
 
 ## Source
 

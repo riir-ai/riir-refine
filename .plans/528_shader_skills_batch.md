@@ -1,6 +1,6 @@
-# Plan 528 — shader-skills batch (nominal Batch 532)
-**Status:** T0 verified, T1 dedup complete, T2.1 passed on amo, S1 drafted for the combined corpus landing — T4.1 and T4.2 verified, corpus mining remains open (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
-**Claimed:** codex-722c6732aedf@m3, 1797488467, expires 2026-12-19T06:21:07Z
+# Plan 528 — shader-skills batch (Batch 550)
+**Status:** LANDED 2026-12-17 in `fb07cb24` (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
+**Lease closed:** codex-722c6732aedf@m3, 1797488467, expires 2026-12-19T06:21:07Z
 **Lease closed:** codex-528-t1@m3, 1797330731, expires 2026-12-17T10:32:11Z
 T1.1–T1.3 corpus comparison only, claimed in `4f8c73f1`. No batch allocated.
 **Lease closed:** codex-528-t0@m3, 1797328878, was expires 2026-12-17T10:01:18Z. T0 only, claimed in `49ac1c2b`. No batch reserved.
@@ -21,26 +21,26 @@ T1.1–T1.3 corpus comparison only, claimed in `4f8c73f1`. No batch allocated.
 ## Phase 2 — authoring
 
 - [x] T2.1 S1 fixture gate FIRST: the Rust fixture reproduces ALL THREE behaviors (backward search per read; last-update-wins replace-in-place; previous-frame preserved) and the rule lands only on OUR validator's ns/iter + alloc numbers — a fixture that only shows HashMap-beats-linear-scan DEMOTES S1 to a face in the same landing
-- [ ] T2.2 Author S1 (rust_perf, B+ lead, include both T1.3 cross-references) + S3 (shader_perf, B−) + S8 (shader_perf numerics annotations, 1–2 max, sine-hash lead) + S9 adjudication (face-or-rule vs entries_06)
-- [ ] T2.3 S2 example only in `coalesced-readback-feedback-ring` if the saturation case adds coverage. Author S4/S5 (kernel_opt GPU-host + measurement) + S6/S7 (rust_perf io/layout) — each gated on its Phase-1 dedup closure; S5 face-or-rule vs `exact-pot-hiz-single-dispatch-lds-cascade` decided with both-direction cites
-- [ ] T2.4 Every fix-shaped row carries its upstream-state line (all rows `UPSTREAM: present-by-construction` — their own landed decisions; outbound-PR lane empty)
+- [x] T2.2 Author S1 (rust_perf, B+ lead, include both T1.3 cross-references) + S3 (shader_perf, B−) + S8 (shader_perf numerics annotations, 1–2 max, sine-hash lead) + S9 adjudication (face-or-rule vs entries_06)
+- [x] T2.3 S2 example only in `coalesced-readback-feedback-ring` if the saturation case adds coverage. Author S4/S5 (kernel_opt GPU-host + measurement) + S6/S7 (rust_perf io/layout) — each gated on its Phase-1 dedup closure; S5 face-or-rule vs `exact-pot-hiz-single-dispatch-lds-cascade` decided with both-direction cites
+- [x] T2.4 Every fix-shaped row carries its upstream-state line (all rows `UPSTREAM: present-by-construction` — their own landed decisions; outbound-PR lane empty)
 
 ## Phase 3 — fixtures + gates
 
-- [ ] T3.1 Fixtures `b532_perf` standalone-compiled AND executed at debug AND -O (the gate catches authoring defects pre-entry)
-- [ ] T3.2 Gates: corpus lib, clippy -D ×3 postures, fmt (bare rustfmt per touched file), pins_manifest --write (counts move), retrieval floors HELD check; score-bench/freeze NOT owed (zero clippy_lints delta — the standing convention)
-- [ ] T3.3 Count web ONE-LANDING: shader_perf 23→+n, kernel_opt +n, rust_perf +n across AGENTS head, README, .docs/11_domains/{shader_perf,kernel_opt,rust_perf}.md, health_views, router witness, category tables, the G1 census re-emit
+- [x] T3.1 Fixtures `src/domains/rust_perf/fixtures/p528_{motion,refill,pages}.rs` standalone-compiled AND executed at debug AND -O (the gate catches authoring defects pre-entry)
+- [x] T3.2 Gates: corpus lib, clippy -D ×3 postures, fmt (bare rustfmt per touched file), pins_manifest --write (counts move), retrieval floors HELD check; score-bench/freeze NOT owed (zero clippy_lints delta — the standing convention)
+- [x] T3.3 Count web ONE-LANDING: shader_perf 23→26, kernel_opt 1257→1259, rust_perf 698→701 across AGENTS head, README, .docs/11_domains/{shader_perf,kernel_opt,rust_perf}.md, health_views, router witness, category tables, the G1 census re-emit
 
 ## Phase 4 — skill + pointer artifacts (ride the batch landing or land at the verdict commit if Phase 2 slips)
 
 - [x] T4.1 katgpt-rs `2b2229774` (7,219 bytes, YAML and skill size gate passed). Fleet skill `shader-art` (katgpt-rs/.agents/skills/shader-art/SKILL.md): transcribed procedure + checker gate + proof workflow; trigger limited to GLSL/SkSL fragment authoring + checking; WGSL conceptual carry-over only; description one line colon-free; YAML safe_load verified; fleet skill gates (80 KB ceiling) pass
 - [x] T4.2 riir-ai `8d7bf4571` fframes-video §Shaders pointer line — separate commit in riir-ai, hash recorded in the queue row
-- [ ] T4.3 Research note 528 status updated (DISTILLED → MINED at landing); queue row updated with the landing line
+- [x] T4.3 Research note 528 status updated (DISTILLED → MINED at landing); queue row updated with the landing line
 
 ## Phase 5 — close
 
-- [ ] T5.1 Commit+push by name (never -A); dual_allocation re-run after final rebase before push
-- [ ] T5.2 Teardown: `.raw/` clones + /tmp fixtures removed in the same commit; df -h / in the landing row
+- [x] T5.1 Commit+push by name (never -A); dual_allocation re-run after final rebase before push
+- [x] T5.2 Removed isolated build and test directory `/tmp/p528corpus.kv9jHf`. No Plan 528 worktree remains. Free space was 269 GiB.
 
 ## T0 source evidence, 2026-12-15
 
@@ -119,4 +119,38 @@ When each read scans a frame's pending writes backwards for the latest update to
 
 Use only for bounded dense IDs when intermediate writes and cross-instance commit order are unobservable. Sparse IDs can make the scratch table excessive. The fixture includes construction, two read/write passes and commit. The baseline also sorts pending writes stably to select the last per ID, so these ratios describe the entire fixture. At 64 instances the index costs one extra allocation even though total bytes fall. This does not establish renderer frame times.
 
-`reverse-scan-via-double-flip` concerns cumulative arithmetic and `identical-uniforms-share-single-slot` concerns equivalent uniform values. Neither preserves last-write motion history. Register with the other T2 rules at T3's combined count and retrieval check.
+`reverse-scan-via-double-flip` concerns cumulative arithmetic and `identical-uniforms-share-single-slot` concerns equivalent uniform values. Neither preserves last-write motion history. Registered in `entries_183` with the refill and page layout rules.
+
+## Batch 550 validation, 2026-12-17
+
+Commit `fb07cb24` adds eight rules. S2 expands the existing readback ring
+example with saturation handling. S9 expands the pool example with lazy
+allocation. Neither example adds a rule. S10–S12 remain research candidates.
+
+Exclusive amo job `01a282e0-2ae6-7323-9f57-5f4cfeba4d36` ran the S6 fixture
+from `7d3541a8` with rustc -O. Each trial included construction and four
+refills over 4,096 pages. Values are medians of 12 trial means over 64
+iterations with alternating order.
+
+`PROVENANCE: power=AC Power load=4.53 swap=3712.81M canary=skipped powermode=0(auto) ane=ok`
+
+| Requests | Sort ns | Heap ns |
+| --- | ---: | ---: |
+| 8, 0, 8, 16 | 30121 | 7466 |
+| 1024, 1024, 1024, 1023 | 34876 | 84281 |
+
+Prefer the heap for small partial drains. Sorting won near full drain.
+These endpoints do not establish a crossover.
+
+The combined domain, health and retrieval run passed 3,567 tests with
+24 ignored. All eight modified self-examples ranked first in domain.
+Separately, the 238 labeled cases had zero skips and top-1/3/5 recall
+of 89.5%, 94.1% and 95.8% with unchanged floors. Kernel G1 reported
+362 green, 897 parse-only (including both additions) and zero failures.
+Clippy passed with warnings denied in default, reduced and expanded
+configurations. Formatting and the compiled manifest readback passed.
+
+The earlier expanded suite passed 4,922 tests with 32 ignored and two
+failures. Both passed on targeted rerun after adding the S1 benchmark
+grade and allowing the temporary Git fixture to access signing. The full
+suite was not repeated after those corrections.

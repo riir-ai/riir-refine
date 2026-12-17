@@ -40,7 +40,10 @@ Corpus commit `0d522211d` added the four rules. Amo job `dfc6d0f3` verified the 
 [the standalone fixture](../../src/domains/rust_perf/fixtures/p528_motion.rs).
 The last write determines whether motion retains the previous position or jumps
 immediately. The opt-in `rust_perf_bench` test `p528_pending_motion_admission`
-measures both implementations before the rule can enter the corpus.
+measures the scan and dense index. Batch 550 (`fb07cb24`) admitted
+`per-instance-pending-index-replaces-reverse-scan` after the parity and
+allocation checks. At 64 instances the index used one more allocation
+but fewer bytes. The plan records both timing and allocation results.
 
 Reduced feature coverage (`2f803c7f`) keeps Batch 481's Rust assertions active
 without the kernel corpus. Batches 409 and 443 check their kernel rules even
