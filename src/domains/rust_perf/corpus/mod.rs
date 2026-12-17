@@ -9,6 +9,18 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
+//! 694 entries across 15 categories as of `Batch 547` (+1: the oxil T2 residue
+//! R-B row — `entries_180`, Plan 542 T3: `side-output-capture-gated-on-consumer-retention-window`
+//! [dispatch, B− — an expensive side-output capture chain is gated by the bounded
+//! consumer's retention window (`total - capacity`, computed once; the predicate
+//! checked per chunk against the chunk's global end); `usize::MAX` default =
+//! "no bounded consumer ⇒ never capture"; uncaptured chunks advance the consumer's
+//! position without appending (the `entries_179` skip-span law rides the skip arm);
+//! kin `gpu_04` lm-head-loss-positions-only compose — consumer-CAPACITY bound vs
+//! consumer-SET predicate]. Suggestion-only NotBenchable-by-domain; fixtures
+//! `b547_perf` 4/4 standalone debug AND -O) prior 693 as of `Batch 546` (+2: the
+//! oxil T2 residue R-A + R-C rows — `entries_179`, Plan 542 T2) prior
+//!
 //! 665 entries across 15 categories as of `Batch 519` (+3: the 12-14
 //! delta-sweep staged pool `rust_perf` half — `entries_167`, Plan 495:
 //! `resource-uncharges-before-the-success-reply` [io, B+ — the accounting
@@ -1123,6 +1135,7 @@ mod entries_177;
 mod entries_178;
 mod entries_179;
 mod entries_18;
+mod entries_180;
 mod entries_19;
 mod entries_20;
 mod entries_21;
@@ -1688,6 +1701,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_177::entries());
     entries.extend(entries_178::entries());
     entries.extend(entries_179::entries());
+    entries.extend(entries_180::entries());
     Corpus::new(entries)
 }
 
