@@ -1,0 +1,120 @@
+# BytePatch — fuzzy rule recovery for `cargo refine` (research)
+
+**Status:** PUBLISHED 2026-12-17 — research note, NOT serving. Rendered from
+the ` ```gfflow ` block below by reflex-site `scripts/render_flows.py` into
+riir-dapps `cloudflare/kat-service/src/assets/refine_bytepatch_flow.svg` +
+`refine_bytepatch_flow_m.svg` (inlined on refine.riir.ai `#bytepatch`), same
+bytes beside this doc. Live work: [Issue 289](../../.issues/289_bytepatch_fuzzy_rule_recovery.md).
+
+The public figure and copy stay concept-level: the order of steps and their
+status. No measured number is typed into public copy (family numbers law).
+
+## The question
+
+The latent matcher (`src/draft/latent_matcher.rs`) retrieves candidate rules
+for a code span, then the structural check, the compile gate and your review
+decide. Some applicable rules never enter the pool, or rank too low. Can a
+small model that reads the span's **raw bytes** (no tokenizer — the BytePatch
+engine, katgpt-rs Research 710) name the missing rule family, or say "clean",
+and recover verified hits the matcher missed — at a fixed review budget,
+without losing a hit the matcher already finds?
+
+The bar is NOT the matcher alone. A cheap deterministic recovery control
+(no learning) is measured first; BytePatch must beat that control. A tie
+favours the simpler method.
+
+## The flow
+
+Single-product flow: every lane wears the Refine accent; labels tell them
+apart. Steps 3b.x are the offline research lane — none of them runs inside
+the shipped `cargo refine`.
+
+```gfflow
+file  = "refine_bytepatch_flow.svg"
+title = "Fuzzy rule recovery with BytePatch (research, not serving)"
+accent = "refine"
+
+[[lane]]
+id = "me";  label = "Your machine · cargo refine"; note = "the shipped path"; color = "refine"
+[[lane]]
+id = "lab"; label = "Research lane"; note = "offline replay · not serving"; color = "refine"
+
+[[step]]
+id = "span"; n = "1"; lane = "me"; col = 0
+title = "A code span"; body = "a piece of your Rust the dry run reads"
+status = "live"
+[[step]]
+id = "match"; n = "2"; lane = "me"; col = 1
+title = "Retrieve rules"; body = "the matcher ranks candidate rules for the span"
+status = "live"
+[[step]]
+id = "hit"; n = "3a"; lane = "me"; col = 2
+title = "Rule in the pool"; body = "the usual path, unchanged"
+status = "live"
+[[step]]
+id = "ctl"; n = "3b.1"; lane = "lab"; col = 2
+title = "Simple control"; body = "a deterministic, non-learned widening of the pool"
+status = "planned"; note = "the bar"
+[[step]]
+id = "bytes"; n = "3b.2"; lane = "lab"; col = 3
+title = "Byte scores"; body = "raw bytes name a rule family or clean; abstain if unsure"
+status = "planned"
+[[step]]
+id = "win"; n = "3b.3"; lane = "lab"; col = 4
+title = "Win, lose nothing"; body = "more verified rules, no lost hits, within budget"
+status = "planned"; note = "pending"
+[[step]]
+id = "gates"; n = "4"; lane = "me"; col = 5
+title = "Same gates"; body = "structural check, compile gate, your review"
+status = "live"
+
+[[edge]]
+from = "span"; to = "match"
+[[edge]]
+from = "match"; to = "hit"; label = "found"
+[[edge]]
+from = "match"; to = "ctl"; label = "missed"
+[[edge]]
+from = "ctl"; to = "bytes"
+[[edge]]
+from = "bytes"; to = "win"
+[[edge]]
+from = "hit"; to = "gates"
+[[edge]]
+from = "win"; to = "gates"; label = "only if it wins"
+```
+
+## Where it stands (2026-12-17, Issue 289)
+
+- **T1 coverage census** at `d2322b767`: of 2,128 historical spans, 1,066
+  carry at least one lint the clippy seed corpus knows (six repositories);
+  vocabulary coverage only — not proposability or ranking.
+- **Deterministic control** (five-source regression set): top-one misses
+  261 → 227, top-five misses 199 → 157. On three fresh sources both guards
+  rescued the same single miss; the lower bound on improvement was zero.
+- **Scan cost** (release replay, `dd40c6040`): delaying the syntax guard cut
+  calls 2,189 → 20; deferring file-policy parsing cut parses 337 → 27 and
+  paired scan overhead 33.69% → 11.65% — still above the 10% limit. Ranked
+  outputs matched across 3,548 spans including duplicates.
+- **BytePatch comparison: pending.** It still has to beat the control above
+  without losing a verified hit. Results write back to katgpt-rs Research 710
+  (Issue 289 T5), negative or not.
+
+## Credits — the original work (Python) and the reference ports (Rust)
+
+All credit for the idea, the model and the reference numbers belongs to the
+Pixel authors.
+
+| Repo | Language | Role |
+|---|---|---|
+| [Summer110622/Pixel](https://github.com/Summer110622/Pixel) | Python (PyTorch) | the original "text as RGB pixels" model + the chain-rule RGB head (MIT) |
+| [Summer110622/PixelOmni](https://github.com/Summer110622/PixelOmni) | Python (PyTorch) | the original multimodal extension — no tokenizer (MIT) |
+| [katopz/pixel-rs](https://github.com/katopz/pixel-rs) | Rust | zero-dependency port of Pixel (upstream `9c9b829`); frozen reference |
+| [katopz/pixel-omni-rs](https://github.com/katopz/pixel-omni-rs) | Rust | zero-dependency port of PixelOmni (upstream `1225dbc`); frozen reference |
+
+## Siblings
+
+- riir-rethink `.docs/10_bytepatch/bytepatch_escalation_check.md` — the
+  escalation-check lane (closed: no safe threshold, Bench 121).
+- riir-ai `.docs/04_supergoat_candidates/pixel_rgb_bytepatch.md` — the
+  cross-repo candidate page.

@@ -28,6 +28,7 @@ co-equal path.
 | 10 | [`10_self_evolve/`](10_self_evolve/README.md) | Issue 004 + Issue 008: latent-first self-evolution loop (G1–G7 ALL PASS) |
 | 11 | [`11_domains/`](11_domains/README.md) | **Plan 001:** multi-domain architecture — `rust_perf` (Phase 2) + `kernel_opt` (Phase 3, absorbs Proposal 012) |
 | 12 | [`12_ane/`](12_ane/README.md) | Apple Neural Engine substrate knowledge — private runtime API, MIL/blob formats, M3 Max (h15g) hardware findings, the Rust-bridge negative result + working ObjC substrate, ecosystem map (Issue 726 T0 distillation) |
+| 13 | [`13_bytepatch/`](13_bytepatch/README.md) | BytePatch fuzzy rule recovery (research, Issue 289) — the refine.riir.ai `#bytepatch` flow source + original Pixel/PixelOmni (Python) and pixel-rs/pixel-omni-rs (Rust) credits |
 
 ## Pipeline overview
 
