@@ -592,6 +592,18 @@ fn per_line_rules(
             excerpt: line.trim().to_string(),
         });
     }
+    for (name, id) in [
+        ("smoothstep", "smoothstep-ordered-edges"),
+        ("fract", "sine-hash-portability"),
+    ] {
+        if suspect_literal_call(line, name) {
+            findings.push(ShaderFinding {
+                rule_id: id,
+                line: lineno,
+                excerpt: line.trim().to_string(),
+            });
+        }
+    }
     // pow-square-undefined-negative-base: `pow(base, 2)` with an unguarded
     // base — WGSL leaves pow indeterminate for a negative base, and the
     // exact square is the one defined + one-fmul rewrite. No stage gate:
@@ -625,6 +637,68 @@ fn per_line_rules(
             excerpt: line.trim().to_string(),
         });
     }
+}
+
+/// Single-line literal diagnostics only. Leave computed edges and unfamiliar hashes alone.
+fn suspect_literal_call(line: &str, name: &str) -> bool {
+    line.match_indices(name).any(|(start, _)| {
+        if line[..start].ends_with(|c: char| c.is_alphanumeric() || c == '_' || c == '.') {
+            return false;
+        }
+        let Some(args) = line[start + name.len()..].trim_start().strip_prefix('(') else {
+            return false;
+        };
+        match name {
+            "smoothstep" => unordered_edges(args),
+            "fract" => sine_hash(args),
+            _ => false,
+        }
+    })
+}
+
+fn unordered_edges(args: &str) -> bool {
+    let number = |s: &str| {
+        let s = s.trim();
+        s.strip_suffix('f')
+            .unwrap_or(s)
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite())
+    };
+    let mut fields = args.splitn(3, ',');
+    let low = fields.next().and_then(number);
+    let high = fields.next().and_then(number);
+    matches!((low, high, fields.next()), (Some(lo), Some(hi), Some(_)) if lo >= hi)
+}
+
+fn sine_hash(args: &str) -> bool {
+    let Some(sine) = args
+        .trim_start()
+        .strip_prefix("sin")
+        .and_then(|s| s.trim_start().strip_prefix('('))
+    else {
+        return false;
+    };
+    let mut depth = 1usize;
+    for (i, b) in sine.bytes().enumerate() {
+        match b {
+            b'(' => depth += 1,
+            b')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return sine[i + 1..]
+                        .trim_start()
+                        .strip_prefix('*')
+                        .and_then(|s| s.split_once(')'))
+                        .is_some_and(|(scale, _)| {
+                            matches!(scale.trim(), "43758.5453" | "43758.5453f")
+                        });
+                }
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 /// `pow-square-undefined-negative-base`'s line predicate: a `pow(` call
@@ -925,6 +999,28 @@ mod tests {
     fn unbounded_loop_in_compute_does_not_fire() {
         let src = "@compute @workgroup_size(64)\nfn cs_main() {\n  loop { let x = 1.0; }\n}\n";
         assert_eq!(rule_ids(src), Vec::<&'static str>::new());
+    }
+
+    #[test]
+    fn plan528_literal_numerics_only() {
+        for row in crate::domains::shader_perf::corpus::build_shader_seed_corpus().entries {
+            if matches!(
+                row.rule_id.as_str(),
+                "smoothstep-ordered-edges" | "sine-hash-portability"
+            ) {
+                assert!(rule_ids(&row.buggy_code).contains(&row.rule_id.as_str()));
+                assert!(!rule_ids(&row.fixed_code).contains(&row.rule_id.as_str()));
+            }
+        }
+        assert!(rule_ids("smoothstep(1.0f, 1.0, x)").contains(&"smoothstep-ordered-edges"));
+        for other in [
+            "smoothstep(hi,lo,x)",
+            "mysmoothstep(1,0,x)",
+            "fract(sin(t) * 0.5) + 43758.5453",
+            "// smoothstep(1,0,x)",
+        ] {
+            assert!(rule_ids(other).is_empty(), "{other}");
+        }
     }
 
     #[test]

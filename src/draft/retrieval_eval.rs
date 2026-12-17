@@ -3284,6 +3284,61 @@ mod tests {
         );
     }
 
+    /// Exercise the fused matcher on the new rows independently of the frozen floor set.
+    #[cfg(all(feature = "rust_perf", feature = "kernel_opt", feature = "shader_perf"))]
+    #[test]
+    fn batch550_self_variants_rank_first_in_domain() {
+        use crate::domain::{HealDomain, HealEntry};
+        use crate::domains::{
+            kernel_opt::KernelOptDomain, rust_perf::RustPerfDomain, shader_perf::ShaderPerfDomain,
+        };
+
+        fn check<D: HealDomain>(matcher: &mut LatentMatcher, domain: DomainId, ids: &[&str]) {
+            let corpus = D::build_corpus();
+            for &id in ids {
+                let entry = corpus
+                    .iter()
+                    .find(|e| e.rule_id() == id)
+                    .unwrap_or_else(|| panic!("missing {id}"));
+                let probe = mutate_shape(entry.buggy_code());
+                let (_, results) = matcher.suggest_span(&probe, 3);
+                let top = results
+                    .iter()
+                    .find(|(d, _)| *d == domain)
+                    .and_then(|(_, rows)| rows.first())
+                    .map(|r| r.rule_id.as_str());
+                assert_eq!(top, Some(id), "self-variant for {id}");
+            }
+        }
+        let mut matcher = LatentMatcher::from_enabled_domains().expect("build matcher");
+        check::<RustPerfDomain>(
+            &mut matcher,
+            DomainId::Perf,
+            &[
+                "per-instance-pending-index-replaces-reverse-scan",
+                "heapify-page-demand-for-bounded-refills",
+                "flat-immutable-page-dependencies-both-directions",
+            ],
+        );
+        check::<KernelOptDomain>(
+            &mut matcher,
+            DomainId::Kernel,
+            &[
+                "gpu-timer-disjoint-invalidates-pending-queries",
+                "depth-pyramid-per-query-class",
+            ],
+        );
+        check::<ShaderPerfDomain>(
+            &mut matcher,
+            DomainId::ShaderPerf,
+            &[
+                "pass-sharing-classified-by-invalidation",
+                "sine-hash-portability",
+                "smoothstep-ordered-edges",
+            ],
+        );
+    }
+
     /// Batch 266 (Plan 270 / Research 302) T8: the new rule's own span must
     /// land top-1 in the `rust_perf` lane — the standing self-variant assert
     /// the retrieval floors ride.

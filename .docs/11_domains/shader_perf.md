@@ -5,10 +5,9 @@
 > texture-sample budgets, branch-vs-sample divergence, stage traffic,
 > derivative safety. `@compute` entry points stay `kernel_opt` territory
 > (the routing split is the entry-point attribute set — mechanical).
-> Opt-in (`shader_perf`, default-off); the promotion pull is the upcoming
-> shader-toy editor's submit/save gate (the docker T1.6 standing-consumer
-> rule) + riir-dapps Proposal 002's Stage-2 mint gate ("naga validation +
-> texture/loop caps").
+> Enabled by default since 2026-11-07. Use `shader_verify` for in-process WGSL validation.
+
+Batch 550 brings the corpus to 26 rules. The pass-sharing rule groups passes by their invalidation inputs. Two advisory diagnostics recognize the literal sine hash with scale 43758.5453 and equal or reversed literal smoothstep edges. Dynamic thresholds require human review. Neither diagnostic rewrites a shader.
 
 ## Why this domain (the measured empty field)
 

@@ -171,8 +171,8 @@ fn forty_three_annotated_rules_carry_context_notes() {
         .collect();
     assert_eq!(
         annotated.len(),
-        654, // Batch 549 adds three annotated rules (entries_182).
-        "expected 654 annotated rules after Batch 549"
+        657, // Batch 550 adds three annotated rules (entries_183).
+        "expected 657 annotated rules after Batch 550"
     );
     assert!(annotated.contains(&"neon-tbl-replicate-2bit-codec-sdot-block-rescale")); // Batch 204 -- the NotBenchable-on-x86_64 note + the staged M3 GOAT + the B62 bench-design law
     assert!(annotated.contains(&"dataflow-fixpoint-convergence-traversal-order")); // Batch 202 -- the NotBenchable decision-content note (the pin B202's landing missed)
@@ -290,7 +290,7 @@ fn context_notes_backward_compatible_serde() {
     let annotated = back.iter().filter(|e| e.context_notes.is_some()).count();
     assert_eq!(
         annotated,
-        654 // Batch 549 adds three annotated rules (entries_182).
+        657 // Batch 550 adds three annotated rules (entries_183).
     );
     // Simulate a pre-field snapshot: strip `context_notes` from JSON.
     // (A real old snapshot simply omits the key; serde(default) → None.)
@@ -334,8 +334,8 @@ fn drafter_propagates_context_notes_from_perf_corpus() {
         .collect();
     assert_eq!(
         annotated.len(),
-        654, // Batch 549 adds three annotated rules (entries_182).
-        "expected 654 annotated rules after Batch 549"
+        657, // Batch 550 adds three annotated rules (entries_183).
+        "expected 657 annotated rules after Batch 550"
     );
     assert!(
         annotated

@@ -1,6 +1,6 @@
 //! The `shader_perf` seed corpus (Plan 134 T1.2/T1.3).
 //!
-//! Nine rules: one bounded (loop-guard, proposer-backed), one two-regime
+//! The original nine rules: one bounded (loop-guard, proposer-backed), one two-regime
 //! (explicit-LOD, suggest-only v1 — the LOD is reconstructible only in the
 //! screen-space-uniform class), one decision (branch-divergent-select,
 //! suggest-only forever by the DL3059 refusal), one suggest-lean
@@ -545,7 +545,7 @@ fn step_len(d: f32, hit_eps: f32) -> f32 {
             ),
             rule(
                 "exact-pot-hiz-single-dispatch-lds-cascade",
-                "THE DECISION SOURCE (Research 507 faces pool, webgpu-virtual-mesh @ 563e2b04, Apache-2.0, quotes byte-verified at the pin 2026-12-12): a conservative max-depth Hi-Z pyramid built so mip 0 covers the EXACT full-res depth footprint of each power-of-two texel (inclusive sx0..sx1/sy0..sy1 source-window max-reduce, not a single-texel sample), and every subsequent mip reduced in ONE dispatch through workgroup-shared memory — a 4-mip LDS cascade (16x16 -> 8x8 -> 4x4 -> 2x2 -> 1x1) with a fallback 1-mip tail for <8px mips — instead of one dispatch (or worse, one blur pass) per mip level. Verbatim: hiz_build.wgsl:1-4 '// Exact Power-of-Two Conservative Max-Depth Hierarchical-Z Pyramid Builder (WebGPU [0, 1] depth)' + '// Mip 0 conservatively covers the exact full-res depth footprint of each PoT texel;' + '// subsequent mips use single-pass 4-mip LDS reduction (16x16 -> 8x8 -> 4x4 -> 2x2 -> 1x1)' + '// with fallback 1-mip tail reduction for <8px mips (100% bit-exact, 60% fewer GPU barriers!).' + build_mip0 :27-31 the inclusive footprint max-reduce + reduce_mip4 :64-109 (4 mip stores dstMipTex..dstMipTex4 in one dispatch, 3 workgroupBarrier()s at :79/:91/:103). THE EXACTNESS CLAUSE is load-bearing: a plain downsampled mip0 (nearest or averaged) is NOT a conservative bound — a cull pass reading it can pass a fragment whose true max depth is nearer — so the mip0 footprint max-reduce is what makes the pyramid BOTH conservative AND cheap. ANTI-REGIME: non-power-of-two targets without the exact-footprint handling (the PoT assumption breaks — handle the tail explicitly as the source does); tiny mip chains (1-2 mips: the cascade's barrier savings are the point, two mips owe one dispatch); engines already running async-compute pyramid builds overlapping the frame (the dispatch-count win stands but the latency win may hide — measure). Suggest-only; no scanner pattern (pipeline-shape rule). Plan 479 / Research 507. Batch 501 slice 2.",
+                "THE DECISION SOURCE (Research 507 faces pool, webgpu-virtual-mesh @ 563e2b04, Apache-2.0, quotes byte-verified at the pin 2026-12-12): a conservative max-depth Hi-Z pyramid built so mip 0 covers the EXACT full-res depth footprint of each power-of-two texel (inclusive sx0..sx1/sy0..sy1 source-window max-reduce, not a single-texel sample), and every subsequent mip reduced in ONE dispatch through workgroup-shared memory — a 4-mip LDS cascade (16x16 -> 8x8 -> 4x4 -> 2x2 -> 1x1) with a fallback 1-mip tail for <8px mips — instead of one dispatch (or worse, one blur pass) per mip level. Verbatim: hiz_build.wgsl:1-4 '// Exact Power-of-Two Conservative Max-Depth Hierarchical-Z Pyramid Builder (WebGPU [0, 1] depth)' + '// Mip 0 conservatively covers the exact full-res depth footprint of each PoT texel;' + '// subsequent mips use single-pass 4-mip LDS reduction (16x16 -> 8x8 -> 4x4 -> 2x2 -> 1x1)' + '// with fallback 1-mip tail reduction for <8px mips (100% bit-exact, 60% fewer GPU barriers!).' + build_mip0 :27-31 the inclusive footprint max-reduce + reduce_mip4 :64-109 (4 mip stores dstMipTex..dstMipTex4 in one dispatch, 3 workgroupBarrier()s at :79/:91/:103). For consumer selection see kernel_opt depth-pyramid-per-query-class. A nearest-depth trace and a farthest-depth cull need different reductions. THE EXACTNESS CLAUSE is load-bearing: a plain downsampled mip0 (nearest or averaged) is NOT a conservative bound — a cull pass reading it can pass a fragment whose true max depth is nearer — so the mip0 footprint max-reduce is what makes the pyramid BOTH conservative AND cheap. ANTI-REGIME: non-power-of-two targets without the exact-footprint handling (the PoT assumption breaks — handle the tail explicitly as the source does); tiny mip chains (1-2 mips: the cascade's barrier savings are the point, two mips owe one dispatch); engines already running async-compute pyramid builds overlapping the frame (the dispatch-count win stands but the latency win may hide — measure). Suggest-only; no scanner pattern (pipeline-shape rule). Plan 479 / Research 507. Batch 501 slice 2.",
                 "// THE DEFECT: mip 0 sampled at texel centers (NOT the footprint\n// max — a nearer fragment hides between samples and the cull mis-\n// passes it), and each mip built by its OWN dispatch + barrier\n// chain.\n@compute @workgroup_size(8, 8)\nfn build_mip0(depth: texture_2d<f32>, out: texture_storage_2d<r32float, write>) {\n  let d = textureLoad(depth, vec2<i32>(gid.xy), 0); // center sample only\n  textureStore(out, gid.xy, vec4<f32>(d));\n}\n@compute @workgroup_size(8, 8)\nfn build_mip1(...) { /* full dispatch per mip, barrier per level */ }\n@compute @workgroup_size(8, 8)\nfn build_mip2(...) { /* ... */ }",
                 "// THE FIX: mip 0 max-reduces the EXACT inclusive footprint of\n// each PoT texel; mips 1..4 reduced in ONE dispatch via workgroup\n// LDS with 3 barriers; <8px tail mips fall back to a 1-mip step.\n@compute @workgroup_size(8, 8)\nfn build_mip0(depth: texture_2d<f32>, out: texture_storage_2d<r32float, write>) {\n  // inclusive source window for this PoT texel\n  let sx0 = gid.x * 2u; let sx1 = sx0 + 1u;\n  let sy0 = gid.y * 2u; let sy1 = sy0 + 1u;\n  var m = max(textureLoad(depth, vec2<i32>(sx0, sy0), 0),\n              textureLoad(depth, vec2<i32>(sx1, sy1), 0));\n  m = max(m, max(textureLoad(depth, vec2<i32>(sx0, sy1), 0),\n                 textureLoad(depth, vec2<i32>(sx1, sy0), 0)));\n  textureStore(out, gid.xy, vec4<f32>(m)); // conservative bound\n}\n@compute @workgroup_size(16, 16)\nfn reduce_mip4(mips: texture_storage_2d<r32float, write>) {\n  // 4 mip stores in ONE dispatch; 3 workgroupBarrier()s between\n  // stages; the <8px tail falls back to a 1-mip reduction\n}",
                 ShaderFamily::StageTraffic,
@@ -557,6 +557,87 @@ fn step_len(d: f32, hit_eps: f32) -> f32 {
                 "// THE FIX: the uniform-scale branch folds the camera through\n// invScale factors (no inverse matrix, no mat4x4 mul) — the\n// similarity identity ||M*p - E|| == sc * ||p - M^-1*E|| keeps\n// reflections exact.\nfn projectErrorFast(model: mat4x4<f32>, sc: f32, invSc: f32, invSc2: f32,\n                    sphereLocal: vec4<f32>, camD: vec4<f32>) -> f32 {\n  // camera in local space via dots with the model rows (no inverse)\n  let lCam = vec3<f32>(dot(model[0].xyz, camD.xyz),\n                       dot(model[1].xyz, camD.xyz),\n                       dot(model[2].xyz, camD.xyz)) * invSc2;\n  let ps = sphereLocal.xyz * sc;\n  let dist = max(length(ps - lCam) - sphereLocal.w * sc, 0.08 / sc);\n  return dist;\n}",
                 ShaderFamily::Numerics,
             ),
+            rule(
+                "pass-sharing-classified-by-invalidation",
+                "Plan 528 S3, gokayfem/glsl-studies @ fbd8580b, MIT, prompt.md L84–101. Classify each render pass by what invalidates it. Share immutable density across views, regenerate simulation fields on state changes and discard view history on camera cuts or disocclusion. When fill rate dominates, quarter width and height for smooth scattering gives 1/16 as many rays at divisible dimensions. Keep silhouettes, depth and critical refraction at full resolution. Reconstruct against full-resolution depth and fall back on disagreement. Measure the reconstruction and bandwidth cost, especially at thin edges. The fragment example assumes a host-produced low-resolution field of scattering and linear depth in rg, with matching view and scene revisions. Suggest only. UPSTREAM: present-by-construction.",
+                "@group(0) @binding(0) var field: texture_2d<f32>;
+@group(0) @binding(1) var depths: texture_2d<f32>;
+@fragment
+fn scatter(@builtin(position) p: vec4<f32>) -> @location(0) f32 {
+    let z = textureLoad(depths, vec2<i32>(p.xy), 0).x;
+    return 1.0 - exp(-0.1 * z);
+}",
+                "@group(0) @binding(0) var field: texture_2d<f32>;
+@group(0) @binding(1) var depths: texture_2d<f32>;
+@fragment
+fn scatter(@builtin(position) p: vec4<f32>) -> @location(0) f32 {
+    let z = textureLoad(depths, vec2<i32>(p.xy), 0).x;
+    let coarse = textureLoad(field, vec2<i32>(p.xy * 0.25), 0).rg;
+    if abs(z - coarse.y) <= 0.001 * z {
+        return coarse.x;
+    }
+    return 1.0 - exp(-0.1 * z);
+}",
+                ShaderFamily::StageTraffic,
+            ),
+            rule(
+                "sine-hash-portability",
+                "Plan 528 S8, gokayfem/shader-skills @ 6b5b79a6, MIT, glsl_tools.py L350–354. A fract(sin(...)*43758.5453) noise hash amplifies device differences in transcendental results and loses precision for large inputs. Mix unsigned lattice coordinates with wrapping integer operations and scale the high 24 bits into [0,1). Retain the value-noise interpolation and compare rendered samples because the pattern changes. Preserve a deliberately authored pattern when compatibility matters. Suggest only. UPSTREAM: present-by-construction.",
+                "@fragment
+fn noise(@builtin(position) p: vec4<f32>) -> @location(0) f32 {
+    return fract(sin(dot(floor(p.xy), vec2<f32>(12.9898, 78.233))) * 43758.5453);
+}",
+                "@fragment
+fn noise(@builtin(position) p: vec4<f32>) -> @location(0) f32 {
+    let cell = vec2<u32>(p.xy);
+    var h = (cell.x * 0x9e3779b9u) ^ (cell.y * 0x85ebca6bu);
+    h = (h ^ (h >> 16u)) * 0x7feb352du;
+    h = (h ^ (h >> 15u)) * 0x846ca68bu;
+    h = h ^ (h >> 16u);
+    return f32(h >> 8u) / 16777216.0;
+}",
+                ShaderFamily::Numerics,
+            ),
+            rule(
+                "smoothstep-ordered-edges",
+                "Plan 528 S8, gokayfem/shader-skills @ 6b5b79a6, MIT, glsl_tools.py L365–367. A descending smoothstep mask needs strictly increasing edges and an explicit complement. Equal edges require a defined hard-step policy. Prove computed edge order separately and check precision after conversion. When porting quantized thresholds also check rounding at half ties and signed zero. Suggest only. UPSTREAM: present-by-construction.",
+                "@fragment
+fn fade(@location(0) t: f32) -> @location(0) f32 {
+    return smoothstep(1.0, 0.0, t);
+}",
+                "@fragment
+fn fade(@location(0) t: f32) -> @location(0) f32 {
+    return 1.0 - smoothstep(0.0, 1.0, t);
+}",
+                ShaderFamily::Numerics,
+            ),
         ],
+    }
+}
+
+#[test]
+fn plan528_shader_pairs_preserve_interfaces() {
+    let corpus = build_shader_seed_corpus();
+    for id in [
+        "pass-sharing-classified-by-invalidation",
+        "sine-hash-portability",
+        "smoothstep-ordered-edges",
+    ] {
+        let row = corpus.entries.iter().find(|r| r.rule_id == id).unwrap();
+        let check = super::verify::tier0_verdict(&row.buggy_code, &row.fixed_code);
+        assert!(
+            check.parses && check.entry_points_intact && check.bindings_unchanged,
+            "{id}"
+        );
+        assert!(
+            row.shader_concept
+                .contains("UPSTREAM: present-by-construction")
+        );
+        #[cfg(feature = "shader_verify")]
+        assert_eq!(
+            super::verify::validate_naga(&row.fixed_code),
+            Ok(Some(true)),
+            "{id}"
+        );
     }
 }
