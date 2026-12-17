@@ -1,10 +1,10 @@
-//! Batch 548, Plan 542 T5. Source: zach0028/oxil at
+//! Batch 548, Plan 542 T5. Source: `zach0028/oxil` at
 //! 6d55885b5cc81beb4a5ec89e7634f7aef266ea13 (Apache-2.0).
-//! See crates/oxil-engine/src/hot_pool.rs 322–346, hot_prefill.rs 156–162,
-//! and media_cache.rs 366–374. The spare-byte condition below is a local
+//! See `crates/oxil-engine/src/hot_pool.rs` 322–346, `hot_prefill.rs` 156–162,
+//! and `media_cache.rs` 366–374. The spare-byte condition below is a local
 //! refinement. The pinned media path only checks slot count at first and
-//! can still evict by memory pressure (hot_pool.rs 109–111, 145–156).
-//! Original executable model in fixtures/b548_perf_fixtures.rs.
+//! can still evict by memory pressure (`hot_pool.rs` 109–111, 145–156).
+//! Original executable model in `fixtures/b548_perf_fixtures.rs`.
 
 use crate::domains::rust_perf::PerfRule;
 
