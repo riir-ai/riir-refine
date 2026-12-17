@@ -1,3 +1,5 @@
+> **Claim Plan 547** codex-ba2cc7faac31@amo. Rust Clippy 56931712712139c28551fa8737ee38ffc35f4557 map_flatten, source pinned before deduplication.
+
 > **Closed Plan 546** — [Clippy fold dispatch](../.research/546_clippy_unnecessary_fold.md). Four machine-applicable suggestions preserved values but changed the trace on a custom iterator. Review only. No corpus count change.
 
 > **Closed Plan 545** — [Clippy comparator mining](../.research/545_clippy_sorting.md) found existing coverage. Preserve reverse and move guards. No batch number consumed.
