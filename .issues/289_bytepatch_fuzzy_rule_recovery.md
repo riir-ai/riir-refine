@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard slot parity passed, timing pending · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, clean timing pending · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -575,7 +575,10 @@ candidate order and policy check. Keep file parsing and probe work fixed.
   including abstentions, across 3,548 spans and 45 additions. Guard calls
   fell from 2,189 to 20 (2,169 avoided, 99.09%). The earlier debug run
   0c7316f3 stopped before comparison. This measures calls only.
-- [ ] Verify complete ranked outputs in the isolated run 214d05a9.
+- [x] Amo 214d05a9 reported output parity across 3,548 spans. Eager and
+  lazy produced identical ordered rule IDs, score bits and instantiation
+  flags with 45 additions each. Zed triggered a contamination alert.
+  Exclude timing from the cost gate. Repeat on amo b15e1294.
 - [ ] If calls fall, compare eager and lazy release scans against the same
   incumbent under isolation. Require improvement over eager and retain
   the 1.10× ceiling against incumbent. Fewer calls alone cannot pass.
