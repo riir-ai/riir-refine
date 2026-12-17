@@ -16,8 +16,8 @@
   "rust_perf": {
     "benchable": 178,
     "categories": 15,
-    "notbenchable": 513,
-    "rules": 691
+    "notbenchable": 515,
+    "rules": 693
   },
   "sec": {
     "rules": 164
