@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, clean timing pending · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, clean timing and deferred policy test pending · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -595,6 +595,23 @@ The timing pass includes duplicate spans, unlike the 3,434-span audit.
   twice to balance positions. Report median paired eager/incumbent,
   lazy/incumbent and lazy/eager ratios. Require lazy/incumbent ≤ 1.10
   and lazy/eager < 1.00. Preserve the original ten-pair test separately.
+
+### Deferred file policy experiment · build 783623c1
+
+The flagged three-arm run suggested that delaying the match guard alone
+leaves substantial overhead. Keep b15e1294 as the independent repeat.
+The resolver caches crate directives, but the probe still parses each
+file for conditional items and local policy before finding a candidate.
+
+- [ ] Compare incumbent, lazy guard with eager file policy, and the same
+  guard with policy resolved on the first structurally matching candidate
+  in a reached file. Cache success or failure for this file and pass only.
+  Keep parsing in the timed region. Preserve abstention on parse failure,
+  conditional spans and disabled lints. Count policy parses in audit only.
+- [ ] Require exact ordered IDs, score bits and instantiation flags across
+  3,548 spans with 45 additions per recovery arm. Run all six permutations
+  twice in isolation. Require paired median deferred/incumbent ≤ 1.10 and
+  deferred/lazy guard < 1.00. Keep transfer and semantic gates separate.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
