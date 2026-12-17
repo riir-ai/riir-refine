@@ -1,4 +1,4 @@
-> **CLAIM Plan 545** codex-ba2cc7faac31@amo, rust-lang/rust-clippy 56931712712139c28551fa8737ee38ffc35f4557, sorting and comparator decisions, source pinned before deduplication.
+> **Closed Plan 545** — [Clippy comparator mining](../.research/545_clippy_sorting.md) found existing coverage. Preserve reverse and move guards. No batch number consumed.
 
 > **LANDED Batch 549 / Plan 544** — codex-grad@m3, lease cc56e566. Gradiated/grad `151d2dd63fa730e4b1c9a2116df02b62502b1c12`. Research 544 contains the verified fixtures. Verified `0d522211d` on amo in job `dfc6d0f3`. rust_perf 695 → 698, sec 164 → 165, total 2338 → 2342.
 

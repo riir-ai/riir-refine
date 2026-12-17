@@ -84,3 +84,11 @@ riir-ai (boundary rule).
 
 - [`seed_corpus.md`](seed_corpus.md) — the 10 built-in examples
 - [`../03_drafter/clippy_ternary_drafter.md`](../03_drafter/clippy_ternary_drafter.md) — L1 consumes corpus entries
+
+## Comparator rewrites
+
+For `unnecessary_sort_by`, preserve stable versus unstable sorting. A
+comparator can borrow a field that a key extractor would have to move.
+The syntax-only proposer therefore declines ambiguous projections and
+reversed arguments. Key caching has its own cost model in rust_perf.
+[Research 545](../../.research/545_clippy_sorting.md) maps the guards to upstream Clippy.
