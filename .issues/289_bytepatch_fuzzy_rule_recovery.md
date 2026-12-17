@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** T1 expanded Clippy control measured, promotion refused · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** T1 protected control passed regression, fresh validation pending · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -242,6 +242,34 @@ Preserve both missing_errors_doc and missing_panics_doc in place because
 they share that restricted visitor. Require the two rank-one witnesses to
 execute and retain their original rule. Fail on any displaced gold rule
 at any measured depth or any unmatched addition. No serving change.
+
+**Protected regression passed.** Both builder witnesses retained
+missing_errors_doc at rank one. Across the seven reused sources, 35
+insertions matched labels, five were suppressed by policy, and no
+individual gold rule or span hit was lost at any measured depth.
+No insertion occurred on a span without attributed Clippy findings.
+
+| Depth | Incumbent misses | Fixed slot | Protected | Protected reduction |
+|---|---:|---:|---:|---:|
+| 1 | 121 | 96 | 97 | 19.8% |
+| 3 | 102 | 77 | 77 | 24.5% |
+| 5 | 94 | 69 | 69 | 26.6% |
+| Pool | 50 | 33 | 33 | 34.0% |
+
+One fewer top-one rescue in riir-kat is the only aggregate recovery cost.
+These 180 positive spans were reused during development. The earlier
+expansion confidence bounds do not transfer to this variant.
+
+### Frozen protected holdout
+
+Keep the protected decision unchanged. Replay the builder witnesses
+for parity, exclude all seven prior sources and T1 by exact span hash,
+then measure riir-reflex `fb27ead9`, riir-instinct `b68b6d27`, riir-rethink
+`54281803`, riir-refab `6fc1a18f` and riir-reframe `5a8efdf0` in this order.
+Use the same five-source bootstrap and support checks. Fail on any
+individual rule loss or unconfirmed insertion. Report the first three
+repos as related sources in a sensitivity check, collapsing them to one
+group. Do not use this diagnostic to claim semantic or cost parity.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
