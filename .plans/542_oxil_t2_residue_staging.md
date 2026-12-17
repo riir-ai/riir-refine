@@ -1,6 +1,9 @@
 # Plan 542: oxil T2 residue staging (the 16 candidates the B544 read found)
 **Status:** T1 LANDED 2026-12-17 (Batch 545 — entries_178; landing verdict session `2fb3cf37` r1 AGREE, the reviewer re-ran the fixtures independently 4/4); T2–T16 stay staged for their own cycles
 **Lease closed:** zed-40ad90dc@m3, 1797459820, was expires 2026-12-18T00:30:00+00:00 — the batch LANDED same session (epoch 1797461100); pre-registration verdict `71ccee6b` r1 REVISE folded (two-trigger boundary, Soft-only re-stamp, entries_58 compose) and accepted for authoring; fixtures b545_perf 4/4 standalone debug AND -O; gates lib 4186/0 + 4225/0 + 4877/0 + 4350/0, clippy -D ×3, pins_manifest, fmt, numbering, dual_allocation 0/0/0.
+**Claimed:** zed-31b1d0e7@m3, 1797470454, expires 2026-12-17T05:20:54+00:00
+
+T2 batch scope (this claim): R-A (T2 `commit-width-keyed-on-consumer-emission`) + R-C (T4 `position-carrying-windowed-cache-skip-span-invalidates-never-bridges`) — BOTH adjudicated face-on-R3 first per the kinship note, rules authored only for what survives; authoring + fixtures + verdicts + landing.
 
 **Provenance:** zach0028/oxil @ `6d55885b5cc81beb4a5ec89e7634f7aef266ea13` (Apache-2.0), read end-to-end at the pin by three parallel readers during Plan 520's T2 (2026-12-17, this lane). Zero-owner greps were run at the 12-17 corpus HEAD; EVERY row re-runs its greps at its own batch's claim HEAD (the corpus moves between batches — the readers' zero-owner claims are evidence, never pins). The landing admission verdict (`6a3644e8` r1 AGREE) declined same-batch admission for exactly one reason: none of these passed a pre-registration; being strong is a reason to head the NEXT batch, not to skip the gate.
 
