@@ -32,4 +32,4 @@ The [M5 control](../../.plans/b534_metal.swift) in `8fb56e6aa` checks the guarde
 
 ## Candidate verification
 
-[Plan 544 fixtures](../../.research/544_gradiated_grad_post_training_stack.md#original-decision-fixtures) cover redirect origin, keyed replay, prompt weighting and incremental framing. The two blocks run together as standalone Rust tests. They have no effect on shipped rule counts.
+[Plan 544 fixtures](../../.research/544_gradiated_grad_post_training_stack.md#original-decision-fixtures) cover redirect origin, keyed replay, prompt weighting and incremental framing. The standalone tests include optional event parity against the pinned source. They have no effect on shipped rule counts.

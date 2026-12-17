@@ -86,153 +86,22 @@ The server redirect rule in sec entries_02 validates a target supplied to a serv
 
 The inputs below assume resolved origins and a service that guarantees keyed replay. A queue capacity refusal is distinct from ordinary throttling.
 
-```rust
-use std::time::Duration;
-
-type Origin<'a> = (&'a str, &'a str, u16);
-
-fn follow(method: &str, initial: Origin<'_>, next: Origin<'_>, followed: u8) -> bool {
-    followed < 5 && matches!(method, "GET" | "HEAD") && initial == next
-}
-
-fn replay(method: &str, keyed: bool, status: u16, delay: Option<Duration>,
-          capacity_refusal: bool, remaining: u8) -> bool {
-    if remaining == 0 || capacity_refusal || delay.is_some_and(|d| d > Duration::from_secs(60)) {
-        return false;
-    }
-    match status {
-        429 => true,
-        409 => keyed && delay.is_some(),
-        408 | 500 | 502 | 503 | 504 => keyed || matches!(method, "GET" | "HEAD" | "PUT" | "DELETE"),
-        _ => false,
-    }
-}
-
-fn balanced(groups: &[&[f64]]) -> Option<f64> {
-    let (total, count) = groups.iter().filter(|g| !g.is_empty()).fold(
-        (0.0, 0usize), |(s, n), g| (s + g.iter().sum::<f64>() / g.len() as f64, n + 1)
-    );
-    (count > 0).then(|| total / count as f64)
-}
-
-#[test]
-fn redirect_boundary() {
-    let home = ("https", "a.example", 443);
-    for method in ["GET", "HEAD"] {
-        assert!(follow(method, home, home, 4));
-        assert!(!follow(method, home, home, 5));
-        for other in [("http", home.1, 443), ("https", "b.example", 443), ("https", home.1, 444)] {
-            assert!(!follow(method, home, other, 0));
-        }
-    }
-    assert!(!follow("POST", home, home, 0));
-}
-
-#[test]
-fn response_policy() {
-    let limit = Some(Duration::from_secs(60));
-    for keyed in [false, true] {
-        for hint in [None, limit] {
-            assert_eq!(replay("POST", keyed, 409, hint, false, 1), keyed && hint.is_some());
-            assert!(replay("POST", keyed, 429, hint, false, 1));
-            assert!(!replay("POST", keyed, 429, hint, true, 1));
-            for code in [408, 500, 502, 503, 504] {
-                assert_eq!(replay("POST", keyed, code, hint, false, 1), keyed);
-                assert!(replay("PUT", keyed, code, hint, false, 1));
-            }
-        }
-    }
-    assert!(!replay("GET", false, 503, Some(Duration::from_millis(60001)), false, 1));
-    assert!(!replay("POST", true, 503, limit, false, 0));
-    assert!(!replay("POST", true, 404, limit, false, 1));
-}
-
-#[test]
-fn group_weighting() {
-    let a = [1., 1., 1., 0.];
-    let b = balanced(&[&[0.625; 3], &[0.625]]).unwrap();
-    assert!(a.iter().sum::<f64>() / 4. > b);
-    assert_eq!(balanced(&[&a[..3], &a[3..]]), Some(0.5));
-    assert!(0.5 < b);
-    for first in [&[0., 1.][..], &[0., 1., 0., 1.]] {
-        assert_eq!(balanced(&[first, &[1.], &[]]), Some(0.75));
-    }
-    assert_eq!(balanced(&[&[]]), None);
-}
-```
-
 ### R3b acceptance criteria
 
 Require identical record bytes, including CRLF split across pushes, empty lines and pending suffixes. For k equal chunks of width w without a terminator, require exactly wk(k+1)/2 inspections for restart and wk for carry. This counts delimiter probes only. It excludes copying, storage and wall time.
 
-```rust
-fn records(chunks: &[&[u8]], carry: bool) -> (Vec<Vec<u8>>, Vec<u8>, usize) {
-    let mut buf = Vec::new();
-    let mut rows = Vec::new();
-    let mut cursor = 0;
-    let mut probes = 0;
-    for chunk in chunks {
-        buf.extend_from_slice(chunk);
-        let mut start = 0;
-        if !carry {
-            cursor = 0;
-        }
-        while cursor < buf.len() {
-            let byte = buf[cursor];
-            probes += 1;
-            if byte == b'\r' && cursor + 1 == buf.len() {
-                break;
-            }
-            if matches!(byte, b'\r' | b'\n') {
-                rows.push(buf[start..cursor].to_vec());
-                cursor += usize::from(byte == b'\r' && buf.get(cursor + 1) == Some(&b'\n'));
-                start = cursor + 1;
-            }
-            cursor += 1;
-        }
-        buf.drain(..start);
-        cursor -= start;
-    }
-    (rows, buf, probes)
-}
+[Standalone fixtures](../src/domains/rust_perf/corpus/fixtures/p544_transport.rs) passed 5/5 at both optimization levels. With the reference checkout, 6/6 passed at each level. Event parity feeds the records from both scanners through the same pinned decoder and compares all emitted fields with the original single-chunk decode. This isolates framing while retaining the decoder's field semantics.
 
-#[test]
-fn splits() {
-    let bytes = b"one\r\ntwo\rthree\n\ntail\r";
-    for i in 0..=bytes.len() {
-        for j in i..=bytes.len() {
-            for carry in [false, true] {
-                let (lines, tail, _) = records(&[&bytes[..i], &bytes[i..j], &bytes[j..]], carry);
-                assert_eq!(lines, [&b"one"[..], b"two", b"three", b""]);
-                assert_eq!(tail, b"tail\r");
-            }
-        }
-    }
-}
+For optional parity, clone the source to `.raw/grad` and verify the exact revision before compiling. Standalone checks omit `--cfg grad_reference`. Run each at levels 0 and 3.
 
-#[test]
-fn probes() {
-    for k in [1, 2, 8, 64] {
-        for w in [1, 7, 128, 1024] {
-            let block = vec![b'x'; w];
-            let mut chunks = vec![block.as_slice(); k];
-            let expected = vec![b'x'; k * w];
-            for carry in [false, true] {
-                let (lines, tail, n) = records(&chunks, carry);
-                assert!(lines.is_empty());
-                assert_eq!(tail, expected);
-                assert_eq!(n, if carry { k * w } else { k * w * (k + 1) / 2 });
-            }
-            chunks.push(b"\r");
-            chunks.push(b"\n\n");
-            for carry in [false, true] {
-                let (lines, tail, _) = records(&chunks, carry);
-                assert_eq!(lines, [expected.as_slice(), b""]);
-                assert!(tail.is_empty());
-            }
-        }
-    }
-}
+```sh
+test "$(git -C .raw/grad rev-parse HEAD)" = 151d2dd63fa730e4b1c9a2116df02b62502b1c12 || exit 1
+work=$(mktemp -d) || exit 1
+for level in 0 3; do
+    rustc --edition 2024 --test -D warnings --cfg grad_reference -C opt-level="$level" \
+        src/domains/rust_perf/corpus/fixtures/p544_transport.rs -o "$work/check" || exit 1
+    "$work/check" || exit 1
+done
+rm "$work/check"
+rmdir "$work"
 ```
-
-Standalone Rust tests passed 5/5 with warnings denied in both builds. Extract the two Rust blocks below the mining checks into one file and run `rustc --edition 2021 --test -D warnings -C opt-level=0`, then repeat at level 3. This verifies the proposed decisions and record framing. Full event decoding and retrieval gates remain open.
