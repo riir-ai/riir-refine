@@ -218,6 +218,31 @@ review. The resolver does not prove build reachability or item-level policy.
 These are reused regression sources, so even a clean result requires a fresh
 holdout and semantic and cost checks before promotion.
 
+**Result — reject fixed-slot replacement as tested.** All seven sources
+replayed. The resolver blocked the five riir-auth insertions. All 35
+remaining additions had an in-span label. No span lost its last matching
+rule, but two individual gold rules were lost at every measured depth.
+
+| Cohort | Positive | Top-one misses | Top-three | Top-five | Pool |
+|---|---:|---:|---:|---:|---:|
+| Original pilot | 27 | 19 → 11 | 15 → 7 | 15 → 7 | 9 → 5 |
+| Five expansion repos | 153 | 102 → 85 | 87 → 70 | 79 → 62 | 41 → 28 |
+| Combined regression | 180 | 121 → 96 | 102 → 77 | 94 → 69 | 50 → 33 |
+
+The earlier expansion's shader, reflexer and auth displacements disappeared.
+Top-one rescues on riir-kat fell from seven to five. The full log exposed
+two replacements on riir-builder `7207d513`, crates/planner-lib/src/manifest.rs
+chunks starting at 109 and 145. Both public load methods return Result.
+At rank one use_self replaced missing_errors_doc. Both labels were valid.
+The doc_sections proposer walks top-level Item::Fn only. It skips these
+impl methods, so its silence cannot justify eviction.
+
+**Follow-up regression** — amo `01a2839e-0a7d-7f81-9b7f-a4e3ea6e6e55`.
+Preserve both missing_errors_doc and missing_panics_doc in place because
+they share that restricted visitor. Require the two rank-one witnesses to
+execute and retain their original rule. Fail on any displaced gold rule
+at any measured depth or any unmatched addition. No serving change.
+
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
 [Bench 027](../.benchmarks/027_t35_g1_recovery.md) found 9 of 14 top-one
