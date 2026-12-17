@@ -1446,7 +1446,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 215); // Numbered modules plus popcorn.
+        assert_eq!(names.len(), 216); // Numbered modules plus popcorn (215 numbered + popcorn; entries_gpu_215 at Batch 534).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));

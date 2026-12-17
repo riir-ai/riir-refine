@@ -1,8 +1,8 @@
-//! Batch 534 — the TensorFold 1.4.3 release delta, rust_perf half
+//! Batch 534 — the `TensorFold` 1.4.3 release delta, `rust_perf` half
 //! (`entries_185`; Plan 530 / Research 530 — the oxil T2-residue style
 //! single-rule landing from the 12-15 distill; the CUDA-arm survivor
 //! stayed PARKED with its 4090 cell, the Metal guarded-bank row is the
-//! kernel_opt half `entries_gpu_215` this batch). Source: ashhart/TensorFold
+//! `kernel_opt` half `entries_gpu_215` this batch). Source: ashhart/TensorFold
 //! release v1.4.3 @ `d3229b7fd64c3769e53cc522c8f2124f96a31712` (Apache-2.0;
 //! Zig 0.17, native CLI; T0 12-15 + re-clone `/tmp/tf534-pin` HEAD == pin
 //! EXACT 12-17, quotes re-read first-hand at the pin this pass). ONE
@@ -15,6 +15,7 @@
 use crate::domains::rust_perf::PerfRule;
 
 #[must_use]
+#[allow(clippy::too_many_lines)] // the notes carry the full adjudication (the corpus convention)
 pub fn entries() -> Vec<PerfRule> {
     vec![PerfRule {
         rule_id: "late-prefix-mark-on-follower-miss".into(),
