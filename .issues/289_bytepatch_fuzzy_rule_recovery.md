@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard under test · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard parity and release comparison pending · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -578,6 +578,18 @@ candidate order and policy check. Keep file parsing and probe work fixed.
   incumbent under isolation. Require improvement over eager and retain
   the 1.10× ceiling against incumbent. Fewer calls alone cannot pass.
   Keep the original frozen benchmark separate.
+
+**Diagnostic only.** Amo b9e20ab3 completed ten pairs on 3,548 spans
+with 45 additions. Zed triggered the runner contamination alert. Exclude
+all pairs from the frozen cost verdict even though preflight passed.
+The timing pass includes duplicate spans, unlike the 3,434-span audit.
+
+- [ ] Separate three-arm experiment (build 1ef3084f). Require all 3,548
+  spans and 45 additions per candidate. Compare ordered rule IDs, score
+  bits and instantiation flags outside timing. Run all six permutations
+  twice to balance positions. Report median paired eager/incumbent,
+  lazy/incumbent and lazy/eager ratios. Require lazy/incumbent ≤ 1.10
+  and lazy/eager < 1.00. Preserve the original ten-pair test separately.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
