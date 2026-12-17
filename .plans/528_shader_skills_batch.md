@@ -1,5 +1,5 @@
 # Plan 528 — shader-skills batch (nominal Batch 532)
-**Status:** T0 verified, T1 dedup complete, T2.1 parity passed, exclusive measurement requeued with default features — T4.1 and T4.2 verified, corpus mining remains open (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
+**Status:** T0 verified, T1 dedup complete, T2.1 passed on amo, S1 drafted for the combined corpus landing — T4.1 and T4.2 verified, corpus mining remains open (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
 **Claimed:** codex-722c6732aedf@m3, 1797488467, expires 2026-12-19T06:21:07Z
 **Lease closed:** codex-528-t1@m3, 1797330731, expires 2026-12-17T10:32:11Z
 T1.1–T1.3 corpus comparison only, claimed in `4f8c73f1`. No batch allocated.
@@ -20,7 +20,7 @@ T1.1–T1.3 corpus comparison only, claimed in `4f8c73f1`. No batch allocated.
 
 ## Phase 2 — authoring
 
-- [ ] T2.1 S1 fixture gate FIRST: the Rust fixture reproduces ALL THREE behaviors (backward search per read; last-update-wins replace-in-place; previous-frame preserved) and the rule lands only on OUR validator's ns/iter + alloc numbers — a fixture that only shows HashMap-beats-linear-scan DEMOTES S1 to a face in the same landing
+- [x] T2.1 S1 fixture gate FIRST: the Rust fixture reproduces ALL THREE behaviors (backward search per read; last-update-wins replace-in-place; previous-frame preserved) and the rule lands only on OUR validator's ns/iter + alloc numbers — a fixture that only shows HashMap-beats-linear-scan DEMOTES S1 to a face in the same landing
 - [ ] T2.2 Author S1 (rust_perf, B+ lead, include both T1.3 cross-references) + S3 (shader_perf, B−) + S8 (shader_perf numerics annotations, 1–2 max, sine-hash lead) + S9 adjudication (face-or-rule vs entries_06)
 - [ ] T2.3 S2 example only in `coalesced-readback-feedback-ring` if the saturation case adds coverage. Author S4/S5 (kernel_opt GPU-host + measurement) + S6/S7 (rust_perf io/layout) — each gated on its Phase-1 dedup closure; S5 face-or-rule vs `exact-pot-hiz-single-dispatch-lds-cascade` decided with both-direction cites
 - [ ] T2.4 Every fix-shaped row carries its upstream-state line (all rows `UPSTREAM: present-by-construction` — their own landed decisions; outbound-PR lane empty)
@@ -97,6 +97,26 @@ Before authoring, compare the complete emitted page-ID trace with a full-sort re
 ## S1 fixture checkpoint, 2026-12-17
 
 - [x] Lease `efa7c7ed`. The original scalar translation fixture compares every measured read and committed pose at 64, 256 and 1024 instances, plus empty and singleton inputs. Both jump orders, an idle frame and stale slot reuse passed in debug and optimized builds. Clippy passed with defaults and `rust_perf_bench`. Reduced feature tests fixed in `2f803c7f`. Batch 481 passed with rust_perf_bench alone, and batches 409, 443 and 481 passed with kernel_opt both with and without ane.
-- [ ] Run `p528_pending_motion_admission` exclusively. The cost includes constructing a frame table, two read/write passes and commit. The dense index uses extra scratch space. Require a majority of faster sizes and deterministic allocation rows over three repeats before authoring S1. No corpus count change.
+- [x] Run `p528_pending_motion_admission` exclusively. The cost includes constructing a frame table, two read/write passes and commit. The dense index uses extra scratch space. Require a majority of faster sizes and deterministic allocation rows over three repeats before authoring S1. No corpus count change.
 
-The initial exclusive run failed load preflight. Retry c9398e45 omitted default features and failed compilation before timing. Neither run contributes measurements. Job `01a282d9-3273-76d1-bda6-05c90dccf69b` uses the original fixture revision with default features, rust_perf_bench and a 90-second cooldown before the unchanged preflight.
+The initial exclusive run failed load preflight. Retry c9398e45 omitted default features and failed compilation before timing. Neither run contributes measurements. Job `01a282d9-3273-76d1-bda6-05c90dccf69b` passed using the original fixture revision with default features, rust_perf_bench and a 90-second cooldown before the unchanged preflight.
+
+## S1 admission and rule draft, 2026-12-17
+
+Exclusive amo job `01a282d9-3273-76d1-bda6-05c90dccf69b` at `f13a91630` passed the release validator with defaults plus `rust_perf_bench`. The validator returns the first timing row for each size and checks allocation counts and bytes across three runs. All three sizes were faster and the allocation comparison passed.
+
+`PROVENANCE: power=AC Power load=1.12 swap=3712.81M canary=skipped powermode=0(auto) ane=ok`
+
+| Instances | Scan → index ns/iteration | Speedup | Allocations | Allocated bytes |
+| ---: | ---: | ---: | ---: | ---: |
+| 64 | 2888 → 741 | 3.90× | 3 → 4 | 3072 → 2560 |
+| 256 | 26051 → 1423 | 18.31× | 4 → 4 | 20480 → 10240 |
+| 1024 | 239618 → 3344 | 71.66× | 4 → 4 | 81920 → 40960 |
+
+**T2.2 S1 draft** — `per-instance-pending-index-replaces-reverse-scan`, rust_perf complexity, benchable. UPSTREAM: present-by-construction.
+
+When each read scans a frame's pending writes backwards for the latest update to a dense instance ID, keep a slot index per instance. On the first write append a pending row and store its slot. On later writes replace the whole row, including the jump bit. Read the indexed update or fall back to the committed pose. At commit settle last frame's moving IDs, clear each touched slot and apply its final write. Ordinary motion retains the prior committed position for interpolation. A final jump sets both positions immediately.
+
+Use only for bounded dense IDs when intermediate writes and cross-instance commit order are unobservable. Sparse IDs can make the scratch table excessive. The fixture includes construction, two read/write passes and commit. The baseline also sorts pending writes stably to select the last per ID, so these ratios describe the entire fixture. At 64 instances the index costs one extra allocation even though total bytes fall. This does not establish renderer frame times.
+
+`reverse-scan-via-double-flip` concerns cumulative arithmetic and `identical-uniforms-share-single-slot` concerns equivalent uniform values. Neither preserves last-write motion history. Register with the other T2 rules at T3's combined count and retrieval check.
