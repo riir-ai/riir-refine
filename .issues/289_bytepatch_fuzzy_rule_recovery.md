@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** T1 paired coverage regression passed, promotion withheld · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** T1 frozen coverage-aware holdout failed, promotion refused · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -366,16 +366,51 @@ as a parity check only. Deduplicate against Plan 049 and all 12 prior
 repositories by exact span BLAKE3, then deduplicate within the new
 cohort in the listed order.
 
-- [ ] Score riir-deployer `8438e959`, riir-dao `da7a4b75`, riir-react
+- [x] Score riir-deployer `8438e959`, riir-dao `da7a4b75`, riir-react
   `c5c40e0b`, riir-music `16d26054` and seal-std `40e06818` separately.
   No replacement sources. Require successful scans, positive and no-event
   support per repo, zero blind labeled spans, zero unmatched additions,
   and zero individual gold losses at 1, 3, 5 and pool.
-- [ ] Require fewer misses at 1 and 5 with positive one-sided 95% lower
+- [x] Require fewer misses at 1 and 5 with positive one-sided 95% lower
   bounds on paired hit-rate gains over all 3,125 ordered repository
   resamples. Count rescues and losses separately. A failed coverage or
   support check leaves the cohort inconclusive. Preserve adverse evidence.
   This test covers suggestion quality only.
+
+**Failed** (amo `01a283b2-65dd-7283-b784-09b8fd55c684`, exit 101).
+The five scans completed with zero blind labels. Among 3,434 spans, 399
+had eligible findings. Of 49 additions, 48 had matching labels. All
+depths retained at least one gold label on every previously successful
+span, hiding one individual rule loss at all four depths.
+
+| Depth | Misses before | After | Reduction | Recall gain LB95 |
+|---|---:|---:|---:|---:|
+| 1 | 261 | 224 | 14.2% | +1.99 pp |
+| 3 | 217 | 172 | 20.7% | +3.98 pp |
+| 5 | 199 | 154 | 22.6% | +3.98 pp |
+| Pool | 84 | 45 | 46.4% | +1.99 pp |
+
+Reproduce the fifth percentiles with positive counts [79,14,54,15,237]
+and rescues [2,0,5,0,30], [4,0,6,0,35], [4,0,6,0,35], [2,0,5,0,32]
+in frozen repo order. Divide sampled total rescues by sampled positives
+and take the 157th ordered value. seal-std contributed 35/45 top-five
+rescues. Positive recall bounds do not override either safety failure.
+
+- riir-dao crates/riir-dao/src/advisory.rs chunk 1351 received an
+  unconfirmed doc_markdown addition. The file compiled but the inline
+  live module requires advisory_transport, disabled by default.
+- seal-std crates/seal-combat/src/slot.rs chunk 24 lost rank-one
+  match_same_arms to use_self. Pair::players returns (true, false) in
+  nonadjacent arms. The proposer only merges adjacent matching arms.
+  Proposer silence again failed as evidence that eviction was safe.
+
+**Diagnostic replay** (amo `01a283b5-fd93-7ae1-805c-bdb860152048`).
+Abstain on spans overlapping items containing cfg or cfg_attr, including
+enclosing items. Preserve match-family candidates when the span contains
+the text match. Require both new witnesses and both builder witnesses,
+and report lost recovery from conservative abstention. The builder
+insertion count can now vary. Keep the blind-label and individual loss
+checks unchanged. These sources are now regression cases only.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
