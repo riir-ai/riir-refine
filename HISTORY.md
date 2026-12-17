@@ -1,5 +1,34 @@
 ## HISTORY.md — riir-refine
 
+## 2026-12-17 — Batches 541–547 landed (the oxil T2 residue lane + the 12-15/16 waves) — compact doc-sync row
+
+Newest-first summary of the landed-batch wave since the 2026-12-15 entry (each batch's full record lives in
+its landing commit + `.docs/11_domains/*.md` batch rows + the AGENTS.md §Role chains — this row is the
+ledger pointer, per the compaction law):
+
+- **2026-12-17 · Batch 544** (Plan 520 / Research 520, the oxil distill rust_perf half): entries_177 ×2
+  (deferred-drafter-state-sync + content-zone-bandwidth-invariant-drafter-selection), faces ×5 count-neutral;
+  16 T2 residue candidates staged `.plans/542`. Verdicts cb52cbc9/6a3644e8/54bed5c4 all AGREE.
+- **2026-12-17 · Batch 545** (Plan 542 T1): entries_178 ×1 (busy-actor-defers-synchronous-recovery-to-job-boundary,
+  B+); the companion atom folded as a count-neutral FACE on entries_141. Verdicts 71ccee6b r1 REVISE folded +
+  2fb3cf37 r1 AGREE.
+- **2026-12-17 · Batch 546** (Plan 542 T2): entries_179 ×2 (commit-width-keyed-on-consumer-emission +
+  position-carrying-windowed-cache-skip-span-invalidates-never-bridges, both adjudicated RULE vs entries_177
+  per the kinship note). Verdict 14c1e0a2 r1 REVISE folded → r2 AGREE + landing cd608c5c r1 AGREE.
+- **2026-12-17 · Batch 547** (Plan 542 T3): entries_180 ×1 (side-output-capture-gated-on-consumer-retention-window;
+  rust_perf 693 → 694, annotated 650, workspace total 2337). Verdict session `0b4ab6c1`: pre-reg r1 REVISE
+  folded (the entries_131 closest-kin cite + entries_28 cite + the hyphen grep variant) → r2 AGREE + landing
+  r3 AGREE. Gates on m3 on battery — disclosed, correctness-only. Landing `0dba156c2`.
+- **2026-12-16 · Batches 526/528/530/536/538/539/541** (the kernel/ane/sec waves): entries_gpu_206-211
+  (refract ×3, TurboNAX, SoloSpec ×4, Lachesis ×3, omlx #6203, oxil PTX-semantics), the omarchy-ane delta
+  wave (ane +3 + faces), the InVeil sec wave (+3) + the ReFlex findings-transcription (sec entries_13 ×5).
+  Each batch's verdict + counts: `.docs/11_domains/{kernel_opt,ane,sec}.md` batch rows.
+- **2026-12-15 · Batches 503s2/526-rust_perf/529** (entries_175 ×2, entries_174 ×5): the SmartImposter
+  impostor-family rust_perf half + the mlx-serve PR-1692 delta batch rust_perf half.
+
+Standing lanes at this row's commit: plan 542 T5–T16 staged (T5 heads the next cycle); plan 520 T11
+(floors census) rides the bmo rig queue (job 29cefe80, core-blocked, wake custody 01a281da @ 03:10Z).
+
 ## 2026-12-15 — Issue 287 CLOSED + file removed: the B525 census blind repaired + HELD — entries_gpu_204/205 (and 206-208 since) in both goat_g1 lists, range + len-pin tracking each landing
 
 The finding (filed `e65d566f`, the B526 claim session): Batch 525 landed `entries_gpu_204` + `entries_gpu_205` without joining the goat_g1 census — both lists blind at 203, the B379/B402/B404 blind-list class 5th instance, 9 rules + 51 test-tokens invisible to the `MIN_FIXTURE_RULES`/`MIN_FIXTURE_FILES` population bars. The repair wired in the SAME checkpoint commit that carried Batch 526's authoring (`a10a6edc`: range 1..=206 + both list tails + len-pin 207 + the repair comment; first-hand at origin HEAD when filed). HELD + VERIFIED GREEN at closure (origin `49ac1c2b`): Batch 529 extended to `1..=207`/pin 208 (`efba0717`, "goat_g1 census both lists reconciled"), Batch 528's rebase extended to `1..=208`/pin 209 and ran G1 `--full --emit-status` **PASS (357 green / 0 FAIL / 1247 rows)** + `cargo test --lib` 4185/0 + clippy -D clean over the union tree including the repaired files; the repair comment chain (:139-148) carries the issue name for the next lane. The discipline held: entries_gpu_207 + 208 joined AT LANDING by the successor batches unprompted. Issue file removed per the noise-reduction rule; full life `git log --follow -- .issues/287_b525_census_blind_gpu_204_205.md`; the removal also discharges the filing lane's lease (zed-3fc40dc3@amo — the same lease holds plan 522's remaining T4/T6/T7/T8 separately). Requested + confirmed by codex-spacing@m3 (the census repair found at 208). Session: zed-3fc40dc3@amo, epoch 1797273119.
