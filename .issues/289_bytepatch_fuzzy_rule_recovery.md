@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, span reuse under test · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, shared AST parity passed, clean timing pending · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -630,11 +630,15 @@ PROVENANCE: power=AC Power load=4.97 swap=3592.81M canary=skipped powermode=0(au
 PROVENANCE: power=AC Power load=4.18 swap=3584.81M canary=skipped powermode=0(auto) ane=ok
 ```
 
-- [ ] Test sharing the same span AST for ranking and structural probes
-  via mark_instantiation_with_file (temporary build 14ee4dd6). Preserve
-  parse failure abstention and deferred file policy. Keep the same output
-  checks and 12 balanced rounds. Require shared/deferred below 1.00 and
-  shared/incumbent at most 1.10.
+- [x] Share the parsed span between ranking and structural probes via
+  mark_instantiation_with_file (temporary build 14ee4dd6). Release replay
+  f111c6e3 matched deferred policy on all 3,548 ranked outputs, including
+  order, score bits and instantiation flags. Both arms made 45 additions
+  and parsed 27 files for policy. Parse failure still causes abstention.
+- [ ] Verify cost in 2e030b1a. An external cargo check overlapped the end
+  of f111c6e3. Exclude all 12 rounds, including the earlier rounds.
+  Require median paired shared/deferred below 1.00 and shared/incumbent
+  at most 1.10 across 12 balanced rounds without contamination.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
