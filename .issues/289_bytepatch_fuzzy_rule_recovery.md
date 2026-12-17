@@ -83,6 +83,39 @@ Keep the 91 parse failures separate for source-context replay. Do not widen
 admission to All. Independent verification, rust_perf labels and held-out
 comparisons remain open. No training or promotion on these counts alone.
 
+## Two-rule control · exploratory replay · 2026-12-17
+
+Amo job `01a28342-1147-7e42-8fde-cda3dea0a884` reproduced T1 at
+`01266e791`. With an empty exclusion set, probe only missing doc_markdown
+and use_self, in that order, using Structural mode on the span. Insert
+each firing rule after the existing structurally confirmed prefix if
+space remains within the ranked list, dropping the final entry. Never
+grow the list. No gold labels enter the decision.
+
+| Depth | Original misses | Rescued without doc label | Rescued with doc label | Lost hits | Remaining misses | Relative reduction |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 791 | 34 | 94 | 0 | 663 | 16.2% |
+| 3 | 705 | 36 | 100 | 0 | 569 | 19.3% |
+| 5 | 616 | 36 | 96 | 0 | 484 | 21.4% |
+| Pool | 299 | 34 | 68 | 0 | 197 | 34.1% |
+
+Top-five hits rose from 450 to 582 of 1,066. The 154 insertions (39 and
+115 by group) are not a verified recovery count. Results at different
+depths overlap. A hit means any labeled rule was present, so zero lost
+span hits cannot certify preservation of every rule or absence of false
+positives. These rows informed rule selection. They cannot pass T4.
+
+### Independent pilot
+
+Freeze the same ordering and budget on riir-builder `7207d513` and
+riir-ledger `f13958fd` (amo job `01a28392-3154-7f21-9f36-17bc3054a29c`).
+Use Plan 049's in-context Clippy scanner and AST chunk bounds. Exclude
+exact BLAKE3 duplicates of T1 and between pilot spans. Include spans
+with no Clippy events. Report every inserted rule without matching
+in-context evidence separately. A silent Clippy run on a span does
+not establish semantic cleanliness. Two repositories alone do not
+establish the independent source-group confidence bound.
+
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
 [Bench 027](../.benchmarks/027_t35_g1_recovery.md) found 9 of 14 top-one
