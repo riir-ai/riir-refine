@@ -92,3 +92,11 @@ comparator can borrow a field that a key extractor would have to move.
 The syntax-only proposer therefore declines ambiguous projections and
 reversed arguments. Key caching has its own cost model in rust_perf.
 [Research 545](../../.research/545_clippy_sorting.md) maps the guards to upstream Clippy.
+
+## Checking map_flatten fixes
+
+Clippy selects `and_then` on Option and Result, `filter_map` on iterators
+producing Option and `flat_map` on other supported iterators. Re-run
+`cargo clippy -- -D clippy::map_flatten` after a fix. A compile rollback
+can leave diagnostics even when the summary says 100% fixed.
+[Research 547](../../.research/547_clippy_flatten.md) includes a four-site replay.
