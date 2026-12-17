@@ -1,5 +1,5 @@
 # Plan 543 — Batch: mlx-vlm #2941 prefill tile byte-budget + nested KV quantization
-**Status:** Batch 551 authored and locally verified, wide rig check pending (claim below; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
+**Status:** Batch 551 pushed in `245d99b5`, wide verification queued on amo (claim below; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
 **Claimed:** codex-722c6732aedf@m3, 1797493464, expires 2026-12-19T07:44:24Z
 **Lease closed:** zed-orch-m3@m3, 1797487074, expires 2026-12-19T06:00Z. T0 landed in `8966e055`. At 07:44 UTC the named inbox and session record were absent, with no active holder in the census or rig probe. Handoff notice `01a282f5-f9ba`.
 
@@ -64,3 +64,6 @@ expanded configurations. The compiled manifest and prose agree. Kernel
 G1 counted 362 executable passes, 898 parse-only including R1, zero failures.
 Both new self-variants ranked first in domain. Across 238 labeled spans,
 top-1/3/5 recall was 89.5%, 94.1% and 95.8%, zero skips.
+
+- [x] Pushed the corpus after the allocation check. Removed the 6.8 GiB local target `/tmp/p543-722c6732` with 267 GiB available afterwards. The prior source verifier’s checkout remains untouched.
+- [ ] T4 and T7 completion depends on amo job `01a28301-9010-7f61-8732-846b0bdb5747` at `245d99b5`. Record the full library result, verify managed worktree cleanup and fold the lease. The earlier fetch job `f366c07c` only synchronized the commit.

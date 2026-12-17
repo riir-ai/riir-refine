@@ -74,7 +74,7 @@
 
 **Batch 525 (2026-12-14, Plan 501)**: rust_perf 673 → 677 — the 12-14c staged pool REMAINDER rust_perf half (entries_172 ×4: occupancy-derived-splitk-with-smem-fit-loop [dispatch, vllm 8fde87b] + streaming-tool-name-emits-before-arguments-validation [io, vllm 5a57e68] + stage-memory-fit-binds-whole-model-plan [caching, vllm a5fa251] + test-operands-backed-like-production [measurement-honesty, vllm 641ff04]; ALL suggestion-only NotBenchable bench_spec None; 0 faces — the 4 staged F-RP/F-SEC/F-GPU faces were B519-landed).
 
-**now 702 rules across 15 categories** — Batch 551 adds nested KV cache quantization in `entries_184`. Walk each container and preserve the window and conversion state of every leaf.
+**now 702 rules across 15 categories** — Batch 551 (`245d99b5`) adds nested KV cache quantization in `entries_184`. Walk each container and preserve the window and conversion state of every leaf.
 
 Batch 550 adds three suggestions in `entries_183`. A dense index preserves the last pending motion update, a priority queue retains demand between bounded refills, and flat adjacency lists store immutable dependencies in both directions. Only motion has a validator benchmark. Feedback saturation and retaining a lazy particle pool extend existing rules.
 
