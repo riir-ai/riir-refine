@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 coverage regression passed, transfer gain unproven · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard under test · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -561,6 +561,23 @@ unmet. The fix applies to the offline probe only.
 
 The first release attempt (2b9fb986) failed preflight at load 7.85
 against the 6.0 ceiling. Exclude it from the timing comparison.
+
+### Cost experiment · Claude verdict b3fa3010-98af-43b2-8bf6-0f7cc9ddd458 · 2026-12-17
+
+**DO test lazy guard evaluation first.** Claude reviewed a generic design
+question without source or timings. The actual eager comparator calls
+needs_guard once per chunk containing match_same_arms. Delay that call
+until an eligible insertion reaches a replaceable match_same_arms slot.
+Cache the answer only within that chunk. Preserve every protection,
+candidate order and policy check. Keep file parsing and probe work fixed.
+
+- [ ] Compare every eligible insertion slot including abstentions and count
+  both guard invocation totals on the five regression sources (amo 0c7316f3).
+  Reject any displacement difference. Verify identical ranked outputs.
+- [ ] If calls fall, compare eager and lazy release scans against the same
+  incumbent under isolation. Require improvement over eager and retain
+  the 1.10× ceiling against incumbent. Fewer calls alone cannot pass.
+  Keep the original frozen benchmark separate.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
