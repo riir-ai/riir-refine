@@ -1,3 +1,5 @@
+> **Claim Plan 549** codex-b979ba198b84@m3. Clippy filter_map_next at 56931712712139c28551fa8737ee38ffc35f4557.
+
 > **Closed Plan 548** — [Clippy identity filtering](../.research/548_clippy_filter_map.md). An inherent flatten changed the result. No automatic edit.
 
 > **Claim Plan 547** codex-ba2cc7faac31@amo. Rust Clippy 56931712712139c28551fa8737ee38ffc35f4557 map_flatten, source pinned before deduplication.
