@@ -1,5 +1,7 @@
 # 05 — clippy_verify (Phase 3 lint resolution)
 
+[Research 551](../../.research/551_clippy_map_all_any_identity.md) shows how removing Map exposes observable all and any overrides even with identical predicate traces.
+
 [Research 550](../../.research/550_clippy_search_is_some.md) shows how search_is_some can silently dispatch to an inherent any.
 
 [Research 549](../../.research/549_clippy_filter_map_next.md) shows why filter_map_next needs a value check even when the suggested edit compiles.
