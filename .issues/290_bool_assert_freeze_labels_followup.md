@@ -1,6 +1,7 @@
 # Issue 290 — bool_assert_comparison freeze-table labels (the all-features lib red)
 
 **Status:** OPEN — filed 2026-12-17T17:3xZ by zed-54282406@amo (the Batch 552 metal-virtio authoring lane) during T4 gate verification. PRE-EXISTING at origin/develop `f3a41a8a` (the red's birth is fa4954da, the solo entry's landing — this lane's claim postdates it; verified not-mine by source reasoning: `score_bench::generations::atoms()` iterates ONLY `clippy_lints::build_seed_corpus()` filtered by `FIXABLE_LINTS`, and this lane's batch adds zero clippy corpus entries).
+**Claimed:** zed-d8935968@amo, 1797530415, expires 2026-12-19T18:00:15+00:00
 
 **The red:** `cargo test --lib --all-features` fails exactly 3 tests — `score_bench::generations::tests::{freeze_status_holes_are_loud, freeze_status_holes_are_loud_v3, v4_freeze_status_holes_are_loud}` — all with the same shape: `spec gen{2,3,4}-k1-bool_assert_comparison is neither labeled nor excluded`. The coverage gate (labels ∪ excluded must cover every spec) refuses the new atom fa4954da's corpus entry created: the entry joined `FIXABLE_LINTS` (the vocabulary), so `atoms()` → `specs()` now produces the three `gen*k1-bool_assert_comparison` specs, and the freeze tables (`FROZEN_LABELS`, `FROZEN_LABELS_V3`, and the v4 equivalents in `src/score_bench/generations.rs`) carry no label for them.
 
