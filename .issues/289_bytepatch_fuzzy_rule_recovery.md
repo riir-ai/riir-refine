@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** T1 frozen coverage-aware holdout failed, promotion refused · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** T1 item and match regression passed, promotion withheld · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -411,6 +411,33 @@ the text match. Require both new witnesses and both builder witnesses,
 and report lost recovery from conservative abstention. The builder
 insertion count can now vary. Keep the blind-label and individual loss
 checks unchanged. These sources are now regression cases only.
+
+**Item and match regression passed** (2026-12-17, amo
+`01a283b5-fd93-7ae1-805c-bdb860152048`, exit 0). The DAO item and
+seal-std rule witnesses executed, as did both builder witnesses. The five
+reused repositories had 399 positives. Builder is excluded from all
+counts below. All 45 additions matched in-span Clippy labels. No individual
+gold rule or span hit was lost at any measured depth. No labeled span
+fell outside compiler coverage.
+
+| Depth | Original misses | Failed variant misses | Stricter misses | Reduction vs original | Rescue count vs failed variant |
+|---|---:|---:|---:|---:|---:|
+| 1 | 261 | 224 | 241 | 7.7% | 20/37 |
+| 3 | 217 | 172 | 176 | 18.9% | 41/45 |
+| 5 | 199 | 154 | 157 | 21.1% | 42/45 |
+| Pool | 84 | 45 | 47 | 44.0% | 37/39 |
+
+Top-one rescues fell by 17, including 13 in seal-std. Top-five rescues
+fell by three. Ratios compare aggregate rescue counts. The run did not
+track cross-variant rescue identities. The item guard skipped four
+additions, two in riir-deployer and one each in riir-dao and seal-std.
+The two guards changed together, so this comparison cannot isolate their
+individual effects. The match guard uses a substring and can overprotect.
+
+**Decision.** Keep the stricter version as a diagnostic comparator.
+The failed frozen validation remains on record. This regression used
+those failures to design its guards and cannot establish generalization.
+No automatic edits, production promotion or BytePatch gain follow from it.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
