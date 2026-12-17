@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** T1 in progress · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** T1 Clippy ranking measured, structural audit pending · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -7,7 +7,7 @@ Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-r
 - [ ] T1 Freeze the [matcher](../src/draft/latent_matcher.rs) and independently label real spans. Separate rules absent from retrieval, rules ranked too low and structural rejections. Count verified opportunities in each group before training. Stop if support is inadequate.
 - [ ] T2 Hold out repositories and template families before augmentation. Keep clones, renamed variants and fixed counterparts together. Include already optimized near matches and unrelated code. Pin splits, candidate budget, minimum support, false-positive and latency limits before fitting.
 - [ ] T3 Compare incumbent, character n-grams, identifier-normalized AST fingerprints, bytes alone and conditional recovery. Train separately on GPU in riir-train and score offline with riir-infer-bytepatch. Use only observable misses or validation-calibrated ambiguity at dispatch. Predict rule family or clean, abstain on ties, weak evidence or artifact mismatch. Bind BLAKE3 pins to corpus, matcher, encoding and checkpoint. Preserve incumbent hits and all structural, proposer and compile checks.
-- [ ] T4 Report paired outcomes by family on held-out code. Count new verified sites per million lines separately from rank improvements, lost hits, recall@5, top-1 precision, clean false positives, compile and semantic test results, full scan latency and peak memory. Require incremental verified discoveries over the best qualifying simple control within budget and no lost verified hits. A tie favors the simpler method. No automatic edits or serving dependency here.
+- [ ] T4 Apply the mandatory miss-reduction gate below. Report paired outcomes by family on held-out code. Count new verified sites per million lines separately from rank improvements, lost hits, recall@5, top-1 precision, clean false positives, compile and semantic test results, full scan latency and peak memory. Require incremental verified discoveries over the best qualifying simple control within budget and no lost verified hits. A tie favors the simpler method. No automatic edits or serving dependency here.
 - [ ] T5 Before removing this issue, commit and push the result to Research 710 in katgpt-rs, including negative or inconclusive outcomes. Replace the live issue link with durable benchmark and commit references, measured deltas, limitations and verdict. Verify the write-back on origin/develop and cite its hash in the riir-refine closure commit.
 
 ## T1 coverage census at d2322b767 (2026-12-17)
@@ -22,5 +22,63 @@ have multiple eligible lints. Retain all eligible labels for replay and group
 duplicate hashes before splitting. Report doc_markdown separately (518 rows).
 
 This measures vocabulary coverage only. It does not establish proposability,
-ranking, structural acceptance or rust_perf support. Replay the frozen matcher
-against the full intersections before estimating recoverable misses.
+ranking, structural acceptance or rust_perf support.
+
+## T1 Clippy pool replay · 2026-12-17
+
+Amo job `01a28330-5fa0-7d80-a319-7cade73e66e1` passed one temporary
+integration test at `01266e791` (same code and data as `23580d871`).
+Default features plus `latent_retrieval`, debug profile. Use the eligible
+rows above. Call `LatentMatcher::from_enabled_domains()` once per run and
+`pool_and_ranked(DomainId::Clippy, code)` once per span. Match any eligible
+lint by exact rule ID. Count the first matching rank in the structural rerank
+of the retained pool (depth 37). Mixed rows containing doc_markdown join its group.
+
+| Label set | Spans | Absent | First | 2–5 | Below 5 | Present without structural confirmation |
+|---|---:|---:|---:|---:|---:|---:|
+| Excludes doc_markdown | 548 | 198 | 75 | 79 | 196 | 308 |
+| Includes doc_markdown | 518 | 101 | 200 | 96 | 121 | 210 |
+| Total | 1066 | 299 | 275 | 175 | 317 | 518 |
+
+The last column overlaps the rank buckets. Recall@5 was 450/1066 (42.2%).
+Of 616 top-five misses, 317 already had a candidate and 299 had none in the
+retained pool. Only the latter group tests additional retrieval coverage.
+The pool follows active exclusions. Absence alone does not locate the cause.
+
+For 518 of the 767 present rows no matching rule had `instantiates` set.
+Structural mode intentionally excludes some proposers. Before training,
+test the independently labeled rules directly on absent spans and separate
+unsupported, unparseable and non-firing cases. Preserve all safety checks.
+The rust_perf baseline and BytePatch comparison remain unmeasured.
+
+## T4 gain and GOAT gate — fewer misses at fixed review depth
+
+[Bench 027](../.benchmarks/027_t35_g1_recovery.md) found 9 of 14 top-one
+misses at ranks 2–3 before structural reranking. The 48 fixtures share their
+label oracle with the proposers. Keep them for regression only. On 25
+independently Clippy-labeled composites, structural reranking reduced top-one
+misses from 4 to 1 while pool misses stayed at zero. The current incumbent
+already includes this improvement.
+
+- [ ] Freeze held-out sources, independent applicable-rule sets, review depth,
+  cost ceilings and support before fitting. Select the strongest qualifying
+  simple control on validation. Compare with both it and the structural incumbent.
+- [ ] Count a miss at k when no independently valid rule appears in the first k
+  distinct suggestions, including empty output or abstention on a positive span.
+  For k = 1, 3, 5 and the retained pool, report paired rescues, lost hits and
+  net misses by family. Split rescues by prior rank 2–3, 4–5, deeper and absent.
+  Match pool depth across arms. Report doc_markdown separately.
+- [ ] Require strictly fewer top-one AND top-five misses than both comparators,
+  zero lost verified hits at either depth and no family regression. Require a
+  positive one-sided 95% lower bound on paired miss reduction at both depths
+  against each comparator, resampling independent source groups together.
+  Insufficient support is inconclusive. Preserve T4 discovery and cost gates.
+- [ ] Include [Bench 018](../.benchmarks/018_plan005_latent_suggest_goat.md)
+  paired controls. The clean preallocated vector scored 34.16 against 33.57
+  for the buggy loop. Require the applicable rule in the buggy top five and
+  no corresponding actionable recommendation on the clean sibling. Also test
+  the bool-to-bitpack tie (23.14 each). Reject any new clean false positive.
+
+For the frozen T1 diagnostic only, 791 top-one and 616 top-five misses imply
+ceilings of 790 and 615 for any strict improvement. Recompute on held-out
+data. These counts alone cannot pass GOAT.
