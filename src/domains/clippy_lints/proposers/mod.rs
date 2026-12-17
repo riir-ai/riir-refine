@@ -204,6 +204,7 @@ pub mod assert_is_empty;
 pub mod assign_op_pattern;
 pub mod bit_width;
 pub mod block_scrutinee;
+pub mod bool_assert_comparison;
 pub mod bool_comparison;
 pub mod byte_char_slices;
 pub mod bytes_count_to_len;
@@ -1019,6 +1020,24 @@ pub const FIXABLE_LINTS: &[&str] = &[
     // tolerance-based surface is a SUPERSET — the truncated-literal class
     // stays for clippy/manual, disclosed; negated literals refuse).
     "approx_constant",
+    // ── the post-mining-intake solo lane III (2026-12-17, the i073
+    // housekeeping pass's no-corpus-rule miss — the same-hour manual
+    // heal's gap closer) — `assert_eq!(x, true)` → `assert!(x)` (+ the
+    // `_ne`/`debug`/mirrored/paren twins). FIXABLE by the std definition
+    // identity (`assert_eq!(a, b)` is defined as `assert!(*a == *b)` —
+    // same pass path, the panic-message change IS the lint's purpose, the
+    // assert_is_empty Batch-230 reasoning in reverse); STYLE group,
+    // warn-by-default at the installed 1.99 driver (probe-measured:
+    // plain `cargo clippy` fires — SWEEP-HEAD value, no pedantic arming).
+    // Guards: one bare bool literal per operand pair (both-literal
+    // refuses — assertions_on_constants' territory), the negation arm
+    // paren-forms binary payloads (`!` binds tighter than every binary
+    // operator — the probe-measured upstream shape) and splices
+    // tight-binding shapes bare, everything else refuses; `!`-headed
+    // payloads in the negation arm refuse (`!!` never emitted, the
+    // doc'd divergence); message args carried verbatim; interior
+    // comments refuse (the drops_interior_comment law).
+    "bool_assert_comparison",
 ];
 
 /// One-line semantic-shift annotations for the fixable lints whose rewrite
@@ -1516,6 +1535,9 @@ fn collect_rule_edits(
         "manual_next_back" => manual_next_back::collect_edits(source, file),
         // ── Batch 230 (the clippy-1.99 new-lint wave — Plan 232) ──
         "assert_is_empty" => assert_is_empty::collect_edits(source, file),
+        // ── the post-mining-intake solo lane III (2026-12-17, the i073
+        // no-corpus-rule miss) ──
+        "bool_assert_comparison" => bool_assert_comparison::collect_edits(source, file),
         "manual_bit_width" | "mismatched_bit_width_type" => bit_width::collect_edits(source, file),
         "block_scrutinee" => block_scrutinee::collect_edits(source, file),
         "nonnull_unchecked_on_box_ptr" => nonnull_unchecked_on_box_ptr::collect_edits(source, file),

@@ -169,10 +169,15 @@ pub enum RerankMode {
 /// post-mining rows at the 112-entry corpus crowded the casualty to
 /// first-found at depth **34** (measured by the guard's discovery sweep;
 /// organic crowding again — none of the four is vec-shaped); 34 the
-/// measured minimum, 37 the ladder rung with slack 3).
+/// measured minimum, 37 the ladder rung with slack 3), then 37 → 41
+/// (2026-12-17, the `bool_assert_comparison` solo lane III: the one-rule
+/// corpus growth crowded the casualty to first-found at depth **38**
+/// (the guard's discovery sweep, quoted in the assert message; organic
+/// crowding — the assert-fixtures class, not vec-shaped); 38 the
+/// measured minimum, 41 the ladder rung with slack 3).
 /// The `pool_depth_rescue_guard` re-firing on the next vec-shaped corpus
 /// entry is the designed prompt to re-measure, not a defect.
-pub const RERANK_POOL: usize = 37;
+pub const RERANK_POOL: usize = 41;
 
 /// Does `rule_id`'s proposer visitor actually match `file`?
 ///

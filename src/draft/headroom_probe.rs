@@ -64,7 +64,9 @@ use super::{DomainId, ScoredRule};
 /// as "no headroom" when it is "no deeper probe"). Batch 184 (Plan 179)
 /// appended 33 (the pin) + 40 (the band's deep end). P51a (2026-10-14)
 /// appended 37 (the pin; 40 already provides the deep rung above it).
-pub const HEADROOM_DEPTHS: [usize; 10] = [8, 12, 16, 20, 24, 28, 32, 33, 37, 40];
+/// The bool_assert_comparison solo lane III (2026-12-17) appended 41 (the
+/// pin; 44 the band's deep end — 40 now sits BELOW production).
+pub const HEADROOM_DEPTHS: [usize; 12] = [8, 12, 16, 20, 24, 28, 32, 33, 37, 40, 41, 44];
 
 /// Index of the production depth within [`HEADROOM_DEPTHS`].
 /// 12 → 16 at the P10 re-pin (2026-09-13, `RERANK_POOL` 12 → 16 after the
@@ -83,8 +85,10 @@ pub const HEADROOM_DEPTHS: [usize; 10] = [8, 12, 16, 20, 24, 28, 32, 33, 37, 40]
 /// recall@1) keeps a rung ABOVE production — the probe's whole reason
 /// to exist. Keeping production at the array's deep end would zero the
 /// band by construction, which reads as "no headroom" and is actually
-/// "no deeper probe".
-pub const PROD_DEPTH_IDX: usize = 8;
+/// "no deeper probe". 8 → 10 at the bool_assert_comparison solo lane III
+/// re-pin (2026-12-17 — RERANK_POOL 37 → 41; rungs 41 + 44 appended, the
+/// band's deep end moves above the new production).
+pub const PROD_DEPTH_IDX: usize = 10;
 
 /// Plan 017 T1.2 stop bar: below this many percentage points of
 /// `recall@deepest − recall@1`, the band is noise and no selector is built.
@@ -1784,30 +1788,36 @@ mod depth_census_stats {
 
     #[test]
     fn census_stats_and_gates_on_a_synthetic_population() {
-        // d*s: 8, 12, 16, 37 → reachable 4, histogram d8:1 d12:1 d16:1 d37:1.
+        // d*s: 8, 12, 16, 41 (idx 10 — the production rung since the
+        // bool_assert_comparison re-pin) → reachable 4, histogram d8:1 d12:1
+        // d16:1 d41:1.
         let c = census_of(vec![
             row(
                 "a",
                 &[
-                    true, false, false, false, false, false, false, false, false, false,
+                    true, false, false, false, false, false, false, false, false, false, false,
+                    false,
                 ],
             ),
             row(
                 "b",
                 &[
-                    false, true, false, false, false, false, false, false, false, false,
+                    false, true, false, false, false, false, false, false, false, false, false,
+                    false,
                 ],
             ),
             row(
                 "c",
                 &[
-                    false, false, true, false, false, false, false, false, false, false,
+                    false, false, true, false, false, false, false, false, false, false, false,
+                    false,
                 ],
             ),
             row(
                 "d",
                 &[
-                    false, false, false, false, false, false, false, false, true, false,
+                    false, false, false, false, false, false, false, false, false, false, true,
+                    false,
                 ],
             ),
             row("u", &[false; HEADROOM_DEPTHS.len()]), // unreachable
@@ -1815,48 +1825,58 @@ mod depth_census_stats {
         assert_eq!(c.reachable_count(), 4);
         assert_eq!(c.unreachable_labels(), ["u"]);
         let hist = c.histogram();
-        assert_eq!(hist, [1, 1, 1, 0, 0, 0, 0, 0, 1, 0]);
+        assert_eq!(hist, [1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
+        // (n−1)·q between-closest over sorted {8, 12, 16, 41}:
+        // p50 = 12·.5 + 16·.5 = 14.0.
         assert_eq!(c.d_percentile(0.5), Some(14.0));
-        assert_eq!(c.d_iqr(), Some(10.25));
-        // Gate (a): only d*=37 clears 27.75 → 1/4 = 0.25 < 0.80 → holds.
+        // p25 = 8·.25 + 12·.75 = 11.0; p75 = 16·.75 + 41·.25 = 22.25;
+        // IQR = 11.25.
+        assert_eq!(c.d_iqr(), Some(11.25));
+        // Gate (a): only d*=41 clears 30.75 (0.75·41) → 1/4 = 0.25 < 0.80 →
+        // holds.
         assert_eq!(c.gate_a_full_depth_share(), Some(0.25));
-        // Gate (b): IQR 10.25 > one grid step (4) → holds (not constant).
+        // Gate (b): IQR 11.25 > one grid step (4) → holds (not constant).
         assert_eq!(c.gate_b_constant(), Some(false));
     }
 
     #[test]
     fn gate_boundaries_are_pinned() {
-        // Gate (a) boundary: d*=28 clears 27.75; d*=24 does not.
+        // Gate (a) boundary at the current production rung (0.75·41 = 30.75):
+        // d*=32 clears it; d*=28 does not — one either side of the bar.
+        let at32 = census_of(vec![
+            row(
+                "a",
+                &[
+                    false, false, false, false, false, false, true, false, false, false, false,
+                    false,
+                ],
+            ),
+            row(
+                "b",
+                &[
+                    false, false, false, false, false, false, false, true, false, false, false,
+                    false,
+                ],
+            ),
+        ]);
+        assert_eq!(at32.gate_a_full_depth_share(), Some(1.0)); // both ≥ 30.75 → trips
         let at28 = census_of(vec![
             row(
                 "a",
                 &[
-                    false, false, false, false, false, true, false, false, false, false,
+                    false, false, false, false, false, true, false, false, false, false, false,
+                    false,
                 ],
             ),
             row(
                 "b",
                 &[
-                    false, false, false, false, false, false, true, false, false, false,
+                    false, false, false, false, false, false, true, false, false, false, false,
+                    false,
                 ],
             ),
         ]);
-        assert_eq!(at28.gate_a_full_depth_share(), Some(1.0)); // both ≥ 27.75 → trips
-        let at24 = census_of(vec![
-            row(
-                "a",
-                &[
-                    false, false, false, false, true, false, false, false, false, false,
-                ],
-            ),
-            row(
-                "b",
-                &[
-                    false, false, false, false, false, true, false, false, false, false,
-                ],
-            ),
-        ]);
-        assert!((at24.gate_a_full_depth_share().unwrap() - 0.5).abs() < 1e-9);
+        assert!((at28.gate_a_full_depth_share().unwrap() - 0.5).abs() < 1e-9);
         // Gate (b) boundary: IQR exactly one grid step (4) IS "constant".
         // d*s 8,12,16,20: q25 = h=0.75 → 8+0.75·4 = 11; q75 = h=2.25 → 16+0.25·4 = 17 → IQR 6.
         // d*s 8,12 only: q25 = h=0.25 → 9; q75 = h=0.75 → 11 → IQR 2 ≤ 4 → trips.

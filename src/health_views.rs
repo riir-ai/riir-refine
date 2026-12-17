@@ -924,7 +924,7 @@ mod tests {
     #[test]
     fn corpus_line_carries_the_pinned_counts() {
         let line = corpus_counts_line();
-        assert!(line.contains("clippy 122"), "{line}"); // solo lane II 2026-12-12: +1 (needless_raw_string_hashes — the post-mining-intake head, the sec entries_04 measured gap, FIXABLE, pedantic; the solo lane 2026-12-05: needless_option_as_deref — the post-mining-intake head, the riir-deployer measured gap, FIXABLE, pedantic)
+        assert!(line.contains("clippy 123"), "{line}"); // solo lane III 2026-12-17: +1 (bool_assert_comparison — the i073 no-corpus-rule miss, FIXABLE, style, warn-by-default sweep-head; the solo lane II 2026-12-12: needless_raw_string_hashes — the sec entries_04 measured gap, FIXABLE, pedantic; the solo lane 2026-12-05: needless_option_as_deref — the riir-deployer measured gap, FIXABLE, pedantic)
         assert!(line.contains("perf 703"), "{line}"); // Batch 534: +1 (entries_185, Plan 530 / Research 530)
         assert!(line.contains("kernel 1261"), "{line}"); // Batch 534: +1 (entries_gpu_215, Plan 530 / Research 530)
         assert!(line.contains("sec 165"), "{line}"); // Batch 549 adds one redirect rule.
@@ -956,7 +956,7 @@ mod tests {
                 "kernel", "perf", "sec", "clippy", "ane", "docker", "shader", "dist"
             ]
         ); // Batch 459: sec 121->123 PASSES clippy 121 (the biggest-first sort resumes) ← solo lane 2026-12-05: clippy 120->121 TIES sec 121 — the stable tie keeps the first-seen (clippy, the source order) ← Batch 454: sec 121 passed clippy 120 (the biggest-first sort) ← Batch 450 slice: shader 8->9 ties dist (9 == 9) and the stable tie keeps the FIRST-seen before the later — the sort order follows the measured rows
-        assert_eq!(rows[0].total, 2354); // Batch 534: kernel 1261 + perf 703 (Plan 530 / Research 530) — the tree total rides the two landings
+        assert_eq!(rows[0].total, 2355); // Batch 534: kernel 1261 + perf 703 (Plan 530 / Research 530) — the tree total rides the two landings ← solo lane III 2026-12-17: clippy 122->123 (+1, bool_assert_comparison)
     }
 
     #[test]

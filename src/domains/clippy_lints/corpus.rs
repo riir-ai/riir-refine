@@ -1088,6 +1088,21 @@ pub fn build_seed_corpus() -> Corpus<ClippyLintDomain> {
             buggy_code: "const BANNER: &str = r#\"plain body text\"#;\nfn main() { println!(\"{BANNER}\"); }".to_string(),
             fixed_code: "const BANNER: &str = r\"plain body text\";\nfn main() { println!(\"{BANNER}\"); }".to_string(),
         },
+        // ── the post-mining-intake solo lane III (2026-12-17, the i073
+        // housekeeping pass's no-corpus-rule miss — the two
+        // `assert_eq!(x, true/false)` spellings in rethink
+        // `tests/i073_t3_veto_gates.rs:172-173` the rulewright emitted zero
+        // edits on; the manual heal landed the same hour, this row closes
+        // the gap). STYLE group, warn-by-default at the installed 1.99
+        // driver (probe-measured: plain `cargo clippy` fires both —
+        // SWEEP-HEAD value, no pedantic arming needed). The atom fires
+        // ALONE (zero co-fires). ──
+        ClippyFixEntry {
+            lint_name: "bool_assert_comparison".to_string(),
+            lint_group: "style".to_string(),
+            buggy_code: "pub fn bac_a(ok: bool) -> bool {\n    assert_eq!(ok, true);\n    ok\n}".to_string(),
+            fixed_code: "pub fn bac_a(ok: bool) -> bool {\n    assert!(ok);\n    ok\n}".to_string(),
+        },
         // ── Batch 171 (the coverage-report pack XIV, Plan 163): the
         // comment-byte tab spacing (probe: `///`/`//!`/`/** */`/code
         // samples all fire; regular `//` silent — mirrored) + the

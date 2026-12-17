@@ -83,6 +83,10 @@ pub const LINT_GROUPS: &[(&str, &str)] = &[
     ("assert_is_empty", "pedantic"),
     ("assign_op_pattern", "style"),
     ("block_scrutinee", "suspicious"),
+    // The solo lane III (2026-12-17): probed warn-by-default STYLE at the
+    // installed 0.1.99 driver (plain `cargo clippy` fires — no pedantic
+    // arming; the `-W help` groups section seats it in style).
+    ("bool_assert_comparison", "style"),
     ("bool_comparison", "complexity"),
     ("byte_char_slices", "style"),
     ("bytes_count_to_len", "complexity"),
