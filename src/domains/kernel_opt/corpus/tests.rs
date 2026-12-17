@@ -27063,17 +27063,20 @@ fn batch409_faces_present() {
     }
     // the ane face lives in the ane domain corpus (cross-domain,
     // count-neutral there too)
-    let ane = crate::domains::ane::corpus::build_ane_seed_corpus();
-    let ane_entry = ane
-        .entries
-        .iter()
-        .find(|e| e.rule_id == "ane-int8-matmul-shape-silent-wrong-gate")
-        .unwrap_or_else(|| panic!("ane face host missing"));
-    for needle in ["c0,c0,c1,c1", "Batch 409 FACE"] {
-        assert!(
-            ane_entry.notes.as_deref().unwrap_or("").contains(needle),
-            "batch-409 ane face lost the needle: {needle:?}"
-        );
+    #[cfg(feature = "ane")]
+    {
+        let ane = crate::domains::ane::corpus::build_ane_seed_corpus();
+        let ane_entry = ane
+            .entries
+            .iter()
+            .find(|e| e.rule_id == "ane-int8-matmul-shape-silent-wrong-gate")
+            .unwrap_or_else(|| panic!("ane face host missing"));
+        for needle in ["c0,c0,c1,c1", "Batch 409 FACE"] {
+            assert!(
+                ane_entry.notes.as_deref().unwrap_or("").contains(needle),
+                "batch-409 ane face lost the needle: {needle:?}"
+            );
+        }
     }
 }
 
@@ -27930,31 +27933,34 @@ fn batch443_rules_landed_and_parse() {
     // The four count-neutral faces on their hosts — the ane-domain hosts
     // read the ane corpus (the B409 cross-domain precedent), gpu_134 the
     // kernel corpus.
-    let ane = crate::domains::ane::corpus::build_ane_seed_corpus();
-    for (id, mark) in [
-        (
-            "ane-hybrid-pipeline-block-granularity-not-layer-interleave",
-            "pipelined_chunks_are_even_bounded_and_cover_the_prompt",
-        ),
-        (
-            "ane-prediction-gap-fewer-bigger-calls",
-            "MIN_TOKENS: u32 = 256",
-        ),
-        (
-            "ane-split-share-per-silicon-never-interpolated",
-            "gpu_core_count <= 10",
-        ),
-    ] {
-        let r = ane
-            .entries
-            .iter()
-            .find(|e| e.rule_id == id)
-            .unwrap_or_else(|| panic!("batch-443 ane face host missing: {id}"));
-        assert!(
-            r.notes.as_deref().unwrap_or("").contains("Batch 443")
-                && r.notes.as_deref().unwrap_or("").contains(mark),
-            "batch-443 ane face missing on {id}"
-        );
+    #[cfg(feature = "ane")]
+    {
+        let ane = crate::domains::ane::corpus::build_ane_seed_corpus();
+        for (id, mark) in [
+            (
+                "ane-hybrid-pipeline-block-granularity-not-layer-interleave",
+                "pipelined_chunks_are_even_bounded_and_cover_the_prompt",
+            ),
+            (
+                "ane-prediction-gap-fewer-bigger-calls",
+                "MIN_TOKENS: u32 = 256",
+            ),
+            (
+                "ane-split-share-per-silicon-never-interpolated",
+                "gpu_core_count <= 10",
+            ),
+        ] {
+            let r = ane
+                .entries
+                .iter()
+                .find(|e| e.rule_id == id)
+                .unwrap_or_else(|| panic!("batch-443 ane face host missing: {id}"));
+            assert!(
+                r.notes.as_deref().unwrap_or("").contains("Batch 443")
+                    && r.notes.as_deref().unwrap_or("").contains(mark),
+                "batch-443 ane face missing on {id}"
+            );
+        }
     }
     let r = corpus
         .entries

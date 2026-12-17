@@ -6815,16 +6815,19 @@ fn batch481_rules_and_faces() {
             .contains("TAKE-OF-PIECES WINDOW"),
         "batch-481 face A missing from entries_132"
     );
-    let kernel = crate::domains::kernel_opt::corpus::build_kernel_seed_corpus();
-    let f2 = kernel
-        .entries
-        .iter()
-        .find(|e| e.rule_id == "expert-miss-computes-on-cpu-overlap-gpu-cache")
-        .expect("face host entries_gpu_160 missing");
-    assert!(
-        f2.gpu_concept.contains("the RATE-UNIT rider"),
-        "batch-481 face B missing from entries_gpu_160"
-    );
+    #[cfg(feature = "kernel_opt")]
+    {
+        let kernel = crate::domains::kernel_opt::corpus::build_kernel_seed_corpus();
+        let f2 = kernel
+            .entries
+            .iter()
+            .find(|e| e.rule_id == "expert-miss-computes-on-cpu-overlap-gpu-cache")
+            .expect("face host entries_gpu_160 missing");
+        assert!(
+            f2.gpu_concept.contains("the RATE-UNIT rider"),
+            "batch-481 face B missing from entries_gpu_160"
+        );
+    }
     let f3 = corpus
         .entries
         .iter()
