@@ -199,6 +199,25 @@ certify them clean. Keep the original counts. A follow-up must distinguish
 enabled lint coverage from suppressed or unbuilt code and report individual
 label displacement alongside span hits. These sources are now diagnostic.
 
+### Policy and rank preservation diagnostic · amo 01a2839a-4c67-7313-8838-5e44248fc587
+
+Replay all seven repositories at the expansion pins with the same label
+and deduplication protocol. Keep the previous result as the baseline.
+Use `LevelResolver::levels_for` on the entire file, prepending the scan’s
+pedantic and nursery warning defaults before the resolved directives.
+Skip on file parse failure or a disabled lint. For each missing structural
+match in the frozen order, replace only the first unconfirmed rule that
+`probeable` admits. Abstain if none exists. Never shift the remaining list.
+Assert unchanged depth and unchanged rank and identity for every confirmed
+or structurally unsupported incumbent. Gold labels participate only in scoring.
+
+Count skipped candidates by parse failure, policy and no replaceable slot.
+Report individual lost rules and span hits at depths 1, 3, 5 and pool.
+An unconfirmed probe can still be correct. Any displaced gold rule needs
+review. The resolver does not prove build reachability or item-level policy.
+These are reused regression sources, so even a clean result requires a fresh
+holdout and semantic and cost checks before promotion.
+
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
 [Bench 027](../.benchmarks/027_t35_g1_recovery.md) found 9 of 14 top-one
