@@ -63,10 +63,21 @@
 //!   else skips (defensive; the span text is the authority).
 //! - The fold's defensive break pins `req == max` → `req < max` false →
 //!   silent (upstream-exact).
-//! - Attribute (`#[doc = r#"…"#]`) and macro-body literals are OUT of
-//!   scope v1 — the syn `ExprLit` visitor sees expression literals only;
-//!   upstream is a token-level early pass and covers those too (the
-//!   documented divergence, the AST-scope convention).
+//! - Attribute (`#[doc = r#"…"#]`) literals remain OUT of scope — the
+//!   documented divergence (upstream's token pass covers those too).
+//! - Macro-body literals ARE covered (the 12-17 `entries_15` measured miss:
+//!   `syn::visit` does not descend into macro-argument token streams, so
+//!   `vec![Row { f: r#"…"# }]`'s literals were invisible to the
+//!   `ExprLit` visitor and the fix lane emitted zero edits on any
+//!   macro-wrapped site — the intake's retrieval hypothesis was the
+//!   symptom, the visitor scope the cause). The walk is token-level over
+//!   each `syn::Macro`'s tokens (recursive into Groups), the byte-span
+//!   slice the spelling authority, the SAME fold and refusals. The
+//!   spelling-observable macros skip — `stringify!` captures the
+//!   literal's source spelling, `paste!` builds identifiers from token
+//!   text, `quote!`/`quote_spanned!` reproduce the token stream — a guard
+//!   upstream lacks, so this surface is strictly narrower than
+//!   upstream's fires-everywhere pass.
 //! - Upstream also fires the `FormatArgs` implicit-args arm (`check_expr`'s
 //!   `ExprKind::FormatArgs` leg) — out of scope with the same note.
 //! - The born-lint axis is EMPTY: no corpus rule rewrites anything INTO a
@@ -108,6 +119,69 @@ impl<'ast> Visit<'ast> for Collector<'_> {
         };
         self.edits.push(edit(e, rewritten));
     }
+
+    fn visit_macro(&mut self, mac: &'ast syn::Macro) {
+        if spelling_observable_macro(&mac.path) {
+            return;
+        }
+        walk_macro_tokens(&mac.tokens, self.source, &mut self.edits);
+    }
+}
+
+/// The macros whose OBSERVABLE behavior keys on the literal's source
+/// spelling (not its value) — the hash reduction would change what they
+/// produce, so their args stay untouched. Last-segment match (the
+/// `doc_sections` panic-family precedent — `::paste::paste!` matches).
+fn spelling_observable_macro(path: &syn::Path) -> bool {
+    path.segments.last().is_some_and(|s| {
+        matches!(
+            s.ident.to_string().as_str(),
+            "stringify" | "paste" | "quote" | "quote_spanned"
+        )
+    })
+}
+
+/// Fold every raw-string literal token inside a macro's argument tokens.
+/// `syn::visit` stops at macro boundaries (the `entries_15` blindness), so
+/// this is the only path that sees them; the byte-span slice of each
+/// literal token IS its spelling (the same authority the AST arm uses).
+fn walk_macro_tokens(tokens: &proc_macro2::TokenStream, source: &str, edits: &mut Vec<SourceEdit>) {
+    for tt in tokens.clone() {
+        match tt {
+            proc_macro2::TokenTree::Literal(lit) => {
+                let range = lit.span().byte_range();
+                let Some(text) = source.get(range.clone()) else {
+                    continue;
+                };
+                let prefix = raw_prefix(text);
+                let Some(rewritten) = prefix.and_then(|p| reduce_hashes(p, text)) else {
+                    continue;
+                };
+                edits.push(SourceEdit {
+                    start: range.start,
+                    end: range.end,
+                    replacement: rewritten,
+                });
+            }
+            proc_macro2::TokenTree::Group(g) => {
+                walk_macro_tokens(&g.stream(), source, edits);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The raw-string prefix of a source-sliced literal spelling, `None` for
+/// every non-raw literal (`needless_raw_strings`' territory and the
+/// normal-string majority). The caller's hash-presence check rides the
+/// fold's own shape verification.
+fn raw_prefix(text: &str) -> Option<&str> {
+    for p in ["br", "cr", "r"] {
+        if text.starts_with(p) && text[p.len()..].starts_with('#') {
+            return Some(p);
+        }
+    }
+    None
 }
 
 /// The upstream fold, ported verbatim (`raw_strings.rs::check_raw_string`):
@@ -298,5 +372,56 @@ mod tests {
         // The `#`-run parser must not touch anything that is not a raw
         // string literal (the `#` in `#!`-adjacent shapes, numeric tokens).
         assert!(fix("fn f() { let a = 1234567; }").is_none());
+    }
+
+    // ── the macro-args arm (the 12-17 entries_15 measured miss: syn's
+    // default visit does not descend into macro-argument token streams,
+    // so every macro-wrapped raw string was invisible to the ExprLit
+    // visitor and the fix lane emitted zero edits on the file). ──
+
+    #[test]
+    fn fires_inside_macro_args() {
+        // THE measured class: a struct row carrying a needless-hash raw
+        // string inside `vec![]` (the corpus-file shape).
+        let src = "struct Row { note: String }\nfn rows() -> Vec<Row> {\n    vec![Row { note: r#\"plain body\"#.to_string() }]\n}\n";
+        assert_eq!(
+            fix(src).as_deref(),
+            Some(
+                "struct Row { note: String }\nfn rows() -> Vec<Row> {\n    vec![Row { note: r\"plain body\".to_string() }]\n}\n"
+            )
+        );
+    }
+
+    #[test]
+    fn fires_inside_nested_macro_groups() {
+        // A literal two Groups deep (macro → bracket group → braces) —
+        // the walk recurses through every delimited group.
+        let src = "fn rows() -> Vec<Row> {\n    vec![Row { note: r#\"deep\"#.to_string() }]\n}\n";
+        assert!(
+            fix(src)
+                .as_deref()
+                .is_some_and(|out| out.contains("r\"deep\""))
+        );
+    }
+
+    #[test]
+    fn spelling_observable_macros_stay_silent() {
+        // `stringify!` captures the literal's SOURCE SPELLING — the
+        // reduction would change its output; same token-text exposure for
+        // `paste!` ident building and the `quote!` token-stream builders.
+        assert!(fix("const S: &str = stringify!(r#\"plain\"#);").is_none());
+        assert!(fix("paste::paste! { const A: &str = r#\"plain\"#; }").is_none());
+        assert!(fix("let ts = quote!(r#\"plain\"#);").is_none());
+    }
+
+    #[test]
+    fn macro_args_keep_the_ast_arm_disjoint() {
+        // A file with BOTH shapes: the AST arm fixes the plain-expression
+        // literal, the macro walk fixes the wrapped one — two edits, one
+        // pass, no double-fire.
+        let src = "struct Row { a: String, b: String }\nfn rows() -> (String, Vec<Row>) {\n    let plain = r#\"top\"#;\n    (plain.to_string(), vec![Row { a: r#\"wrapped\"#.to_string(), b: String::new() }])\n}\n";
+        let out = fix(src).expect("fires");
+        assert!(out.contains("let plain = r\"top\";"), "{out}");
+        assert!(out.contains("a: r\"wrapped\""), "{out}");
     }
 }
