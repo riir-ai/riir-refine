@@ -823,6 +823,36 @@ static GLOBAL_COUNTING_ALLOCATOR: CountingAlloc = CountingAlloc;
 mod tests {
     use super::*;
 
+    #[test]
+    #[ignore = "Plan 528 requires an exclusive benchmark rig"]
+    fn p528_pending_motion_admission() {
+        let spec = BenchSpec {
+            sizes: vec![64, 256, 1024],
+            harness: include_str!("fixtures/p528_motion.rs").to_owned(),
+        };
+        let (rows, deterministic) = PerfBenchValidator::new()
+            .run_bench_with_determinism(
+                "per-instance-pending-index-replaces-reverse-scan",
+                &spec,
+                3,
+            )
+            .expect("motion fixture must execute");
+        eprintln!("{rows:#?}");
+        assert!(deterministic);
+        assert_eq!(rows.len(), spec.sizes.len());
+        for (row, size) in rows.iter().zip(&spec.sizes) {
+            assert_eq!(row.size, *size);
+            assert!(row.buggy_ns > 0 && row.fixed_ns > 0);
+            assert!(row.buggy_alloc_bytes > 0 && row.fixed_alloc_bytes > 0);
+        }
+        assert!(
+            rows.iter()
+                .filter(|row| row.outcome == SizeOutcome::Faster)
+                .count()
+                > rows.len() / 2
+        );
+    }
+
     /// ⛔ Issue 110, and this is the SHARPEST instance of the class because
     /// the artifact is a BINARY. Two scratch crates with one package/bin
     /// name, sharing a target dir, are one cargo unit — and `cargo run`

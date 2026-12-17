@@ -1,5 +1,5 @@
 # Plan 528 — shader-skills batch (nominal Batch 532)
-**Status:** T0 verified, T1 dedup complete, T2.1 fixture in progress — T4.1 and T4.2 verified, corpus mining remains open (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
+**Status:** T0 verified, T1 dedup complete, T2.1 parity passed, exclusive measurement pending — T4.1 and T4.2 verified, corpus mining remains open (verdict gate AGREE session `d13676fe-d47d-4c6e-b4f6-0f455398cf24` r2; claim re-derives numbering at claim time — the push the arbiter). Research: riir-refine `.research/528_shader_skills_distill.md`. Sources: gokayfem/shader-skills @ `6b5b79a6` + gokayfem/glsl-studies @ `fbd8580b`, both MIT.
 **Claimed:** codex-722c6732aedf@m3, 1797488467, expires 2026-12-19T06:21:07Z
 **Lease closed:** codex-528-t1@m3, 1797330731, expires 2026-12-17T10:32:11Z
 T1.1–T1.3 corpus comparison only, claimed in `4f8c73f1`. No batch allocated.
@@ -93,3 +93,8 @@ Before authoring, compare the complete emitted page-ID trace with a full-sort re
 ### S1 — carry two exclusions into T2.2
 
 `kernel_opt/entries_popcorn.rs` L1009–1012, `reverse-scan-via-double-flip`, reverses cumulative arithmetic with flips. The historical motion path searched for the most recent update to one instance. `kernel_opt/entries_gpu_02.rs` L457–458, `identical-uniforms-share-single-slot`, permits sharing because writes are byte-identical. In `motion.rs` L115–122 the replacement can differ in both transform and jump flag. T2.1 must preserve ordinary previous-frame motion and the jump exception before T2.2 can cite these exclusions in an authored entry. No corpus code changed here.
+
+## S1 fixture checkpoint, 2026-12-17
+
+- [x] Lease `efa7c7ed`. The original scalar translation fixture compares every measured read and committed pose at 64, 256 and 1024 instances, plus empty and singleton inputs. Both jump orders, an idle frame and stale slot reuse passed in debug and optimized builds. Clippy passed with defaults and `rust_perf_bench`. Without defaults an existing test references the disabled kernel domain.
+- [ ] Run `p528_pending_motion_admission` exclusively. The cost includes constructing a frame table, two read/write passes and commit. The dense index uses extra scratch space. Require a majority of faster sizes and deterministic allocation rows over three repeats before authoring S1. No corpus count change.
