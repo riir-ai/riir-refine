@@ -3287,7 +3287,7 @@ mod tests {
     /// Exercise the fused matcher on the new rows independently of the frozen floor set.
     #[cfg(all(feature = "rust_perf", feature = "kernel_opt", feature = "shader_perf"))]
     #[test]
-    fn batch550_self_variants_rank_first_in_domain() {
+    fn batches_550_551_self_variants_rank_first_in_domain() {
         use crate::domain::{HealDomain, HealEntry};
         use crate::domains::{
             kernel_opt::KernelOptDomain, rust_perf::RustPerfDomain, shader_perf::ShaderPerfDomain,
@@ -3315,6 +3315,7 @@ mod tests {
             &mut matcher,
             DomainId::Perf,
             &[
+                "kv-quantization-recursion-covers-nested-containers",
                 "per-instance-pending-index-replaces-reverse-scan",
                 "heapify-page-demand-for-bounded-refills",
                 "flat-immutable-page-dependencies-both-directions",
@@ -3324,6 +3325,7 @@ mod tests {
             &mut matcher,
             DomainId::Kernel,
             &[
+                "prefill-attention-tile-byte-budget",
                 "gpu-timer-disjoint-invalidates-pending-queries",
                 "depth-pyramid-per-query-class",
             ],

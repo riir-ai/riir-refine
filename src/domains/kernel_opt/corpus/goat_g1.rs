@@ -155,7 +155,7 @@ pub fn expected_corpus_files() -> Vec<String> {
     // Batch 543 (Plan 521 / Research 521): the range cap follows the
     // landing — entries_gpu_212 joins (the omlx PR #6203 delta, the
     // discipline holding).
-    for n in 1..=213 {
+    for n in 1..=214 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -515,6 +515,7 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         // PR #6203 sampled-batch verify delta — the kind-routing law).
         entries_gpu_212,
         entries_gpu_213,
+        entries_gpu_214,
         entries_gpu_37,
         entries_gpu_36,
         entries_gpu_01,
@@ -1440,7 +1441,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 214); // Numbered modules plus popcorn.
+        assert_eq!(names.len(), 215); // Numbered modules plus popcorn.
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));

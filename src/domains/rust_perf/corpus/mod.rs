@@ -9,7 +9,7 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 701 entries across 15 categories as of Batch 550 (Plan 528).
+//! 702 entries across 15 categories as of Batch 551 (Plan 543).
 //! Batch 549 had 698 entries (Plan 544).
 //! Previously 695 in Batch 548 (+1 caching rule in
 //! `entries_181`, Plan 542 T5). Short misses bypass replacement and reusable
@@ -1143,6 +1143,7 @@ mod entries_180;
 mod entries_181;
 mod entries_182;
 mod entries_183;
+mod entries_184;
 mod entries_19;
 mod entries_20;
 mod entries_21;
@@ -1712,6 +1713,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_181::entries());
     entries.extend(entries_182::entries());
     entries.extend(entries_183::entries());
+    entries.extend(entries_184::entries());
     Corpus::new(entries)
 }
 

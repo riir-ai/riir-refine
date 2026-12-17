@@ -1,5 +1,5 @@
 # Plan 543 — Batch: mlx-vlm #2941 prefill tile byte-budget + nested KV quantization
-**Status:** T0 verified, T1–T7 resumed for Batch 551 (claim below; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
+**Status:** Batch 551 authored and locally verified, wide rig check pending (claim below; verdict gate session `554073bf-ced0-4805-a811-4a54cf767bf5` r1 REVISE folded / r2 AGREE; research note `.research/543`; verdict YES B−, yield 1–3 rules + 0–1 face)
 **Claimed:** codex-722c6732aedf@m3, 1797493464, expires 2026-12-19T07:44:24Z
 **Lease closed:** zed-orch-m3@m3, 1797487074, expires 2026-12-19T06:00Z. T0 landed in `8966e055`. At 07:44 UTC the named inbox and session record were absent, with no active holder in the census or rig probe. Handoff notice `01a282f5-f9ba`.
 
@@ -9,17 +9,58 @@ Transcribe Neywa-Labs/mlx-vlm PR #2941 (merge `a2301ac`, MIT) into the corpus: R
 
 - [x] T0 — re-clone `.raw/mlx-vlm` at merge `a2301ac` (blobless, shallow); verify LICENSE in-tree (MIT claimed); byte-re-verify every Research-543 quote at the pin; **T0b unread residue:** `mlx_vlm/models/cache.py` (CacheList internals), `models/base.py` SDPA, `generate/common.py` context around `maybe_quantize_kv_cache`, the inkling2 config — read or explicitly dropped with reasons
   - T0 DONE 2026-12-17 zed-orch-m3@m3: clone blobless at full pin `a2301acb35e488bb565178b3715c849bf7aa8b98` (HEAD rev-parse exact; short-sha fetch needed the API-resolved full sha — GitHub refuses bare short refs), LICENSE in-tree = "MIT License" line 1. Quote re-verification ALL PASS byte-exact: `_ATTENTION_TILE_BYTES = 256 * 1024**2` (inkling2/language.py:43), `rows = max(1, _ATTENTION_TILE_BYTES // (b * heads * (size + 1) * q.itemsize))` (:506), "Without evaluation, MLX's lazy graph can retain all tiles" (:552), `def quantize_uniform` (generate/common.py:260) with CacheList/list/tuple recursion (:268-276) + bounded-window guards (:264-267) + leaf `to_quantized` (:277), `q_offset` runtime kernel input (inkling/language.py:116,138,150,155). T0b residue READ: CacheList (cache.py:1609-1695) is a thin delegation composite with NO own quantize method (walk recursion is load-bearing — confirms R2's mechanism; `from_state` reconstructs via `globals()[c]`); `maybe_quantize_kv_cache` (common.py:160-258) shows the hybridize/turboquant branches share the same recursion shape + the last-layer skip comment; base.py SDPA (:527-600) dispatches quantized caches to specialized paths, falls to `mx.fast.scaled_dot_product_attention` — no dense bias materialization; inkling2 config = frozen dataclasses, the tile budget is a module constant not config (consistent with the note).
-- [ ] T1 — dedup re-verification at landing HEAD, both vocabularies, INCLUDING `.research` (first-verdict qualification: 493/192 prior mentions). **R1's five-owner adjudication set (the gate for rule-vs-face):** `sdpa-backward-as-tiled-matmul-bounded-materialization` (entries_gpu_65), `windowed-parameter-nyi-gate-forces-full-work-fallback` (entries_gpu_164), `row-independent-pass-block-bounded-scratch` (**entries_gpu_68** — Batch 199; NOT entries_gpu_199, that file is unrelated), `chunk-tier-stable-segmentation-under-host-parameter-variation` (entries_gpu_180), `chunk-cut-invariant-kernel-choice-opt-in` (entries_gpu_204). R1's separable atoms: budget-to-rows derivation, eval-boundary placement (lazy-graph retention), forward-prefill regime. **Demotion path: R1 → forward FACE on gpu_65 (+ gpu_68) if the fixture cannot separate those from the family.** R3 adjudications: `declared-max-array-taxed-per-thread-under-runtime-bound` (gpu_06, opposite direction), `pipeline-cache-key-covers-every-function-constant` (B129), gpu_152
-- [ ] T2 — authoring: R2 entry (rust_perf corpus, caching category — fixture = container × bits matrix, idempotence, byte-pins vs the reference quantizer, bounded-window + converter-state preservation); R1 entry-or-face per T1; R3 entry-or-face per T1
-- [ ] T3 — fixtures standalone-compiled AND executed debug AND -O (original Rust; never paste source)
+- [x] T1 — dedup re-verification at landing HEAD, both vocabularies, INCLUDING `.research` (first-verdict qualification: 493/192 prior mentions). **R1's five-owner adjudication set (the gate for rule-vs-face):** `sdpa-backward-as-tiled-matmul-bounded-materialization` (entries_gpu_65), `windowed-parameter-nyi-gate-forces-full-work-fallback` (entries_gpu_164), `row-independent-pass-block-bounded-scratch` (**entries_gpu_68** — Batch 199; NOT entries_gpu_199, that file is unrelated), `chunk-tier-stable-segmentation-under-host-parameter-variation` (entries_gpu_180), `chunk-cut-invariant-kernel-choice-opt-in` (entries_gpu_204). R1's separable atoms: budget-to-rows derivation, eval-boundary placement (lazy-graph retention), forward-prefill regime. **Demotion path: R1 → forward FACE on gpu_65 (+ gpu_68) if the fixture cannot separate those from the family.** R3 adjudications: `declared-max-array-taxed-per-thread-under-runtime-bound` (gpu_06, opposite direction), `pipeline-cache-key-covers-every-function-constant` (B129), gpu_152
+- [x] T2 — authoring: R2 entry (rust_perf corpus, caching category — fixture = container × bits matrix, idempotence, byte-pins vs the reference quantizer, bounded-window + converter-state preservation); R1 entry-or-face per T1; R3 entry-or-face per T1
+- [x] T3 — fixtures standalone-compiled AND executed debug AND -O (original Rust; never paste source)
 - [ ] T4 — gates: lib tests (default + touched postures), clippy -D ×3 postures, fmt (bare rustfmt per touched file), retrieval floors both lanes, pins_manifest --write, G1 census touch if corpus files move
-- [ ] T5 — count pins one-landing: pins_manifest + AGENTS + README + .docs/11_domains + health_views + the rust_perf/kernel narrative chains
-- [ ] T6 — Research 543 status → LANDED row in `.distill/001_mining_queue_snapshot.md` (same commit as the corpus delta); verdict-gate session id carried
+- [x] T5 — count pins one-landing: pins_manifest + AGENTS + README + .docs/11_domains + health_views + the rust_perf/kernel narrative chains
+- [x] T6 — Research 543 status → LANDED row in `.distill/001_mining_queue_snapshot.md` (same commit as the corpus delta); verdict-gate session id carried
 - [ ] T7 — dual_allocation_gate.py after fetch, pre-push; commit+push develop (`feat:` prefix for the corpus landing); teardown `.raw/mlx-vlm` + /tmp scratch at close
-- [ ] Lane intel follow-through (recorded-not-filed in Research 543): the home-stack clean report stands — no riir-infer issue (both defect classes verified absent, session evidence in the research note); if a league model ever gains a dense additive bias, gpu_65/gpu_68 + the budget law are the reference design
+- [x] Lane intel follow-through (recorded-not-filed in Research 543): the home-stack clean report stands — no riir-infer issue (both defect classes verified absent, session evidence in the research note); if a league model ever gains a dense additive bias, gpu_65/gpu_68 + the budget law are the reference design
 
 ## Non-goals
 
 - No serving-side code change in riir-infer (verified clean).
 - No skill (procedure axis NO — the PR's validation recipe restates house bench discipline).
 - No outbound-PR (P113: merged — their own landed decision).
+
+## Batch 551 decisions and fixture coverage
+
+Lease `77c06a98` follows the source check at `8966e055`. Rechecked
+`byte.?budget|attention.?tile|lazy.?graph|mx.eval|kv.?bits|quantize.*cache|nested.*cache|CacheList`
+in the domain sources and `mlx-vlm|mlx_vlm|Inkling-2` in the research and
+distill records. Research 493 and 192 mention the project. The watermark
+example in Rust module 170 governs prefix compaction.
+
+- **R1** adds a forward prefill rule. Module 65 covers backward attention,
+  164 selects the windowed path, 68 uses fixed scratch blocks, 180 stabilizes
+  segmentation and 204 preserves kernel choice. Here the number of query
+  rows depends on the current key extent and bytes per element. Each tile
+  needs an evaluation boundary. The example refuses an impossible one-row
+  budget instead of silently exceeding it. The cap applies to each temporary.
+- **R2** adds a caching rule for nested containers. Its standalone Rust test
+  compares 18 combinations of two container layers and bit width, including
+  idempotence, the conversion threshold, preserved windows and converter
+  state. Fixed byte values check a toy packer. They do not validate MLX
+  quantization numerics.
+- **R3** extends `blueprint-minimal-compile-specialization-key` in module 130.
+  A shape-derived mask offset can travel as runtime data. Module 06 concerns
+  storage bounds, 35 covers genuine function constants and 152 covers grid
+  invariance. No additional rule is needed.
+
+Debug and optimized Rust fixture runs checked R1 across 1,025 queries with
+3, 7, 15 and 31 keys, empty requests, zero width, arithmetic overflow and
+insufficient budget. R3 compared causal masks for query lengths 0–31 and
+key lengths from the query length through 127. All examples are advisory.
+GPU peak memory, numerical parity on MLX and first-token latency were not
+measured. No serving change or speedup claim follows from these fixtures.
+
+Local verification on 2026-12-17 passed 4,193 default library tests (5 ignored)
+and 3,568 expanded domain, retrieval and health checks (24 ignored, 1,366
+filtered). Regenerating the compiled manifest and registering R1 in the
+FlashAttnTiling category corrected the initial failures. Clippy passed
+with warnings denied in default, rust_perf_bench without defaults, and
+expanded configurations. The compiled manifest and prose agree. Kernel
+G1 counted 362 executable passes, 898 parse-only including R1, zero failures.
+Both new self-variants ranked first in domain. Across 238 labeled spans,
+top-1/3/5 recall was 89.5%, 94.1% and 95.8%, zero skips.

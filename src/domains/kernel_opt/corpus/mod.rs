@@ -2021,6 +2021,7 @@ mod entries_gpu_210;
 mod entries_gpu_211;
 mod entries_gpu_212;
 mod entries_gpu_213;
+mod entries_gpu_214;
 mod entries_gpu_22;
 mod entries_gpu_23;
 mod entries_gpu_24;
@@ -2291,6 +2292,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_211::entries());
     entries.extend(entries_gpu_212::entries());
     entries.extend(entries_gpu_213::entries());
+    entries.extend(entries_gpu_214::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -4305,13 +4307,14 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             "green-context-sm-partition-safety-gates",
         ],
     ),
-    // F: Flash-attention tiling (26 rules; Batch 339 +1: diagonal-boundary-pair-o1-policy-storage (the TriAttention prefill_sm89.cu:303+315-317 O(1) boundary-pair policy law -- a per-head attention precision policy monotone in diagonal tile distance collapses to TWO integer boundaries, expanded in-kernel by closed-form col_at into the three-region traversal; O(1) storage per head independent of context length, the per-tile mask/table shape replaced where monotonicity holds; the NEAR_V8 recency arm rides in-rule: the latest 16 decode rows PLUS row 0 stay 8-bit inside the 4-bit field, decode.py:9+:20), Plan 348 / Research 380); Batch 297 +1: swa-evicted-prefix-tile-analytic-skip (the vLLM #60317 SWA start-tile clamp, Plan 303 / Research 338); Batch 275 +1: query-blocked-prefill-score-span-bound (Plan 279 / Research 313); Batch 257 +1: cluster-dsmem-shared-head-one-row-decode-attention (01b7f3bb — one decode head spread across a thread-block CLUSTER, scores gathered over distributed shared memory, one-CTA-order replay); Batch 256 +1: attention-softmax-state-exchange-once-per-block — the softmax-STATE exchange frequency axis (c05ce72c+80d1aba4); Batch 252 +1: oob-free-loop-inclusive-of-last-full-tile (fattn-tile #30572 @ 5aeac37a — the oob_check=false fast arm's loop bound is INCLUSIVE of the last fully-covered tile, `<` → `<=`, the one-character silent-perf-tax repair); Batch 205 +1: the too-few-channels token-tile broadcast ownership (the lightning-indexer 4-head face); Batch 194 +1: the deferred-permutation bitmask; was 17; Batch 189 +1: the ancestor-mask
+    // F: Flash-attention tiling (27 rules; Batch 339 +1: diagonal-boundary-pair-o1-policy-storage (the TriAttention prefill_sm89.cu:303+315-317 O(1) boundary-pair policy law -- a per-head attention precision policy monotone in diagonal tile distance collapses to TWO integer boundaries, expanded in-kernel by closed-form col_at into the three-region traversal; O(1) storage per head independent of context length, the per-tile mask/table shape replaced where monotonicity holds; the NEAR_V8 recency arm rides in-rule: the latest 16 decode rows PLUS row 0 stay 8-bit inside the 4-bit field, decode.py:9+:20), Plan 348 / Research 380); Batch 297 +1: swa-evicted-prefix-tile-analytic-skip (the vLLM #60317 SWA start-tile clamp, Plan 303 / Research 338); Batch 275 +1: query-blocked-prefill-score-span-bound (Plan 279 / Research 313); Batch 257 +1: cluster-dsmem-shared-head-one-row-decode-attention (01b7f3bb — one decode head spread across a thread-block CLUSTER, scores gathered over distributed shared memory, one-CTA-order replay); Batch 256 +1: attention-softmax-state-exchange-once-per-block — the softmax-STATE exchange frequency axis (c05ce72c+80d1aba4); Batch 252 +1: oob-free-loop-inclusive-of-last-full-tile (fattn-tile #30572 @ 5aeac37a — the oob_check=false fast arm's loop bound is INCLUSIVE of the last fully-covered tile, `<` → `<=`, the one-character silent-perf-tax repair); Batch 205 +1: the too-few-channels token-tile broadcast ownership (the lightning-indexer 4-head face); Batch 194 +1: the deferred-permutation bitmask; was 17; Batch 189 +1: the ancestor-mask
     // bit-visibility block-skip tree attention with its measured
     // dispatch cross-over)
     (
         KernelCategory::FlashAttnTiling,
         "F: flash-attn tiling",
         &[
+            "prefill-attention-tile-byte-budget",
             // Batch 339 +1 (Plan 348 / Research 380): the TriAttention
             // O(1) boundary-pair policy law -- two integer boundaries over
             // diagonal tile distance, closed-form expansion; the NEAR_V8

@@ -1,6 +1,5 @@
 # Research 543 — mlx-vlm PR #2941 distill: prefill tile byte-budget + nested KV quantization
-
-**Status:** DISTILLED — pending owner decision (verdict YES B− corpus / lane intel LOW-MEDIUM / product coverage modest / procedure NO; verdict gate sessions claude_code `554073bf-ced0-4805-a811-4a54cf767bf5` — round 1 REVISE folded, round 2 AGREE with one citation fix applied)
+**Status:** MINED in Batch 551 — two rules and one extended example (verdict YES B− corpus / lane intel LOW-MEDIUM / product coverage modest / procedure NO; verdict gate sessions claude_code `554073bf-ced0-4805-a811-4a54cf767bf5` — round 1 REVISE folded, round 2 AGREE with one citation fix applied)
 
 ## Source
 
@@ -80,6 +79,6 @@ Both defect classes are structurally absent from our serving paths. Evidence (re
 
 ## Queue slot
 
-Batch plan: `.plans/543_mlxvlm_prefill_tile_byte_budget_batch.md` (staged plan-first, UNCLAIMED — the claim rides the authoring lane's allocation commit). Nominal batch window re-derives at landing.
+Batch plan: `.plans/543_mlxvlm_prefill_tile_byte_budget_batch.md` — Batch 551 added forward prefill tiling and nested KV conversion. Runtime offsets extend the existing minimal specialization key example.
 
 NOTHING INVENTED — every quote read at the live PR diff/description this session; every corpus/queue claim a live grep this session. Session: zed (m3, GLM 5.3 Flash), epoch 1797515000.
