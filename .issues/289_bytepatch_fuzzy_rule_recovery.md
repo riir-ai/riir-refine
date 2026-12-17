@@ -356,6 +356,27 @@ specific edit, or semantic safety. The frozen holdout failure stands.
 Fresh validation, the rust_perf arm, clean controls, costs and the
 BytePatch comparison remain open.
 
+### Frozen coverage-aware validation · 2026-12-17
+
+At riir-refine `01266e791`, retain the protected in-place control,
+LevelResolver, structural probes, and fresh per-repository Clippy
+debug/deps plus debug/examples file membership. Abstain on additions
+outside coverage. No target labels enter the decision. Keep builder
+as a parity check only. Deduplicate against Plan 049 and all 12 prior
+repositories by exact span BLAKE3, then deduplicate within the new
+cohort in the listed order.
+
+- [ ] Score riir-deployer `8438e959`, riir-dao `da7a4b75`, riir-react
+  `c5c40e0b`, riir-music `16d26054` and seal-std `40e06818` separately.
+  No replacement sources. Require successful scans, positive and no-event
+  support per repo, zero blind labeled spans, zero unmatched additions,
+  and zero individual gold losses at 1, 3, 5 and pool.
+- [ ] Require fewer misses at 1 and 5 with positive one-sided 95% lower
+  bounds on paired hit-rate gains over all 3,125 ordered repository
+  resamples. Count rescues and losses separately. A failed coverage or
+  support check leaves the cohort inconclusive. Preserve adverse evidence.
+  This test covers suggestion quality only.
+
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
 [Bench 027](../.benchmarks/027_t35_g1_recovery.md) found 9 of 14 top-one
