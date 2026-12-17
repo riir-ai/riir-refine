@@ -1,6 +1,6 @@
-# Plan 544 — gradiated/grad client-transport batch (staged, unclaimed)
-
-**Status:** STAGED — plan-first, UNCLAIMED (verdict gate session `bba6726d-5578-48b8-9115-7fbcc97bf6fd` r2 AGREE; controlling record `.research/544_gradiated_grad_post_training_stack.md`)
+# Plan 544 — gradiated/grad client-transport batch
+**Status:** IN PROGRESS — T0 and T0b (verdict gate session `bba6726d-5578-48b8-9115-7fbcc97bf6fd` r2 AGREE; controlling record `.research/544_gradiated_grad_post_training_stack.md`)
+**Claimed:** codex-grad@m3, 1797487684, expires 2026-12-19T06:08:04Z
 
 Source: Gradiated/grad @ `151d2dd63fa730e4b1c9a2116df02b62502b1c12` (MIT, 2026-12-17; beta — pin load-bearing, T0 re-clones). Nominal batch number re-derives at claim (first-claim-wins). Expected yield 4–5 rules + 5–7 faces post-falsification, all suggestion/decision-content except R3b's benchable-shaped cell.
 
