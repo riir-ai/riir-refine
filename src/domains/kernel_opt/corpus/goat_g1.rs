@@ -156,8 +156,9 @@ pub fn expected_corpus_files() -> Vec<String> {
     // landing — entries_gpu_212 joins (the omlx PR #6203 delta, the
     // discipline holding). Batch 534 (Plan 530 / Research 530): the
     // range cap follows the landing — entries_gpu_215 joins (the
-    // TensorFold 1.4.3 guarded-bank survivor).
-    for n in 1..=215 {
+    // TensorFold 1.4.3 guarded-bank survivor). Batch 553 (Research
+    // 556): entries_gpu_216 joins (the 12-17 sweep pool head).
+    for n in 1..=216 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -521,6 +522,10 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         // Batch 534 (Plan 530 / Research 530): entries_gpu_215 joins AT
         // LANDING (the TensorFold 1.4.3 guarded-bank survivor).
         entries_gpu_215,
+        // Batch 553 (Research 556): entries_gpu_216 joins AT LANDING (the
+        // 12-17 delta sweep pool head — the cubecl host-import seed + the
+        // tensorfold split-exchange pair).
+        entries_gpu_216,
         entries_gpu_37,
         entries_gpu_36,
         entries_gpu_01,
@@ -1446,7 +1451,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 216); // Numbered modules plus popcorn (215 numbered + popcorn; entries_gpu_215 at Batch 534).
+        assert_eq!(names.len(), 217); // Numbered modules plus popcorn (216 numbered + popcorn; entries_gpu_216 at Batch 553).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));
