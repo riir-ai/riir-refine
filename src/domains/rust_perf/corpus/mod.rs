@@ -9,7 +9,39 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 714 entries across 15 categories as of Batch 537 batch 2 (Plan 537 /
+//! 717 entries across 15 categories as of Batch 554 (Plan-free — the
+//! 12-17 delta sweep's `rust_perf` pool head, Research 557:
+//! `entries_189` ×3 — R1 `thread-local-config-caches-self-invalidate-by-generation`
+//! [caching: a config cache that copies per thread reaches other
+//! threads' copies by MONOTONE GENERATION, never by sweep — the write
+//! stamps the epoch ordered with its own lock, every per-thread copy
+//! carries the generation it synced at, each thread self-invalidates at
+//! its OWN next read; mlx `61e4d2d5` #5143, MIT] + R2
+//! `stratified-rate-denominators-by-reach-cohort` [measurement-honesty:
+//! a per-position/depth rate divides by the per-stratum cohort that
+//! REACHED that stratum, never the global population; the denominator
+//! ships beside the numerator as its own labeled counter; an unreached
+//! stratum is NaN/absent, never zero; vllm `150ddcc` #67610,
+//! Apache-2.0] + R3 `refresh-snapshots-under-lock-slow-work-per-instance-locked`
+//! [concurrency: a periodic refresh holds the coarse lock ONLY to
+//! snapshot the work set — the slow per-item work runs after unlock
+//! under per-instance locks with ownership that survives the unlock and
+//! the coarse-before-instance order documented; mlx `b8f99ef9` #5138,
+//! MIT] — ALL suggestion-only NotBenchable-by-domain decision content;
+//! T0 reader sheets `/tmp/b554-sheet-{mlx,vllm}.md` at pins `807cf1d88`
+//! (tip +2, zero file overlap) / `20c2094c5` (tip +69, zero overlap);
+//! sweep-stage cite errors corrected (the config-shadow owner `entries_127`
+//! not 157; the sort-access owner `entries_115` not 166); fixtures
+//! `b554_perf_fixtures.rs` 20/20 standalone debug AND -O — the gate
+//! caught 4 authoring defects en route (the reach census's total is
+//! TOKENS not attempts, the mean-length arithmetic 2.0 not 2.25, a
+//! race-tight tamper bound, a reference-drop no-op in the ownership
+//! arm), all repaired pre-entry) + 4 count-neutral faces (F2 the vllm
+//! `6b5f943` unconditional handoff sort → `entries_115`; F3 the vllm
+//! `bb79da0` split-factor workspace → `entries_155`; F4 the vllm
+//! `c4cfd87` host-CPU i32 weight-offset wrap → `gpu_149`; F5 the vllm
+//! `150ddcc` seeded-bench-inputs rider → `entries_98`). Prior 714
+//! as of Batch 537 batch 2 (Plan 537 /
 //! Research 537 — the TPDE-blog cluster pool's Linux-gated remainder:
 //! `entries_188` ×2 — W2 `pool-width-caps-at-kernel-contention-ceiling`
 //! [concurrency: a pool whose work serializes on a shared kernel-side
@@ -1177,6 +1209,7 @@ mod entries_185;
 mod entries_186;
 mod entries_187;
 mod entries_188;
+mod entries_189;
 mod entries_19;
 mod entries_20;
 mod entries_21;
@@ -1751,6 +1784,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_186::entries());
     entries.extend(entries_187::entries());
     entries.extend(entries_188::entries());
+    entries.extend(entries_189::entries());
     Corpus::new(entries)
 }
 

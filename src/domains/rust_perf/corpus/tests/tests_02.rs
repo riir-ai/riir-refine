@@ -171,8 +171,8 @@ fn forty_three_annotated_rules_carry_context_notes() {
         .collect();
     assert_eq!(
         annotated.len(),
-        670, // Batch 537 batch 2 adds TWO annotated rules (entries_188 — W2 + W3, Plan 537 / Research 537 §4, the Linux-gated remainder); prior Batch 537 added EIGHT (entries_187).
-        "expected 670 annotated rules after Batch 537 batch 2 (entries_188 carries context_notes, Plan 537 / Research 537 §4); prior: expected 668 after Batch 537 batch 1"
+        673, // Batch 554 adds THREE rules (entries_189 — R1 thread-local-config-caches-self-invalidate-by-generation + R2 stratified-rate-denominators-by-reach-cohort + R3 refresh-snapshots-under-lock-slow-work-per-instance-locked, the 12-17 sweep's rust_perf pool head, Research 557); prior Batch 537 batch 2 added TWO annotated rules (entries_188 — W2 + W3).
+        "expected 673 annotated rules after Batch 554 (entries_188 carries context_notes, Plan 537 / Research 537 §4); prior: expected 668 after Batch 537 batch 1"
     );
     assert!(annotated.contains(&"neon-tbl-replicate-2bit-codec-sdot-block-rescale")); // Batch 204 -- the NotBenchable-on-x86_64 note + the staged M3 GOAT + the B62 bench-design law
     assert!(annotated.contains(&"dataflow-fixpoint-convergence-traversal-order")); // Batch 202 -- the NotBenchable decision-content note (the pin B202's landing missed)
@@ -290,7 +290,7 @@ fn context_notes_backward_compatible_serde() {
     let annotated = back.iter().filter(|e| e.context_notes.is_some()).count();
     assert_eq!(
         annotated,
-        670 // Batch 537 batch 2 adds TWO annotated rules (entries_188 — W2 + W3); prior Batch 537 added EIGHT (entries_187).
+        673 // Batch 554 adds THREE rules (entries_189 — R1 thread-local-config-caches-self-invalidate-by-generation + R2 stratified-rate-denominators-by-reach-cohort + R3 refresh-snapshots-under-lock-slow-work-per-instance-locked, the 12-17 sweep's rust_perf pool head, Research 557); prior Batch 537 batch 2 added TWO annotated rules (entries_188).
     );
     // Simulate a pre-field snapshot: strip `context_notes` from JSON.
     // (A real old snapshot simply omits the key; serde(default) → None.)
@@ -334,8 +334,8 @@ fn drafter_propagates_context_notes_from_perf_corpus() {
         .collect();
     assert_eq!(
         annotated.len(),
-        670, // Batch 537 batch 2 adds TWO annotated rules (entries_188 — W2 + W3, Plan 537 / Research 537 §4); prior Batch 537 added EIGHT (entries_187).
-        "expected 670 annotated rules after Batch 537 batch 2 (entries_188 carries context_notes, Plan 537 / Research 537 §4); prior: expected 668 after Batch 537 batch 1"
+        673, // Batch 554 adds THREE annotated rules (entries_189 — R1 + R2 + R3, Research 557); prior Batch 537 batch 2 added TWO (entries_188 — W2 + W3, Plan 537 / Research 537 §4).
+        "expected 673 annotated rules after Batch 554 (entries_189 — R1 + R2 + R3, Research 557); prior: expected 670 after Batch 537 batch 2"
     );
     assert!(
         annotated

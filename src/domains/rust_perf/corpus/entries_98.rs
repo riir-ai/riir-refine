@@ -180,7 +180,7 @@ fn distribution_band_brackets_the_truth() {
              suggestion-only (a parse-only proposer cannot see a bench's input \
              distribution). Source: Together AI, 'Last year we built megakernels. This \
              year we deleted them: The road to Together Compiler', Part 1 Finding #2 \
-             + Part 2's agent-kernel anecdote. Batch 408 / Plan 407."
+             + Part 2's agent-kernel anecdote. RIDER (Batch 554 / Research 557 — vllm-project/vllm @ `150ddcc` #67610's bundled `vllm/benchmarks/latency.py:104-106` fix, Apache-2.0; T0 reader sheet `/tmp/b554-sheet-vllm.md` at pin `20c2094c5`): the SEED axis of the same moral — a bench whose MEASURED METRIC depends on its RANDOM INPUTS must seed them or A/B arms differ by input noise, verbatim: \"# Seeded: the engine seeds only its own process, and unseeded prompts change between runs, and with them the spec decode acceptance.\" + `np.random.default_rng(args.seed)` — the spec-decode acceptance rate IS acceptance-of-drafts-of-random-prompts, so unseeded bench inputs move the headline metric run-to-run; the seed rides the same CLI arg the run reports (`args.seed`), so the run is reproducible FROM ITS OWN RECORD. Distinct from THIS rule's distribution axis (the panel's CONTENT must be real-shaped) — compose: the inputs must be real-shaped AND reproducible (a seeded real-shaped panel; an unseeded panel is both noisy and potentially unreal), never merged. Batch 408 / Plan 407 + Batch 554 rider."
                 .to_string(),
         ),
         // Not benchable: the win axis is a distribution-realism verdict;
