@@ -4,7 +4,7 @@
 **Research:** [.research/538_SoloSpec_NVlabs.md](../.research/538_SoloSpec_NVlabs.md) · research half [riir-infer .research/59](../../riir-infer/.research/59_SoloSpec_LoRA_Self_Speculation.md) · training recipe [riir-train plan 762](../../riir-train/.plans/762_solospec_lora_self_drafter_recipe.md)
 **Source:** NVlabs/SoloSpec @ `aa145d6dd803230bbb76cb178a88358a56f60d4c` (MIT + Apache-2.0 patch mods + upstream third-party terms)
 **Status:** LANDED 2026-12-15 — Batch 538 complete: entries_gpu_210 ×4 + faces ×2 (gpu_173, sec entries_09) + N1-N6 header notes; fixtures b538 8/8 + embedded arms 23 green debug AND -O; G1 full cascade 362 green / 0 FAIL, store re-emitted 1253 rows; lib 4186/0; clippy -D clean; count web one-landing; landing `9f6a6508`; verdict gate session `59a40803-e4c2-473b-a9b9-207b7b7d164c` r1 AGREE (verified first-hand, zero blockers, nits folded); T7 teardown done (`.raw/SoloSpec` 18M + /tmp scratch removed, df 109→106Gi)
-**Claimed:** zed-c580564b@amo, 1797374898, expires 2026-12-17T22:48:18Z
+**Lease closed:** zed-c580564b@amo, 1797374898, was expires 2026-12-17T22:48:18Z — the lease's own batch LANDED 2026-12-15 in the same session window (landing `9f6a6508`, verdict gate session `59a40803` r1 AGREE, T7 teardown done per the Status line); the claim line was left unfolded at that landing — folded 2026-12-17 by the B545 lane's corpus-hygiene pass (zed-40ad90dc@m3, `7146760a8` the claim-HEAD verification), the work verified landed on origin/develop before the fold. No open task remains on this plan.
 
 ---
 
