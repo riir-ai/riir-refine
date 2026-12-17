@@ -519,256 +519,291 @@ pub fn specs() -> Vec<GenSpec> {
 // reclassifies as a fresh exclusion instead of panicking as drift — the
 // stale-label detector cannot see environment drift on reclassified specs;
 // a future lane may want the drift check hoisted above the continue.
+//
+// i290 re-freeze (2026-12-17, the all-features lib red the Batch-552 wide
+// lane surfaced): THREE regens in one pass. (1) The clippy-side tables were
+// stale twice over — solo lane II's needless_raw_string_hashes corpus entry
+// (2026-12-12) and solo lane III's bool_assert_comparison entry (2026-12-17)
+// both postdated the i273 regen, and each atom's sorted insert reshuffled
+// every stride window past it (n changed, so the mod-n picks moved
+// everywhere). (2) The v4 tables were stale against the i270 rustc_errors
+// corpus strata (45 cases added 2026-12-11): generate_corpus() length
+// changed → the stride-40 atom slice re-picked → 69 of 76 landed v4 label
+// ids dissolved; the v4 e2e's own gate (landed id must be a current spec)
+// refused to run until the tables were pruned to the 7 survivors first —
+// the strict-panic shape is the right one, it forced the honest two-phase
+// regen. Tables: v2 104 labels / 32 exclusions (136 specs), v3 104 / 36
+// (140 specs), v4 76 / 0 (76 specs; zero interference, zero drift).
+// INSTRUMENT FINDING (disclosed, not fixed): bool_assert_comparison is the
+// first atom whose two oracle postures DISAGREE in the clean direction —
+// pass 1 probes the TOP-LEVEL wrap (wrap = allow-headers + raw file), where
+// the fixture's pub fn is a reachable API surface and the pedantic surface
+// lints fire (missing_panics_doc + must_use_candidate), so the atom reads
+// bad; pass 2 probes the LADDER's mod gen_0 wrap, where the same fixture
+// fires exactly its own lint and union-identity holds on the k1 AND every
+// window containing it. v2's pass-2 law labels it; v3's pass-1 cascade
+// (silent exclusion of unverified atoms' specs) excludes it — each lane
+// internally consistent with its own instrument, the coverage gates green
+// both sides. Re-run bars: both lanes verified 0-drift on the second run,
+// M4 PASS branch (A) (solve 100.0% at every k), stratification PASS.
+// Process note: the regen ran through a temp probe (landed ∩ produced set
+// arithmetic) + captured e2e records parsed mechanically — the hand-
+// transcription of a 104-row table dropped its tail once (78/104 rows);
+// the splice scripts parse the records instead. Temp files deleted.
 pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
-    ("gen2-k1-assign_op_pattern", &["assign_op_pattern"]), // k=1
-    ("gen2-k1-bool_comparison", &["bool_comparison"]),     // k=1
-    ("gen2-k1-byte_char_slices", &["byte_char_slices"]),   // k=1
-    ("gen2-k1-bytes_count_to_len", &["bytes_count_to_len"]), // k=1
-    ("gen2-k1-cast_abs_to_unsigned", &["cast_abs_to_unsigned"]), // k=1
-    ("gen2-k1-clone_on_copy", &["clone_on_copy"]),         // k=1
-    ("gen2-k1-collapsible_else_if", &["collapsible_else_if"]), // k=1
-    ("gen2-k1-collapsible_if", &["collapsible_if"]),       // k=1
-    ("gen2-k1-collapsible_match", &["collapsible_match"]), // k=1
-    ("gen2-k1-doc_lazy_continuation", &["doc_lazy_continuation"]), // k=1
-    ("gen2-k1-doc_markdown", &["doc_markdown"]),           // k=1
+    ("gen2-k1-assign_op_pattern", &["assign_op_pattern"]),
+    (
+        "gen2-k1-bool_assert_comparison",
+        &["bool_assert_comparison"],
+    ),
+    ("gen2-k1-bool_comparison", &["bool_comparison"]),
+    ("gen2-k1-byte_char_slices", &["byte_char_slices"]),
+    ("gen2-k1-bytes_count_to_len", &["bytes_count_to_len"]),
+    ("gen2-k1-cast_abs_to_unsigned", &["cast_abs_to_unsigned"]),
+    ("gen2-k1-clone_on_copy", &["clone_on_copy"]),
+    ("gen2-k1-collapsible_else_if", &["collapsible_else_if"]),
+    ("gen2-k1-collapsible_if", &["collapsible_if"]),
+    ("gen2-k1-collapsible_match", &["collapsible_match"]),
+    ("gen2-k1-doc_lazy_continuation", &["doc_lazy_continuation"]),
+    ("gen2-k1-doc_markdown", &["doc_markdown"]),
     (
         "gen2-k1-doc_overindented_list_items",
         &["doc_overindented_list_items"],
-    ), // k=1
-    ("gen2-k1-double_parens", &["double_parens"]),         // k=1
+    ),
+    ("gen2-k1-double_parens", &["double_parens"]),
     (
         "gen2-k1-empty_line_after_doc_comments",
         &["empty_line_after_doc_comments"],
-    ), // k=1
-    ("gen2-k1-filter_next", &["filter_next"]),             // k=1
-    ("gen2-k1-from_str_radix_10", &["from_str_radix_10"]), // k=1
-    ("gen2-k1-identity_op", &["identity_op"]),             // k=1
-    ("gen2-k1-into_iter_on_ref", &["into_iter_on_ref"]),   // k=1
-    ("gen2-k1-io_other_error", &["io_other_error"]),       // k=1
+    ),
+    ("gen2-k1-filter_next", &["filter_next"]),
+    ("gen2-k1-from_str_radix_10", &["from_str_radix_10"]),
+    ("gen2-k1-identity_op", &["identity_op"]),
+    ("gen2-k1-into_iter_on_ref", &["into_iter_on_ref"]),
+    ("gen2-k1-io_other_error", &["io_other_error"]),
     (
         "gen2-k1-items_after_statements",
         &["items_after_statements"],
-    ), // k=1
-    ("gen2-k1-iter_next_loop", &["iter_next_loop"]),       // k=1
-    ("gen2-k1-iter_nth_zero", &["iter_nth_zero"]),         // k=1
-    ("gen2-k1-iter_skip_next", &["iter_skip_next"]),       // k=1
-    ("gen2-k1-let_and_return", &["let_and_return"]),       // k=1
-    ("gen2-k1-let_unit_value", &["let_unit_value"]),       // k=1
-    ("gen2-k1-manual_clamp", &["manual_clamp"]),           // k=1
-    ("gen2-k1-manual_let_else", &["manual_let_else"]),     // k=1
-    ("gen2-k1-manual_map", &["manual_map"]),               // k=1
-    ("gen2-k1-manual_next_back", &["manual_next_back"]),   // k=1
-    ("gen2-k1-manual_ok_err", &["manual_ok_err"]),         // k=1
-    ("gen2-k1-manual_range_contains", &["manual_range_contains"]), // k=1
-    ("gen2-k1-manual_range_patterns", &["manual_range_patterns"]), // k=1
-    ("gen2-k1-manual_repeat_n", &["manual_repeat_n"]),     // k=1
-    ("gen2-k1-manual_slice_fill", &["manual_slice_fill"]), // k=1
-    ("gen2-k1-manual_string_new", &["manual_string_new"]), // k=1
-    ("gen2-k1-manual_unwrap_or", &["manual_unwrap_or"]),   // k=1
-    ("gen2-k1-map_clone", &["map_clone"]),                 // k=1
-    ("gen2-k1-map_flatten", &["map_flatten"]),             // k=1
-    ("gen2-k1-map_or_identity", &["map_or_identity"]),     // k=1
-    ("gen2-k1-map_unwrap_or", &["map_unwrap_or"]),         // k=1
-    ("gen2-k1-match_bool", &["match_bool"]),               // k=1
+    ),
+    ("gen2-k1-iter_next_loop", &["iter_next_loop"]),
+    ("gen2-k1-iter_nth_zero", &["iter_nth_zero"]),
+    ("gen2-k1-iter_skip_next", &["iter_skip_next"]),
+    ("gen2-k1-let_and_return", &["let_and_return"]),
+    ("gen2-k1-let_unit_value", &["let_unit_value"]),
+    ("gen2-k1-manual_clamp", &["manual_clamp"]),
+    ("gen2-k1-manual_let_else", &["manual_let_else"]),
+    ("gen2-k1-manual_map", &["manual_map"]),
+    ("gen2-k1-manual_next_back", &["manual_next_back"]),
+    ("gen2-k1-manual_ok_err", &["manual_ok_err"]),
+    ("gen2-k1-manual_range_contains", &["manual_range_contains"]),
+    ("gen2-k1-manual_range_patterns", &["manual_range_patterns"]),
+    ("gen2-k1-manual_repeat_n", &["manual_repeat_n"]),
+    ("gen2-k1-manual_slice_fill", &["manual_slice_fill"]),
+    ("gen2-k1-manual_string_new", &["manual_string_new"]),
+    ("gen2-k1-manual_unwrap_or", &["manual_unwrap_or"]),
+    ("gen2-k1-map_clone", &["map_clone"]),
+    ("gen2-k1-map_flatten", &["map_flatten"]),
+    ("gen2-k1-map_or_identity", &["map_or_identity"]),
+    ("gen2-k1-map_unwrap_or", &["map_unwrap_or"]),
+    ("gen2-k1-match_bool", &["match_bool"]),
     (
         "gen2-k1-match_like_matches_macro",
         &["match_like_matches_macro"],
-    ), // k=1
-    ("gen2-k1-match_ref_pats", &["match_ref_pats"]),       // k=1
-    ("gen2-k1-match_same_arms", &["match_same_arms"]),     // k=1
+    ),
+    ("gen2-k1-match_ref_pats", &["match_ref_pats"]),
+    ("gen2-k1-match_same_arms", &["match_same_arms"]),
     (
         "gen2-k1-mem_replace_with_default",
         &["mem_replace_with_default"],
-    ), // k=1
+    ),
     (
         "gen2-k1-multiple_bound_locations",
         &["multiple_bound_locations"],
-    ), // k=1
-    ("gen2-k1-needless_bool", &["needless_bool"]),         // k=1
-    ("gen2-k1-needless_bool_assign", &["needless_bool_assign"]), // k=1
+    ),
+    ("gen2-k1-needless_bool", &["needless_bool"]),
+    ("gen2-k1-needless_bool_assign", &["needless_bool_assign"]),
     (
         "gen2-k1-needless_borrowed_reference",
         &["needless_borrowed_reference"],
-    ), // k=1
-    ("gen2-k1-needless_late_init", &["needless_late_init"]), // k=1
-    ("gen2-k1-needless_lifetimes", &["needless_lifetimes"]), // k=1
+    ),
+    ("gen2-k1-needless_late_init", &["needless_late_init"]),
+    ("gen2-k1-needless_lifetimes", &["needless_lifetimes"]),
     (
         "gen2-k1-needless_option_as_deref",
         &["needless_option_as_deref"],
-    ), // k=1
-    ("gen2-k1-needless_range_loop", &["needless_range_loop"]), // k=1
-    ("gen2-k1-needless_return", &["needless_return"]),     // k=1
-    ("gen2-k1-print_with_newline", &["print_with_newline"]), // k=1
-    ("gen2-k1-ptr_offset_with_cast", &["ptr_offset_with_cast"]), // k=1
-    ("gen2-k1-question_mark", &["question_mark"]),         // k=1
-    ("gen2-k1-range_plus_one", &["range_plus_one"]),       // k=1
+    ),
+    ("gen2-k1-needless_range_loop", &["needless_range_loop"]),
+    (
+        "gen2-k1-needless_raw_string_hashes",
+        &["needless_raw_string_hashes"],
+    ),
+    ("gen2-k1-needless_return", &["needless_return"]),
+    ("gen2-k1-print_with_newline", &["print_with_newline"]),
+    ("gen2-k1-ptr_offset_with_cast", &["ptr_offset_with_cast"]),
+    ("gen2-k1-question_mark", &["question_mark"]),
+    ("gen2-k1-range_plus_one", &["range_plus_one"]),
     (
         "gen2-k1-redundant_closure_for_method_calls",
         &["redundant_closure_for_method_calls"],
-    ), // k=1
-    ("gen2-k1-redundant_field_names", &["redundant_field_names"]), // k=1
-    ("gen2-k1-redundant_slicing", &["redundant_slicing"]), // k=1
+    ),
+    ("gen2-k1-redundant_field_names", &["redundant_field_names"]),
+    ("gen2-k1-redundant_slicing", &["redundant_slicing"]),
     (
         "gen2-k1-redundant_static_lifetimes",
         &["redundant_static_lifetimes"],
-    ), // k=1
+    ),
     (
         "gen2-k1-semicolon_if_nothing_returned",
         &["semicolon_if_nothing_returned"],
-    ), // k=1
-    ("gen2-k1-single_char_add_str", &["single_char_add_str"]), // k=1
-    ("gen2-k1-single_match", &["single_match"]),           // k=1
-    ("gen2-k1-single_match_else", &["single_match_else"]), // k=1
-    ("gen2-k1-string_lit_as_bytes", &["string_lit_as_bytes"]), // k=1
-    ("gen2-k1-tabs_in_doc_comments", &["tabs_in_doc_comments"]), // k=1
+    ),
+    ("gen2-k1-single_char_add_str", &["single_char_add_str"]),
+    ("gen2-k1-single_match", &["single_match"]),
+    ("gen2-k1-single_match_else", &["single_match_else"]),
+    ("gen2-k1-string_lit_as_bytes", &["string_lit_as_bytes"]),
+    ("gen2-k1-tabs_in_doc_comments", &["tabs_in_doc_comments"]),
     (
         "gen2-k1-to_string_in_format_args",
         &["to_string_in_format_args"],
-    ), // k=1
-    ("gen2-k1-unit_arg", &["unit_arg"]),                   // k=1
-    ("gen2-k1-unnecessary_cast", &["unnecessary_cast"]),   // k=1
+    ),
+    ("gen2-k1-unit_arg", &["unit_arg"]),
+    ("gen2-k1-unnecessary_cast", &["unnecessary_cast"]),
     (
         "gen2-k1-unnecessary_lazy_evaluations",
         &["unnecessary_lazy_evaluations"],
-    ), // k=1
-    ("gen2-k1-unnecessary_map_or", &["unnecessary_map_or"]), // k=1
+    ),
+    ("gen2-k1-unnecessary_map_or", &["unnecessary_map_or"]),
     (
         "gen2-k1-unnecessary_min_or_max",
         &["unnecessary_min_or_max"],
-    ), // k=1
-    ("gen2-k1-unnecessary_unwrap", &["unnecessary_unwrap"]), // k=1
-    ("gen2-k1-unused_unit", &["unused_unit"]),             // k=1
-    ("gen2-k1-use_self", &["use_self"]),                   // k=1
-    ("gen2-k1-useless_format", &["useless_format"]),       // k=1
+    ),
+    ("gen2-k1-unnecessary_unwrap", &["unnecessary_unwrap"]),
+    ("gen2-k1-unused_unit", &["unused_unit"]),
+    ("gen2-k1-use_self", &["use_self"]),
+    ("gen2-k1-useless_format", &["useless_format"]),
     (
         "gen2-k1-wildcard_in_or_patterns",
         &["wildcard_in_or_patterns"],
-    ), // k=1
-    ("gen2-k1-write_with_newline", &["write_with_newline"]), // k=1
+    ),
+    ("gen2-k1-write_with_newline", &["write_with_newline"]),
     (
         "gen2-k2-assign_op_pattern+block_scrutinee",
         &["assign_op_pattern", "block_scrutinee"],
-    ), // k=2
+    ),
     (
-        "gen2-k2-bool_comparison+byte_char_slices",
-        &["bool_comparison", "byte_char_slices"],
-    ), // k=2
+        "gen2-k2-bool_assert_comparison+bool_comparison",
+        &["bool_assert_comparison", "bool_comparison"],
+    ),
     (
-        "gen2-k2-bytes_count_to_len+cast_abs_to_unsigned",
-        &["bytes_count_to_len", "cast_abs_to_unsigned"],
-    ), // k=2
+        "gen2-k2-byte_char_slices+bytes_count_to_len",
+        &["byte_char_slices", "bytes_count_to_len"],
+    ),
     (
-        "gen2-k2-clone_on_copy+collapsible_else_if",
-        &["clone_on_copy", "collapsible_else_if"],
-    ), // k=2
+        "gen2-k2-cast_abs_to_unsigned+clone_on_copy",
+        &["cast_abs_to_unsigned", "clone_on_copy"],
+    ),
     (
-        "gen2-k2-collapsible_if+collapsible_match",
-        &["collapsible_if", "collapsible_match"],
-    ), // k=2
+        "gen2-k2-collapsible_else_if+collapsible_if",
+        &["collapsible_else_if", "collapsible_if"],
+    ),
     (
-        "gen2-k2-doc_markdown+doc_overindented_list_items",
-        &["doc_markdown", "doc_overindented_list_items"],
-    ), // k=2
+        "gen2-k2-doc_lazy_continuation+doc_markdown",
+        &["doc_lazy_continuation", "doc_markdown"],
+    ),
     (
-        "gen2-k2-double_parens+empty_line_after_doc_comments",
-        &["double_parens", "empty_line_after_doc_comments"],
-    ), // k=2
+        "gen2-k2-doc_overindented_list_items+double_parens",
+        &["doc_overindented_list_items", "double_parens"],
+    ),
     (
-        "gen2-k2-from_str_radix_10+identity_op",
-        &["from_str_radix_10", "identity_op"],
-    ), // k=2
+        "gen2-k2-filter_next+from_str_radix_10",
+        &["filter_next", "from_str_radix_10"],
+    ),
     (
-        "gen2-k2-into_iter_on_ref+io_other_error",
-        &["into_iter_on_ref", "io_other_error"],
-    ), // k=2
+        "gen2-k2-identity_op+into_iter_on_ref",
+        &["identity_op", "into_iter_on_ref"],
+    ),
     (
-        "gen2-k2-items_after_statements+iter_next_loop",
-        &["items_after_statements", "iter_next_loop"],
-    ), // k=2
+        "gen2-k2-io_other_error+items_after_statements",
+        &["io_other_error", "items_after_statements"],
+    ),
     (
-        "gen2-k2-iter_nth_zero+iter_skip_next",
-        &["iter_nth_zero", "iter_skip_next"],
-    ), // k=2
+        "gen2-k2-iter_next_loop+iter_nth_zero",
+        &["iter_next_loop", "iter_nth_zero"],
+    ),
     (
-        "gen2-k2-let_and_return+let_unit_value",
-        &["let_and_return", "let_unit_value"],
-    ), // k=2
-    (
-        "gen2-k3-block_scrutinee+bool_comparison+byte_char_slices",
-        &["block_scrutinee", "bool_comparison", "byte_char_slices"],
-    ), // k=3
-    (
-        "gen2-k3-bytes_count_to_len+cast_abs_to_unsigned+clone_on_copy",
+        "gen2-k3-block_scrutinee+bool_assert_comparison+bool_comparison",
         &[
-            "bytes_count_to_len",
-            "cast_abs_to_unsigned",
-            "clone_on_copy",
-        ],
-    ), // k=3
-    (
-        "gen2-k3-collapsible_else_if+collapsible_if+collapsible_match",
-        &["collapsible_else_if", "collapsible_if", "collapsible_match"],
-    ), // k=3
-    (
-        "gen2-k3-doc_overindented_list_items+double_parens+empty_line_after_doc_comments",
-        &[
-            "doc_overindented_list_items",
-            "double_parens",
-            "empty_line_after_doc_comments",
-        ],
-    ), // k=3
-    (
-        "gen2-k3-identity_op+into_iter_on_ref+io_other_error",
-        &["identity_op", "into_iter_on_ref", "io_other_error"],
-    ), // k=3
-    (
-        "gen2-k3-items_after_statements+iter_next_loop+iter_nth_zero",
-        &["items_after_statements", "iter_next_loop", "iter_nth_zero"],
-    ), // k=3
-    (
-        "gen2-k3-let_and_return+let_unit_value+manual_bit_width",
-        &["let_and_return", "let_unit_value", "manual_bit_width"],
-    ), // k=3
-    (
-        "gen2-k3-manual_clamp+manual_let_else+manual_map",
-        &["manual_clamp", "manual_let_else", "manual_map"],
-    ), // k=3
-    (
-        "gen2-k4-bool_comparison+byte_char_slices+bytes_count_to_len+cast_abs_to_unsigned",
-        &[
+            "block_scrutinee",
+            "bool_assert_comparison",
             "bool_comparison",
+        ],
+    ),
+    (
+        "gen2-k3-byte_char_slices+bytes_count_to_len+cast_abs_to_unsigned",
+        &[
             "byte_char_slices",
             "bytes_count_to_len",
             "cast_abs_to_unsigned",
         ],
-    ), // k=4
+    ),
     (
-        "gen2-k4-clone_on_copy+collapsible_else_if+collapsible_if+collapsible_match",
+        "gen2-k3-clone_on_copy+collapsible_else_if+collapsible_if",
+        &["clone_on_copy", "collapsible_else_if", "collapsible_if"],
+    ),
+    (
+        "gen2-k3-doc_markdown+doc_overindented_list_items+double_parens",
         &[
+            "doc_markdown",
+            "doc_overindented_list_items",
+            "double_parens",
+        ],
+    ),
+    (
+        "gen2-k3-from_str_radix_10+identity_op+into_iter_on_ref",
+        &["from_str_radix_10", "identity_op", "into_iter_on_ref"],
+    ),
+    (
+        "gen2-k3-io_other_error+items_after_statements+iter_next_loop",
+        &["io_other_error", "items_after_statements", "iter_next_loop"],
+    ),
+    (
+        "gen2-k3-manual_bit_width+manual_clamp+manual_let_else",
+        &["manual_bit_width", "manual_clamp", "manual_let_else"],
+    ),
+    (
+        "gen2-k4-bool_assert_comparison+bool_comparison+byte_char_slices+bytes_count_to_len",
+        &[
+            "bool_assert_comparison",
+            "bool_comparison",
+            "byte_char_slices",
+            "bytes_count_to_len",
+        ],
+    ),
+    (
+        "gen2-k4-cast_abs_to_unsigned+clone_on_copy+collapsible_else_if+collapsible_if",
+        &[
+            "cast_abs_to_unsigned",
             "clone_on_copy",
             "collapsible_else_if",
             "collapsible_if",
-            "collapsible_match",
         ],
-    ), // k=4
+    ),
     (
-        "gen2-k4-from_str_radix_10+identity_op+into_iter_on_ref+io_other_error",
+        "gen2-k4-filter_next+from_str_radix_10+identity_op+into_iter_on_ref",
         &[
+            "filter_next",
             "from_str_radix_10",
             "identity_op",
             "into_iter_on_ref",
-            "io_other_error",
         ],
-    ), // k=4
+    ),
     (
-        "gen2-k4-items_after_statements+iter_next_loop+iter_nth_zero+iter_skip_next",
+        "gen2-k4-io_other_error+items_after_statements+iter_next_loop+iter_nth_zero",
         &[
+            "io_other_error",
             "items_after_statements",
             "iter_next_loop",
             "iter_nth_zero",
-            "iter_skip_next",
         ],
-    ), // k=4
+    ),
 ];
 
 /// Spec ids the freeze run EXCLUDED (real-clippy labels ≠ union gold): the
@@ -794,33 +829,19 @@ pub static EXCLUDED_IDS: &[&str] = &[
     "gen2-k1-unnecessary_sort_by",
     "gen2-k1-unreadable_literal",
     "gen2-k2-approx_constant+assert_is_empty",
-    "gen2-k2-assert_is_empty+assign_op_pattern",
-    "gen2-k2-block_scrutinee+bool_comparison",
     "gen2-k2-collapsible_match+deref_addrof",
-    "gen2-k2-deref_addrof+doc_lazy_continuation",
     "gen2-k2-empty_line_after_doc_comments+excessive_precision",
-    "gen2-k2-excessive_precision+filter_next",
     "gen2-k2-iter_skip_next+legacy_numeric_constants",
-    "gen2-k2-legacy_numeric_constants+len_without_is_empty",
     "gen2-k2-len_without_is_empty+let_and_return",
     "gen2-k3-approx_constant+assert_is_empty+assign_op_pattern",
-    "gen2-k3-assert_is_empty+assign_op_pattern+block_scrutinee",
-    "gen2-k3-collapsible_if+collapsible_match+deref_addrof",
-    "gen2-k3-deref_addrof+doc_lazy_continuation+doc_markdown",
-    "gen2-k3-double_parens+empty_line_after_doc_comments+excessive_precision",
-    "gen2-k3-excessive_precision+filter_next+from_str_radix_10",
-    "gen2-k3-iter_skip_next+legacy_numeric_constants+len_without_is_empty",
-    "gen2-k3-legacy_numeric_constants+len_without_is_empty+let_and_return",
+    "gen2-k3-collapsible_match+deref_addrof+doc_lazy_continuation",
+    "gen2-k3-empty_line_after_doc_comments+excessive_precision+filter_next",
+    "gen2-k3-iter_nth_zero+iter_skip_next+legacy_numeric_constants",
+    "gen2-k3-len_without_is_empty+let_and_return+let_unit_value",
     "gen2-k4-approx_constant+assert_is_empty+assign_op_pattern+block_scrutinee",
-    "gen2-k4-assert_is_empty+assign_op_pattern+block_scrutinee+bool_comparison",
-    "gen2-k4-collapsible_else_if+collapsible_if+collapsible_match+deref_addrof",
-    "gen2-k4-deref_addrof+doc_lazy_continuation+doc_markdown+doc_overindented_list_items",
-    "gen2-k4-double_parens+empty_line_after_doc_comments+excessive_precision+filter_next",
-    "gen2-k4-empty_line_after_doc_comments+excessive_precision+filter_next+from_str_radix_10",
-    "gen2-k4-iter_next_loop+iter_nth_zero+iter_skip_next+legacy_numeric_constants",
-    "gen2-k4-legacy_numeric_constants+len_without_is_empty+let_and_return+let_unit_value",
-    "gen2-k4-len_without_is_empty+let_and_return+let_unit_value+manual_bit_width",
-    "gen2-k4-len_without_is_empty+let_and_return+manual_bit_width+manual_clamp",
+    "gen2-k4-collapsible_match+deref_addrof+doc_lazy_continuation+doc_markdown",
+    "gen2-k4-doc_overindented_list_items+double_parens+empty_line_after_doc_comments+excessive_precision",
+    "gen2-k4-iter_skip_next+legacy_numeric_constants+len_without_is_empty+let_and_return",
 ];
 
 /// Freeze readiness for one generation: Ok(admitted count) when every spec
@@ -1089,6 +1110,7 @@ pub static EXCLUDED_IDS_V3: &[&str] = &[
     "gen3-k1-approx_constant",
     "gen3-k1-assert_is_empty",
     "gen3-k1-block_scrutinee",
+    "gen3-k1-bool_assert_comparison",
     "gen3-k1-deref_addrof",
     "gen3-k1-excessive_precision",
     "gen3-k1-legacy_numeric_constants",
@@ -1106,32 +1128,20 @@ pub static EXCLUDED_IDS_V3: &[&str] = &[
     "gen3-k1-unnecessary_sort_by",
     "gen3-k1-unreadable_literal",
     "gen3-k2-approx_constant+assert_is_empty",
-    "gen3-k2-assert_is_empty+assign_op_pattern",
-    "gen3-k2-block_scrutinee+bool_comparison",
+    "gen3-k2-bool_assert_comparison+bool_comparison",
     "gen3-k2-collapsible_match+deref_addrof",
-    "gen3-k2-deref_addrof+doc_lazy_continuation",
     "gen3-k2-empty_line_after_doc_comments+excessive_precision",
-    "gen3-k2-excessive_precision+filter_next",
-    "gen3-k2-iter_skip_next+legacy_numeric_constants",
     "gen3-k2-persist_array_default+persist_comment_arm",
-    "gen3-k3-block_scrutinee+bool_comparison+byte_char_slices",
-    "gen3-k3-collapsible_match+deref_addrof+doc_lazy_continuation",
-    "gen3-k3-deref_addrof+doc_lazy_continuation+doc_markdown",
-    "gen3-k3-empty_line_after_doc_comments+excessive_precision+filter_next",
-    "gen3-k3-excessive_precision+filter_next+from_str_radix_10",
-    "gen3-k3-iter_nth_zero+iter_skip_next+legacy_numeric_constants",
-    "gen3-k3-iter_skip_next+legacy_numeric_constants+len_without_is_empty",
-    "gen3-k3-len_without_is_empty+let_and_return+let_unit_value",
+    "gen3-k3-assign_op_pattern+block_scrutinee+bool_assert_comparison",
+    "gen3-k3-collapsible_if+collapsible_match+deref_addrof",
+    "gen3-k3-double_parens+empty_line_after_doc_comments+excessive_precision",
+    "gen3-k3-legacy_numeric_constants+len_without_is_empty+let_and_return",
     "gen3-k3-persist_array_default+persist_comment_arm+persist_comment_hoist",
     "gen3-k3-persist_useless_format+approx_constant+assert_is_empty",
-    "gen3-k3-persist_useless_format+assert_is_empty+assign_op_pattern",
     "gen3-k4-approx_constant+assert_is_empty+assign_op_pattern+block_scrutinee",
-    "gen3-k4-assert_is_empty+assign_op_pattern+block_scrutinee+bool_comparison",
-    "gen3-k4-collapsible_else_if+collapsible_if+collapsible_match+deref_addrof",
-    "gen3-k4-deref_addrof+doc_lazy_continuation+doc_markdown+doc_overindented_list_items",
-    "gen3-k4-double_parens+empty_line_after_doc_comments+excessive_precision+filter_next",
-    "gen3-k4-empty_line_after_doc_comments+excessive_precision+filter_next+from_str_radix_10",
-    "gen3-k4-iter_next_loop+iter_nth_zero+iter_skip_next+legacy_numeric_constants",
+    "gen3-k4-bool_assert_comparison+bool_comparison+byte_char_slices+bytes_count_to_len",
+    "gen3-k4-collapsible_match+deref_addrof+doc_lazy_continuation+doc_markdown",
+    "gen3-k4-doc_overindented_list_items+double_parens+empty_line_after_doc_comments+excessive_precision",
     "gen3-k4-persist_array_default+persist_comment_arm+persist_comment_hoist+persist_useless_format",
 ];
 
@@ -1141,250 +1151,245 @@ pub static EXCLUDED_IDS_V3: &[&str] = &[
 // specs (38 corpus atoms + 4 persist atoms, and all k>=2 composites),
 // oracle labels == union-of-atom gold 72/72 against real clippy.
 pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
-    ("gen3-k1-assign_op_pattern", &["assign_op_pattern"]), // k=1
-    ("gen3-k1-bool_comparison", &["bool_comparison"]),     // k=1
-    ("gen3-k1-byte_char_slices", &["byte_char_slices"]),   // k=1
-    ("gen3-k1-bytes_count_to_len", &["bytes_count_to_len"]), // k=1
-    ("gen3-k1-cast_abs_to_unsigned", &["cast_abs_to_unsigned"]), // k=1
-    ("gen3-k1-clone_on_copy", &["clone_on_copy"]),         // k=1
-    ("gen3-k1-collapsible_else_if", &["collapsible_else_if"]), // k=1
-    ("gen3-k1-collapsible_if", &["collapsible_if"]),       // k=1
-    ("gen3-k1-collapsible_match", &["collapsible_match"]), // k=1
-    ("gen3-k1-doc_lazy_continuation", &["doc_lazy_continuation"]), // k=1
-    ("gen3-k1-doc_markdown", &["doc_markdown"]),           // k=1
+    ("gen3-k1-assign_op_pattern", &["assign_op_pattern"]),
+    ("gen3-k1-bool_comparison", &["bool_comparison"]),
+    ("gen3-k1-byte_char_slices", &["byte_char_slices"]),
+    ("gen3-k1-bytes_count_to_len", &["bytes_count_to_len"]),
+    ("gen3-k1-cast_abs_to_unsigned", &["cast_abs_to_unsigned"]),
+    ("gen3-k1-clone_on_copy", &["clone_on_copy"]),
+    ("gen3-k1-collapsible_else_if", &["collapsible_else_if"]),
+    ("gen3-k1-collapsible_if", &["collapsible_if"]),
+    ("gen3-k1-collapsible_match", &["collapsible_match"]),
+    ("gen3-k1-doc_lazy_continuation", &["doc_lazy_continuation"]),
+    ("gen3-k1-doc_markdown", &["doc_markdown"]),
     (
         "gen3-k1-doc_overindented_list_items",
         &["doc_overindented_list_items"],
-    ), // k=1
-    ("gen3-k1-double_parens", &["double_parens"]),         // k=1
+    ),
+    ("gen3-k1-double_parens", &["double_parens"]),
     (
         "gen3-k1-empty_line_after_doc_comments",
         &["empty_line_after_doc_comments"],
-    ), // k=1
-    ("gen3-k1-filter_next", &["filter_next"]),             // k=1
-    ("gen3-k1-from_str_radix_10", &["from_str_radix_10"]), // k=1
-    ("gen3-k1-identity_op", &["identity_op"]),             // k=1
-    ("gen3-k1-into_iter_on_ref", &["into_iter_on_ref"]),   // k=1
-    ("gen3-k1-io_other_error", &["io_other_error"]),       // k=1
+    ),
+    ("gen3-k1-filter_next", &["filter_next"]),
+    ("gen3-k1-from_str_radix_10", &["from_str_radix_10"]),
+    ("gen3-k1-identity_op", &["identity_op"]),
+    ("gen3-k1-into_iter_on_ref", &["into_iter_on_ref"]),
+    ("gen3-k1-io_other_error", &["io_other_error"]),
     (
         "gen3-k1-items_after_statements",
         &["items_after_statements"],
-    ), // k=1
-    ("gen3-k1-iter_next_loop", &["iter_next_loop"]),       // k=1
-    ("gen3-k1-iter_nth_zero", &["iter_nth_zero"]),         // k=1
-    ("gen3-k1-iter_skip_next", &["iter_skip_next"]),       // k=1
-    ("gen3-k1-let_and_return", &["let_and_return"]),       // k=1
-    ("gen3-k1-let_unit_value", &["let_unit_value"]),       // k=1
-    ("gen3-k1-manual_clamp", &["manual_clamp"]),           // k=1
-    ("gen3-k1-manual_let_else", &["manual_let_else"]),     // k=1
-    ("gen3-k1-manual_map", &["manual_map"]),               // k=1
-    ("gen3-k1-manual_next_back", &["manual_next_back"]),   // k=1
-    ("gen3-k1-manual_ok_err", &["manual_ok_err"]),         // k=1
-    ("gen3-k1-manual_range_contains", &["manual_range_contains"]), // k=1
-    ("gen3-k1-manual_range_patterns", &["manual_range_patterns"]), // k=1
-    ("gen3-k1-manual_repeat_n", &["manual_repeat_n"]),     // k=1
-    ("gen3-k1-manual_slice_fill", &["manual_slice_fill"]), // k=1
-    ("gen3-k1-manual_string_new", &["manual_string_new"]), // k=1
-    ("gen3-k1-manual_unwrap_or", &["manual_unwrap_or"]),   // k=1
-    ("gen3-k1-map_clone", &["map_clone"]),                 // k=1
-    ("gen3-k1-map_flatten", &["map_flatten"]),             // k=1
-    ("gen3-k1-map_or_identity", &["map_or_identity"]),     // k=1
-    ("gen3-k1-map_unwrap_or", &["map_unwrap_or"]),         // k=1
-    ("gen3-k1-match_bool", &["match_bool"]),               // k=1
+    ),
+    ("gen3-k1-iter_next_loop", &["iter_next_loop"]),
+    ("gen3-k1-iter_nth_zero", &["iter_nth_zero"]),
+    ("gen3-k1-iter_skip_next", &["iter_skip_next"]),
+    ("gen3-k1-let_and_return", &["let_and_return"]),
+    ("gen3-k1-let_unit_value", &["let_unit_value"]),
+    ("gen3-k1-manual_clamp", &["manual_clamp"]),
+    ("gen3-k1-manual_let_else", &["manual_let_else"]),
+    ("gen3-k1-manual_map", &["manual_map"]),
+    ("gen3-k1-manual_next_back", &["manual_next_back"]),
+    ("gen3-k1-manual_ok_err", &["manual_ok_err"]),
+    ("gen3-k1-manual_range_contains", &["manual_range_contains"]),
+    ("gen3-k1-manual_range_patterns", &["manual_range_patterns"]),
+    ("gen3-k1-manual_repeat_n", &["manual_repeat_n"]),
+    ("gen3-k1-manual_slice_fill", &["manual_slice_fill"]),
+    ("gen3-k1-manual_string_new", &["manual_string_new"]),
+    ("gen3-k1-manual_unwrap_or", &["manual_unwrap_or"]),
+    ("gen3-k1-map_clone", &["map_clone"]),
+    ("gen3-k1-map_flatten", &["map_flatten"]),
+    ("gen3-k1-map_or_identity", &["map_or_identity"]),
+    ("gen3-k1-map_unwrap_or", &["map_unwrap_or"]),
+    ("gen3-k1-match_bool", &["match_bool"]),
     (
         "gen3-k1-match_like_matches_macro",
         &["match_like_matches_macro"],
-    ), // k=1
-    ("gen3-k1-match_ref_pats", &["match_ref_pats"]),       // k=1
-    ("gen3-k1-match_same_arms", &["match_same_arms"]),     // k=1
+    ),
+    ("gen3-k1-match_ref_pats", &["match_ref_pats"]),
+    ("gen3-k1-match_same_arms", &["match_same_arms"]),
     (
         "gen3-k1-mem_replace_with_default",
         &["mem_replace_with_default"],
-    ), // k=1
+    ),
     (
         "gen3-k1-multiple_bound_locations",
         &["multiple_bound_locations"],
-    ), // k=1
-    ("gen3-k1-needless_bool", &["needless_bool"]),         // k=1
-    ("gen3-k1-needless_bool_assign", &["needless_bool_assign"]), // k=1
+    ),
+    ("gen3-k1-needless_bool", &["needless_bool"]),
+    ("gen3-k1-needless_bool_assign", &["needless_bool_assign"]),
     (
         "gen3-k1-needless_borrowed_reference",
         &["needless_borrowed_reference"],
-    ), // k=1
-    ("gen3-k1-needless_late_init", &["needless_late_init"]), // k=1
-    ("gen3-k1-needless_lifetimes", &["needless_lifetimes"]), // k=1
+    ),
+    ("gen3-k1-needless_late_init", &["needless_late_init"]),
+    ("gen3-k1-needless_lifetimes", &["needless_lifetimes"]),
     (
         "gen3-k1-needless_option_as_deref",
         &["needless_option_as_deref"],
-    ), // k=1
-    ("gen3-k1-needless_range_loop", &["needless_range_loop"]), // k=1
-    ("gen3-k1-needless_return", &["needless_return"]),     // k=1
-    ("gen3-k1-persist_comment_arm", &["single_match_else"]), // k=1
-    ("gen3-k1-persist_comment_hoist", &["items_after_statements"]), // k=1
-    ("gen3-k1-persist_useless_format", &["useless_format"]), // k=1
-    ("gen3-k1-print_with_newline", &["print_with_newline"]), // k=1
-    ("gen3-k1-ptr_offset_with_cast", &["ptr_offset_with_cast"]), // k=1
-    ("gen3-k1-question_mark", &["question_mark"]),         // k=1
-    ("gen3-k1-range_plus_one", &["range_plus_one"]),       // k=1
+    ),
+    ("gen3-k1-needless_range_loop", &["needless_range_loop"]),
+    (
+        "gen3-k1-needless_raw_string_hashes",
+        &["needless_raw_string_hashes"],
+    ),
+    ("gen3-k1-needless_return", &["needless_return"]),
+    ("gen3-k1-persist_comment_arm", &["single_match_else"]),
+    ("gen3-k1-persist_comment_hoist", &["items_after_statements"]),
+    ("gen3-k1-persist_useless_format", &["useless_format"]),
+    ("gen3-k1-print_with_newline", &["print_with_newline"]),
+    ("gen3-k1-ptr_offset_with_cast", &["ptr_offset_with_cast"]),
+    ("gen3-k1-question_mark", &["question_mark"]),
+    ("gen3-k1-range_plus_one", &["range_plus_one"]),
     (
         "gen3-k1-redundant_closure_for_method_calls",
         &["redundant_closure_for_method_calls"],
-    ), // k=1
-    ("gen3-k1-redundant_field_names", &["redundant_field_names"]), // k=1
-    ("gen3-k1-redundant_slicing", &["redundant_slicing"]), // k=1
+    ),
+    ("gen3-k1-redundant_field_names", &["redundant_field_names"]),
+    ("gen3-k1-redundant_slicing", &["redundant_slicing"]),
     (
         "gen3-k1-redundant_static_lifetimes",
         &["redundant_static_lifetimes"],
-    ), // k=1
+    ),
     (
         "gen3-k1-semicolon_if_nothing_returned",
         &["semicolon_if_nothing_returned"],
-    ), // k=1
-    ("gen3-k1-single_char_add_str", &["single_char_add_str"]), // k=1
-    ("gen3-k1-single_match", &["single_match"]),           // k=1
-    ("gen3-k1-single_match_else", &["single_match_else"]), // k=1
-    ("gen3-k1-string_lit_as_bytes", &["string_lit_as_bytes"]), // k=1
-    ("gen3-k1-tabs_in_doc_comments", &["tabs_in_doc_comments"]), // k=1
+    ),
+    ("gen3-k1-single_char_add_str", &["single_char_add_str"]),
+    ("gen3-k1-single_match", &["single_match"]),
+    ("gen3-k1-single_match_else", &["single_match_else"]),
+    ("gen3-k1-string_lit_as_bytes", &["string_lit_as_bytes"]),
+    ("gen3-k1-tabs_in_doc_comments", &["tabs_in_doc_comments"]),
     (
         "gen3-k1-to_string_in_format_args",
         &["to_string_in_format_args"],
-    ), // k=1
-    ("gen3-k1-unit_arg", &["unit_arg"]),                   // k=1
-    ("gen3-k1-unnecessary_cast", &["unnecessary_cast"]),   // k=1
+    ),
+    ("gen3-k1-unit_arg", &["unit_arg"]),
+    ("gen3-k1-unnecessary_cast", &["unnecessary_cast"]),
     (
         "gen3-k1-unnecessary_lazy_evaluations",
         &["unnecessary_lazy_evaluations"],
-    ), // k=1
-    ("gen3-k1-unnecessary_map_or", &["unnecessary_map_or"]), // k=1
+    ),
+    ("gen3-k1-unnecessary_map_or", &["unnecessary_map_or"]),
     (
         "gen3-k1-unnecessary_min_or_max",
         &["unnecessary_min_or_max"],
-    ), // k=1
-    ("gen3-k1-unnecessary_unwrap", &["unnecessary_unwrap"]), // k=1
-    ("gen3-k1-unused_unit", &["unused_unit"]),             // k=1
-    ("gen3-k1-use_self", &["use_self"]),                   // k=1
-    ("gen3-k1-useless_format", &["useless_format"]),       // k=1
+    ),
+    ("gen3-k1-unnecessary_unwrap", &["unnecessary_unwrap"]),
+    ("gen3-k1-unused_unit", &["unused_unit"]),
+    ("gen3-k1-use_self", &["use_self"]),
+    ("gen3-k1-useless_format", &["useless_format"]),
     (
         "gen3-k1-wildcard_in_or_patterns",
         &["wildcard_in_or_patterns"],
-    ), // k=1
-    ("gen3-k1-write_with_newline", &["write_with_newline"]), // k=1
+    ),
+    ("gen3-k1-write_with_newline", &["write_with_newline"]),
     (
         "gen3-k2-assign_op_pattern+block_scrutinee",
         &["assign_op_pattern", "block_scrutinee"],
-    ), // k=2
+    ),
     (
-        "gen3-k2-bool_comparison+byte_char_slices",
-        &["bool_comparison", "byte_char_slices"],
-    ), // k=2
+        "gen3-k2-byte_char_slices+bytes_count_to_len",
+        &["byte_char_slices", "bytes_count_to_len"],
+    ),
     (
-        "gen3-k2-bytes_count_to_len+cast_abs_to_unsigned",
-        &["bytes_count_to_len", "cast_abs_to_unsigned"],
-    ), // k=2
+        "gen3-k2-cast_abs_to_unsigned+clone_on_copy",
+        &["cast_abs_to_unsigned", "clone_on_copy"],
+    ),
     (
-        "gen3-k2-clone_on_copy+collapsible_else_if",
-        &["clone_on_copy", "collapsible_else_if"],
-    ), // k=2
+        "gen3-k2-collapsible_else_if+collapsible_if",
+        &["collapsible_else_if", "collapsible_if"],
+    ),
     (
-        "gen3-k2-collapsible_if+collapsible_match",
-        &["collapsible_if", "collapsible_match"],
-    ), // k=2
+        "gen3-k2-doc_lazy_continuation+doc_markdown",
+        &["doc_lazy_continuation", "doc_markdown"],
+    ),
     (
-        "gen3-k2-doc_markdown+doc_overindented_list_items",
-        &["doc_markdown", "doc_overindented_list_items"],
-    ), // k=2
+        "gen3-k2-doc_overindented_list_items+double_parens",
+        &["doc_overindented_list_items", "double_parens"],
+    ),
     (
-        "gen3-k2-double_parens+empty_line_after_doc_comments",
-        &["double_parens", "empty_line_after_doc_comments"],
-    ), // k=2
+        "gen3-k2-filter_next+from_str_radix_10",
+        &["filter_next", "from_str_radix_10"],
+    ),
     (
-        "gen3-k2-from_str_radix_10+identity_op",
-        &["from_str_radix_10", "identity_op"],
-    ), // k=2
+        "gen3-k2-identity_op+into_iter_on_ref",
+        &["identity_op", "into_iter_on_ref"],
+    ),
     (
-        "gen3-k2-into_iter_on_ref+io_other_error",
-        &["into_iter_on_ref", "io_other_error"],
-    ), // k=2
+        "gen3-k2-io_other_error+items_after_statements",
+        &["io_other_error", "items_after_statements"],
+    ),
     (
-        "gen3-k2-items_after_statements+iter_next_loop",
-        &["items_after_statements", "iter_next_loop"],
-    ), // k=2
-    (
-        "gen3-k2-iter_nth_zero+iter_skip_next",
-        &["iter_nth_zero", "iter_skip_next"],
-    ), // k=2
+        "gen3-k2-iter_next_loop+iter_nth_zero",
+        &["iter_next_loop", "iter_nth_zero"],
+    ),
     (
         "gen3-k2-persist_comment_hoist+persist_useless_format",
         &["items_after_statements", "useless_format"],
-    ), // k=2
+    ),
     (
-        "gen3-k3-assign_op_pattern+block_scrutinee+bool_comparison",
-        &["assign_op_pattern", "block_scrutinee", "bool_comparison"],
-    ), // k=3
+        "gen3-k3-bool_comparison+byte_char_slices+bytes_count_to_len",
+        &["bool_comparison", "byte_char_slices", "bytes_count_to_len"],
+    ),
     (
-        "gen3-k3-byte_char_slices+bytes_count_to_len+cast_abs_to_unsigned",
+        "gen3-k3-cast_abs_to_unsigned+clone_on_copy+collapsible_else_if",
         &[
-            "byte_char_slices",
-            "bytes_count_to_len",
             "cast_abs_to_unsigned",
+            "clone_on_copy",
+            "collapsible_else_if",
         ],
-    ), // k=3
+    ),
     (
-        "gen3-k3-clone_on_copy+collapsible_else_if+collapsible_if",
-        &["clone_on_copy", "collapsible_else_if", "collapsible_if"],
-    ), // k=3
-    (
-        "gen3-k3-doc_markdown+doc_overindented_list_items+double_parens",
+        "gen3-k3-doc_lazy_continuation+doc_markdown+doc_overindented_list_items",
         &[
+            "doc_lazy_continuation",
             "doc_markdown",
             "doc_overindented_list_items",
-            "double_parens",
         ],
-    ), // k=3
+    ),
     (
-        "gen3-k3-from_str_radix_10+identity_op+into_iter_on_ref",
-        &["from_str_radix_10", "identity_op", "into_iter_on_ref"],
-    ), // k=3
+        "gen3-k3-filter_next+from_str_radix_10+identity_op",
+        &["filter_next", "from_str_radix_10", "identity_op"],
+    ),
     (
-        "gen3-k3-io_other_error+items_after_statements+iter_next_loop",
-        &["io_other_error", "items_after_statements", "iter_next_loop"],
-    ), // k=3
-    (
-        "gen3-k4-bool_comparison+byte_char_slices+bytes_count_to_len+cast_abs_to_unsigned",
+        "gen3-k3-into_iter_on_ref+io_other_error+items_after_statements",
         &[
-            "bool_comparison",
-            "byte_char_slices",
-            "bytes_count_to_len",
+            "into_iter_on_ref",
+            "io_other_error",
+            "items_after_statements",
+        ],
+    ),
+    (
+        "gen3-k3-iter_next_loop+iter_nth_zero+iter_skip_next",
+        &["iter_next_loop", "iter_nth_zero", "iter_skip_next"],
+    ),
+    (
+        "gen3-k4-cast_abs_to_unsigned+clone_on_copy+collapsible_else_if+collapsible_if",
+        &[
             "cast_abs_to_unsigned",
-        ],
-    ), // k=4
-    (
-        "gen3-k4-clone_on_copy+collapsible_else_if+collapsible_if+collapsible_match",
-        &[
             "clone_on_copy",
             "collapsible_else_if",
             "collapsible_if",
-            "collapsible_match",
         ],
-    ), // k=4
+    ),
     (
-        "gen3-k4-from_str_radix_10+identity_op+into_iter_on_ref+io_other_error",
+        "gen3-k4-filter_next+from_str_radix_10+identity_op+into_iter_on_ref",
         &[
+            "filter_next",
             "from_str_radix_10",
             "identity_op",
             "into_iter_on_ref",
-            "io_other_error",
         ],
-    ), // k=4
+    ),
     (
-        "gen3-k4-items_after_statements+iter_next_loop+iter_nth_zero+iter_skip_next",
+        "gen3-k4-io_other_error+items_after_statements+iter_next_loop+iter_nth_zero",
         &[
+            "io_other_error",
             "items_after_statements",
             "iter_next_loop",
             "iter_nth_zero",
-            "iter_skip_next",
         ],
-    ), // k=4
+    ),
 ];
 
 /// Freeze readiness for generation 3 — Err until the freeze e2e lands the
@@ -1862,194 +1867,194 @@ pub static EXCLUDED_IDS_V4: &[&str] = &[];
 
 /// The generation-4 frozen labels (spec id → the DISTINCT member error-code
 /// set real rustc produced on the composed broken file at freeze time) —
-/// landed by the freeze e2e. Re-frozen 2026-10-07 (76/76 verified: 40 k1 +
-/// 16 k2 + 12 k3 + 8 k4) after the 9cfd0c33 corpus expansion moved the
-/// stride-40 atom slice.
+/// landed by the freeze e2e. Re-frozen 2026-12-17 (i290: 76/76 verified: 40
+/// k1 + 16 k2 + 12 k3 + 8 k4, zero exclusions, zero drift) after the i270
+/// corpus strata moved the stride-40 atom slice.
 pub static FROZEN_LABELS_V4: &[(&str, &[&str])] = &[
-    ("gen4-k1-gen_e0382_clone_00_u8", &["E0382"]),  // k=1
-    ("gen4-k1-gen_e0382_clone_05_u8", &["E0382"]),  // k=1
-    ("gen4-k1-gen_e0382_clone_10_i32", &["E0382"]), // k=1
-    ("gen4-k1-gen_e0382_clone_15_u16", &["E0382"]), // k=1
-    ("gen4-k1-gen_e0382_clone_swap_01_u8", &["E0382"]), // k=1
-    ("gen4-k1-gen_e0382_ncswap_03_u16", &["E0382"]), // k=1
-    ("gen4-k1-gen_e0382_ncswap_08_i16", &["E0382"]), // k=1
-    ("gen4-k1-gen_e0499_flat_00_00_u8", &["E0499"]), // k=1
-    ("gen4-k1-gen_e0499_flat_01_00_i32", &["E0499"]), // k=1
-    ("gen4-k1-gen_e0499_flat_02_00_u64", &["E0499"]), // k=1
-    ("gen4-k1-gen_e0499_flat_03_00_i16", &["E0499"]), // k=1
-    ("gen4-k1-gen_e0499_flat_04_00_u32", &["E0499"]), // k=1
-    ("gen4-k1-gen_e0502_copy_00_u8", &["E0502"]),   // k=1
-    ("gen4-k1-gen_e0502_copy_05_i32", &["E0502"]),  // k=1
-    ("gen4-k1-gen_e0502_copy_10_u16", &["E0502"]),  // k=1
-    ("gen4-k1-gen_e0502_copy_15_u32", &["E0502"]),  // k=1
-    ("gen4-k1-gen_e0502_len_00", &["E0502"]),       // k=1
-    ("gen4-k1-gen_e0502_len_05", &["E0502"]),       // k=1
-    ("gen4-k1-gen_e0502_len_10", &["E0502"]),       // k=1
-    ("gen4-k1-gen_e0505_clone_00_u8", &["E0505"]),  // k=1
-    ("gen4-k1-gen_e0505_clone_05_u8", &["E0505"]),  // k=1
-    ("gen4-k1-gen_e0505_clone_10_i32", &["E0505"]), // k=1
-    ("gen4-k1-gen_e0505_clone_15_u64", &["E0505"]), // k=1
-    ("gen4-k1-gen_e0505_ncswap_00_u8", &["E0505"]), // k=1
-    ("gen4-k1-gen_e0505_ncswap_05_u32", &["E0505"]), // k=1
-    ("gen4-k1-gen_e0505_ncswap_10_i64", &["E0505"]), // k=1
-    ("gen4-k1-gen_e0507_field_00_v_u8", &["E0507"]), // k=1
-    ("gen4-k1-gen_e0507_field_05_w_u16", &["E0507"]), // k=1
-    ("gen4-k1-gen_e0596_mut_00_u8", &["E0596"]),    // k=1
-    ("gen4-k1-gen_e0596_mut_05_i32", &["E0596"]),   // k=1
-    ("gen4-k1-gen_e0596_mut_10_u32", &["E0596"]),   // k=1
-    ("gen4-k1-gen_e0596_str_00", &["E0596"]),       // k=1
-    ("gen4-k1-gen_e0597_as_str_00_alpha", &["E0597"]), // k=1
-    ("gen4-k1-gen_e0597_fmt_00", &["E0597"]),       // k=1
-    ("gen4-k1-gen_e0597_slice_00_u8", &["E0597"]),  // k=1
-    ("gen4-k1-gen_e0597_slice_05_u16", &["E0597"]), // k=1
-    ("gen4-k1-gen_e0597_str_borrow_00_hello", &["E0597"]), // k=1
-    ("gen4-k1-gen_e0597_str_borrow_05_lifetime", &["E0597"]), // k=1
-    ("gen4-k1-gen_e0597_str_idx_00", &["E0597"]),   // k=1
-    ("gen4-k1-gen_e0597_str_idx_05", &["E0597"]),   // k=1
+    ("gen4-k1-gen_e0373_str_05_box", &["E0373"]),
+    ("gen4-k1-gen_e0373_sum_01_u32", &["E0373"]),
+    ("gen4-k1-gen_e0373_sum_07_i64", &["E0373"]),
+    ("gen4-k1-gen_e0373_sum_13_u8", &["E0373"]),
+    ("gen4-k1-gen_e0382_clone_04_u8", &["E0382"]),
+    ("gen4-k1-gen_e0382_clone_10_i32", &["E0382"]),
+    ("gen4-k1-gen_e0382_clone_16_u32", &["E0382"]),
+    ("gen4-k1-gen_e0382_clone_swap_00_u8", &["E0382"]),
+    ("gen4-k1-gen_e0382_ncswap_00_u8", &["E0382"]),
+    ("gen4-k1-gen_e0382_ncswap_06_u64", &["E0382"]),
+    ("gen4-k1-gen_e0425_typo_fn_00_fetch", &["E0425"]),
+    ("gen4-k1-gen_e0499_flat_00_02_u8", &["E0499"]),
+    ("gen4-k1-gen_e0499_flat_01_03_i32", &["E0499"]),
+    ("gen4-k1-gen_e0499_flat_02_04_u64", &["E0499"]),
+    ("gen4-k1-gen_e0499_flat_04_00_u32", &["E0499"]),
+    ("gen4-k1-gen_e0502_copy_01_u8", &["E0502"]),
+    ("gen4-k1-gen_e0502_copy_07_i32", &["E0502"]),
+    ("gen4-k1-gen_e0502_copy_13_i64", &["E0502"]),
+    ("gen4-k1-gen_e0502_copy_19_i32", &["E0502"]),
+    ("gen4-k1-gen_e0502_len_05", &["E0502"]),
+    ("gen4-k1-gen_e0502_len_11", &["E0502"]),
+    ("gen4-k1-gen_e0505_clone_02_u8", &["E0505"]),
+    ("gen4-k1-gen_e0505_clone_08_u8", &["E0505"]),
+    ("gen4-k1-gen_e0505_clone_14_i32", &["E0505"]),
+    ("gen4-k1-gen_e0505_ncswap_00_u8", &["E0505"]),
+    ("gen4-k1-gen_e0505_ncswap_06_u64", &["E0505"]),
+    ("gen4-k1-gen_e0507_field_02_v_i32", &["E0507"]),
+    ("gen4-k1-gen_e0507_field_08_data_u32", &["E0507"]),
+    ("gen4-k1-gen_e0507_field_14_buf_i32", &["E0507"]),
+    ("gen4-k1-gen_e0596_mut_00_u8", &["E0596"]),
+    ("gen4-k1-gen_e0596_mut_06_i32", &["E0596"]),
+    ("gen4-k1-gen_e0596_mut_12_u64", &["E0596"]),
+    ("gen4-k1-gen_e0596_str_03", &["E0596"]),
+    ("gen4-k1-gen_e0597_as_str_04_echo-fox", &["E0597"]),
+    ("gen4-k1-gen_e0597_slice_02_i32", &["E0597"]),
+    ("gen4-k1-gen_e0597_slice_08_f32", &["E0597"]),
+    ("gen4-k1-gen_e0597_str_borrow_00_hello", &["E0597"]),
+    ("gen4-k1-gen_e0597_str_borrow_06_mutant", &["E0597"]),
+    ("gen4-k1-gen_e0597_str_idx_00", &["E0597"]),
+    ("gen4-k1-gen_e0597_str_idx_06", &["E0597"]),
     (
-        "gen4-k2-gen_e0382_clone_00_u8+gen_e0499_flat_03_00_i16",
+        "gen4-k2-gen_e0373_str_05_box+gen_e0382_ncswap_00_u8",
+        &["E0373", "E0382"],
+    ),
+    (
+        "gen4-k2-gen_e0382_clone_04_u8+gen_e0499_flat_04_00_u32",
         &["E0382", "E0499"],
-    ), // k=2
+    ),
     (
-        "gen4-k2-gen_e0382_clone_05_u8+gen_e0499_flat_04_00_u32",
+        "gen4-k2-gen_e0382_clone_swap_00_u8+gen_e0499_flat_02_04_u64",
         &["E0382", "E0499"],
-    ), // k=2
+    ),
     (
-        "gen4-k2-gen_e0382_clone_swap_01_u8+gen_e0499_flat_02_00_u64",
+        "gen4-k2-gen_e0382_ncswap_06_u64+gen_e0499_flat_01_03_i32",
         &["E0382", "E0499"],
-    ), // k=2
+    ),
     (
-        "gen4-k2-gen_e0382_ncswap_03_u16+gen_e0499_flat_00_00_u8",
-        &["E0382", "E0499"],
-    ), // k=2
+        "gen4-k2-gen_e0425_typo_fn_00_fetch+gen_e0499_flat_00_02_u8",
+        &["E0425", "E0499"],
+    ),
     (
-        "gen4-k2-gen_e0499_flat_01_00_i32+gen_e0502_copy_05_i32",
-        &["E0499", "E0502"],
-    ), // k=2
-    (
-        "gen4-k2-gen_e0502_copy_00_u8+gen_e0505_clone_00_u8",
+        "gen4-k2-gen_e0502_copy_01_u8+gen_e0505_clone_02_u8",
         &["E0502", "E0505"],
-    ), // k=2
+    ),
     (
-        "gen4-k2-gen_e0502_copy_10_u16+gen_e0505_clone_10_i32",
+        "gen4-k2-gen_e0502_copy_07_i32+gen_e0505_clone_08_u8",
         &["E0502", "E0505"],
-    ), // k=2
+    ),
     (
-        "gen4-k2-gen_e0502_copy_15_u32+gen_e0505_clone_15_u64",
+        "gen4-k2-gen_e0502_copy_13_i64+gen_e0505_clone_14_i32",
         &["E0502", "E0505"],
-    ), // k=2
+    ),
     (
-        "gen4-k2-gen_e0502_len_00+gen_e0505_ncswap_00_u8",
+        "gen4-k2-gen_e0502_copy_19_i32+gen_e0505_ncswap_00_u8",
         &["E0502", "E0505"],
-    ), // k=2
+    ),
     (
-        "gen4-k2-gen_e0505_clone_05_u8+gen_e0507_field_05_w_u16",
-        &["E0505", "E0507"],
-    ), // k=2
-    (
-        "gen4-k2-gen_e0507_field_00_v_u8+gen_e0596_mut_00_u8",
+        "gen4-k2-gen_e0507_field_02_v_i32+gen_e0596_mut_00_u8",
         &["E0507", "E0596"],
-    ), // k=2
+    ),
     (
-        "gen4-k2-gen_e0596_mut_05_i32+gen_e0597_str_borrow_05_lifetime",
+        "gen4-k2-gen_e0507_field_08_data_u32+gen_e0596_mut_06_i32",
+        &["E0507", "E0596"],
+    ),
+    (
+        "gen4-k2-gen_e0507_field_14_buf_i32+gen_e0596_mut_12_u64",
+        &["E0507", "E0596"],
+    ),
+    (
+        "gen4-k2-gen_e0596_str_03+gen_e0597_slice_08_f32",
         &["E0596", "E0597"],
-    ), // k=2
+    ),
     (
-        "gen4-k2-gen_e0596_mut_10_u32+gen_e0597_slice_00_u8",
-        &["E0596", "E0597"],
-    ), // k=2
+        "gen4-k2-gen_e0597_slice_02_i32+gen_e0373_sum_13_u8",
+        &["E0373", "E0597"],
+    ),
     (
-        "gen4-k2-gen_e0596_str_00+gen_e0597_slice_05_u16",
-        &["E0596", "E0597"],
-    ), // k=2
+        "gen4-k2-gen_e0597_str_borrow_00_hello+gen_e0373_sum_01_u32",
+        &["E0373", "E0597"],
+    ),
     (
-        "gen4-k2-gen_e0597_as_str_00_alpha+gen_e0382_clone_10_i32",
-        &["E0382", "E0597"],
-    ), // k=2
+        "gen4-k2-gen_e0597_str_borrow_06_mutant+gen_e0373_sum_07_i64",
+        &["E0373", "E0597"],
+    ),
     (
-        "gen4-k2-gen_e0597_str_borrow_00_hello+gen_e0382_ncswap_08_i16",
-        &["E0382", "E0597"],
-    ), // k=2
+        "gen4-k3-gen_e0373_str_05_box+gen_e0382_ncswap_00_u8+gen_e0425_typo_fn_00_fetch",
+        &["E0373", "E0382", "E0425"],
+    ),
     (
-        "gen4-k3-gen_e0382_ncswap_03_u16+gen_e0499_flat_00_00_u8+gen_e0502_copy_00_u8",
+        "gen4-k3-gen_e0373_sum_01_u32+gen_e0382_ncswap_06_u64+gen_e0499_flat_01_03_i32",
+        &["E0373", "E0382", "E0499"],
+    ),
+    (
+        "gen4-k3-gen_e0382_clone_swap_00_u8+gen_e0499_flat_02_04_u64+gen_e0502_copy_13_i64",
         &["E0382", "E0499", "E0502"],
-    ), // k=3
+    ),
     (
-        "gen4-k3-gen_e0499_flat_02_00_u64+gen_e0502_copy_10_u16+gen_e0505_clone_10_i32",
+        "gen4-k3-gen_e0499_flat_00_02_u8+gen_e0502_copy_01_u8+gen_e0505_clone_02_u8",
         &["E0499", "E0502", "E0505"],
-    ), // k=3
+    ),
     (
-        "gen4-k3-gen_e0499_flat_03_00_i16+gen_e0502_copy_15_u32+gen_e0505_clone_15_u64",
+        "gen4-k3-gen_e0499_flat_04_00_u32+gen_e0502_copy_19_i32+gen_e0505_ncswap_00_u8",
         &["E0499", "E0502", "E0505"],
-    ), // k=3
+    ),
     (
-        "gen4-k3-gen_e0499_flat_04_00_u32+gen_e0502_len_00+gen_e0505_ncswap_00_u8",
-        &["E0499", "E0502", "E0505"],
-    ), // k=3
-    (
-        "gen4-k3-gen_e0502_copy_05_i32+gen_e0505_clone_05_u8+gen_e0507_field_05_w_u16",
+        "gen4-k3-gen_e0502_copy_07_i32+gen_e0505_clone_08_u8+gen_e0507_field_08_data_u32",
         &["E0502", "E0505", "E0507"],
-    ), // k=3
+    ),
     (
-        "gen4-k3-gen_e0505_clone_00_u8+gen_e0507_field_00_v_u8+gen_e0596_mut_00_u8",
+        "gen4-k3-gen_e0502_len_05+gen_e0505_ncswap_06_u64+gen_e0597_as_str_04_echo-fox",
+        &["E0502", "E0505", "E0597"],
+    ),
+    (
+        "gen4-k3-gen_e0505_clone_14_i32+gen_e0507_field_14_buf_i32+gen_e0596_mut_12_u64",
         &["E0505", "E0507", "E0596"],
-    ), // k=3
+    ),
     (
-        "gen4-k3-gen_e0505_ncswap_05_u32+gen_e0597_fmt_00+gen_e0382_clone_15_u16",
-        &["E0382", "E0505", "E0597"],
-    ), // k=3
+        "gen4-k3-gen_e0507_field_02_v_i32+gen_e0596_mut_00_u8+gen_e0597_str_borrow_00_hello",
+        &["E0507", "E0596", "E0597"],
+    ),
     (
-        "gen4-k3-gen_e0596_mut_05_i32+gen_e0597_str_borrow_05_lifetime+gen_e0382_clone_swap_01_u8",
+        "gen4-k3-gen_e0596_mut_06_i32+gen_e0597_str_borrow_06_mutant+gen_e0373_sum_07_i64",
+        &["E0373", "E0596", "E0597"],
+    ),
+    (
+        "gen4-k3-gen_e0596_str_03+gen_e0597_slice_08_f32+gen_e0382_clone_10_i32",
         &["E0382", "E0596", "E0597"],
-    ), // k=3
+    ),
     (
-        "gen4-k3-gen_e0596_mut_10_u32+gen_e0597_slice_00_u8+gen_e0382_clone_00_u8",
-        &["E0382", "E0596", "E0597"],
-    ), // k=3
+        "gen4-k3-gen_e0597_slice_02_i32+gen_e0373_sum_13_u8+gen_e0382_clone_04_u8",
+        &["E0373", "E0382", "E0597"],
+    ),
     (
-        "gen4-k3-gen_e0596_str_00+gen_e0597_slice_05_u16+gen_e0382_clone_05_u8",
-        &["E0382", "E0596", "E0597"],
-    ), // k=3
+        "gen4-k4-gen_e0373_str_05_box+gen_e0382_ncswap_00_u8+gen_e0425_typo_fn_00_fetch+gen_e0499_flat_00_02_u8",
+        &["E0373", "E0382", "E0425", "E0499"],
+    ),
     (
-        "gen4-k3-gen_e0597_as_str_00_alpha+gen_e0382_clone_10_i32+gen_e0502_len_05",
-        &["E0382", "E0502", "E0597"],
-    ), // k=3
+        "gen4-k4-gen_e0502_copy_01_u8+gen_e0505_clone_02_u8+gen_e0507_field_02_v_i32+gen_e0596_mut_00_u8",
+        &["E0502", "E0505", "E0507", "E0596"],
+    ),
     (
-        "gen4-k3-gen_e0597_str_borrow_00_hello+gen_e0382_ncswap_08_i16+gen_e0499_flat_01_00_i32",
-        &["E0382", "E0499", "E0597"],
-    ), // k=3
+        "gen4-k4-gen_e0502_copy_07_i32+gen_e0505_clone_08_u8+gen_e0507_field_08_data_u32+gen_e0596_mut_06_i32",
+        &["E0502", "E0505", "E0507", "E0596"],
+    ),
     (
-        "gen4-k4-gen_e0382_clone_00_u8+gen_e0499_flat_03_00_i16+gen_e0502_copy_15_u32+gen_e0505_clone_15_u64",
-        &["E0382", "E0499", "E0502", "E0505"],
-    ), // k=4
+        "gen4-k4-gen_e0502_copy_13_i64+gen_e0505_clone_14_i32+gen_e0507_field_14_buf_i32+gen_e0596_mut_12_u64",
+        &["E0502", "E0505", "E0507", "E0596"],
+    ),
     (
-        "gen4-k4-gen_e0382_ncswap_03_u16+gen_e0499_flat_00_00_u8+gen_e0502_copy_00_u8+gen_e0505_clone_00_u8",
-        &["E0382", "E0499", "E0502", "E0505"],
-    ), // k=4
-    (
-        "gen4-k4-gen_e0499_flat_01_00_i32+gen_e0502_copy_05_i32+gen_e0505_clone_05_u8+gen_e0507_field_05_w_u16",
-        &["E0499", "E0502", "E0505", "E0507"],
-    ), // k=4
-    (
-        "gen4-k4-gen_e0502_copy_10_u16+gen_e0505_clone_10_i32+gen_e0596_mut_10_u32+gen_e0597_slice_00_u8",
+        "gen4-k4-gen_e0502_copy_19_i32+gen_e0505_ncswap_00_u8+gen_e0596_str_03+gen_e0597_slice_08_f32",
         &["E0502", "E0505", "E0596", "E0597"],
-    ), // k=4
+    ),
     (
-        "gen4-k4-gen_e0502_len_00+gen_e0505_ncswap_00_u8+gen_e0597_as_str_00_alpha+gen_e0382_clone_10_i32",
-        &["E0382", "E0502", "E0505", "E0597"],
-    ), // k=4
+        "gen4-k4-gen_e0597_slice_02_i32+gen_e0373_sum_13_u8+gen_e0382_clone_04_u8+gen_e0499_flat_04_00_u32",
+        &["E0373", "E0382", "E0499", "E0597"],
+    ),
     (
-        "gen4-k4-gen_e0507_field_00_v_u8+gen_e0596_mut_00_u8+gen_e0597_str_borrow_00_hello+gen_e0382_ncswap_08_i16",
-        &["E0382", "E0507", "E0596", "E0597"],
-    ), // k=4
+        "gen4-k4-gen_e0597_str_borrow_00_hello+gen_e0373_sum_01_u32+gen_e0382_ncswap_06_u64+gen_e0499_flat_01_03_i32",
+        &["E0373", "E0382", "E0499", "E0597"],
+    ),
     (
-        "gen4-k4-gen_e0596_mut_05_i32+gen_e0597_str_borrow_05_lifetime+gen_e0382_clone_swap_01_u8+gen_e0499_flat_02_00_u64",
-        &["E0382", "E0499", "E0596", "E0597"],
-    ), // k=4
-    (
-        "gen4-k4-gen_e0596_str_00+gen_e0597_slice_05_u16+gen_e0382_clone_05_u8+gen_e0499_flat_04_00_u32",
-        &["E0382", "E0499", "E0596", "E0597"],
-    ), // k=4
+        "gen4-k4-gen_e0597_str_borrow_06_mutant+gen_e0373_sum_07_i64+gen_e0382_clone_swap_00_u8+gen_e0499_flat_02_04_u64",
+        &["E0373", "E0382", "E0499", "E0597"],
+    ),
 ];
 
 /// Freeze readiness for generation 4 — Err until the freeze e2e lands the

@@ -64,7 +64,7 @@ use super::{DomainId, ScoredRule};
 /// as "no headroom" when it is "no deeper probe"). Batch 184 (Plan 179)
 /// appended 33 (the pin) + 40 (the band's deep end). P51a (2026-10-14)
 /// appended 37 (the pin; 40 already provides the deep rung above it).
-/// The bool_assert_comparison solo lane III (2026-12-17) appended 41 (the
+/// The `bool_assert_comparison` solo lane III (2026-12-17) appended 41 (the
 /// pin; 44 the band's deep end — 40 now sits BELOW production).
 pub const HEADROOM_DEPTHS: [usize; 12] = [8, 12, 16, 20, 24, 28, 32, 33, 37, 40, 41, 44];
 
@@ -85,8 +85,8 @@ pub const HEADROOM_DEPTHS: [usize; 12] = [8, 12, 16, 20, 24, 28, 32, 33, 37, 40,
 /// recall@1) keeps a rung ABOVE production — the probe's whole reason
 /// to exist. Keeping production at the array's deep end would zero the
 /// band by construction, which reads as "no headroom" and is actually
-/// "no deeper probe". 8 → 10 at the bool_assert_comparison solo lane III
-/// re-pin (2026-12-17 — RERANK_POOL 37 → 41; rungs 41 + 44 appended, the
+/// "no deeper probe". 8 → 10 at the `bool_assert_comparison` solo lane III
+/// re-pin (2026-12-17 — `RERANK_POOL` 37 → 41; rungs 41 + 44 appended, the
 /// band's deep end moves above the new production).
 pub const PROD_DEPTH_IDX: usize = 10;
 
