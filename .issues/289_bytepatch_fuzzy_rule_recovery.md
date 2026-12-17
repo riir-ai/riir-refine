@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** T1 item and match regression passed, promotion withheld · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** T1 paired AST regression passed, promotion withheld · offline POC · 2026-12-17 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -472,7 +472,7 @@ No shared or interaction-only losses occurred. At depth three, match cost
 one rescue and item cost three. At five and pool, only item cost rescues
 (three and two). Each guard prevented a different observed failure.
 
-**Next diagnostic** (amo `01a283bd-244e-76c0-a17a-d8982cd979ff`).
+**Paired AST diagnostic** (amo `01a283bd-244e-76c0-a17a-d8982cd979ff`).
 Keep item protection and all other rule guards fixed. For match_same_arms,
 test a syntax-tree guard over all arm pairs within each match, including
 nonadjacent pairs. Protect equal bodies, opaque macros and parse failures.
@@ -480,6 +480,30 @@ Require the broad guard to reproduce all four rescue counts and retain
 the original safety witnesses. Count gains and losses by span against
 the broad arm. Structural inequality cannot prove typed inequality.
 This is a regression diagnostic only.
+
+**Paired result — pass, 2026-12-17.** On the same 399 positives the
+narrow guard kept every broad-arm rescue at each measured depth.
+Builder was a separate witness check. The table counts paired outcomes
+only among incumbent misses. Relative reductions use the incumbent.
+
+| Depth | Original misses | Broad misses | AST misses | AST only rescues | Broad only rescues | Both rescued | AST reduction |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 261 | 241 | 227 | 14 | 0 | 20 | 13.0% |
+| 3 | 217 | 176 | 175 | 1 | 0 | 41 | 19.4% |
+| 5 | 199 | 157 | 157 | 0 | 0 | 42 | 21.1% |
+| Pool | 84 | 47 | 47 | 0 | 0 | 37 | 44.0% |
+
+The AST check raised top-one rescues from 20 to 34, gaining 12 in
+seal-std and two in riir-react. That closes 14 of the 15 count gap
+to the item-only arm (35). It also gained one top-three rescue.
+All 45 additions had matching labels. No individual gold rule was lost
+at any measured depth. Both builder cases, the conditional DAO module
+and the nonadjacent seal-std arms passed. The diagnostic also checked
+equal nonadjacent bodies, distinct literals, parse failure and a macro.
+
+Prefer the AST variant for further offline comparisons. This cohort
+informed the guard design. Neither independent generalization nor
+semantic safety follows from this replay. No cost claim or promotion.
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
