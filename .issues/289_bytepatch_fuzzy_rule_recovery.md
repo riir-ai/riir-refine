@@ -505,6 +505,30 @@ Prefer the AST variant for further offline comparisons. This cohort
 informed the guard design. Neither independent generalization nor
 semantic safety follows from this replay. No cost claim or promotion.
 
+### Frozen AST transfer and cost protocol · 2026-12-17
+
+Freeze the paired AST diagnostic from `2e318d1ae` at matcher `01266e791`.
+Keep the two rules, policy order, conditional-item abstention, structural
+checks, file coverage and all protected positions unchanged. The previous
+five-source replay is parity only. Exclude prior hashes before scoring
+riir-viewbridge `439a07f3`, riir-repack `4bca5fd8` and riir-llm `67c7c6d0`
+in that order. Repack depends on earlier builder and deployer sources.
+Report it separately. No replacement or pooling with development rows.
+
+- [ ] Require positive and no-event spans per source, zero blind labels,
+  unmatched additions or lost gold rules at every depth. Enumerate 27
+  ordered repository draws with replacement. Require strictly positive
+  fifth-percentile paired hit-rate gains at one and five. Report the
+  comparison with the broad guard too. Three sources give limited evidence.
+- [ ] Measure release scan overhead on the five prior regression sources
+  in an exclusive quiet lane. Alternate order over ten paired full passes
+  after warming each arm. Use the same files and chunk limits, including
+  source reads, chunking and ranking. Include policy and syntax work only
+  on the candidate. Keep matcher construction and the shared prior Clippy
+  scan and dep-info index outside the clock. Report absolute times, paired
+  median ratio and pass counts. Reject above 1.10× as a provisional
+  offline budget. This cannot certify cold end-to-end time or peak memory.
+
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
 [Bench 027](../.benchmarks/027_t35_g1_recovery.md) found 9 of 14 top-one
