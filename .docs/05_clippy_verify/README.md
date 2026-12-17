@@ -1,5 +1,7 @@
 # 05 — clippy_verify (Phase 3 lint resolution)
 
+[Research 552](../../.research/552_clippy_manual_find.md) records a manual_find dispatch change on both hits and misses. Keep generic iterators review-only.
+
 [Research 551](../../.research/551_clippy_map_all_any_identity.md) shows how removing Map exposes observable all and any overrides even with identical predicate traces.
 
 [Research 550](../../.research/550_clippy_search_is_some.md) shows how search_is_some can silently dispatch to an inherent any.
