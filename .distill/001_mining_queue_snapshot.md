@@ -1,3 +1,5 @@
+> **Closed Plan 546** — [Clippy fold dispatch](../.research/546_clippy_unnecessary_fold.md). Four machine-applicable suggestions preserved values but changed the trace on a custom iterator. Review only. No corpus count change.
+
 > **Closed Plan 545** — [Clippy comparator mining](../.research/545_clippy_sorting.md) found existing coverage. Preserve reverse and move guards. No batch number consumed.
 
 > **LANDED Batch 549 / Plan 544** — codex-grad@m3, lease cc56e566. Gradiated/grad `151d2dd63fa730e4b1c9a2116df02b62502b1c12`. Research 544 contains the verified fixtures. Verified `0d522211d` on amo in job `dfc6d0f3`. rust_perf 695 → 698, sec 164 → 165, total 2338 → 2342.

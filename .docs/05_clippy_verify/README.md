@@ -41,3 +41,10 @@ load-bearing validation for the inner loop.
 [Batch 536](../../.research/532_clippy_err_expect.md) reproduced a change in destructor order and panic formatting from Clippy’s machine-applicable `expect_err` edit. Keep this choice with the caller.
 
 [Batch 538](../../.research/534_clippy_iter_overeager_cloned.md) counts calls to Clone. Moving cloning after filtering preserved values but skipped one call. The take control preserved both.
+
+## Arithmetic reductions
+
+[Plan 546](../../.research/546_clippy_unnecessary_fold.md) shows why equal numeric
+results alone cannot validate replacing a fold. The compiler edits invoked
+custom `sum` and `product` implementations that the original code bypassed.
+Keep `unnecessary_fold` out of automatic fixes for unknown iterators.
