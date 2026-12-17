@@ -1,5 +1,30 @@
 ## HISTORY.md — riir-refine
 
+## 2026-12-17b — Batches 548–551 landed — compact doc-sync row
+
+Newest-first continuation of the 12-17 wave row above (each batch's full record lives in its landing
+commit + `.docs/11_domains/*.md` batch rows + the AGENTS.md §Role chains):
+
+- **2026-12-17 · Batch 551** — `feat(corpus): bound prefill tiles and traverse nested KV caches`
+  (`245d99b5`): kernel_opt entries_gpu_214 (the forward prefill tile budget) + rust_perf entries_184
+  (nested KV cache quantization); combined compiled-manifest + prose check passed (per the plan-542
+  T5.5 reconciliation).
+- **2026-12-17 · Batch 550** (Plan 528 integration) — `fb07cb24`: motion, streaming and shader rules
+  integrated; pending-motion semantics + plan-528 admission gating tested (`f13a9163`), full-sort vs
+  refillable page demand across drain ratios (`7d3541a8`), cross-domain corpus assertions guarded in
+  reduced-feature builds (`2f803c7f`).
+- **2026-12-17 · Batch 549** (Plan 544, gradiated/grad @ `151d2dd63` MIT client-transport distill) —
+  `0d522211`: redirect, retry, framing and prompt-weighting suggestions; verified on amo job `dfc6d0f3`
+  (3 clippy configurations, 4,188 default / 30 retrieval / 4,880 wide tests). Research 544 the record;
+  plan 544 lease closed `codex-grad@m3` discharged at the landing.
+- **2026-12-17 · Batch 548** (Plan 542 T5) — `67c12678`: entries_181 (ephemeral-side-request-must-not-
+  evict-hot-session — the pinned slot+byte dual-resource counterexample, T5.1–T5.4 discharged);
+  `56317d09` doc_markdown backtick repair; reconciled `c436627b` — verified at `0d522211d` after the
+  ancestry check, T6–T16 stay staged under the live claim.
+
+Standing lanes at this row's commit: plan 542 T6–T16 staged (claim codex-b548@m3, 42 h); plan 547
+clippy_flatten in flight (codex@amo, 46 h); plans 535/537 same-day lanes live.
+
 ## 2026-12-17 — Batches 541–547 landed (the oxil T2 residue lane + the 12-15/16 waves) — compact doc-sync row
 
 Newest-first summary of the landed-batch wave since the 2026-12-15 entry (each batch's full record lives in
