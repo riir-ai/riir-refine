@@ -60,6 +60,19 @@
 //! f537_p2   P2's carve-out arm: instrument-affected rows discarded
 //!           never stored, the gather flag is the discriminator, the
 //!           store-anyway tamper caught.
+//!
+//! BATCH 2 arms (the Linux-gated remainder, W2 + W3 — modeled cells, the
+//! platform behavior itself unbenchable on this fleet):
+//! f537_w2   W2's contention arm: the modeled per-inode-lock inversion
+//!           (64-writer throughput < 32-writer on the contended
+//!           surface), the disjoint surface uncapped, the small box
+//!           min-bound, the override beats the cap, the cores-only
+//!           tamper reads the inversion.
+//! f537_w3   W3's witness arm: clean delta 0 reports, throttled delta 3
+//!           discards (the report-anyway tamper caught), the absent
+//!           witness typed never folded into clean, warmup heat outside
+//!           the bracket reads clean while in-window throttling is
+//!           caught.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, VecDeque};
@@ -104,11 +117,21 @@ fn pipeline(m: usize, n: usize, p: u64, c: u64) -> Vec<Span> {
     let mut t = 0u64;
     let mut consumer_free = vec![0u64; n];
     for i in 0..m {
-        spans.push(Span { thread: 0, stage: Stage::Produce, start: t, end: t + p });
+        spans.push(Span {
+            thread: 0,
+            stage: Stage::Produce,
+            start: t,
+            end: t + p,
+        });
         let avail = t + p;
         let slot = i % n;
         let start = avail.max(consumer_free[slot]);
-        spans.push(Span { thread: 1 + slot, stage: Stage::Consume, start, end: start + c });
+        spans.push(Span {
+            thread: 1 + slot,
+            stage: Stage::Consume,
+            start,
+            end: start + c,
+        });
         consumer_free[slot] = start + c;
         t += p;
     }
@@ -116,7 +139,11 @@ fn pipeline(m: usize, n: usize, p: u64, c: u64) -> Vec<Span> {
 }
 
 fn summed_cpu(spans: &[Span], stage: Stage) -> u64 {
-    spans.iter().filter(|s| s.stage == stage).map(|s| s.end - s.start).sum()
+    spans
+        .iter()
+        .filter(|s| s.stage == stage)
+        .map(|s| s.end - s.start)
+        .sum()
 }
 
 fn wall(spans: &[Span]) -> u64 {
@@ -143,7 +170,11 @@ struct Unit {
 /// stay in the class (inlined into the unit); over-cap members leave it
 /// (they codegen through the ordinary path — the binary-size trade).
 fn unit_time(u: &Unit, base: u64, cap: Option<u64>) -> u64 {
-    base + u.members.iter().filter(|&&s| cap.map_or(true, |c| s <= c)).sum::<u64>()
+    base + u
+        .members
+        .iter()
+        .filter(|&&s| cap.map_or(true, |c| s <= c))
+        .sum::<u64>()
 }
 
 /// List scheduling over `workers`: units in descending time order, each to
@@ -161,7 +192,11 @@ fn makespan(units: &[Unit], base: u64, workers: usize, cap: Option<u64>) -> u64 
 
 /// The binary-size trade: the member sizes the cap excluded from the class.
 fn excluded_bytes(units: &[Unit], cap: u64) -> u64 {
-    units.iter().flat_map(|u| u.members.iter()).filter(|&&s| s > cap).sum()
+    units
+        .iter()
+        .flat_map(|u| u.members.iter())
+        .filter(|&&s| s > cap)
+        .sum()
 }
 
 // ── model C: bounded-queue admission (inline-on-full backpressure) ───────
@@ -200,7 +235,12 @@ fn simulate_admission(
     let mut t = 0u64;
     let mut finishes = vec![0u64; workers]; // worker free times
     let mut queue: VecDeque<()> = VecDeque::new();
-    let mut out = SimOutcome { wall: 0, dead_time: 0, queue_max: 0, inline_units: 0 };
+    let mut out = SimOutcome {
+        wall: 0,
+        dead_time: 0,
+        queue_max: 0,
+        inline_units: 0,
+    };
 
     // a worker whose free time has passed takes the next queued unit.
     let drain = |finishes: &mut Vec<u64>, queue: &mut VecDeque<()>, now: u64, work: u64| {
@@ -402,7 +442,12 @@ fn simulate_pool(
         }
     }
     arrivals.sort_by_key(|a| a.0);
-    let mut cost = PoolCost { spawns: 0, teardowns: 0, idle_hold: 0, total: 0 };
+    let mut cost = PoolCost {
+        spawns: 0,
+        teardowns: 0,
+        idle_hold: 0,
+        total: 0,
+    };
     struct Thread {
         free_at: u64,
         idle_since: u64,
@@ -410,7 +455,10 @@ fn simulate_pool(
     let mut threads: Vec<Thread> = Vec::new();
     if let PoolPosture::FixedPeak { size } = posture {
         for _ in 0..size {
-            threads.push(Thread { free_at: 0, idle_since: 0 });
+            threads.push(Thread {
+                free_at: 0,
+                idle_since: 0,
+            });
         }
         cost.spawns = size;
     }
@@ -420,14 +468,13 @@ fn simulate_pool(
     // per-call thread that dies at its own completion.
     let mut completions: Vec<(u64, Option<usize>)> = Vec::new();
 
-    let retire_all =
-        |threads: &mut Vec<Thread>, cost: &mut PoolCost, now: u64| {
-            for th in threads.iter_mut() {
-                cost.idle_hold += now.saturating_sub(th.idle_since);
-            }
-            cost.teardowns += threads.len();
-            threads.clear();
-        };
+    let retire_all = |threads: &mut Vec<Thread>, cost: &mut PoolCost, now: u64| {
+        for th in threads.iter_mut() {
+            cost.idle_hold += now.saturating_sub(th.idle_since);
+        }
+        cost.teardowns += threads.len();
+        threads.clear();
+    };
 
     loop {
         // next event: the earlier of the next arrival and the next completion
@@ -440,8 +487,11 @@ fn simulate_pool(
             (None, None) => break,
         };
         // completions at t
-        let done: Vec<Option<usize>> =
-            completions.iter().filter(|c| c.0 == t).map(|c| c.1).collect();
+        let done: Vec<Option<usize>> = completions
+            .iter()
+            .filter(|c| c.0 == t)
+            .map(|c| c.1)
+            .collect();
         for idx in done {
             completions.retain(|c| !(c.0 == t && c.1 == idx));
             inflight -= 1;
@@ -473,7 +523,10 @@ fn simulate_pool(
                                 inflight += 1;
                             }
                             None => {
-                                threads.push(Thread { free_at: t + work, idle_since: t });
+                                threads.push(Thread {
+                                    free_at: t + work,
+                                    idle_since: t,
+                                });
                                 let idx = threads.len() - 1;
                                 cost.spawns += 1;
                                 completions.push((t + work, Some(idx)));
@@ -666,16 +719,20 @@ fn benched_build(
     if pinned {
         return units as u64 * unit_time; // one lane, no contention, no variance
     }
-    let held_at = |t: u64| -> usize {
-        consumer.iter().filter(|&&(s, e)| s <= t && t < e).count() * held
-    };
+    let held_at =
+        |t: u64| -> usize { consumer.iter().filter(|&&(s, e)| s <= t && t < e).count() * held };
     let mut lane_free = vec![0u64; lanes_wanted];
     let mut running: Vec<(u64, u64)> = Vec::new(); // (start, end) intervals
     for _ in 0..units {
         let mut probe = lane_free.iter().copied().min().unwrap_or(0);
         loop {
-            let running_now = running.iter().filter(|&&(s, e)| s <= probe && probe < e).count();
-            let avail = (tokens - held_at(probe)).saturating_sub(running_now).min(lanes_wanted);
+            let running_now = running
+                .iter()
+                .filter(|&&(s, e)| s <= probe && probe < e)
+                .count();
+            let avail = (tokens - held_at(probe))
+                .saturating_sub(running_now)
+                .min(lanes_wanted);
             if avail >= 1 {
                 if let Some(i) = lane_free.iter().position(|&f| f <= probe) {
                     lane_free[i] = probe + unit_time;
@@ -720,7 +777,10 @@ fn carve_out_violated(map: &BTreeMap<String, u64>) -> bool {
 
 #[derive(Debug, PartialEq)]
 enum Claim {
-    Labeled { stage_tier: f64, end_to_end_tier: f64 },
+    Labeled {
+        stage_tier: f64,
+        end_to_end_tier: f64,
+    },
     Unlabeled(f64),
 }
 
@@ -780,8 +840,16 @@ fn f537_fb_i() {
         "halving the producer must move the wall >=10x more than halving the consumer",
     );
     // the INVERSION itself: the two readings name DIFFERENT stages.
-    let summed_argmax = if cons_cpu > prod_cpu { Stage::Consume } else { Stage::Produce };
-    let lever_argmax = if dp >= dc { Stage::Produce } else { Stage::Consume };
+    let summed_argmax = if cons_cpu > prod_cpu {
+        Stage::Consume
+    } else {
+        Stage::Produce
+    };
+    let lever_argmax = if dp >= dc {
+        Stage::Produce
+    } else {
+        Stage::Consume
+    };
     report(
         "f537_fb_i_orderings_inverted",
         summed_argmax == Stage::Consume && lever_argmax == Stage::Produce,
@@ -794,11 +862,16 @@ fn f537_fb_i() {
 /// dispatcher never queues the ballooned unit.
 fn f537_fb_ii() {
     let base = 200u64;
-    let mut units: Vec<Unit> =
-        (0..12).map(|i| Unit { members: vec![150 + i * 10, 120 + i * 5] }).collect();
+    let mut units: Vec<Unit> = (0..12)
+        .map(|i| Unit {
+            members: vec![150 + i * 10, 120 + i * 5],
+        })
+        .collect();
     // unit 3 carries the unconditionally-inlined giants: one 5000-statement
     // closure, one 2000, one 800 (the "unreasonably large CGU" shape).
-    units[3] = Unit { members: vec![5000, 2000, 800] };
+    units[3] = Unit {
+        members: vec![5000, 2000, 800],
+    };
 
     let no_cap = makespan(&units, base, 4, None);
     let cap_2000 = makespan(&units, base, 4, Some(2000));
@@ -924,7 +997,11 @@ fn f537_fb_iv() {
             && workers[1][1] == serial[1], // chunk 1's clone: UNTOUCHED outside its range
         "each worker mutates only its own cloned snapshot",
     );
-    report("f537_fb_iv_merged_equals_serial", merged == expect, "the chunk-ordered merge reproduces the serial walk exactly");
+    report(
+        "f537_fb_iv_merged_equals_serial",
+        merged == expect,
+        "the chunk-ordered merge reproduces the serial walk exactly",
+    );
     // the cooperative cancel: set after chunk 3, chunks 4.. stop issuing,
     // the completed chunks stay kept.
     let (issued, kept) = cancel_walk(800, 8, 3);
@@ -942,7 +1019,12 @@ fn f537_fb_vii() {
     let streams_long = [(0u64, 1u64, 16usize, 12u64), (2000, 1, 16, 12)];
     let horizon = 4000u64;
     let percall = simulate_pool(&streams_long, PoolPosture::PerCall, 0, horizon);
-    let fixed = simulate_pool(&streams_long, PoolPosture::FixedPeak { size: 16 }, 0, horizon);
+    let fixed = simulate_pool(
+        &streams_long,
+        PoolPosture::FixedPeak { size: 16 },
+        0,
+        horizon,
+    );
     let elastic = simulate_pool(&streams_long, PoolPosture::Elastic, 25, horizon);
 
     // the falsifier: retirement beats idle-hold under long gaps.
@@ -987,7 +1069,9 @@ fn f537_fb_vii() {
     let elastic_cont = simulate_pool(&streams_cont, PoolPosture::Elastic, 25, 32);
     report(
         "f537_fb_vii_continuous_demand_converges",
-        elastic_cont.total == fixed_cont.total && elastic_cont.teardowns == 0 && elastic_cont.spawns == 16,
+        elastic_cont.total == fixed_cont.total
+            && elastic_cont.teardowns == 0
+            && elastic_cont.spawns == 16,
         "sustained peak demand with no gap: the elastic pool IS the fixed pool",
     );
 }
@@ -1001,8 +1085,16 @@ fn f537_rb1() {
     let prod_cpu = summed_cpu(&spans, Stage::Produce);
     let cons_cpu = summed_cpu(&spans, Stage::Consume);
     let (dp, dc) = wall_sensitivity(m, n, p, c);
-    let lever = if dp >= dc { Stage::Produce } else { Stage::Consume };
-    let summed_first = if cons_cpu > prod_cpu { Stage::Consume } else { Stage::Produce };
+    let lever = if dp >= dc {
+        Stage::Produce
+    } else {
+        Stage::Consume
+    };
+    let summed_first = if cons_cpu > prod_cpu {
+        Stage::Consume
+    } else {
+        Stage::Produce
+    };
     report(
         "f537_rb1_both_readings_computed",
         cons_cpu > prod_cpu && lever == Stage::Produce,
@@ -1054,7 +1146,10 @@ fn f537_rb2() {
     );
     // the label discipline: an unlabeled claim is refused; only the
     // labeled shape carries both tiers.
-    let ok = Claim::Labeled { stage_tier: stage, end_to_end_tier: e2e };
+    let ok = Claim::Labeled {
+        stage_tier: stage,
+        end_to_end_tier: e2e,
+    };
     let bad = Claim::Unlabeled(stage);
     report(
         "f537_rb2_label_required",
@@ -1182,6 +1277,236 @@ fn f537_p2() {
     );
 }
 
+// ── BATCH 2: W2 — the kernel-contention-ceiling width cap ─────────────
+// The modeled cell: throughput(w) = w·u / (1 + max(0, w − ceiling)·q /
+// ceiling) on the contended surface (each past-ceiling writer queues on
+// the per-inode lock and drags the others); linear w·u on the disjoint
+// surface. q = 1.5 makes the INVERSION exact: rate(64) = 64u/2.5 =
+// 25.6u < rate(32) = 32u — added threads REDUCE throughput past the
+// ceiling, the law the cap encodes.
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Surface {
+    SharedOutputFile,
+    DisjointPerStream,
+}
+
+const W2_CEILING: usize = 32;
+const W2_Q: f64 = 1.5;
+
+fn w2_ceiling(surface: Surface) -> Option<usize> {
+    match surface {
+        Surface::SharedOutputFile => Some(W2_CEILING),
+        Surface::DisjointPerStream => None,
+    }
+}
+
+/// The FIXED selector: min(cores, ceiling), override-able.
+fn w2_width(surface: Surface, cores: usize, override_width: Option<usize>) -> usize {
+    if let Some(w) = override_width {
+        return w.max(1);
+    }
+    match w2_ceiling(surface) {
+        Some(c) => cores.min(c),
+        None => cores,
+    }
+}
+
+/// The BUGGY selector: cores only, keyed on nothing (the tamper arm's
+/// subject).
+fn w2_width_cores_only(cores: usize) -> usize {
+    cores
+}
+
+/// The modeled throughput (units of work/s) at a given width.
+fn w2_throughput(surface: Surface, width: usize) -> f64 {
+    let unit = 1.0;
+    match w2_ceiling(surface) {
+        None => width as f64 * unit,
+        Some(ceiling) => {
+            let over = width.saturating_sub(ceiling);
+            (width as f64 * unit) / (1.0 + (over as f64 * W2_Q) / ceiling as f64)
+        }
+    }
+}
+
+fn f537_w2() {
+    // THE FALSIFIER: the modeled inversion on the contended surface — a
+    // 64-writer pool is SLOWER than the capped 32-writer pool. The cap
+    // wins exactly where the law says it must.
+    let capped = w2_width(Surface::SharedOutputFile, 64, None);
+    report(
+        "f537_w2_cap_binds_at_ceiling",
+        capped == 32,
+        "min(64 cores, ceiling 32) = 32 — the contention ceiling caps the width",
+    );
+    report(
+        "f537_w2_inversion_64_worse_than_32",
+        w2_throughput(Surface::SharedOutputFile, 64) < w2_throughput(Surface::SharedOutputFile, 32),
+        "the modeled lock queue inverts throughput past the ceiling: 64 writers < 32 writers",
+    );
+    report(
+        "f537_w2_capped_throughput_beats_uncapped",
+        w2_throughput(Surface::SharedOutputFile, capped)
+            > w2_throughput(Surface::SharedOutputFile, 64),
+        "the capped width outperforms the cores-only width on the contended surface",
+    );
+    // The DISJOINT surface: no shared lock, no ceiling — width = cores,
+    // and the model is linear (more threads keep winning).
+    report(
+        "f537_w2_disjoint_uncapped",
+        w2_width(Surface::DisjointPerStream, 64, None) == 64,
+        "no shared per-object lock — the cap must NOT fire",
+    );
+    report(
+        "f537_w2_disjoint_linear",
+        w2_throughput(Surface::DisjointPerStream, 64)
+            > w2_throughput(Surface::DisjointPerStream, 32),
+        "on the disjoint surface more width keeps adding throughput",
+    );
+    // The SMALL box: the cap never binds below cores.
+    report(
+        "f537_w2_small_box_min_bound",
+        w2_width(Surface::SharedOutputFile, 4, None) == 4,
+        "min(4 cores, 32) = 4 — the ceiling never binds a small box",
+    );
+    // The OVERRIDE: the explicit --threads beat the default cap (the
+    // default is a default, never a silent clamp).
+    report(
+        "f537_w2_override_beats_cap",
+        w2_width(Surface::SharedOutputFile, 64, Some(48)) == 48,
+        "an explicit override exceeds the default ceiling",
+    );
+    // THE TAMPER: cores-only sizing picks 64 on the contended surface
+    // and reads the inversion — the defect the rule fixes.
+    report(
+        "f537_w2_cores_only_tamper_reads_inversion",
+        w2_width_cores_only(64) == 64
+            && w2_throughput(Surface::SharedOutputFile, w2_width_cores_only(64))
+                < w2_throughput(Surface::SharedOutputFile, 32),
+        "cores-only sizing walks into the lock-queue inversion",
+    );
+}
+
+// ── BATCH 2: W3 — the thermal-throttle-counter delta witness ──────────
+// Modeled monotone kernel counters (the /sys values as plain u64s); the
+// witness brackets the MEASURED window, warmup sits outside.
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct W3Counters {
+    package: u64,
+    core: u64,
+}
+
+impl W3Counters {
+    fn delta_since(&self, before: &Self) -> u64 {
+        self.package
+            .saturating_sub(before.package)
+            .saturating_add(self.core.saturating_sub(before.core))
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum W3Witness {
+    Clean(u64),
+    ThrottledDiscarded(u64),
+    AbsentWitness(u64),
+}
+
+/// before/after = the counter reads bracketing the MEASURED window
+/// (None = the platform path is unreadable — macOS, masked sysfs).
+fn w3_witness(before: Option<W3Counters>, after: Option<W3Counters>, median: u64) -> W3Witness {
+    match (before, after) {
+        (Some(b), Some(a)) => {
+            let d = a.delta_since(&b);
+            if d == 0 {
+                W3Witness::Clean(median)
+            } else {
+                W3Witness::ThrottledDiscarded(d)
+            }
+        }
+        _ => W3Witness::AbsentWitness(median),
+    }
+}
+
+/// The report layer: only a Clean run prints a bare number.
+fn w3_may_report_clean(run: &W3Witness) -> bool {
+    matches!(run, W3Witness::Clean(_))
+}
+
+fn f537_w3() {
+    let hot = W3Counters {
+        package: 41,
+        core: 7,
+    };
+    // CLEAN: the counters unchanged across the window — the run reports.
+    let clean = w3_witness(Some(hot), Some(hot), 900);
+    report(
+        "f537_w3_clean_reports",
+        clean == W3Witness::Clean(900) && w3_may_report_clean(&clean),
+        "delta 0 across the window — a clean run prints its number",
+    );
+    // THROTTLED: any increase (here 3 on the package counter) — the run
+    // is DISCARDED, never reported.
+    let throttled_after = W3Counters {
+        package: 44,
+        core: 7,
+    };
+    let throttled = w3_witness(Some(hot), Some(throttled_after), 1250);
+    report(
+        "f537_w3_throttled_discards",
+        throttled == W3Witness::ThrottledDiscarded(3) && !w3_may_report_clean(&throttled),
+        "a counter increase inside the window invalidates the run",
+    );
+    // The TAMPER demonstration: the throttled run still CARRIES a
+    // plausible median (1250) that an ungated report layer would print
+    // — the clean-only predicate is the sole thing refusing it. The
+    // check pins that the discarded run is never clean-flagged despite
+    // carrying a reportable-looking number.
+    report(
+        "f537_w3_report_anyway_tamper_caught",
+        throttled == W3Witness::ThrottledDiscarded(3) && !w3_may_report_clean(&throttled),
+        "the discarded run carries a plausible median; only the clean-only predicate keeps it off the wire",
+    );
+    // ABSENT: the counter path unreadable — a TYPED state, never folded
+    // into clean (entries_140's law at the witness level).
+    let absent = w3_witness(None, None, 880);
+    report(
+        "f537_w3_absent_typed_not_clean",
+        absent == W3Witness::AbsentWitness(880) && !w3_may_report_clean(&absent),
+        "an unreadable counter is an absent witness, never a silent clean",
+    );
+    // WARMUP EXCLUSION: the throttling happened during WARMUP — the
+    // counters had already climbed before the bracket opened, so the
+    // MEASURED window reads clean and reports (the warmup discard does
+    // its job; the witness reads the measured window only).
+    let after_warmup = W3Counters {
+        package: 44,
+        core: 8,
+    };
+    let measured_clean = w3_witness(Some(after_warmup), Some(after_warmup), 910);
+    report(
+        "f537_w3_warmup_heat_outside_bracket",
+        measured_clean == W3Witness::Clean(910),
+        "heat accumulated during warmup sits outside the bracket — the measured window is clean",
+    );
+    // And the mirror: throttling INSIDE the measured window is caught
+    // even when warmup was clean.
+    let in_window = w3_witness(
+        Some(after_warmup),
+        Some(W3Counters {
+            package: 47,
+            core: 9,
+        }),
+        1240,
+    );
+    report(
+        "f537_w3_in_window_throttle_caught",
+        matches!(in_window, W3Witness::ThrottledDiscarded(_)),
+        "throttling after warmup, inside the measured window, is exactly what the witness catches",
+    );
+}
+
 fn main() {
     f537_fb_i();
     f537_fb_ii();
@@ -1193,6 +1518,9 @@ fn main() {
     f537_w1();
     f537_p1();
     f537_p2();
+    // batch 2 (the Linux-gated remainder — modeled cells)
+    f537_w2();
+    f537_w3();
 
     let runs = RUNS.load(Ordering::SeqCst);
     let failures = FAILURES.load(Ordering::SeqCst);

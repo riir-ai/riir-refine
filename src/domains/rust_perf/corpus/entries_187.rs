@@ -1028,7 +1028,10 @@ mod tests {
                 "flamegraph-work-share-not-wall-time-parallel-pipeline",
                 "measurement-honesty",
             ),
-            ("backend-stage-only-vs-end-to-end-tier", "measurement-honesty"),
+            (
+                "backend-stage-only-vs-end-to-end-tier",
+                "measurement-honesty",
+            ),
             ("producer-inline-execution-backpressure", "concurrency"),
             (
                 "two-level-parallelization-when-outer-fan-out-concentrated",
@@ -1036,8 +1039,14 @@ mod tests {
             ),
             ("producer-side-unit-size-cap-at-eligibility", "concurrency"),
             ("two-phase-bucketed-parallel-string-dedup", "concurrency"),
-            ("benched-build-pins-its-own-parallelism", "measurement-honesty"),
-            ("self-profile-contamination-carve-out", "measurement-honesty"),
+            (
+                "benched-build-pins-its-own-parallelism",
+                "measurement-honesty",
+            ),
+            (
+                "self-profile-contamination-carve-out",
+                "measurement-honesty",
+            ),
         ] {
             let e = corpus
                 .entries
@@ -1047,7 +1056,10 @@ mod tests {
             assert_eq!(e.category, cat, "batch-537 '{rid}' category");
             syn::parse_file(&e.buggy_code).expect("batch-537 '{rid}' original pattern");
             syn::parse_file(&e.fixed_code).expect("batch-537 '{rid}' suggestion");
-            assert!(e.context_notes.is_some(), "batch-537 '{rid}' must be annotated");
+            assert!(
+                e.context_notes.is_some(),
+                "batch-537 '{rid}' must be annotated"
+            );
             #[cfg(feature = "rust_perf_bench")]
             assert!(e.bench_spec.is_none());
         }

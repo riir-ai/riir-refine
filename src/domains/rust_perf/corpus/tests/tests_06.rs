@@ -7524,7 +7524,7 @@ fn batch534_pseudocode_parses() {
 #[allow(clippy::too_many_lines)] // the per-rule pin table IS the payload (data, not logic)
 fn batch537_rules_present_and_pinned() {
     let corpus = build_perf_seed_corpus();
-    // the corpus count moved 704 -> 712 and must read the manifest pin
+    // the corpus count moved 712 -> 714 (batch 2) and must read the manifest pin
     // (the one-landing law — pins_manifest --write in the same commit)
     assert_eq!(
         corpus.entries.len(),
@@ -7657,6 +7657,45 @@ fn batch537_rules_present_and_pinned() {
                 "DISCARDED, never stored",
                 "entries_94",
                 "Batch 537",
+            ],
+        ),
+        // batch 2 (the Linux-gated remainder, entries_188 — Plan 537 / Research 537 §4)
+        (
+            "pool-width-caps-at-kernel-contention-ceiling",
+            "concurrency",
+            vec![
+                "NotBenchable-by-platform",
+                "wild",
+                "0d47817b995e",
+                "CHANGELOG 0.11.0",
+                "--threads",
+                "per-inode mutex",
+                "CONTENTION SURFACE",
+                "min(cores, ceiling)",
+                "entries_110",
+                "entries_06",
+                "entries_72",
+                "f537_w2",
+                "Batch 537 batch 2",
+            ],
+        ),
+        (
+            "thermal-throttle-counter-delta-witness",
+            "measurement-honesty",
+            vec![
+                "NotBenchable-by-platform",
+                "wild",
+                "0d47817b995e",
+                "BENCHMARKING.md",
+                "package_throttle_count",
+                "core_throttle_count",
+                "should be unchanged",
+                "--warmup 2",
+                "ABSENT witness",
+                "entries_140",
+                "entries_79",
+                "f537_w3",
+                "Batch 537 batch 2",
             ],
         ),
     ];

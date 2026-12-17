@@ -9,8 +9,22 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 712 entries across 15 categories as of Batch 537 (Plan 537 / Research 537 —
-//! the TPDE-blog cluster pool: `entries_187` ×8, 4 concurrency + 4
+//! 714 entries across 15 categories as of Batch 537 batch 2 (Plan 537 /
+//! Research 537 — the TPDE-blog cluster pool's Linux-gated remainder:
+//! `entries_188` ×2 — W2 `pool-width-caps-at-kernel-contention-ceiling`
+//! [concurrency: a pool whose work serializes on a shared kernel-side
+//! lock caps its width at min(cores, ceiling) keyed on the CONTENTION
+//! SURFACE, the cap an override-able default; NotBenchable-by-platform,
+//! the verdict's amendment-5 Linux gate] + W3
+//! `thermal-throttle-counter-delta-witness` [measurement-honesty: the
+//! measured window is bracketed by the kernel's monotone
+//! thermal-throttle counters, ANY increase discards the run, an
+//! unreadable counter is a typed ABSENT witness, warmup outside the
+//! bracket; NotBenchable-by-platform]; both re-read at the wild pin
+//! `0d47817b995e`, tip == pin zero drift; zero corpus owners at claim
+//! HEAD `c49b80a3a`; fixtures `b537_perf_fixtures.rs` extended `f537_w2` +
+//! `f537_w3`, executed standalone debug AND -O) — batch 1 landed `entries_187`
+//! ×8, 4 concurrency + 4
 //! measurement-honesty, ALL suggestion-only NotBenchable-by-domain; the five
 //! pre-registered falsifiers ran as fixture arms and PASSED — (i) the
 //! flamegraph/timeline inversion kept R-blog-1 a rule, (vii) the elastic-pool
@@ -18,8 +32,8 @@
 //! count-neutral faces (the #166961 pool instance + the #166685 projection
 //! pole), the tpde/abi-cafe cluster 6 more (C1 epoch `entries_145`, C2
 //! `entries_44`, C4 `entries_101`, C6 `gpu_164`, abi-cafe Memoized `entries_83`, the
-//! wild ladder `entries_101` torn-tail); W2/W3 (Linux-gated) deferred to batch
-//! 2; fixtures `b537_perf_fixtures.rs` 47/47 standalone debug AND -O — the
+//! wild ladder `entries_101` torn-tail); W2/W3 (Linux-gated) DEFERRED to
+//! batch 2, now landed as `entries_188`; fixtures `b537_perf_fixtures.rs` 47/47 standalone debug AND -O — the
 //! gate caught 2 authoring defects en route (the elastic retirement's
 //! horizon-gap default + the dedup workload's class occupancy), both repaired
 //! pre-entry) — folding Batch 552's missed head update (552 landed
@@ -1162,6 +1176,7 @@ mod entries_184;
 mod entries_185;
 mod entries_186;
 mod entries_187;
+mod entries_188;
 mod entries_19;
 mod entries_20;
 mod entries_21;
@@ -1735,6 +1750,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_185::entries());
     entries.extend(entries_186::entries());
     entries.extend(entries_187::entries());
+    entries.extend(entries_188::entries());
     Corpus::new(entries)
 }
 
