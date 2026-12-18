@@ -1223,3 +1223,34 @@ expressions on lines 145 and 160 still triggered use_self. A recovered
 span can therefore contain unresolved diagnostics. The 49 lines in one
 version-compare span are a single retrieval outcome. This evidence does
 not change the six-group support verdict or authorize automatic edits.
+
+### Ten-source opportunity freeze · 2026-12-18
+
+- [ ] Run a separate cohort with the same matcher (72cd8318f), helper
+  (4a3e0838e), deduplication, three arms and support checks as 20d165e3.
+  Never pool the cohorts. From the local registry select new names absent
+  from the issue, declared Rust version, 50–650 kB Rust under src, no
+  build script, build dependencies or target sections, two lockfile
+  packages, lexically last qualifying cached archive per name. Exclude
+  the previously sampled lexical family and keep one cranelift source.
+  Pin BLAKE3 below. No replacements. Keep failed scans and zero support
+  visible. Fetch locked dependencies before offline all-target Clippy.
+- [ ] For each remaining top-one and top-five miss after the five-rule
+  control, use labels only after ranking. Require a structural hit,
+  actual changed output, file and version policy, item guards and an
+  unprotected slot within depth. Report candidate opportunities separately
+  from verified fixes. Check source support before fitting. Template
+  overlap is unverified, so this remains a diagnostic.
+
+```text
+aead3217d87edc5e76509aeb1fb9e83f295de8f81be43439cd41d59562ee64ac  cranelift-assembler-x64-meta-0.135.7.crate
+d5de0375fdfe23907c1789fed12bf74ef5a411ddaae55718f5a3363d0e01057c  crc-3.4.0.crate
+f058f29a79cc6a928a26139f41d90bb244c02cb916cb55e0a00a5cdef0f3e9c6  ec4rs-1.2.0.crate
+d8489aba2dbd4fbc11279f8c2bd962fcc662a1aa9a68ffd74acd4c96dae25aac  ktx2-0.5.0.crate
+83e5c30d606e0109ba10318dbd32631511bd7426f4d2112c201de0b5073e0137  libbz2-rs-sys-0.2.2.crate
+2468298cef023775de1992b8d25190fbf3a42ab8f4de62f0ecb09e2de044551c  no_std_io2-0.9.4.crate
+e3f98ccadeade663cc7ade9e3a490cce04e2b63af368862c43dcc7953f2fb0f3  parlance-0.1.2.crate
+32528ef0dafb4e1a993c9dcc946168483be6b9f16b2c5a44298752c3b54765e8  r-efi-7.2.0.crate
+877a33a9ab2cb937c3595969af36e714f5addd8e7088be8b1ca47181e5480bfb  utf8_iter-1.1.0.crate
+99e60ab91ed1bf53e58116c37ae0e11524c3fe072e8ac7855fb8106c9517fead  wasmi_core-2.0.6.crate
+```
