@@ -1,3 +1,5 @@
+> Closed Plan 567 — [Byte and character access](../.research/571_clippy_byte_and_char_access.md). bytes_nth and chars_next_cmp changed dispatch. Review only.
+
 > Closed Plan 566 — [String methods](../.research/570_clippy_string_methods.md). Both string_extend_chars and chars_last_cmp changed dispatch. Review only.
 
 > Closed Plan 565 — [manual_str_repeat](../.research/569_clippy_manual_str_repeat.md). Owned String dispatch changed. Review only.

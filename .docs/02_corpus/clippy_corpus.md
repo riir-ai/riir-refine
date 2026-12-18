@@ -6,6 +6,8 @@ distilled into a named rule with a bounded fix-space, stored as a
 
 A diagnostic alone does not establish a safe edit. [Batch 533](../../.research/529_clippy_splitn.md) (`42596e2c`) excluded `suspicious_splitn` because changing the limit can alter both the fields returned and the number of predicate calls.
 
+[Plan 567](../../.plans/567_clippy_byte_and_char_access.md) (claim `aacf2b89`) excluded bytes_nth and chars_next_cmp. Both replacements compiled and changed results through local traits. See [the dispatch fixture](../../.research/571_clippy_byte_and_char_access.md).
+
 ## ClippyFixEntry
 
 ```rust
