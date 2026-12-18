@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, expanded timing build queued · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, expanded timing pending · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -635,10 +635,30 @@ PROVENANCE: power=AC Power load=4.18 swap=3584.81M canary=skipped powermode=0(au
   f111c6e3 matched deferred policy on all 3,548 ranked outputs, including
   order, score bits and instantiation flags. Both arms made 45 additions
   and parsed 27 files for policy. Parse failure still causes abstention.
-- [ ] Verify cost in e03df757. Exclude 2e030b1a after the Zed alert. An external cargo check overlapped the end
+- [x] Verify cost in e03df757. Exclude 2e030b1a after the Zed alert. An external cargo check overlapped the end
   of f111c6e3. Exclude all 12 rounds, including the earlier rounds.
   Require median paired shared/deferred below 1.00 and shared/incumbent
   at most 1.10 across 12 balanced rounds without contamination.
+
+**PASS for the two-rule scan only.** Amo e03df757, exclusive release,
+no runner alert. Both arms parsed 27 files for policy and matched ranked
+outputs over 3,548 spans with 45 additions. Recomputing medians from all
+12 balanced triples gives deferred/incumbent 1.117039, shared/incumbent
+1.033716 and shared/deferred 0.927192. Shared overhead ranged from 1.64%
+to 5.39%. Every pair met both thresholds. This excludes package lookup,
+extra rules, BytePatch and cold setup. Cancelled 2d65a79f contributes no data.
+
+At measurement start vm_stat reported 48.95 GiB free. Largest resident
+processes in KiB were Zed 11005056 (28.8% CPU), node 1245872, mds_stores
+806896, RustDesk 530976, control289 287856 and Docker 267920. No commit
+limit or peak memory reported. Preflight before setup, before timing and
+after timing respectively:
+
+```text
+PROVENANCE: power=AC Power load=1.81 swap=3552.81M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=3.15 swap=3552.81M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=2.26 swap=3552.81M canary=skipped powermode=0(auto) ane=ok
+```
 
 ## T4 gain and GOAT gate — fewer misses at fixed review depth
 
@@ -952,6 +972,6 @@ each edited path resolves to the implementing type. No production change.
 **Timing scope.** e03df757 remains the earlier two-rule job. Expanded
 build 01a286b5-505a-7753-8707-bb2cc93bded3 on amo uses 72cd8318f,
 five rules, broad protection, both version checks inside each enabled pass
-and the same five-source scan budget. This build does not time anything.
+and the same five-source scan budget. Build passed. Isolated timing job 55d7c07c is separate.
 Require output parity before timing, then 12 balanced quiet release rounds
 and median shared/incumbent at most 1.10. Exclude trait recovery.

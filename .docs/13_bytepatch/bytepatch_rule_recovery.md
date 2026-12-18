@@ -106,10 +106,11 @@ from = "win"; to = "gates"; label = "only if it wins"
   implementing type. Replacing its name with Self changed the observed
   result even though both versions compiled. Require name resolution
   before considering that extension.
-- **Scan cost** (release replay, `dd40c6040`): delaying the syntax guard cut
-  calls 2,189 → 20; deferring file-policy parsing cut parses 337 → 27 and
-  paired scan overhead 33.69% → 11.65% — still above the 10% limit. Ranked
-  outputs matched across 3,548 spans including duplicates.
+- **Two-rule scan passed the 10% ceiling.** In the same 12 balanced
+  release rounds on amo (e03df757), median overhead was 11.70% with
+  deferred policy parsing and 3.37% with shared syntax trees. Both
+  produced identical rankings across 3,548 spans including duplicates.
+  The five-rule scan with package checks needs its own measurement.
 - **Training stopped at the support check.** On twelve reused crates,
   three extra rule families recovered nine previously missed spans over
   the two-rule control. Ten proposed edits cleared eleven distinct lint
