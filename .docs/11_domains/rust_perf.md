@@ -55,6 +55,12 @@
 
 ## Corpus
 
+[Clippy review](../../.research/574_clippy_byte_length_and_char_patterns.md)
+(`04feda59`) caught byte-count and pattern dispatch changes after compilation.
+[Oxil review](../../.research/575_oxil_admission.md) records the cancellation,
+ordering and cache-lifetime checks required before moving work across a queue.
+These reviews leave the automatic rule set unchanged.
+
 **Batch 549 (Plan 544)** adds three suggestions for response retries, incremental record scanning and prompt weighting. See [the fixture results](../../.research/544_gradiated_grad_post_training_stack.md#original-decision-fixtures).
 
 **Batch 548 (2026-12-17, Plan 542 T5)** adds one caching suggestion in `entries_181`. A short unrelated request can run temporarily to protect a large resident prefix. Give a reusable media request a resident slot only when both count and byte budgets permit admission without displacement. See [Research 542](../../.research/542_oxil_side_request_admission.md) for the upstream counterexample, scope and tests.

@@ -1,3 +1,5 @@
+> Plan 542 T7–T16 completed in [Research 575](../.research/575_oxil_admission.md). Six review notes and four exclusions. No corpus change.
+
 > Closed Plan 569 — [Byte lengths and character patterns](../.research/574_clippy_byte_length_and_char_patterns.md). Both compiler edits changed method dispatch. Review only.
 
 
