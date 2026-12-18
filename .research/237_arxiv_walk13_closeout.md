@@ -110,3 +110,5 @@ queue is unchanged (MTP/B201 in flight on the 4090; nnethercote R134 next
 rust_perf slot; the 10-03 fork pool behind those).** New differential base
 for walk #14: everything above + the 09-29→10-06 window IDs; next announce
 Tue 10-13 00:00 UTC (~10-12 +07 grading window).
+
+> **PASS-Redirects (synthesis):** Uznanski [GH:izulin/thinmatmul "Thin Matrix Multiplication in O(N^2) Time"] — the thin-regime (beta<1/2) O(N^2) circuit sibling of row 4's low-precision fast-matmul datum: asymptotic-only (constants/exactness make it unreachable at serving shapes on our Metal lanes); regime analysis + lane map recorded at riir-refine `.research/563_thinmatmul_metal_feasibility.md` (2026-12-18).
