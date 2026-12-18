@@ -577,7 +577,7 @@ sibling); `approval-rule-parsed-argv-prefix-not-string` (B420 — the matching s
 THIS the persistence side, compose); `first-run-admin-claim-one-time-token` (B420 — \
 the claim-window sibling, distinct)."
                 .to_string(),
-            buggy_code: r#"// BUGGY: the saved approval key collapses the input —
+            buggy_code: r##"// BUGGY: the saved approval key collapses the input —
 // whitespace-collapsed command text, target fields folded into one
 // string, modifiers and typed text dropped — so distinct approvals
 // collide into one grant.
@@ -648,9 +648,9 @@ fn distinct_inputs_share_one_grant() {
     let c2 = scope_key("run_command", &[("command", "git\nstatus".into())]);
     assert_eq!(c1.key, c2.key);
 }
-"#
+"##
             .to_string(),
-            fixed_code: r#"// FIXED: key from the FULL normalized input — per-field targets
+            fixed_code: r##"// FIXED: key from the FULL normalized input — per-field targets
 // keyed separately, keystroke modifiers sorted into the key, typed
 // text and form fields entering as DIGESTS (never plaintext in key
 // or label), and the raw trimmed command classified and hashed as-is.
@@ -757,7 +757,7 @@ fn every_facet_keys_and_no_value_leaks() {
     let c2 = scope_key("run_command", &[("command", "git\nstatus".into())]);
     assert_ne!(c1.key, c2.key); // raw trimmed commands keep distinct scopes
 }
-"#
+"##
             .to_string(),
             family: SecFamily::InputValidation,
         },
