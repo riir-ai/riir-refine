@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, two unmatched suggestions, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, lifetime guard replay queued, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1333,6 +1333,22 @@ checks expression type equality against the impl type in check_expr.
 Its check_ty handles regions separately. This motivates a lifetime test.
 The upstream branch is not the pinned compiler source.
 
-- [ ] Compare plain, generic, borrowed, static and nested fields with
+- [x] Compare plain, generic, borrowed, static and nested fields with
   a concrete return-type control on Clippy 1.99 (amo de7b9d4a). Keep
   the distinction between a valid Rust edit and a matched lint.
+
+**Lifetime matrix** (amo de7b9d4a). All ten Clippy 1.99 fixtures
+compiled and triggered use_self on the concrete return type. The four
+fixtures with plain, type-only generic or static-reference fields and
+no lifetime argument on the impl type also triggered on the constructor.
+The six fixtures with a lifetime argument on the impl type did not,
+including nested Option references and the mixed lifetime/type cases.
+Explicit and inferred constructor arguments agreed in every paired case.
+
+- [ ] Compare all ranked outputs with and without suppressing struct
+  literal evidence for lifetime-parameterized impl types in the offline
+  recovery probe only (amo 53e93516). Retain type-position evidence and
+  the original matcher. Require only the two unmatched utf8_iter spans
+  to change and both to revert to the incumbent. Keep deduplication
+  separate by frozen cohort. Expected build failures and zero support
+  still block promotion even if the regression passes.
