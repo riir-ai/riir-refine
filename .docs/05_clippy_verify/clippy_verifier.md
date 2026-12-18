@@ -92,6 +92,11 @@ A clean compile can hide a change in which method runs. In the
 the collected values. Compare observable effects as well as return values
 when testing a proposed rewrite.
 
+When a consumer compares pointers, include empty inputs in the check.
+The [Option slice probe](../../.research/559_clippy_manual_option_as_slice.md)
+(`145f02809`) preserved the elements but changed pointer equality for two
+empty slices at both tested optimization levels.
+
 ## See also
 
 - [`../04_pruner/honesty_contract.md`](../04_pruner/honesty_contract.md) —
