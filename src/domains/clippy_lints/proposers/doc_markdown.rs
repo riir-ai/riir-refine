@@ -320,6 +320,11 @@ fn process_doc_line(
     if doc_line_is_command(t) {
         return;
     }
+    // A reference definition can separate its destination from the
+    // label with whitespace. Token-level link checks lose that context.
+    if !*in_span && t.starts_with('[') && t.contains("]:") {
+        return;
+    }
     let tick_count = text.matches('`').count();
     // P125: inside a span opened on an earlier line — the whole line is
     // code (clippy's pulldown walk checks no words in a Code event). The
@@ -640,6 +645,21 @@ mod tests {
             "/// Runs the `shader_perf` stage over a `HashMap` of buckets.\nfn stage() {}"
         );
         assert!(syn::parse_file(&out).is_ok(), "{out}");
+    }
+
+    #[test]
+    fn reference_definition_preserves_destination_and_adjacent_prose() {
+        let src = "/// See [`kind`].\n///\n/// [`kind`]: WindowsPrefixComponent::kind\n///\n/// Use some_value.\nfn go() {}";
+        let fixed = propose_fix("doc_markdown", src).expect("adjacent prose");
+        assert_eq!(fixed, src.replace("some_value", "`some_value`"));
+        for line in [
+            "[kind]:super::some_type",
+            "  [two words]: https://example.org/a_b",
+            "[name]: <super::ItemName> \"a_title\"",
+        ] {
+            let src = format!("/// {line}\nfn go() {{}}");
+            assert!(propose_fix("doc_markdown", &src).is_none(), "{line}");
+        }
     }
 
     #[test]
