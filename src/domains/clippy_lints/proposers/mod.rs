@@ -1562,9 +1562,12 @@ mod tests {
         let lint = "explicit_auto_deref";
         let src = "fn bytes(rows: &Box<[u32]>) -> usize { std::mem::size_of_val(&**rows) }";
         let file = syn::parse_file(src).unwrap();
-        assert!(!collect_edits(lint, src, &file).is_empty());
+        assert_ne!(collect_edits(lint, src, &file), Vec::<RuleEdit>::new());
         for allow in [true, false] {
-            assert!(collect_edits_with_let_chains(lint, src, &file, allow).is_empty());
+            assert_eq!(
+                collect_edits_with_let_chains(lint, src, &file, allow),
+                Vec::<RuleEdit>::new()
+            );
         }
     }
 
