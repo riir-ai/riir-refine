@@ -1,6 +1,8 @@
 # 559 — weird-silicon `03-lop3-net` transcription batch (R2 kernel_opt + R1 rust_perf + B83 face)
 
-**Status:** STAGED — UNCLAIMED (verdict MARGINAL C+, Research 561, delegated-owner session `13e91c04-43ba-49b6-9432-d9ea78ee5cca` r2 AGREE 2026-12-18; the claim rides this lane's allocation commit — claim line + push before any corpus edit)
+**Status:** CLAIMED (zed-b559-lop3@4090, epoch 1797568342, expires 2026-12-20T04:45Z) — verdict MARGINAL C+, Research 561, delegated-owner session `13e91c04-43ba-49b6-9432-d9ea78ee5cca` r2 AGREE 2026-12-18; nominal Batch 557 (B556 in flight under zed-1f396ea7@4090, disjoint content — same-box same-tree coordination law: the landing rebase-until-landed on the corpus test-chunk + count pins)
+
+**Claimed:** zed-b559-lop3@4090, 1797568342, expires 2026-12-20T04:45Z
 
 Source: `alesha-pro/weird-silicon` @ `063d4e43b0018a066648b13bc0c42a55a02f220c` (tip 2026-12-16, MIT in-tree), scoped to `03-lop3-net/`. Nominal Batch: re-derive at claim (the one-head law; 542/547 were the live claims at the verdict).
 
