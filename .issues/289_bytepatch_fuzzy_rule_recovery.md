@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · external validation frozen, shared AST clean timing pending, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · nine-source support failed, three edits verified, shared AST clean timing pending, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -812,3 +812,42 @@ zero blind labels, unmatched additions and losses. Compare narrow against
 incumbent and broad at one and five with recovery_support.py. Keep failures
 in the denominator. Exact dedup against Bench 049 and within cohort.
 Unverified template overlap precludes a final promotion claim.
+
+**Result for freeze 049bd168 · insufficient support.** All nine Clippy
+scans completed. The replay exited 101 because imgref had zero positives.
+Across 535 spans, 40 positive and 395 no-event, misses at 1/3/5/pool
+fell 34/31/26/15 → 31/28/23/12. No blind labels, unmatched additions,
+lost hits or displaced gold rules. The three rescues were all absent
+use_self candidates, zero doc_markdown. Broad and narrow tied at every
+depth. An instrumented replay reproduced every source row.
+
+| Source | Positive | Top-one misses | Top-five misses |
+|---|---:|---:|---:|
+| bevy_ptr | 6 | 5 | 4 |
+| data-encoding | 4 | 4 → 3 | 4 → 3 |
+| find-msvc-tools | 2 | 2 | 2 |
+| imgref | 0 | unsupported | unsupported |
+| objc2-encode | 4 | 4 → 3 | 4 → 3 |
+| pastey | 1 | 1 → 0 | 1 → 0 |
+| pkg-config | 6 | 4 | 4 |
+| utf_types | 8 | 8 | 2 |
+| xml-rs | 9 | 6 | 5 |
+
+recovery_support.py rejected the complete input. Sensitivity only on
+the eight supported sources gave positive fifth percentiles against the
+incumbent (3/8 improved) and zero against broad (0/8) at both depths.
+Keep the full cohort failure. No evidence here for the extra AST guard.
+
+Applied the proposer's three actual span replacements in scratch copies.
+Each removed exactly one distinct Clippy use_self site (two target
+reports per site) with no additions by code, file and primary line.
+Locked offline all-target tests and doctests matched before and after.
+
+| Site | Replacement | All-target passed | Doctests passed |
+|---|---|---:|---:|
+| data-encoding src/lib.rs:872 | Character::Symbol → Self::Symbol | 0 | 42 (1 ignored) |
+| objc2-encode src/encoding_box.rs:130 | EncodingBox::None → Self::None | 45 | 3 |
+| pastey src/error.rs:18 | Error → Self | 1 | 109 |
+
+These are test-backed examples. No automatic application, general
+semantic guarantee, BytePatch training or cost promotion follows.
