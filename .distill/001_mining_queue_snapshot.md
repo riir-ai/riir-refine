@@ -1,3 +1,5 @@
+> Plan 542 T6 [Research 573](../.research/573_oxil_count_probe.md) skips automatic and advisory count rewrites. Plan 568 [Research 572](../.research/572_clippy_split_and_utf8.md) retains both string rewrites for review only. No corpus change.
+
 > Closed Plan 567 — [Byte and character access](../.research/571_clippy_byte_and_char_access.md). bytes_nth and chars_next_cmp changed dispatch. Review only.
 
 > Closed Plan 566 — [String methods](../.research/570_clippy_string_methods.md). Both string_extend_chars and chars_last_cmp changed dispatch. Review only.
