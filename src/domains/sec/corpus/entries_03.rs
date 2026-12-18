@@ -63,7 +63,18 @@ tamper arm — the identifier clean, the description carrying the override; the 
 arm — Cyrillic а caught by the non-ASCII gate where the eye fails). Batch 422 / Plan \
 417 / Research 451 (NVIDIA/SkillSpector @ 02894ec5, Apache-2.0 — the pattern table \
 :120-127, the remediation :154-155; the fixture is an original synthesis, \
-standalone-compiled AND executed)."
+standalone-compiled AND executed). FACE (Batch 556, tensorfold eb9ae81d — the \
+DISPLAY half of the bidi/control-char law): an approval UI that renders the \
+subject VERBATIM in a bounded scroll box makes what the operator READS differ \
+from what they APPROVE — hidden control/bidi characters (\\u0000-0008/\\u000B-001F/\
+\\u007F-009F/\\u200B-200F/\\u202A-202E/\\u2066-2069/\\uFEFF) re-order or erase the \
+visible text between the human and the gate. The fix keeps the COMMAND \
+unchanged and fixes the RENDER: controls/bidi shown as `[U+XXXX]` code-point \
+escapes, blank-line runs collapsed to one `[+N blank lines]` marker, the \
+command pane forced LTR — \"Display controls/bidi as code-point escapes and \
+collapse blank-line padding; keep the command unchanged.\" (3 files +85/−8). \
+THIS rule owns identifiers/source-code deception; the face is the \
+approval-surface DISPLAY axis — compose, never merge."
                 .to_string(),
             buggy_code: "/// NAIVE: the trust gate compares the NAME the caller typed — and a \n/// U+202E inside it renders as something else entirely while the BYTES \n/// key the registry.\npub struct Skill { pub name: String, pub docs: String }\n\npub fn register_skill(registry: &mut Vec<String>, skill: &Skill) {\n    // the name is trusted as typed and displayed as rendered\n    registry.push(skill.name.clone());\n}\n".to_string(),
             fixed_code: "/// FIXED: the identifier gate is BYTE-level ASCII-restricted and the \n/// scan covers the shipped text fields too (the all-fields law).\npub struct Skill { pub name: String, pub docs: String }\n\npub fn register_skill(registry: &mut Vec<String>, skill: &Skill) -> Result<(), String> {\n    let ascii_ok = |s: &str| s.chars().all(|c| c.is_ascii());\n    if !ascii_ok(&skill.name) {\n        return Err(format!(\"identifier {:?} carries non-ASCII deception content\", skill.name));\n    }\n    if !ascii_ok(&skill.docs) {\n        return Err(String::from(\"shipped metadata carries directional/invisible formatting\"));\n    }\n    registry.push(skill.name.clone());\n    Ok(())\n}\n".to_string(),
@@ -324,7 +335,20 @@ temp write is a candidate). Fixture: `fixtures/b423_sec_fixtures.rs` F2 (the att
 pre-creates arm; the unique-exclusive arm — distinct salts never collide, the planted path \
 refuses; the per-user anti-regime arm; the check-then-create tamper arm). Batch 423 / Plan \
 417 tranche B / Research 451 (semgrep-rules @ a5ad1714, the temp-dir.yml rule message \
-quoted; the fixture is an original synthesis, standalone-compiled AND executed)."
+quoted; the fixture is an original synthesis, standalone-compiled AND executed). \
+FACE (Batch 556, tensorfold c6e6f67f — the OWNED-PATH + EXCLUSIVE-0600 arm, the \
+temp-file family's second instance beside entries_56/entries_70): a cache \
+writer's temp posture hardened WHOLE — \"getCacheDir fell back to world-shared \
+/tmp/vulkan_tf on POSIX and the current working directory on Windows, created \
+directories mode 0755 without checking ownership, and cache writers opened \
+predictable *.tmp.<pid> files with O_CREAT|O_TRUNC mode 0644 (following \
+symlinks)\" → the per-user root REFUSES (error.NoHomeDir) when unconfigured, new \
+directories mode 0700 with effective-UID ownership verified on open, temp files \
+created exclusively O_EXCL|O_NOFOLLOW (CREATE_NEW on Windows) at mode 0600 and \
+atomically renamed, the loader re-verifying directory + non-symlink-file \
+ownership before reading. The unique+exclusive PAIR law above is owned; the face \
+adds the drop-the-shared-fallback clause (no per-user root ⇒ typed refusal, \
+never a world-shared fallback) and the ownership-verify-at-both-ends clause."
                 .to_string(),
             buggy_code: "/// NAIVE: the token cache lands in the shared temp dir under a \n/// fixed name — any local user pre-creates or races it.\npub fn write_token_cache(token: &str) -> std::io::Result<()> {\n    let path = std::env::temp_dir().join(\"token_cache.tmp\");\n    std::fs::write(path, token)\n}\n".to_string(),
             fixed_code: "/// FIXED: unique name (pid + entropy salt) + create_new — the \n/// attacker cannot predict the path, and a planted path REFUSES rather \n/// than being adopted.\npub fn write_token_cache(token: &str, salt: u64) -> std::io::Result<std::path::PathBuf> {\n    let name = format!(\"token_cache_{}_{}.tmp\", std::process::id(), salt);\n    let path = std::env::temp_dir().join(name);\n    // create_new = O_EXCL: the atomic check+create, no TOCTOU window\n    let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&path)?;\n    use std::io::Write;\n    f.write_all(token.as_bytes())?;\n    Ok(path)\n}\n".to_string(),
