@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression, independent support insufficient, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, clean timing pending, independent support insufficient, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1381,9 +1381,14 @@ Require identical ranked outputs between the two recovery arms.
   Zed used 57.1% CPU in the internal snapshot, above the 50% process
   check. Free memory was 3,659,893 pages of 16 KiB. Peak RSS was
   1,026,506,752 bytes with zero swaps.
-- [ ] Repeat positive eligibility with bounded settling (1da4c179).
-- [ ] Measure default eligibility (46f69fbf). Exclude b8c33244 because
-  signpost_reporter triggered the process check before timing.
+- [x] Both recovery arms agreed on all 3,548 rankings in each replay.
+  Default (46f69fbf) admitted zero files per rule, parsed policy 10 times
+  per arm and added 7 candidates. Positive (1da4c179) admitted 315 files
+  per rule, parsed policy 30 times per arm and added 47 candidates.
+  Exclude both timings because the scheduler flagged Zed interference.
+  The process check stopped b8c33244 before timing due to signpost_reporter.
+- [ ] Measure default eligibility on amo (405ff072).
+- [ ] Measure positive eligibility on amo (a382e66b).
 
 ```text
 PROVENANCE: power=AC Power load=3.55 swap=3528.81M canary=skipped powermode=0(auto) ane=ok
