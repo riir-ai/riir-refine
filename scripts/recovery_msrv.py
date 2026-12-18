@@ -72,6 +72,13 @@ def resolve_rules(metadata, target):
             for item in package["targets"]:
                 targets.setdefault(Path(item["src_path"]).resolve(), set()).add(key)
 
+    result = {rule: [] for rule in FLOORS}
+    # Only a unique member above a floor can authorize a file. Keep all
+    # owners in mixed workspaces, including those with unknown versions.
+    minimum = min(FLOORS.values())
+    if not any(v is not None and v >= minimum for v in policies.values()):
+        return result
+
     owners = {}
     debug = target / "debug"
     for pattern in ("deps/*.d", "examples/*.d", "build/*/*.d"):
@@ -86,7 +93,6 @@ def resolve_rules(metadata, target):
             for path in paths:
                 if path.is_relative_to(root):
                     owners.setdefault(path, set()).update(ids)
-    result = {rule: [] for rule in FLOORS}
     for path, ids in sorted(owners.items()):
         if len(ids) != 1:
             continue

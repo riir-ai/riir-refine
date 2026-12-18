@@ -9,6 +9,22 @@ import unittest
 
 
 class RecoveryPolicy(unittest.TestCase):
+    def test_no_eligible_owner_skips_dep_info(self):
+        from recovery_msrv import resolve_rules
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            packages = [{"id": name, "manifest_path": str(root / "Cargo.toml"),
+                         "rust_version": version, "targets": []}
+                        for name, version in [("unknown", None), ("old", "1.36")]]
+            metadata = {"workspace_root": tmp, "workspace_members": ["unknown", "old"],
+                        "packages": packages}
+            (root / "clippy.toml").write_text("", encoding="utf-8")
+            from unittest.mock import patch
+            with patch.dict(os.environ, CLIPPY_CONF_DIR=tmp):
+                # A target that cannot be traversed proves the early exit.
+                self.assertEqual(resolve_rules(metadata, None),
+                                 {"use_self": [], "uninlined_format_args": []})
+
     def test_package_policy(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
