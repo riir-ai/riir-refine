@@ -104,6 +104,12 @@ iterator. Both debug and optimized runs changed from `Some(3)` to
 `Some(99)`. Keep this lint under review unless the target method and
 receiver ownership are verified.
 
+The [optional iterator map probe](../../.research/565_clippy_optional_iterator_maps.md)
+shows why checking only returned values misses a regression. Both
+versions returned `Some(7)`, but changing a borrowed `find_map` into
+an owning `map` dropped the unconsumed element early. Test destructor
+timing as well as dispatch when changing iterator ownership.
+
 ## See also
 
 - [`../04_pruner/honesty_contract.md`](../04_pruner/honesty_contract.md) —

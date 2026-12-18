@@ -1,4 +1,4 @@
-> Plan 562 claimed by codex-bytepatch@m3 to 2026-12-20T05:22:31Z. Clippy optional iterator maps, driver b940084d7e, emission and differential replay.
+> Closed Plan 562 — [Optional iterator maps](../.research/565_clippy_optional_iterator_maps.md). A moved Vec iterator dropped its suffix early. Both lints remain review only.
 
 > Closed Plan 561 — [Clippy skip_while_next](../.research/564_clippy_skip_while_next.md). Two diagnostics, zero replacement spans. Inherent find changed the result in both builds. Review only.
 
