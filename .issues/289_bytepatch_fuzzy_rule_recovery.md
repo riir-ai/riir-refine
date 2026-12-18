@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, shared AST parity passed, clean timing pending, rust_perf controls passed, transfer support insufficient, offline MSRV check passed, reference definition fixed, transfer gain unproven · offline POC · 2026-12-18 · riir-refine retrieval lane
+**Status:** OPEN · offline POC · external validation frozen, shared AST clean timing pending, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -796,3 +796,19 @@ history. The consumer residue script's textual screen on tracked Rust
 sources across 16 available repos found zero exact backticked destinations.
 A broader grep found 17 possible reference or prose lines in three repos.
 Neither screen proves historical edits or full workspace Clippy coverage.
+
+### Nine external sources · pre-score freeze · 2026-12-18
+
+Matcher 85208619b, be26ac22 all-target probe plus b94ffea40 package
+policy, offline debug. BLAKE3 manifest e7277875cd9d56da335a4baa248d7048ed52cf952964e046a7ef55f52fc3ba34
+covers the following registry archives in order and the scratch runner.
+
+bevy_ptr-0.19.1, data-encoding-2.11.1, find-msvc-tools-0.1.18, imgref-1.12.3, objc2-encode-4.1.0, pastey-0.2.3, pkg-config-0.3.34, utf_types-1.0.0, xml-rs-0.8.29.
+
+Selected by manifest and Rust source size (45–450 kB), latest cached
+version per package, excluding Windows-only schannel. No replacement.
+Require successful Clippy, positive and no-event spans in every source,
+zero blind labels, unmatched additions and losses. Compare narrow against
+incumbent and broad at one and five with recovery_support.py. Keep failures
+in the denominator. Exact dedup against Bench 049 and within cohort.
+Unverified template overlap precludes a final promotion claim.
