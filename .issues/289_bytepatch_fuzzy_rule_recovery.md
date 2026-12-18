@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, lifetime guard replay queued, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression, independent support insufficient, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1345,10 +1345,22 @@ The six fixtures with a lifetime argument on the impl type did not,
 including nested Option references and the mixed lifetime/type cases.
 Explicit and inferred constructor arguments agreed in every paired case.
 
-- [ ] Compare all ranked outputs with and without suppressing struct
+- [x] Compare all ranked outputs with and without suppressing struct
   literal evidence for lifetime-parameterized impl types in the offline
   recovery probe only (amo 53e93516). Retain type-position evidence and
   the original matcher. Require only the two unmatched utf8_iter spans
   to change and both to revert to the incumbent. Keep deduplication
   separate by frozen cohort. Expected build failures and zero support
   still block promotion even if the regression passes.
+
+**Guard regression passed** (amo 53e93516, 2026-12-18). The only two
+changes among 2,163 paired rows were utf8_iter src/handler.rs starting
+at line 117 and src/str.rs starting at 53. Both returned exactly to the
+incumbent ranking. The other 2,161 rows retained rule IDs, score bits and
+instantiation flags. All 14 scored sources had zero unmatched additions,
+blind positives, displaced labels and lost hits at the measured depths.
+Top-one / top-five misses stayed 30 / 22 and 396 / 380 respectively.
+Keep the cohorts separate. The two failed builds and zero-positive source
+remain. This regression does not override the failed frozen transfer gate.
+The [offline replay patch](../.docs/13_bytepatch/use_self_recovery.patch)
+is outside the compiled matcher. Its runtime cost was not measured.

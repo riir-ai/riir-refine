@@ -1,0 +1,66 @@
+--- a/src/domains/clippy_lints/proposers/use_self.rs
++++ b/src/domains/clippy_lints/proposers/use_self.rs
+@@ -39,6 +39,15 @@
+
+ /// Collect the lint's edits against the original source. Empty = no match.
+ pub(crate) fn collect_edits(source: &str, file: &File) -> Vec<SourceEdit> {
++    collect_mode(source, file, false)
++}
++
++/// Diagnostic for recovering absent candidates only.
++pub fn recovery_match(source: &str, file: &File) -> bool {
++    !collect_mode(source, file, true).is_empty()
++}
++
++fn collect_mode(source: &str, file: &File, recovery: bool) -> Vec<SourceEdit> {
+     let mut edits = Vec::new();
+     let mut stack: Vec<&Item> = file.items.iter().collect();
+     while let Some(item) = stack.pop() {
+@@ -52,7 +61,7 @@
+                 if imp.trait_.is_some() {
+                     continue;
+                 }
+-                collect_impl(source, imp, &mut edits);
++                collect_impl(source, imp, &mut edits, recovery);
+             }
+             _ => {}
+         }
+@@ -60,7 +69,7 @@
+     edits
+ }
+
+-fn collect_impl(source: &str, imp: &syn::ItemImpl, edits: &mut Vec<SourceEdit>) {
++fn collect_impl(source: &str, imp: &syn::ItemImpl, edits: &mut Vec<SourceEdit>, recovery: bool) {
+     let Type::Path(tp) = &*imp.self_ty else {
+         return;
+     };
+@@ -86,7 +95,11 @@
+         }
+         PathArguments::Parenthesized(_) => return,
+     };
++    let suppress_literal = recovery
++        && matches!(&seg.arguments,
++        PathArguments::AngleBracketed(ab) if ab.args.iter().any(|a| matches!(a, syn::GenericArgument::Lifetime(_))));
+     let mut c = Collector {
++        suppress_literal,
+         source,
+         name: seg.ident.to_string(),
+         self_args,
+@@ -151,6 +164,7 @@
+ }
+
+ struct Collector<'a> {
++    suppress_literal: bool,
+     source: &'a str,
+     name: String,
+     self_args: Option<String>,
+@@ -178,6 +192,8 @@
+     }
+
+     fn visit_expr_struct(&mut self, es: &'ast syn::ExprStruct) {
+-        self.try_path(&es.path, Ctx::Struct);
++        if !self.suppress_literal {
++            self.try_path(&es.path, Ctx::Struct);
++        }
+         syn::visit::visit_expr_struct(self, es);
+     }

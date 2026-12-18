@@ -151,6 +151,11 @@ from = "win"; to = "gates"; label = "only if it wins"
   Two additional use_self suggestions in utf8_iter cleared no warnings.
   All 40 tests in these three crates passed before and after. Keep training
   stopped and recovery offline.
+- **Constructor regression passed offline** (amo 53e93516). Suppressing
+  struct literal evidence in lifetime-parameterized impls restored both
+  unmatched utf8_iter rankings to the incumbent. All other 2,161 rows were
+  identical. No verified hit was lost. This preserves the observed gains
+  without resolving missing source coverage or measuring guard overhead.
 - **Training stopped at the support check.** On twelve reused crates,
   three extra rule families recovered nine previously missed spans over
   the two-rule control. Ten proposed edits cleared eleven distinct lint
@@ -158,6 +163,23 @@ from = "win"; to = "gates"; label = "only if it wins"
   the tested proposers even with the correct labels supplied. This is
   an exploratory ceiling on these spans. BytePatch was never trained. Results write back to katgpt-rs Research 710
   (Issue 289 T5), negative or not.
+
+## Replaying the lifetime guard
+
+Apply [the diagnostic patch](use_self_recovery.patch) to a disposable
+riir-refine checkout at `72cd8318f`. In the offline candidate loop, after
+structural instantiation and reachability, require
+`use_self::recovery_match(code, file)` only for an absent `use_self`
+candidate. Reuse the parsed span. Continue to apply the existing version,
+item, lint and slot checks. The normal proposer keeps its original behavior.
+
+Clippy 1.99 flagged the concrete return type in all ten fixtures. Only
+the four without a lifetime argument on the impl type also triggered on
+the constructor. The guard skips literal paths with a direct lifetime
+argument on the impl type, while visiting their children and retaining
+type-position evidence. It filters the evidence used for insertion.
+It does not filter individual edits within an admitted span. Verify the
+actual edit against Clippy before counting a fix.
 
 ## Credits — the original work (Python) and the reference ports (Rust)
 
