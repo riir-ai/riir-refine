@@ -58,3 +58,9 @@ custom `sum` and `product` implementations that the original code bypassed.
 Keep `unnecessary_fold` out of automatic fixes for unknown iterators.
 
 [Research 548](../../.research/548_clippy_filter_map.md) shows why a compiling MachineApplicable edit still needs a method resolution check. An inherent `flatten` changed the returned value.
+
+## When compilation misses a behavior change
+
+[Small-array iterator rewrites](../../.research/567_clippy_small_array_iterators.md)
+compile in both profiles while changing the selected trait implementation.
+Keep these suggestions under manual review.
