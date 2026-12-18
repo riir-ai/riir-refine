@@ -1210,6 +1210,7 @@ mod entries_186;
 mod entries_187;
 mod entries_188;
 mod entries_189;
+mod entries_190;
 mod entries_19;
 mod entries_20;
 mod entries_21;
@@ -1785,6 +1786,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_187::entries());
     entries.extend(entries_188::entries());
     entries.extend(entries_189::entries());
+    entries.extend(entries_190::entries());
     Corpus::new(entries)
 }
 

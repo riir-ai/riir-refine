@@ -1,6 +1,6 @@
 # 561 — weird-silicon `03-lop3-net`: LOP3.LUT-compiled gate networks, and the Metal answer
 
-**Status:** DISTILLED — pending owner decision (staged candidates R1/R2 for a batch window, Plan 559; the Metal G2 POC cell offered-not-filed, owner call)
+**Status:** LANDED — Batch 557 (kernel_opt entries_gpu_217 + rust_perf entries_190 + the count-neutral face on entries_05/B83; the landing commit is the record; the pre-registered T3 falsifier NOT FIRED — R1 survives at 1.8–2.9× at -O, 4 reads; the Metal G2 POC cell stays OFFERED-not-filed, owner call)
 
 ## Source
 
