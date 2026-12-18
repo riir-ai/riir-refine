@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, independent quality open, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, six-source quality insufficient, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1124,7 +1124,7 @@ It cannot establish the incremental value of a trained classifier.
 
 ### Six-source transfer freeze · 2026-12-18
 
-- [ ] Run matcher 72cd8318f and helper 4a3e0838e on the following cached
+- [x] Run matcher 72cd8318f and helper 4a3e0838e on the following cached
   registry archives (BLAKE3). Select previously unused latest cached
   versions with declared Rust version, lockfile, 30–600 kB of Rust in
   src and no listed dependencies including target and dev sections.
@@ -1139,10 +1139,42 @@ It cannot establish the incremental value of a trained classifier.
 78193d64dbefaa0b78c2c7609763a13efd05d78ae2a9fdc76d58ecd3e01a4575  version-compare-0.2.0.crate
 ```
 
-- [ ] Compare incumbent, two-rule and five-rule scans at 1/3/5/pool.
+- [x] Compare incumbent, two-rule and five-rule scans at 1/3/5/pool.
   Use offline locked all-target Clippy, original package settings,
   exact span deduplication against Bench 049 and within the cohort.
   Require positive and no-event support per crate, zero blind positives,
   unmatched additions, displaced labels and lost hits. Apply the paired
   support check at one and five. Keep findings diagnostic pending
   template independence and semantic checks. No training.
+
+### Six-source result · amo 81a8b4d8 · freeze 20d165e3
+
+**Fewer observed misses, insufficient support for promotion.** All six
+sources completed. Each cell lists misses for incumbent / two rules /
+five rules. Positive spans have a Clippy label in the rule vocabulary.
+No-event spans have no warning in the scan. Neither count includes
+spans with only out-of-vocabulary warnings.
+
+| Source | Positive | No event | Top 1 | Top 3 | Top 5 | Pool |
+|---|---:|---:|---:|---:|---:|---:|
+| autocfg-1.5.2 | 1 | 40 | 0/0/0 | 0/0/0 | 0/0/0 | 0/0/0 |
+| daachorse-3.0.3 | 6 | 60 | 3/3/3 | 3/3/3 | 3/3/3 | 1/1/1 |
+| rand_core-0.10.1 | 4 | 30 | 3/3/3 | 3/2/2 | 3/2/2 | 2/1/1 |
+| roxmltree-0.20.0 | 34 | 100 | 19/18/16 | 18/17/16 | 16/15/14 | 6/5/4 |
+| shlex-2.0.1 | 6 | 13 | 5/5/5 | 3/3/3 | 1/1/1 | 1/1/1 |
+| version-compare-0.2.0 | 4 | 7 | 4/3/3 | 4/3/3 | 2/2/2 | 1/1/1 |
+| Total | 55 | 250 | 34/32/30 | 31/28/27 | 25/23/22 | 11/9/8 |
+
+No blind positives, unmatched additions, displaced labels or lost hits
+at any measured depth. The release replay passed those assertions.
+The separate recovery_support.py check exited 2. At each required depth
+two of six sources improved over incumbent and one over two rules.
+Only roxmltree improved over two rules. With six groups the probability
+of drawing only ties is 8.78% and 33.49% respectively, so all four
+one-sided fifth percentiles are zero. Three improving groups would be
+needed per comparison on this fixed cohort. Do not select or append
+sources after seeing outcomes to clear the bound.
+
+- [ ] Attribute rescues by prior rank, rule and Clippy site (amo 469f880d).
+  Check semantic applicability separately. Template independence remains
+  unverified. Keep the control offline and T2–T3 stopped.

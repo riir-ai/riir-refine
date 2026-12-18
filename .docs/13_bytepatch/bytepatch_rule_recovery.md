@@ -127,7 +127,13 @@ from = "win"; to = "gates"; label = "only if it wins"
   below 10%. The process-checked repeat with no eligible
   files (amo b9cb6b20) measured 4.87% median overhead, with all 12 rounds
   below 10% and identical rankings and seven additions. These comparisons test runtime and parity.
-  Independent miss reduction remains open.
+  The six-source transfer check below measures misses separately.
+- **Transfer remains inconclusive** (amo 81a8b4d8, freeze 20d165e3).
+  On 55 Clippy-positive spans across six crates, top-one misses were
+  34 / 32 / 30 and top-five misses 25 / 23 / 22 for incumbent / two
+  rules / five rules. No verified hits were lost. Only roxmltree improved
+  over two rules. The paired lower bound was zero at both depths against
+  both comparators. Keep the five-rule control offline.
 - **Training stopped at the support check.** On twelve reused crates,
   three extra rule families recovered nine previously missed spans over
   the two-rule control. Ten proposed edits cleared eleven distinct lint
