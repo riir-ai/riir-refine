@@ -106,3 +106,7 @@ file, the fixer relies on the compiler suggestions for that lint throughout
 the file. This also preserves sites where Clippy declines an automatic
 edit. Without a matching diagnostic the existing syntax proposer remains
 available.
+
+## Receiver dispatch in suggested edits
+
+Check owned receivers with visible extension traits before admitting method rewrites. [Research 569](../../.research/569_clippy_manual_str_repeat.md) reproduces a compiling change to String repetition, including at count zero.
