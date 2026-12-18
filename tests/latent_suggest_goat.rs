@@ -546,3 +546,49 @@ fn scoring_mode_calibration_whole_vs_deep() {
 fn head(snippet: &str) -> &str {
     snippet.lines().next().unwrap_or("…")
 }
+
+/// Bench 018 ranks clean siblings highly too. Only a structurally
+/// applicable hit may become an edit (Issue 289).
+#[cfg(feature = "rust_perf")]
+#[test]
+fn perf_recovery_distinguishes_rank_from_applicability() {
+    use riir_refine::draft::RerankMode;
+    let mut matcher = LatentMatcher::from_enabled_domains()
+        .expect("build")
+        .with_rerank_mode(RerankMode::Structural);
+    let mut check = |id: &str, code: &str, applicable: bool| {
+        let (_, ranked) = matcher
+            .pool_and_ranked(DomainId::Perf, code)
+            .expect("perf enabled");
+        let hit = ranked
+            .iter()
+            .take(5)
+            .any(|r| r.rule_id == id && r.instantiates);
+        assert_eq!(hit, applicable, "{id} top five: {code}");
+        let parsed = syn::parse_file(code).expect("valid fixture");
+        let edits = riir_refine::domains::rust_perf::proposers::collect_edits(id, code, &parsed);
+        assert_eq!(!edits.is_empty(), applicable, "{id} proposer: {code}");
+    };
+    for (id, clean_prefix) in [
+        ("vec-with-capacity", "fn make_ids_sized("),
+        ("bool-to-bitpack", "fn pack_cast("),
+    ] {
+        let (_, original) = PERF_FIXTURE
+            .iter()
+            .find(|(name, _)| *name == id)
+            .expect("Bench 018 original");
+        let clean = NEGATIVE_FIXTURE
+            .iter()
+            .find(|code| code.starts_with(clean_prefix))
+            .expect("Bench 018 clean sibling");
+        // Both historical byte conversions are outside the count proposer's scope.
+        check(id, original, id == "vec-with-capacity");
+        check(id, clean, false);
+    }
+    check(
+        "bool-to-bitpack",
+        "fn count_flags(flags: &[bool]) -> usize { flags.iter().filter(|&&b| b).count() }",
+        true,
+    );
+    check("bool-to-bitpack", "fn count_flags(flags: &[u64]) -> usize { flags.iter().map(|w| w.count_ones() as usize).sum() }", false);
+}
