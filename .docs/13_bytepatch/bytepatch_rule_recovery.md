@@ -110,7 +110,11 @@ from = "win"; to = "gates"; label = "only if it wins"
   release rounds on amo (e03df757), median overhead was 11.70% with
   deferred policy parsing and 3.37% with shared syntax trees. Both
   produced identical rankings across 3,548 spans including duplicates.
-  The five-rule scan with package checks needs its own measurement.
+- **Five-rule scan failed the same ceiling.** With both package version
+  checks included, median overhead on amo (55d7c07c) was 67.17% with
+  reparsing and 59.10% with shared syntax trees. Both variants made
+  seven additions and agreed on every ranking. All 12 rounds exceeded
+  budget. Keep the expanded control offline.
 - **Training stopped at the support check.** On twelve reused crates,
   three extra rule families recovered nine previously missed spans over
   the two-rule control. Ten proposed edits cleared eleven distinct lint

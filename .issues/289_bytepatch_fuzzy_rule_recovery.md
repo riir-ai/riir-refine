@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, expanded timing pending · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, expanded cost failed, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -755,7 +755,7 @@ rescues (declared 1.65). This post-hoc check cannot pass the frozen gate.
   admitting new use_self candidates. Cover inherited workspace settings,
   Clippy overrides and ambiguous ownership. Abstain on unresolved policy.
 - [x] Recheck on fresh all-target sources and retain failed sources.
-- [ ] Include policy resolution in the full scan timing and peak memory.
+- [x] Include policy resolution in the full scan timing and peak memory.
   e03df757 measures the prior shared AST path only.
 
 ### Package policy replay · 2026-12-18
@@ -926,7 +926,7 @@ xml-rs line moves by primary source text. No automatic edits.
 - [-] T2–T3 fitting on this cohort. Reopen on independent data with
   sufficient additional policy-eligible misses at both depths beyond
   this expanded baseline. Any new proposer changes the ceiling.
-- [ ] Include both version checks and extra probes in a new cost cell
+- [x] Include both version checks and extra probes in a new cost cell
   before considering the expanded control. Earlier queued timing covers
   only the original AST comparison.
 
@@ -975,3 +975,41 @@ five rules, broad protection, both version checks inside each enabled pass
 and the same five-source scan budget. Build passed. Isolated timing job 55d7c07c is separate.
 Require output parity before timing, then 12 balanced quiet release rounds
 and median shared/incumbent at most 1.10. Exclude trait recovery.
+
+### Five-rule cost decision · amo 55d7c07c · 2026-12-18
+
+**FAIL.** Exclusive isolated release, no runner alert. Build c93bded3
+at 72cd8318f, BLAKE3
+`6f2fb3f41bae6f8d58c09234fa67d318f8f24300c038bb48cd68db58494a3d74`.
+Both expanded variants parsed ten files for policy, made seven additions
+and agreed on order, score bits and instantiation across 3,548 spans.
+Exit zero certifies the replay and parity. The cost decision uses the
+median of 12 balanced paired ratios, recomputed from nanoseconds.
+
+| Numerator / denominator | Median | Range |
+|---|---:|---:|
+| Expanded reparse / incumbent | 1.671667 | 1.661405–1.677367 |
+| Expanded shared / incumbent | 1.591044 | 1.578347–1.596744 |
+| Expanded shared / expanded reparse | 0.952126 | 0.942034–0.957483 |
+
+All shared rounds exceed 1.10. Both version checks run inside each
+enabled pass. Five workspaces times two rules launch ten Python helpers,
+each resolving Cargo metadata and walking dep-info. The contribution
+of this repetition is unmeasured. A follow-up should measure a single
+batched policy pass against this pinned result with identical ranked
+output and all policy work charged. The two-rule pass used a different
+matcher revision and policy. Its 45 additions are not a paired baseline
+for these seven. No promotion or BytePatch speed claim.
+
+At timing start 50.27 GiB free. Top RSS in KiB: Zed 11005392 (18.6%
+CPU), node 1245872, mds_stores 806976, RustDesk 531024, control289
+295504 and Docker 267920. No commit limit reported. Whole harness
+maximum RSS 1,073,250,304 bytes and peak footprint 1,022,395,544 bytes.
+These cover setup and all arms together. Preflight before setup,
+before timing and after timing:
+
+```text
+PROVENANCE: power=AC Power load=1.02 swap=3552.81M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=1.73 swap=3552.81M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=1.43 swap=3552.81M canary=skipped powermode=0(auto) ane=ok
+```
