@@ -87,7 +87,7 @@ def resolve_rules(metadata, target):
                 if path.is_relative_to(root):
                     owners.setdefault(path, set()).update(ids)
     result = {rule: [] for rule in FLOORS}
-    for path, ids in owners.items():
+    for path, ids in sorted(owners.items()):
         if len(ids) != 1:
             continue
         msrv = policies.get(next(iter(ids)))
@@ -99,8 +99,6 @@ def resolve_rules(metadata, target):
         for rule, floor in FLOORS.items():
             if msrv >= floor:
                 result[rule].append(name)
-    for paths in result.values():
-        paths.sort()
     return result
 
 

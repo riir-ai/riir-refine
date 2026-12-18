@@ -47,7 +47,14 @@ class RecoveryPolicy(unittest.TestCase):
                 'edition="2021"\nrust-version="1.58"\n', encoding="utf-8")
             (other / "src").mkdir()
             source = other / "src/lib.rs"
-            source.write_text("pub struct Other;", encoding="utf-8")
+            source.write_text("pub mod nested;", encoding="utf-8")
+            module = source.with_name("nested.rs")
+            module.write_text("pub mod inner;", encoding="utf-8")
+            inner = source.parent / "nested/inner.rs"
+            inner.parent.mkdir()
+            inner.write_text("pub struct Other;", encoding="utf-8")
+            # Path order puts nested/inner.rs before nested.rs.
+            expected = list(map(str, [source, inner, module]))
             subprocess.run(["cargo", "clippy", "--offline", "--target-dir", "out"],
                            cwd=other, env=env, check=True, timeout=90)
             rows = json.loads(subprocess.check_output(
@@ -55,7 +62,7 @@ class RecoveryPolicy(unittest.TestCase):
             self.assertEqual(rows, [
                 {"use_self": [str(root / "modern/src/lib.rs")],
                  "uninlined_format_args": []},
-                {"use_self": [str(source)], "uninlined_format_args": [str(source)]},
+                {"use_self": expected, "uninlined_format_args": expected},
             ])
             for bad in ([other], [root / "missing", root / "out"]):
                 proc = subprocess.run([*command, *bad], env=env,
