@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, guarded cost passed both scenarios, 17-source validation blocked by three incomplete builds and one unmatched suggestion, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, guarded cost passed both scenarios, 14 numeric spans verified, 17-source validation blocked by three incomplete builds and one unmatched suggestion, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1529,6 +1529,33 @@ The oracle found slots on 13 top-one and 15 top-five misses after recovery.
 All 13 top-one opportunities were unreadable_literal, nine in bitstream-io.
 These are candidates for edit verification. No learned gain is established.
 
-- [ ] Diagnose the three all-target failures and inspect the unmatched
+- [x] Diagnose the three all-target failures and inspect the unmatched
   imara-diff span (amo 7635cef5). Keep any
   library-only replay separate from the frozen result.
+
+### Residual edit audit · amo 7635cef5 and b95f863b · 2026-12-18 GMT+7
+
+On Rust 1.99, csv-core lacked benchmark CSVs and both csv-core and
+semver benchmarks required unstable test features (E0554). Their
+libraries, tests and examples passed Clippy separately. hound pinned
+Rust 1.40 without an Apple Silicon target. Forcing 1.99 exposed a missing
+coreaudio crate in cpal 0.2.12 (E0463). All three stay unscored.
+
+- [x] Apply the existing unreadable_literal proposer to the 14 oracle
+  spans in disposable copies. The same 272 tests passed before and after.
+  All 14 spans cleared a target diagnostic, with no new Clippy sites.
+  These are oracle-selected edits. Ranking gains require a separate replay.
+
+| Project | Spans | Distinct sites cleared | Tests |
+|---|---:|---:|---:|
+| bitstream-io | 9 | 45 | 88 |
+| color | 3 | 3 | 42 |
+| fixedbitset | 1 | 1 | 65 |
+| litrs | 1 | 5 | 77 |
+
+- [ ] Resolve two outstanding checks from the failed combined run.
+  fontdb cleared four single_match_else sites but doc_markdown appeared
+  at line 1334. Compare source text and font selections across versions.
+  imara-diff failed tests before and after edits at 230, 237 and 244.
+  The archive lacks the tests directory. Replay with data from its VCS
+  pin and compare actual Clippy deltas (amo a6f0050d).
