@@ -1,3 +1,5 @@
+> Plan 563 claimed by codex-small-arrays@m3 for Clippy b940084d7e iter_on_single_items and iter_on_empty_collections, diagnostic intake.
+
 > Closed Plan 562 — [Optional iterator maps](../.research/565_clippy_optional_iterator_maps.md). A moved Vec iterator dropped its suffix early. Both lints remain review only.
 
 > Closed Plan 561 — [Clippy skip_while_next](../.research/564_clippy_skip_while_next.md). Two diagnostics, zero replacement spans. Inherent find changed the result in both builds. Review only.
