@@ -84,6 +84,14 @@ impl ClippyVerifier {
 | G3 (no-regression) | default features still pass | green | ✅ PASS |
 | G4 (alloc-free) | N/A — runs once per verify | N/A | ✅ PASS (documented N/A) |
 
+## Checking method changes
+
+A clean compile can hide a change in which method runs. In the
+[manual_inspect probe](../../.research/558_clippy_manual_inspect.md)
+(`d2e626e65`), an inherent method added a side effect while preserving
+the collected values. Compare observable effects as well as return values
+when testing a proposed rewrite.
+
 ## See also
 
 - [`../04_pruner/honesty_contract.md`](../04_pruner/honesty_contract.md) —
