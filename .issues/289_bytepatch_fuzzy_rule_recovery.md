@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, shared AST parity passed, clean timing pending, rust_perf controls passed, transfer support insufficient, MSRV mismatch reproduced · offline POC · 2026-12-18 · riir-refine retrieval lane
+**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, shared AST parity passed, clean timing pending, rust_perf controls passed, transfer support insufficient, offline MSRV check passed, external cohort failed · offline POC · 2026-12-18 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -731,7 +731,43 @@ A diagnostic exclusion generated from cargo metadata for the single-package
 roots below 1.37 removed both additions and preserved all regex-syntax
 rescues (declared 1.65). This post-hoc check cannot pass the frozen gate.
 
-- [ ] Resolve effective minimum Rust version per owning package before
+- [x] Resolve effective minimum Rust version per owning package before
   admitting new use_self candidates. Cover inherited workspace settings,
   Clippy overrides and ambiguous ownership. Abstain on unresolved policy.
-  Recheck on fresh all-target sources and include resolution in scan cost.
+- [x] Recheck on fresh all-target sources and retain failed sources.
+- [ ] Include policy resolution in the full scan timing and peak memory.
+  e03df757 measures the prior shared AST path only.
+
+### Package policy replay · 2026-12-18
+
+`b94ffea40` adds [the offline helper](../scripts/recovery_msrv.py).
+After Clippy, run `python3 scripts/recovery_msrv.py ROOT TARGET` once per
+workspace with the same environment and a fresh debug target. Require a
+successful exit and load stdout as a set of canonical paths. In the
+be26ac22 probe, before slot selection, skip a new use_self candidate
+whose file is absent. Preserve the existing reachability and lint guards.
+The helper assumes native debug dep-info with compilation root first.
+No production hook. [Clippy config lookup](https://doc.rust-lang.org/clippy/configuration.html)
+starts at CLIPPY_CONF_DIR or the package directory. Cargo metadata
+resolves inherited rust-version. The workspace test covers unknown
+versions, shared files, config overrides and conflicting files.
+
+Library-only regression at 01266e791 passed with this filter. The two
+unconfirmed unicode-normalization additions fell to zero. All 23 regex-syntax
+additions remained, including 10 top-one and 12 top-five rescues.
+
+**New all-target cohort failed.** Same debug matcher and Clippy as above.
+After fetching missing locked dependencies, repeated all three in fresh
+target directories. No replacement or pooling. Exact hash exclusions as
+above, no template independence claim.
+
+| Source | Spans | Positive / no event | Misses at 1 / 5 / pool before → after | Unmatched |
+|---|---:|---:|---|---:|
+| typed-path 0.12.3 | 447 | 72 / 326 | 60 / 56 / 44 unchanged | 1 |
+| lexical-util 1.0.7 | 215 | 0 / 205 | unsupported | 0 |
+| symphonia-core 0.5.5 | 212 | 113 / 53 | 99 / 88 / 58 → 86 / 76 / 49 | 0 |
+
+Zero blind labels or lost rules. Broad and narrow guards tied. Only
+symphonia-core improved. lexical-util lacked positives. Reject the
+unconfirmed doc_markdown addition at typed-path
+`src/windows/non_utf8/components/component.rs:24`. No training or promotion.
