@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, expanded cost failed, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, expanded cost failed, ordered batch build queued, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1013,3 +1013,29 @@ PROVENANCE: power=AC Power load=1.02 swap=3552.81M canary=skipped powermode=0(au
 PROVENANCE: power=AC Power load=1.73 swap=3552.81M canary=skipped powermode=0(auto) ane=ok
 PROVENANCE: power=AC Power load=1.43 swap=3552.81M canary=skipped powermode=0(auto) ane=ok
 ```
+
+### Batched policy comparison · 2026-12-18
+
+- [x] Resolve both floors in one workspace traversal (6330d4b0c).
+  `python3 scripts/recovery_msrv.py --batch ROOT TARGET [ROOT TARGET ...]`
+  returns ordered JSON rows. One Python process per scan, one offline
+  metadata call per workspace with up to four concurrent subprocesses,
+  and a workspace-local canonical path cache. No state crosses scans.
+  Reject incomplete pairs and failed metadata before emitting any rows.
+- [x] Restore path-component ordering (5c9448b31). The initial build
+  8447-ac1fe9438545 targets the superseded string sort. Exclude it from
+  timing. Compare both lists against the original 72cd8318f helper on
+  locked offline all-target Clippy outputs. Ordered use_self and
+  uninlined_format_args lists matched exactly for data-encoding (1/0),
+  pkg-config (2/2), xml-rs (29/29), symphonia-core (27/0) and typed-path
+  (61/61), versions as above. The last and xml-rs exposed the original
+  order mismatch. The generated workspace regression also checks nested
+  paths, config overrides, ambiguous ownership and all-or-nothing output.
+- [ ] Release build 01a286f7-2010-7610-b252-48b27a014706 on amo uses the
+  72cd8318f matcher and previous sibling pins, embedding the ordered helper
+  (BLAKE3 7b64654d313e6c9e6bdf6b0d1f36aba92d92fa553fd19edb72e4703c4d14b516).
+  Require ordered batch paths, identical eligibility sets, seven additions
+  and identical rankings over 3,548 spans. Both expanded arms share the
+  span AST. Charge all policy work each pass. Require 12 balanced quiet
+  release rounds, median batch/original below 1 and batch/incumbent at
+  most 1.10. The third arm is the unmodified scan. No training.
