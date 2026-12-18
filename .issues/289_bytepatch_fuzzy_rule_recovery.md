@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, shared AST parity passed, clean timing pending, rust_perf controls passed, transfer support insufficient, offline MSRV check passed, external cohort failed · offline POC · 2026-12-18 · riir-refine retrieval lane
+**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, shared AST parity passed, clean timing pending, rust_perf controls passed, transfer support insufficient, offline MSRV check passed, reference definition fixed, transfer gain unproven · offline POC · 2026-12-18 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -771,3 +771,28 @@ Zero blind labels or lost rules. Broad and narrow guards tied. Only
 symphonia-core improved. lexical-util lacked positives. Reject the
 unconfirmed doc_markdown addition at typed-path
 `src/windows/non_utf8/components/component.rs:24`. No training or promotion.
+
+### Reference definition regression · 2026-12-18 · ef546626e
+
+The proposer split the backticked label from its reference destination
+and suggested wrapping WindowsPrefixComponent::kind. Rustdoc resolved
+both forms to the same method. This was an unnecessary edit. Skip
+single-line reference definitions before tokenization, retaining the
+inline span state. The adjacent prose control still wraps some_value.
+
+On 2ca225fa before and after this guard, all three external crates ran
+with all targets and package filtering. The sole unmatched addition
+(typed-path) disappeared. lexical-util now had five positives, all hit
+already. symphonia-core retained all 12 additions, recovering 11 top-one,
+10 top-five and seven pool misses. No observed lost rules. Both guards
+tied. Matcher revision differs from 01266e791, so compare within revision.
+These reused sources cannot qualify the transfer gate.
+
+Focused tests went from 35 passed and one failure to 36 passed. Clippy
+completed. Both isolated debug score-bench v1 runs matched except for
+timestamp across 35 fixtures (96.4% healed, one created lint, three
+fixture drift warnings). Archive runs had no Git SHA and stayed out of
+history. The consumer residue script's textual screen on tracked Rust
+sources across 16 available repos found zero exact backticked destinations.
+A broader grep found 17 possible reference or prose lines in three repos.
+Neither screen proves historical edits or full workspace Clippy coverage.

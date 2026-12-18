@@ -97,6 +97,10 @@ from = "win"; to = "gates"; label = "only if it wins"
   produced no edits. The counting example triggered the packing rule.
   Its packed sibling stayed untouched. Callers must supply zero-padded
   words for the transformed signature.
+- **Documentation recovery** (`ef546626e`). The proposer now leaves
+  single-line Markdown reference definitions alone. On a paired replay
+  this removed the only unsupported typed-path addition and preserved all
+  12 symphonia-core additions. Only one of three sources gained.
 - **Scan cost** (release replay, `dd40c6040`): delaying the syntax guard cut
   calls 2,189 → 20; deferring file-policy parsing cut parses 337 → 27 and
   paired scan overhead 33.69% → 11.65% — still above the 10% limit. Ranked
