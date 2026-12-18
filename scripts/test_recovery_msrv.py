@@ -1,4 +1,5 @@
 """Offline Cargo workspace integration test for the Issue 289 probe."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -37,6 +38,30 @@ class RecoveryPolicy(unittest.TestCase):
                                  {str(root / name / "src/lib.rs") for name in names})
 
             check("modern")
+            helper = Path(__file__).resolve().with_name("recovery_msrv.py")
+            command = [sys.executable, helper, "--batch", root, root / "out"]
+            other = root / "other"
+            other.mkdir()
+            (other / "Cargo.toml").write_text(
+                '[workspace]\n[package]\nname="other"\nversion="0.1.0"\n'
+                'edition="2021"\nrust-version="1.58"\n', encoding="utf-8")
+            (other / "src").mkdir()
+            source = other / "src/lib.rs"
+            source.write_text("pub struct Other;", encoding="utf-8")
+            subprocess.run(["cargo", "clippy", "--offline", "--target-dir", "out"],
+                           cwd=other, env=env, check=True, timeout=90)
+            rows = json.loads(subprocess.check_output(
+                [*command, other, other / "out"], env=env, timeout=90))
+            self.assertEqual(rows, [
+                {"use_self": [str(root / "modern/src/lib.rs")],
+                 "uninlined_format_args": []},
+                {"use_self": [str(source)], "uninlined_format_args": [str(source)]},
+            ])
+            for bad in ([other], [root / "missing", root / "out"]):
+                proc = subprocess.run([*command, *bad], env=env,
+                                      capture_output=True, timeout=90)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertEqual(proc.stdout, b"")
             (root / "clippy.toml").write_text('msrv="1.36"', encoding="utf-8")
             check()
             (root / "old/.clippy.toml").write_text('msrv="1.37"', encoding="utf-8")
