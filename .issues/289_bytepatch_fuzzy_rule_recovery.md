@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, shared AST clean timing pending, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, expanded timing build queued · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -909,3 +909,49 @@ xml-rs line moves by primary source text. No automatic edits.
 - [ ] Include both version checks and extra probes in a new cost cell
   before considering the expanded control. Earlier queued timing covers
   only the original AST comparison.
+
+### Trait method counterexample · 2026-12-18
+
+**Reject syntax-only trait recovery.** At 72cd8318f on the same twelve
+sources, 120 of 145 residual top-five misses carried use_self. The first
+impl in 118 was a trait impl (seven also failed policy). Two were inherent.
+The current proposer deliberately skips traits. A scratch copy of the
+collector selected only trait impls and visited method blocks only,
+preserving the path checks, policy and reachability filters.
+
+Thirty spans had proposed edits. All matched labeled lines. Twelve were
+absent, eleven ranked below five and seven already had a top-five hit.
+Thus 23 had a potential top-five slot, before safety checks. The visitor
+can emit duplicate edits. Count diagnostics after applying the edits,
+not visitor calls. Across six scratch crates the net reduction was 86
+distinct use_self sites over 84 source lines, with no new diagnostic
+by code/file/line. Locked all-target tests (281) and doctests (422)
+passed before and after. find-msvc-tools ran zero tests. The imgref
+support failure remains. The counterexample below overrides this signal.
+
+```rust
+struct Item;
+impl Item { fn value() -> u8 { 1 } }
+trait Read { fn read() -> u8; }
+impl Read for Item {
+    fn read() -> u8 {
+        struct Item;
+        impl Item { fn value() -> u8 { 2 } }
+        Item::value()
+    }
+}
+fn main() { println!("{}", Item::read()) }
+```
+
+The scratch collector plus apply_edits changed only Item::value() to
+Self::value(). Rust 2021 debug and optimized executables both went from
+2 to 1. Skipping nested item traversal does not preserve name binding at
+the call. Keep the existing exclusion. Reopen only with evidence that
+each edited path resolves to the implementing type. No production change.
+
+**Timing scope.** e03df757 remains the earlier two-rule job. Expanded
+build 01a286b5-505a-7753-8707-bb2cc93bded3 on amo uses 72cd8318f,
+five rules, broad protection, both version checks inside each enabled pass
+and the same five-source scan budget. This build does not time anything.
+Require output parity before timing, then 12 balanced quiet release rounds
+and median shared/incumbent at most 1.10. Exclude trait recovery.

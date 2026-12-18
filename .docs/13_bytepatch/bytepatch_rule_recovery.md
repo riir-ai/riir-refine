@@ -101,6 +101,11 @@ from = "win"; to = "gates"; label = "only if it wins"
   single-line Markdown reference definitions alone. On a paired replay
   this removed the only unsupported typed-path addition and preserved all
   12 symphonia-core additions. Only one of three sources gained.
+- **Trait methods remain excluded.** The offline use_self probe found
+  many Clippy matches inside trait methods. A local type can shadow the
+  implementing type. Replacing its name with Self changed the observed
+  result even though both versions compiled. Require name resolution
+  before considering that extension.
 - **Scan cost** (release replay, `dd40c6040`): delaying the syntax guard cut
   calls 2,189 → 20; deferring file-policy parsing cut parses 337 → 27 and
   paired scan overhead 33.69% → 11.65% — still above the 10% limit. Ranked
