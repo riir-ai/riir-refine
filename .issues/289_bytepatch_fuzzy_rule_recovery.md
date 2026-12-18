@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, shared AST parity passed, clean timing pending, rust_perf controls passed, transfer support insufficient · offline POC · 2026-12-18 · riir-refine retrieval lane
+**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, shared AST parity passed, clean timing pending, rust_perf controls passed, transfer support insufficient, MSRV mismatch reproduced · offline POC · 2026-12-18 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -696,3 +696,42 @@ Keep these reused sources out of the final evaluation.
 For the frozen T1 diagnostic only, 791 top-one and 616 top-five misses imply
 ceilings of 790 and 615 for any strict improvement. Recompute on held-out
 data. These counts alone cannot pass GOAT.
+
+## External crate diagnostic · 2026-12-18
+
+Replayed the be26ac22 structural probe at `01266e791` locally in debug
+with Clippy 0.1.99 (b940084d7e), offline registry copies, local sibling
+dependencies and separate target directories. Used the Bench 049 exclusion
+list and exact span deduplication within each batch. Prior repository and
+template overlap remains unchecked. These are exploratory sources only.
+
+Both all-target batches failed coverage. In the dependency-light batch,
+cesu8 1.1.0 lacked positives, peeking_take_while 0.1.2 lacked no-event
+spans and unicode_categories 0.1.1 had two of each with no rescues.
+num-cmp 0.1.0 and void 1.0.2 failed lint builds. In the second batch,
+regex-syntax 0.8.12 and unicode-normalization 0.1.25 required nightly
+for benches. unicode-width 0.2.2 lacked rustc-std-workspace-core offline.
+
+Library-only diagnostic (unicode-width still unscored, overall failure):
+
+| Source | Positive / no event | Top-one misses | Top-five misses | Pool misses | Unmatched additions |
+|---|---:|---:|---:|---:|---:|
+| regex-syntax | 263 / 83 | 35 → 25 | 32 → 20 | 16 → 8 | 0 |
+| unicode-normalization | 5 / 71 | 1 → 1 | 1 → 1 | 0 → 0 | 2 |
+
+No observed rule losses. Broad and narrow guards rescued the same spans.
+Only one source improved. Clippy labels alone cannot establish edit safety.
+
+Both unconfirmed additions were `use_self` in unicode-normalization
+(src/decompose.rs:39 and src/replace.rs:25). One hit a no-event span.
+Changing only the scratch manifest's rust-version from 1.36 to 1.37 made
+explicit `-W clippy::use_self` report six sites in those blocks instead of
+zero. 1.99 reproduced the six. Keep the original 1.36 labels authoritative.
+A diagnostic exclusion generated from cargo metadata for the single-package
+roots below 1.37 removed both additions and preserved all regex-syntax
+rescues (declared 1.65). This post-hoc check cannot pass the frozen gate.
+
+- [ ] Resolve effective minimum Rust version per owning package before
+  admitting new use_self candidates. Cover inherited workspace settings,
+  Clippy overrides and ambiguous ownership. Abstain on unresolved policy.
+  Recheck on fresh all-target sources and include resolution in scan cost.
