@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, guarded cost passed both scenarios, 14 numeric spans verified, 17-source validation blocked by three incomplete builds and one unmatched suggestion, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, guarded cost passed both scenarios, 14 numeric spans and fontdb choices verified, 17-source validation blocked by three incomplete builds and one unmatched suggestion, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1553,9 +1553,20 @@ coreaudio crate in cpal 0.2.12 (E0463). All three stay unscored.
 | fixedbitset | 1 | 1 | 65 |
 | litrs | 1 | 5 | 77 |
 
-- [ ] Resolve two outstanding checks from the failed combined run.
-  fontdb cleared four single_match_else sites but doc_markdown appeared
-  at line 1334. Compare source text and font selections across versions.
-  imara-diff failed tests before and after edits at 230, 237 and 244.
-  The archive lacks the tests directory. Replay with data from its VCS
-  pin and compare actual Clippy deltas (amo a6f0050d).
+- [x] Reconcile the two remaining comparisons (amo a6f0050d).
+  In fontdb the same doc_markdown warning moved from line 1346 to
+  1334. Matching the path, rule and source text found one predecessor.
+  The edit cleared four single_match_else sites and one too_many_lines
+  site. The existing test passed both ways. All 9,207 font choices
+  matched across 31 candidate subsets, three styles, three stretches
+  and 33 weights.
+- [x] Reproduce both missing-file failures in packaged imara-diff.
+  Restoring only six fixture files from the recorded upstream revision
+  `c0b655a86b5b4fc05324e08b9c684368e7413e1f` let the same six tests
+  pass before and after. Semicolons added at lines 230, 237 and 244
+  cleared zero diagnostics and added zero. Keep the suggestion unmatched.
+- [ ] Compare the guarded five-rule control with unreadable_literal
+  appended sixth (amo 06e59f24). Keep policy checks and slot protection
+  identical, with labels used only for evaluation. This reuses the
+  discovery cohort, so report incremental results as diagnostic. Retain
+  the full gate including incomplete projects and unmatched additions.
