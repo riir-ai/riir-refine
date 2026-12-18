@@ -3,18 +3,12 @@
 //! re-arm pack XIX; the firing/silence matrix verified against real clippy
 //! 0.1.98, 2026-10-13, `scripts/plan230_pack19_probe.py`, VERDICT PASS).
 //!
-//! ## Why the rewrite is identity (the FIXABLE bar)
+//! ## Clone semantics
 //!
-//! `std::iter::repeat_n` is DEFINED by std as exactly the expansion it
-//! replaces — the std source is `pub fn repeat_n<T: Clone>(value: T,
-//! count: usize) -> RepeatN<T>`, and `RepeatN`'s `Iterator` impl yields
-//! the value `count` times, CLONING per yield: the same element sequence
-//! as `repeat(value).take(count)` (which clones per yield too). The
-//! element sequence is value-identical by construction, and the input's
-//! own compilation proves `T: Clone` (the `repeat(x)` call requires it) —
-//! zero type-blindness (the std definition-identity class of Batch 160's
-//! radix-10 `FromStr`, Batch 162's `bytes().count()`, Batch 191's
-//! `mem::take`).
+//! `repeat(x)` clones on each yield. `repeat_n(x, n)` can return the
+//! original, so a custom Clone or even a Vec with spare capacity can
+//! expose the difference. Restrict automatic fixes to literals whose
+//! types have built-in copy semantics. A binding needs type information.
 //!
 //! ## Guards (the bounded fix-space)
 //!
@@ -269,6 +263,24 @@ impl Collector<'_> {
             return None;
         }
         let value = repeat_call.args.first()?;
+        let Expr::Lit(literal) = value else {
+            return None;
+        };
+        if !literal.attrs.is_empty()
+            || !matches!(
+                literal.lit,
+                syn::Lit::Bool(_)
+                    | syn::Lit::Char(_)
+                    | syn::Lit::Int(_)
+                    | syn::Lit::Float(_)
+                    | syn::Lit::Byte(_)
+                    | syn::Lit::Str(_)
+                    | syn::Lit::ByteStr(_)
+                    | syn::Lit::CStr(_)
+            )
+        {
+            return None;
+        }
         let count = take.args.first()?;
         let chain_span = byte_range(take);
         if drops_interior_comment(self.source, chain_span, &[]) {
@@ -320,7 +332,7 @@ mod tests {
     fn imported_spelling_fires() {
         let out = propose_fix(
             RULE,
-            "fn t(n: usize) -> Vec<String> { use std::iter::repeat; repeat(\"x\").take(n).collect() }",
+            "fn t(n: usize) -> Vec<&'static str> { use std::iter::repeat; repeat(\"x\").take(n).collect() }",
         )
         .expect("matched");
         assert!(
@@ -363,14 +375,25 @@ mod tests {
     }
 
     #[test]
+    fn observable_clones_are_not_replaced() {
+        for source in [
+            "fn f() { let _ = std::iter::repeat(Vec::<u8>::with_capacity(8)).take(1); }",
+            "fn f<T: Clone>(v: T) { use std::iter; let _ = iter::repeat(v).take(3); }",
+            "fn f(v: String) { use std::iter::repeat; let _ = repeat(v).take(0); }",
+        ] {
+            assert!(propose_fix(RULE, source).is_none(), "{source}");
+        }
+    }
+
+    #[test]
     fn expr_context_preserves_tail() {
         let out = propose_fix(
             RULE,
-            "fn t(n: usize, seeds: &[u32]) -> usize { std::iter::repeat(seeds).take(n).count() }",
+            "fn t(n: usize) -> usize { std::iter::repeat(true).take(n).count() }",
         )
         .expect("matched");
         assert!(
-            out.contains("std::iter::repeat_n(seeds, n).count()"),
+            out.contains("std::iter::repeat_n(true, n).count()"),
             "tail not preserved: {out}"
         );
         syn::parse_file(&out).expect("re-parses");

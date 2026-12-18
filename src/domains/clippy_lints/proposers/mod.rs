@@ -926,10 +926,8 @@ pub const FIXABLE_LINTS: &[&str] = &[
     // installed driver is the authority).
     "mem_replace_with_default",
     // ── Batch 228 (the coverage-report re-arm pack XIX — Plan 230): the
-    // std definition-identity trio. manual_repeat_n: `repeat(x).take(n)` →
-    // `repeat_n(x, n)` (the adapter is DEFINED as the expansion; the input's
-    // compilation proves `T: Clone`; ⚠ MSRV floor — `iter::repeat_n`
-    // stabilized 1.82, the rewrite fails to compile on older toolchains);
+    // manual_repeat_n fixes literals only. Returning the original can
+    // change observable Clone behavior. Requires Rust 1.82 or later.
     // manual_ok_err / manual_next_back: the Option/Rev counterpart twins —
     // std-definition and adapter-definition identities respectively, both
     // eq-by-construction on the measured two-arm match / `.rev().next()`
@@ -1116,8 +1114,7 @@ pub fn context_note(rule_id: &str) -> Option<&'static str> {
         ),
         // The rewrite TARGETS a newer std API: `iter::repeat_n` stabilized
         // in Rust 1.82 — on an older toolchain the fix fails to compile
-        // (the fix_verify loop auto-reverts it there). Eq-by-construction
-        // otherwise (the adapter is defined as the expansion).
+        // (the fix_verify loop auto-reverts it there).
         "manual_repeat_n" => Some(
             "MSRV floor — iter::repeat_n stabilized Rust 1.82; the rewrite needs a ≥1.82 toolchain (fix_verify auto-reverts on older)",
         ),

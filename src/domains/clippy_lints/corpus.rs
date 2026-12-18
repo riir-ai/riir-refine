@@ -1213,12 +1213,8 @@ pub fn build_seed_corpus() -> Corpus<ClippyLintDomain> {
         },
         // ── Batch 228 (2026-10-13, the coverage-report re-arm pack XIX —
         // Plan 230, probe scripts/plan230_pack19_probe.py): the
-        // std/adapter DEFINITION-IDENTITY trio from the fresh 0.1.98
-        // derivation's evidence tail. manual_repeat_n: the adapter is
-        // DEFINED as the expansion (RepeatN yields value count times —
-        // the same elements as repeat(value).take(count), cloned per
-        // yield in both); the input's compilation proves T: Clone; MSRV
-        // floor 1.82 carried as the proposer's context_note.
+        // manual_repeat_n fixes literals only because RepeatN can
+        // return the original value. Its context note carries MSRV 1.82.
         // manual_ok_err: Option::ok/err are DEFINED as these matches
         // (the std source); two-arm identity matches only — the if-let
         // form fires upstream but refuses v1 (documented narrower
