@@ -120,6 +120,13 @@ from = "win"; to = "gates"; label = "only if it wins"
   resolution. Overhead against the incumbent was 18.78% across 12 rounds.
   All 3,548 rankings and seven additions matched. Neither version floor
   admitted a file, so this run covers rejection cost only.
+- **Overlapping policy checks passed the positive cost test** (amo
+  b6b4c895). A temporary Clippy MSRV of 1.58.0 admitted 315 files per
+  rule. Both five-rule scans agreed on all 3,548 rankings and 47 additions.
+  Median overhead was 7.13% against the incumbent, with 12 of 12 rounds
+  below 10%. Empty eligibility measured 4.89% provisionally (5e85fe76,
+  Zed active before timing). These comparisons test runtime and parity.
+  Independent miss reduction remains open.
 - **Training stopped at the support check.** On twelve reused crates,
   three extra rule families recovered nine previously missed spans over
   the two-rule control. Ten proposed edits cleared eleven distinct lint

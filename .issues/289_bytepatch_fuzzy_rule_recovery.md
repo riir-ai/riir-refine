@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, expanded cost failed, ordered batch over budget, overlap below ceiling on empty eligibility, confirmation pending, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, overlap passed positive cost, empty eligibility confirmation pending, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1056,7 +1056,7 @@ PROVENANCE: power=AC Power load=4.56 swap=3536.81M canary=skipped powermode=0(au
 PROVENANCE: power=AC Power load=2.98 swap=3536.81M canary=skipped powermode=0(auto) ane=ok
 ```
 
-- [ ] Rematch the same arms and thresholds with the batch helper from
+- [x] Rematch the same arms and thresholds with the batch helper from
   `4a3e0838e` and overlapped policy resolution (amo build c90c225f).
   Start the helper inside each timed pass, wait before the first version
   check or at scan end, and charge completion even with no candidates.
@@ -1077,11 +1077,26 @@ PROVENANCE: power=AC Power load=2.98 swap=3536.81M canary=skipped powermode=0(au
   alert on 5e85fe76, but the pre-timing snapshot showed Zed at 94.5%
   CPU. Free memory was 4,242,210 pages of 16 KiB, peak RSS 1,003,929,600
   bytes and zero swaps. Exclude flagged 219382b8 from the cost verdict.
-- [ ] Positive control (amo b6b4c895) fixes Clippy MSRV at 1.58.0 for
-  this run only. Require both lists nonempty and identical, more than
-  seven additions, ranking parity and the same paired timing thresholds.
 
 ```text
 PROVENANCE: power=AC Power load=2.49 swap=3536.81M canary=skipped powermode=0(auto) ane=ok
 PROVENANCE: power=AC Power load=2.13 swap=3536.81M canary=skipped powermode=0(auto) ane=ok
+```
+
+- [x] Positive control passed (amo b6b4c895, release build c15f9652).
+  With Clippy MSRV set to 1.58.0 for this run, both rules admitted the
+  same 315 files. Original and overlapped scans each parsed policy 30
+  times and agreed on 47 additions and all 3,548 ranked outputs.
+  Across 12 balanced rounds the median ratios were 1.607795 original
+  to incumbent, 1.071262 overlap to incumbent and 0.666806 overlap to
+  original. All 12 overheads fell between 6.17% and 8.71%, below 10%.
+  The override measures cost with eligible files. The 47 additions
+  do not establish 47 correct fixes or a reduction in held-out misses.
+  No scheduler alert. Before timing, Zed used 44.6% CPU and RustDesk
+  7.3%, with 4,223,291 free 16 KiB pages. Peak RSS 1,032,208,384 bytes,
+  zero swaps.
+
+```text
+PROVENANCE: power=AC Power load=2.87 swap=3536.81M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=2.10 swap=3536.81M canary=skipped powermode=0(auto) ane=ok
 ```
