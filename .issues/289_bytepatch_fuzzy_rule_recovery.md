@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, shared AST parity passed, clean timing pending · offline POC · 2026-12-17 · riir-refine retrieval lane
+**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, shared AST parity passed, clean timing pending, rust_perf controls passed · offline POC · 2026-12-18 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -635,7 +635,7 @@ PROVENANCE: power=AC Power load=4.18 swap=3584.81M canary=skipped powermode=0(au
   f111c6e3 matched deferred policy on all 3,548 ranked outputs, including
   order, score bits and instantiation flags. Both arms made 45 additions
   and parsed 27 files for policy. Parse failure still causes abstention.
-- [ ] Verify cost in 2e030b1a. An external cargo check overlapped the end
+- [ ] Verify cost in e03df757. Exclude 2e030b1a after the Zed alert. An external cargo check overlapped the end
   of f111c6e3. Exclude all 12 rounds, including the earlier rounds.
   Require median paired shared/deferred below 1.00 and shared/incumbent
   at most 1.10 across 12 balanced rounds without contamination.
@@ -662,11 +662,20 @@ already includes this improvement.
   positive one-sided 95% lower bound on paired miss reduction at both depths
   against each comparator, resampling independent source groups together.
   Insufficient support is inconclusive. Preserve T4 discovery and cost gates.
-- [ ] Include [Bench 018](../.benchmarks/018_plan005_latent_suggest_goat.md)
+- [x] Include [Bench 018](../.benchmarks/018_plan005_latent_suggest_goat.md)
   paired controls. The clean preallocated vector scored 34.16 against 33.57
   for the buggy loop. Require the applicable rule in the buggy top five and
   no corresponding actionable recommendation on the clean sibling. Also test
   the bool-to-bitpack tie (23.14 each). Reject any new clean false positive.
+  Structural replay at `01266e791` gave ranks 1/1 and edit counts 1/0
+  for the vector pair. Both byte conversions ranked first with zero edits.
+  The proposer targets counting true values. That pair ranked 1/2 with
+  2/0 edits. Regression `fa91fe4d2` checks top-five applicability and
+  proposer output on all six inputs. A separate debug and optimized replay
+  compiled the emitted edits and matched 258 vector lengths (0 through 257)
+  and 4,128 packed counts (16 patterns per length, zero padding) per build.
+  Packing changes the caller contract to &[u64]. Keep automatic edits off.
+
 
 For the frozen T1 diagnostic only, 791 top-one and 616 top-five misses imply
 ceilings of 790 and 615 for any strict improvement. Recompute on held-out

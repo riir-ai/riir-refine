@@ -84,7 +84,7 @@ from = "hit"; to = "gates"
 from = "win"; to = "gates"; label = "only if it wins"
 ```
 
-## Where it stands (2026-12-17, Issue 289)
+## Where it stands (2026-12-18, Issue 289)
 
 - **T1 coverage census** at `d2322b767`: of 2,128 historical spans, 1,066
   carry at least one lint the clippy seed corpus knows (six repositories);
@@ -92,6 +92,11 @@ from = "win"; to = "gates"; label = "only if it wins"
 - **Deterministic control** (five-source regression set): top-one misses
   261 → 227, top-five misses 199 → 157. On three fresh sources both guards
   rescued the same single miss; the lower bound on improvement was zero.
+- **Applicability** (`fa91fe4d2`). The clean vector ranked first but
+  produced no edit. Both boolean byte conversions also ranked first and
+  produced no edits. The counting example triggered the packing rule.
+  Its packed sibling stayed untouched. Callers must supply zero-padded
+  words for the transformed signature.
 - **Scan cost** (release replay, `dd40c6040`): delaying the syntax guard cut
   calls 2,189 → 20; deferring file-policy parsing cut parses 337 → 27 and
   paired scan overhead 33.69% → 11.65% — still above the 10% limit. Ranked
