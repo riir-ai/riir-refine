@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · nine-source support failed, three edits verified, shared AST clean timing pending, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, shared AST clean timing pending, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -851,3 +851,61 @@ Locked offline all-target tests and doctests matched before and after.
 
 These are test-backed examples. No automatic application, general
 semantic guarantee, BytePatch training or cost promotion follows.
+
+### T1 incremental opportunity audit · 2026-12-18
+
+**Stop before training on these data.** At 85208619b replay the nine
+archives in freeze order, then typed-path, lexical-util and symphonia-core
+at the paired regression versions. Keep exact dedup across both sets.
+Use Clippy labels only for the oracle and adjudication. For every broad
+control top-one miss, intersect all labels with vocabulary, require
+probeability, structural instantiation, actual propose_fix output, file
+reach, lint policy, item guards and applicable MSRV. Check whether a
+replaceable slot exists at the review depth. This is a ceiling for
+existing edits on the same chunks. Silent proposers cannot be helped by
+better ranking alone.
+
+The nine-source group had 31 residual top-one misses. Of these 25 had
+silent proposers, two failed policy, one was unsupported and three had
+eligible edits absent from retrieval. Only two had a free first slot.
+The other three sources contributed six eligible absent hits plus four
+rank-two use_self cases protected at rank one. Add the three absent
+families in the order below, probing every span without labels after
+the broad control, inserting only at its first unprotected slot.
+
+| Additional rule | Confirmed insertions | New top-one / top-five hits |
+|---|---:|---:|
+| uninlined_format_args | 2 | 2 / 2 |
+| items_after_statements | 1 | 0 / 1 |
+| semicolon_if_nothing_returned | 7 | 6 / 6 |
+
+One typed-path span already had a valid top-one suggestion. Against the
+two-rule control the nine sources changed from 31 to 29 top-one misses
+and 23 to 20 top-five. The three regression sources changed from 146 to
+140 and 131 to 125. No observed lost hits. After expansion the five
+eligible residual top-one cases were all at rank two with protected
+first slots. **Zero of 145 remaining top-five misses had an eligible
+edit** under this oracle. The extra rules were selected on these data.
+The full replay still failed on imgref support. Never pool these as a
+held-out gain or a measured BytePatch result.
+
+The first expansion also emitted three unconfirmed formatting candidates.
+In data-encoding (Rust 1.48) and symphonia-core (1.53), changing only
+Clippy's msrv from 1.57 to 1.58 enabled the corresponding diagnostics.
+With 71c2cdd36 pass uninlined_format_args as the helper's third argument
+for that family. Its 1.58 floor removed all three and kept the ten
+confirmed files byte-identical. The original use_self floor remains 1.37.
+The Cargo workspace regression passed.
+
+Scratch copies using actual proposer output passed locked offline
+all-target tests before and after (pkg-config 31, xml-rs 36, typed-path
+162, symphonia-core 52). Clippy removed 3 formatting, 1 item-order and
+7 semicolon sites. No new findings by code/file/line, accounting for
+xml-rs line moves by primary source text. No automatic edits.
+
+- [-] T2–T3 fitting on this cohort. Reopen on independent data with
+  sufficient additional policy-eligible misses at both depths beyond
+  this expanded baseline. Any new proposer changes the ceiling.
+- [ ] Include both version checks and extra probes in a new cost cell
+  before considering the expanded control. Earlier queued timing covers
+  only the original AST comparison.

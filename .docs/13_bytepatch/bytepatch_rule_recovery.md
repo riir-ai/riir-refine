@@ -105,8 +105,12 @@ from = "win"; to = "gates"; label = "only if it wins"
   calls 2,189 → 20; deferring file-policy parsing cut parses 337 → 27 and
   paired scan overhead 33.69% → 11.65% — still above the 10% limit. Ranked
   outputs matched across 3,548 spans including duplicates.
-- **BytePatch comparison: pending.** It still has to beat the control above
-  without losing a verified hit. Results write back to katgpt-rs Research 710
+- **Training stopped at the support check.** On twelve reused crates,
+  three extra rule families recovered nine previously missed spans over
+  the two-rule control. Ten proposed edits cleared eleven distinct lint
+  sites. The remaining top-five misses had no policy-eligible edit from
+  the tested proposers even with the correct labels supplied. This is
+  an exploratory ceiling on these spans. BytePatch was never trained. Results write back to katgpt-rs Research 710
   (Issue 289 T5), negative or not.
 
 ## Credits — the original work (Python) and the reference ports (Rust)
