@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, shared AST parity passed, clean timing pending, rust_perf controls passed · offline POC · 2026-12-18 · riir-refine retrieval lane
+**Status:** OPEN · T1 coverage regression passed, transfer gain unproven, lazy guard ranked parity passed, deferred policy over budget, shared AST parity passed, clean timing pending, rust_perf controls passed, transfer support insufficient · offline POC · 2026-12-18 · riir-refine retrieval lane
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -662,6 +662,22 @@ already includes this improvement.
   positive one-sided 95% lower bound on paired miss reduction at both depths
   against each comparator, resampling independent source groups together.
   Insufficient support is inconclusive. Preserve T4 discovery and cost gates.
+**Paired support check (2026-12-18).** Feed one JSON array per frozen
+cohort to `python3 scripts/recovery_support.py` on stdin. The [input
+schema](../scripts/recovery_support.py) uses paired span counts. Check
+individual rule displacement and family regressions separately. With zero
+lost hits and positive support in every independent group, a draw has zero
+gain exactly when all sampled groups tie. For n groups including t ties,
+the nearest-rank fifth percentile is positive iff `20 * t^n < n^n`.
+Apply this separately at both depths against both comparators. Exit 2
+means insufficient support. Exit 1 rejects losses or invalid input.
+
+Exhaustive enumeration for n = 1 through 6 agreed in all 27 cases.
+Replaying be26ac22 with the broad guard as a diagnostic control gave
+1/3 improving groups against incumbent and 0/3 against broad at both
+depths. With three groups at least two must improve in each comparison.
+Keep these reused sources out of the final evaluation.
+
 - [x] Include [Bench 018](../.benchmarks/018_plan005_latent_suggest_goat.md)
   paired controls. The clean preallocated vector scored 34.16 against 33.57
   for the buggy loop. Require the applicable rule in the buggy top five and
