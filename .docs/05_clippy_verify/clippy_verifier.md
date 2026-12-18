@@ -97,6 +97,13 @@ The [Option slice probe](../../.research/559_clippy_manual_option_as_slice.md)
 (`145f02809`) preserved the elements but changed pointer equality for two
 empty slices at both tested optimization levels.
 
+The [skip_while_next probe](../../.research/564_clippy_skip_while_next.md)
+(`61b802360`) received advice without a replacement span. A manual
+rewrite to `find` compiled but selected an inherent method on the custom
+iterator. Both debug and optimized runs changed from `Some(3)` to
+`Some(99)`. Keep this lint under review unless the target method and
+receiver ownership are verified.
+
 ## See also
 
 - [`../04_pruner/honesty_contract.md`](../04_pruner/honesty_contract.md) —
