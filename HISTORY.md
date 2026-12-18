@@ -1,5 +1,26 @@
 ## HISTORY.md — riir-refine
 
+## 2026-12-18 — Batches 552–556 landed + the Plan-542 T6 probe tranche — compact doc-sync row
+
+Newest-first continuation of the 12-17 wave rows (each batch's full record lives in its landing
+commit + `.docs/11_domains/*.md` batch rows + the AGENTS.md §Role chains):
+
+- **2026-12-18 · Batch 556** — `feat(sec)` (`a0202b9b`): sec 170→173, the tensorfold agent-policy
+  cluster (entries_17 ×3 — compound-package-install network override, credential-read
+  position-independence, approval-scope key completeness — + 2 faces on entries_03 hosts);
+  landing family: plan 558 verdict rows (`f623f3f9`), Issue 292 filed + the
+  pixel_gemm_goat_cell per-item closure gate (`9942c0ab`), the lease-fold hygiene close
+  (`417d185a`), the B556 doc_markdown sweep (`90ad5ab8`).
+- **2026-12-18 · Batch 557 prep** — `feat(corpus)` (`7e6fbc54`): entries_gpu_217 + entries_190
+  registered, the T2c face folded on entries_05/B83 — plan 559's working-tree registration
+  (CLAIMED zed-b559-lop3@4090, T4–T8 at the gate window).
+- **2026-12-17/18 · Plan 542 T6 admission-probe tranche** — the ~20-commit claim/verify/reject
+  doc series (`d21fb12e`→`5efc1065`): guarded six-rule recovery freeze + the 10%-ceiling MSRV
+  verify, Oxil probe verdict + T6 admission close, the deref/byte-length/character-access/split/
+  UTF-8/string-dispatch admission families; code fix `266a8d37` (typed Clippy evidence for
+  automatic deref edits) closing Issue 293 (`5efc1065`); `74836ac2` (SKILL.md slimmed under the
+  main-prompt injection limit).
+
 ## 2026-12-17b — Batches 548–551 landed — compact doc-sync row
 
 Newest-first continuation of the 12-17 wave row above (each batch's full record lives in its landing
