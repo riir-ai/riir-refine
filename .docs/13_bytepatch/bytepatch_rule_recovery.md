@@ -137,6 +137,12 @@ from = "win"; to = "gates"; label = "only if it wins"
   rules absent from their respective retained pools. Three spans gained
   `use_self`. Only `uninlined_format_args` in the roxmltree ast and stats
   examples improved on two rules. Keep the five-rule control offline.
+- **Edit replay passed on the tested inputs** (amo 284ba059). All 332
+  tests passed before and after the five edits. The 57 changed lines
+  cleared 51 use_self and six formatting warning sites with no new sites.
+  Both XML examples preserved output and exit status on three inputs each.
+  One version-compare span accounted for 49 sites. Two constructor
+  warnings remained in the recovered rand_core span.
 - **Training stopped at the support check.** On twelve reused crates,
   three extra rule families recovered nine previously missed spans over
   the two-rule control. Ten proposed edits cleared eleven distinct lint

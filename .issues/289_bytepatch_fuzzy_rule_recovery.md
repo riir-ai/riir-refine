@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, six-source quality insufficient, semantic replay queued, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, six-source quality insufficient, five edits verified, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1196,9 +1196,30 @@ targets repeat a diagnostic.
 Neither doc_markdown nor either other added family rescued a miss here.
 The only incremental gain came from two examples in one crate, with
 formatting diagnostics on lines 16–17 and 19, 30, 33, 48 respectively.
-Those are Clippy sites, pending verification of the actual proposer edits.
+All six formatting sites cleared in the edit replay.
 
-- [ ] Compare all five span-local propose_fix outputs on disposable
+- [x] Compare all five span-local propose_fix outputs on disposable
   copies with locked offline all-target tests and Clippy before and after.
   Compare stdout, stderr and exit status of both XML examples on three
   inputs each (amo 284ba059).
+
+**Semantic replay passed on the tested inputs** (amo 284ba059).
+The release proposer edited only the five attributed spans. The changed
+lines matched the cleared (file, primary line, lint) keys exactly. Repeated
+warnings from multiple targets or columns on one line count once. The
+locked offline all-target tests ran in the default test profile.
+
+| Crate | Passed before and after | Warning keys before → after | Cleared |
+|---|---:|---:|---|
+| rand_core | 11 | 36 → 35 | 1 use_self |
+| roxmltree | 291 | 353 → 346 | 1 use_self and 6 uninlined_format_args |
+| version-compare | 30 | 111 → 62 | 49 use_self |
+| Total | 332 | 500 → 443 | 57, zero new |
+
+Both XML examples preserved stdout, stderr and exit status for an empty
+root, a namespaced document with attributes and a comment, and malformed
+XML. In rand_core the return type changed on line 142. Constructor
+expressions on lines 145 and 160 still triggered use_self. A recovered
+span can therefore contain unresolved diagnostics. The 49 lines in one
+version-compare span are a single retrieval outcome. This evidence does
+not change the six-group support verdict or authorize automatic edits.
