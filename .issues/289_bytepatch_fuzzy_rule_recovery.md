@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, guarded cost passed both scenarios, 17-source validation frozen, independent support insufficient, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, guarded cost passed both scenarios, 17-source validation blocked by three incomplete builds and one unmatched suggestion, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1456,7 +1456,7 @@ remains insufficient for promotion or BytePatch training.
 
 ### Independent guarded transfer · 2026-12-18 GMT+7
 
-- [ ] Run the frozen lifetime guard from 53e93516 on the following
+- [x] Run the frozen lifetime guard from 53e93516 on the following
   17 archive pins (BLAKE3), one source group per upstream repository.
   Selected from local registry metadata before replay, with distinct
   owners, a library target, packaged lockfile and at most 15 locked
@@ -1488,3 +1488,47 @@ cb8630266d7636cd87096b448696ac19f344dd44c91e65db8b1fb0ff962c3d66  litrs-1.0.0.cr
 098dd7c08746f4519e7257f4e3023e7b92bc97be2cba014ede9a83d5948b5283  rustc-demangle-0.1.26.crate
 175533a032e76b769305405467530e1450279308008222a6587c83d6a52ee99e  semver-1.0.27.crate
 ```
+
+### Frozen transfer outcome · amo befed3b4 · 2026-12-18 GMT+7
+
+**Full cohort failed.** Of 17 pinned projects, 14 supplied 310 positive
+and 1,039 clean spans. csv-core, hound and semver failed all-target
+coverage and remain unscored. No blind labels were reported on scored
+projects. One unmatched `semicolon_if_nothing_returned` addition in
+imara-diff, src/slider_heuristic.rs starting at line 146, blocks approval.
+The lifetime guard changed zero of 1,797 replay rows.
+
+Miss counts below follow incumbent / two-rule / guarded five-rule order.
+There were zero lost hits and zero displaced verified rules at each depth
+against either comparator on the scored subset.
+
+| Project | Positive | Clean | Top 1 | Top 3 | Top 5 | Pool |
+|---|---:|---:|---:|---:|---:|---:|
+| arbitrary-1.4.2 | 18 | 97 | 17/17/17 | 17/17/17 | 17/17/17 | 15/15/15 |
+| arrayvec-0.7.7 | 19 | 98 | 16/15/12 | 15/14/9 | 13/12/7 | 9/8/3 |
+| bincode-1.3.3 | 59 | 68 | 33/32/31 | 32/31/30 | 31/30/29 | 11/10/9 |
+| bitstream-io-4.10.0 | 60 | 123 | 38/38/38 | 36/36/35 | 34/34/33 | 25/25/24 |
+| bytemuck-1.23.2 | 13 | 120 | 13/13/13 | 13/13/13 | 13/13/13 | 5/5/5 |
+| color-0.3.3 | 7 | 107 | 7/7/6 | 7/7/6 | 7/7/6 | 7/7/6 |
+| deunicode-1.6.2 | 1 | 7 | 1/1/1 | 1/1/1 | 1/1/1 | 0/0/0 |
+| emath-0.33.3 | 13 | 65 | 13/13/12 | 11/11/10 | 9/9/8 | 6/6/5 |
+| fixedbitset-0.5.9 | 17 | 87 | 12/11/9 | 12/11/9 | 10/9/7 | 4/3/1 |
+| fontdb-0.23.0 | 9 | 15 | 4/4/4 | 3/3/3 | 3/3/3 | 3/3/3 |
+| imara-diff-0.2.0 | 25 | 69 | 16/11/6 | 15/9/4 | 15/9/4 | 10/5/0 |
+| litrs-1.0.0 | 30 | 96 | 17/17/17 | 13/12/12 | 11/10/10 | 9/8/8 |
+| miniz_oxide-0.8.9 | 30 | 78 | 19/18/15 | 17/16/14 | 16/15/13 | 10/9/8 |
+| rustc-demangle-0.1.26 | 9 | 9 | 2/2/2 | 2/2/2 | 1/1/1 | 0/0/0 |
+| Scored subset | 310 | 1039 | 208/199/183 | 194/183/165 | 181/170/152 | 114/104/87 |
+
+The existing recovery_support.py returned positive fifth percentiles
+on the 14 scored groups only. Top-one and top-five improved in 7 and 9
+groups versus incumbent, 7 and 8 versus two-rule. Two doc_markdown
+rescues appeared at each depth against incumbent, zero against two-rule.
+Count unique rescued spans for totals, since more than one rule can match.
+The oracle found slots on 13 top-one and 15 top-five misses after recovery.
+All 13 top-one opportunities were unreadable_literal, nine in bitstream-io.
+These are candidates for edit verification. No learned gain is established.
+
+- [ ] Diagnose the three all-target failures and inspect the unmatched
+  imara-diff span (amo 7635cef5). Keep any
+  library-only replay separate from the frozen result.
