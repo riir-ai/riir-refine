@@ -1,4 +1,4 @@
-> **CLAIM** Plan 557 manual_option_as_slice, codex-3d17a5e69cc9@m3, 1797554786, expires 2026-12-20T00:46:26Z.
+> **Closed Plan 557** — [Clippy manual_option_as_slice](../.research/559_clippy_manual_option_as_slice.md). Empty-slice pointer equality changed at both optimization levels. Review only.
 
 > **Closed Plan 556** — [Clippy manual_inspect](../.research/558_clippy_manual_inspect.md). Inherent method shadowing changes stdout. Review only.
 
