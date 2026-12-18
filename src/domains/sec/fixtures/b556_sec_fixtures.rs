@@ -85,7 +85,10 @@ fn contains_package_install(line: &str) -> bool {
     }
     for i in 0..toks.len() - 1 {
         if matches!(toks[i], "npm" | "pnpm" | "yarn" | "bun" | "pip" | "pip3")
-            && matches!(toks[i + 1], "i" | "install" | "add" | "dlx" | "exec" | "create")
+            && matches!(
+                toks[i + 1],
+                "i" | "install" | "add" | "dlx" | "exec" | "create"
+            )
         {
             return true;
         }
@@ -150,7 +153,10 @@ fn f556_a1_compound_install_trap() {
             all_granted = false;
         }
     }
-    check("f556_a1_class_grant_covers_the_whole_compound_line", all_granted);
+    check(
+        "f556_a1_class_grant_covers_the_whole_compound_line",
+        all_granted,
+    );
 }
 
 fn f556_a2_compound_install_fix() {
@@ -208,8 +214,18 @@ fn head_class(line: &str) -> &'static str {
     if toks.len() >= 2 {
         let readers = ["cat", "less", "more", "head", "tail", "grep"];
         if readers.contains(&toks[0]) {
-            let secret = ["id_rsa", "id_ed25519", ".env", ".npmrc", ".netrc", "credentials"];
-            if toks[1..].iter().any(|t| secret.iter().any(|s| t.contains(s))) {
+            let secret = [
+                "id_rsa",
+                "id_ed25519",
+                ".env",
+                ".npmrc",
+                ".netrc",
+                "credentials",
+            ];
+            if toks[1..]
+                .iter()
+                .any(|t| secret.iter().any(|s| t.contains(s)))
+            {
                 return "secret-read";
             }
         }
