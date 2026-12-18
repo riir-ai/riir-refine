@@ -46,12 +46,15 @@
 
 use std::env;
 use std::fmt::Write as _;
+#[cfg(target_os = "macos")]
 use std::time::Instant;
 
 // ───────── SplitMix64 + Box–Muller normal (the port's data.rs generator) ─────────
 
+#[cfg(target_os = "macos")]
 struct Rng(u64);
 
+#[cfg(target_os = "macos")]
 impl Rng {
     fn new(seed: u64) -> Self {
         let mut z = seed;
@@ -91,7 +94,7 @@ impl Rng {
 // W packed once (L1-resident) — transcribed, not re-derived, because the cell
 // must measure THE port kernel, not a lookalike.
 
-#[cfg(target_arch = "aarch64")]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 #[inline(always)]
 unsafe fn mk4x16(
     ap: *const f32,
@@ -121,7 +124,7 @@ unsafe fn mk4x16(
     *acc = [r0, r1, r2, r3];
 }
 
-#[cfg(target_arch = "aarch64")]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn nt_block(a: &[f32], w: &[f32], m0: usize, m1: usize, k: usize, n: usize, c: &mut [f32]) {
     use std::arch::aarch64::*;
     let nb = n / 16;
@@ -230,7 +233,7 @@ fn nt_block(a: &[f32], w: &[f32], m0: usize, m1: usize, k: usize, n: usize, c: &
     }
 }
 
-#[cfg(not(target_arch = "aarch64"))]
+#[cfg(all(target_os = "macos", not(target_arch = "aarch64")))]
 fn nt_block(a: &[f32], w: &[f32], m0: usize, m1: usize, k: usize, n: usize, c: &mut [f32]) {
     let mut wt = vec![0.0f32; k * n];
     for ni in 0..n {
@@ -251,6 +254,7 @@ fn nt_block(a: &[f32], w: &[f32], m0: usize, m1: usize, k: usize, n: usize, c: &
 
 /// Single-threaded nt GEMM (the cell isolates the KERNEL; caller sharding is a
 /// report-only arm that re-enters this over row ranges).
+#[cfg(target_os = "macos")]
 fn gemm_nt_tile(a: &[f32], w: &[f32], m: usize, k: usize, n: usize, c: &mut [f32]) {
     assert_eq!(c.len(), m * n);
     for v in c.iter_mut() {
@@ -262,7 +266,7 @@ fn gemm_nt_tile(a: &[f32], w: &[f32], m: usize, k: usize, n: usize, c: &mut [f32
 /// nn GEMM (C = A[m,k]·B[k,n]) for the one k-heavy non-nt shape. On aarch64
 /// this transcribes the port's nn path mechanism (packed 8-column B panels +
 /// the mk4x16-shaped FMA chain); scalar elsewhere.
-#[cfg(target_arch = "aarch64")]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 fn gemm_nn_tile(a: &[f32], b: &[f32], m: usize, k: usize, n: usize, c: &mut [f32]) {
     use std::arch::aarch64::*;
     assert_eq!(c.len(), m * n);
@@ -331,7 +335,7 @@ fn gemm_nn_tile(a: &[f32], b: &[f32], m: usize, k: usize, n: usize, c: &mut [f32
     }
 }
 
-#[cfg(not(target_arch = "aarch64"))]
+#[cfg(all(target_os = "macos", not(target_arch = "aarch64")))]
 fn gemm_nn_tile(a: &[f32], b: &[f32], m: usize, k: usize, n: usize, c: &mut [f32]) {
     assert_eq!(c.len(), m * n);
     for v in c.iter_mut() {
@@ -424,6 +428,7 @@ mod sysblas {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn gemm_nt_cblas(a: &[f32], w: &[f32], m: usize, k: usize, n: usize, c: &mut [f32]) {
     for v in c.iter_mut() {
         *v = 0.0;
@@ -431,6 +436,7 @@ fn gemm_nt_cblas(a: &[f32], w: &[f32], m: usize, k: usize, n: usize, c: &mut [f3
     sysblas::sgemm(false, true, m, n, k, a, k, w, k, c);
 }
 
+#[cfg(target_os = "macos")]
 fn gemm_nn_cblas(a: &[f32], b: &[f32], m: usize, k: usize, n: usize, c: &mut [f32]) {
     for v in c.iter_mut() {
         *v = 0.0;
@@ -440,6 +446,7 @@ fn gemm_nn_cblas(a: &[f32], b: &[f32], m: usize, k: usize, n: usize, c: &mut [f3
 
 // ───────── f64 references (G1 oracle) ─────────
 
+#[cfg(target_os = "macos")]
 fn nt_ref_f64(a: &[f32], w: &[f32], m: usize, k: usize, n: usize) -> Vec<f64> {
     let mut c = vec![0.0f64; m * n];
     for mi in 0..m {
@@ -454,6 +461,7 @@ fn nt_ref_f64(a: &[f32], w: &[f32], m: usize, k: usize, n: usize) -> Vec<f64> {
     c
 }
 
+#[cfg(target_os = "macos")]
 fn nn_ref_f64(a: &[f32], b: &[f32], m: usize, k: usize, n: usize) -> Vec<f64> {
     let mut c = vec![0.0f64; m * n];
     for mi in 0..m {
@@ -475,6 +483,7 @@ fn nn_ref_f64(a: &[f32], b: &[f32], m: usize, k: usize, n: usize) -> Vec<f64> {
 /// output (tile-edge / remainder-row bugs fail exactly that shape); this
 /// column pins them. `max_term` = max |a[i]|·|w[j]| product magnitude over
 /// the shape (computed once per shape by the caller).
+#[cfg(target_os = "macos")]
 fn worst_element_guard(got: &[f32], reference: &[f64], k: usize, max_term: f64) -> f64 {
     let bound = (f32::EPSILON as f64) * (k as f64) * max_term.max(1e-30);
     got.iter()
@@ -484,6 +493,7 @@ fn worst_element_guard(got: &[f32], reference: &[f64], k: usize, max_term: f64) 
         / bound
 }
 
+#[cfg(target_os = "macos")]
 fn rel_err_metric(got: &[f32], reference: &[f64]) -> f64 {
     // Mean absolute error normalized by the reference RMS — the standard GEMM
     // validation metric. The pre-registered "max rel-err" form is arm-
@@ -508,11 +518,13 @@ fn rel_err_metric(got: &[f32], reference: &[f64]) -> f64 {
 
 // ───────── timing helpers ─────────
 
+#[cfg(target_os = "macos")]
 fn median(xs: &mut [f64]) -> f64 {
     xs.sort_by(|a, b| a.partial_cmp(b).unwrap());
     xs[xs.len() / 2]
 }
 
+#[cfg(target_os = "macos")]
 struct ArmTimes {
     tile: Vec<f64>,
     cblas: Vec<f64>,
@@ -520,6 +532,7 @@ struct ArmTimes {
 
 /// `pairs` interleaved (tile, cblas) rounds; checksums consumed through
 /// `black_box` so neither arm's work can be dead-code-eliminated.
+#[cfg(target_os = "macos")]
 fn time_pair<Ft, Fc>(pairs: usize, mut t_tile: Ft, mut t_cblas: Fc) -> ArmTimes
 where
     Ft: FnMut() -> f64,
@@ -545,6 +558,7 @@ where
     at
 }
 
+#[cfg(target_os = "macos")]
 fn checksum(c: &[f32]) -> f64 {
     // deterministic fold (ascending, sequential — the Issue-940 posture) so the
     // consumed value is stable across arms and rounds
@@ -590,21 +604,32 @@ fn machine_line() {
 /// square scale probes. Pixel provenance: (512,64,192)=qkv nt, (512,64,256)=
 /// head nt, (512,256,64)=head input-grad nn, (512,64,323)=BPE lm-head nt
 /// (m = 32 rows × 16 positions, the port's train batch; k=323 = its vocab).
+#[cfg(target_os = "macos")]
 const PIXEL_SHAPES_NT: [(usize, usize, usize); 3] =
     [(512, 64, 192), (512, 64, 256), (512, 64, 323)];
+#[cfg(target_os = "macos")]
 const PIXEL_SHAPE_NN: (usize, usize, usize) = (512, 256, 64);
+#[cfg(target_os = "macos")]
 const SQUARE_PROBES: [(usize, usize, usize); 2] = [(256, 256, 256), (1024, 1024, 1024)];
+#[cfg(target_os = "macos")]
 const GEMV_PROBES: [(usize, usize, usize); 2] = [(512, 64, 1), (1024, 64, 1)];
 
+#[cfg(target_os = "macos")]
 const PAIRS: usize = 9;
+#[cfg(target_os = "macos")]
 const BAR_RATIO: f64 = 1.5;
+#[cfg(target_os = "macos")]
 const BAR_MIN_SHAPES: usize = 3;
+#[cfg(target_os = "macos")]
 const G1_TOL: f64 = 5e-5;
+#[cfg(target_os = "macos")]
 const WORST_GUARD_TOL: f64 = 1.0;
 
 /// (tile_ms, cblas_ms, ratio, rel_tile, rel_cblas, worst_tile, worst_cblas, checksum)
+#[cfg(target_os = "macos")]
 type ShapeResult = (f64, f64, f64, f64, f64, f64, f64, f64);
 
+#[cfg(target_os = "macos")]
 fn run_shape_nt(m: usize, k: usize, n: usize, rng: &mut Rng) -> Option<ShapeResult> {
     let a: Vec<f32> = (0..m * k).map(|_| rng.normal()).collect();
     let w: Vec<f32> = (0..n * k).map(|_| rng.normal()).collect();
@@ -663,6 +688,7 @@ fn run_shape_nt(m: usize, k: usize, n: usize, rng: &mut Rng) -> Option<ShapeResu
 
 /// (tile_ms, cblas_ms, ratio, rel_tile, rel_cblas, worst_tile, worst_cblas) —
 /// the nn runner drops the checksum slot the nt runner carries.
+#[cfg(target_os = "macos")]
 fn run_shape_nn(
     m: usize,
     k: usize,
@@ -725,6 +751,7 @@ fn run_shape_nn(
 /// (the port's THREADS=2 batch-half posture). Only meaningful in the
 /// default-thread process (with VECLIB=1 pinned, the knob is definitionally
 /// not load-bearing for a 1-thread BLAS — that row is printed as context).
+#[cfg(target_os = "macos")]
 fn shard_probe(m: usize, k: usize, n: usize, rng: &mut Rng) {
     let a: Vec<f32> = (0..m * k).map(|_| rng.normal()).collect();
     let w: Vec<f32> = (0..n * k).map(|_| rng.normal()).collect();
@@ -766,7 +793,6 @@ fn main() {
     #[cfg(not(target_os = "macos"))]
     {
         println!("SKIP macOS-only cell on this platform (exit 0, no verdict)");
-        return;
     }
 
     #[cfg(target_os = "macos")]
