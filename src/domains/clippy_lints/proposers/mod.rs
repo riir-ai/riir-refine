@@ -1276,13 +1276,8 @@ pub const VERIFY_LINTS: &[&str] = &[
     // declines; the `…Map`-without-contains_key residual is what the gate
     // still reverts.
     "unnecessary_get_then_check",
-    // `f(&*e)` → `f(&e` / `f(&**e)` → `f(e)` (argument position only; the
-    // deref-COUNT selects the splice — both MachineApplicable upstream,
-    // probe-verified). VERIFY: concrete callees are proof-safe (the
-    // original compiling proves the coercion chain); the GENERIC-callee
-    // class binds T differently and is SILENT — the disclosed residual,
-    // bounded by how rare `&*` args to generic callees are (both cycle-71
-    // specimens were concrete-typed helpers).
+    // Keep this in the lint set so Clippy's typed edits can be applied.
+    // The production collector below refuses untyped dereference edits.
     "explicit_auto_deref",
     // `_x` (used) → `x` at the binding + every use (multi-span rename,
     // upstream is diagnosis-only in 1.98.1 — the rewrite is ours).
@@ -1354,6 +1349,12 @@ pub fn collect_edits_with_let_chains(
     file: &syn::File,
     allow_let_chains: bool,
 ) -> Vec<RuleEdit> {
+    // Inferred generic arguments can silently change when a dereference
+    // disappears. Compilation accepts both types. Only the separate
+    // MachineApplicable diagnostic path has evidence of coercion here.
+    if lint_name == "explicit_auto_deref" {
+        return Vec::new();
+    }
     collect_rule_edits(lint_name, source, file, allow_let_chains)
         .into_iter()
         .map(|edit| RuleEdit {
@@ -1555,6 +1556,17 @@ fn collect_rule_edits(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn generic_deref_requires_typed_evidence() {
+        let lint = "explicit_auto_deref";
+        let src = "fn bytes(rows: &Box<[u32]>) -> usize { std::mem::size_of_val(&**rows) }";
+        let file = syn::parse_file(src).unwrap();
+        assert!(!collect_edits(lint, src, &file).is_empty());
+        for allow in [true, false] {
+            assert!(collect_edits_with_let_chains(lint, src, &file, allow).is_empty());
+        }
+    }
 
     #[test]
     fn unknown_lint_returns_none() {

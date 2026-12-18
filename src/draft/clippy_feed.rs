@@ -1721,6 +1721,25 @@ mod tests {
         }]
     }
 
+    #[test]
+    fn generic_deref_guard_retains_typed_concrete_edits() {
+        let src = "fn read(x: &Box<u32>) { take(&**x); } fn take(_: &u32) {}";
+        let start = src.find("&**x").unwrap();
+        let lint = "explicit_auto_deref";
+        let feed = [ClippyDiagnostic {
+            span: None,
+            file: "src/lib.rs".into(),
+            line: 1,
+            lint: lint.into(),
+            suggestion: Some(FeedSuggestion {
+                parts: vec![(start, start + 4, "x".into())],
+            }),
+        }];
+        let lane = oracle_edits(&feed, "src/lib.rs", src, &[lint], false);
+        assert_eq!(lane.edits.len(), 1);
+        assert_eq!(lane.edits[0].edit.replacement, "x");
+    }
+
     /// Issue 120: `doc_markdown` suggestions are single-part
     /// `MachineApplicable` backtick wraps — once the lint is in the lane's
     /// corpus set, the oracle consumes clippy's own span verbatim (the
