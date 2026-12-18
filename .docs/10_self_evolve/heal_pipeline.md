@@ -121,3 +121,7 @@ constraint (`clippy_verify` is itself opt-in: slow, requires cargo on PATH).
 
 - [`latent_fix_memory.md`](latent_fix_memory.md) — the memory layer
 - [`latent_skill_evolution.md`](latent_skill_evolution.md) — the evolution layer
+
+## Automatic dereference removal
+
+Commit `266a8d37` resolves issue 293. The production fixer accepts explicit_auto_deref through Clippy machine-applicable suggestions. The syntax-only collector remains available to scoring. For `rows: &Box<[u32]>`, changing `size_of_val(&**rows)` to `size_of_val(rows)` made the measurement 16 bytes for an eleven-element payload of 44 bytes. Claude confirmed the generic argument change. The rebuilt fixer retained the payload measurement and simplified the concrete call `take(&**input)` to `take(input)`. Both regression tests passed. The frozen v1 run reported diagnostic drift in three fixtures and ignored older history lines missing n_hacked.
