@@ -1,5 +1,6 @@
 # Plan 542: oxil T2 residue staging (the 16 candidates the B544 read found)
 **Status:** T1 LANDED 2026-12-17 (Batch 545 — entries_178; landing verdict session `2fb3cf37` r1 AGREE, the reviewer re-ran the fixtures independently 4/4); T2 batch (R-A + R-C) LANDED 2026-12-17 (Batch 546 — entries_179, pre-registration `14c1e0a2` r1 REVISE folded → r2 AGREE); T3 LANDED 2026-12-17 (Batch 547 — entries_180, pre-reg `0b4ab6c1` r1 REVISE folded → r2 AGREE + landing r3 AGREE); T5 Batch 548 verified at `0d522211d` after `56317d09`, T6 skipped after review ([Research 573](../.research/573_oxil_count_probe.md)). T7–T16 staged
+**Claimed:** codex-5e06023a6297@m3, 1797610026, expires 2026-12-20T16:06:47Z
 **Lease closed:** codex-3d17a5e69cc9@m3, 1797596684, expires 2026-12-20T12:24:44Z
 
 - [x] T6 admission — check the pinned probe endpoint against existing rules. If distinct, verify the fixtures, retrieval, gates and count pins. Record the decision in the mining queue.
