@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, six-source quality insufficient, five edits verified, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, residual replay queued, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1226,7 +1226,7 @@ not change the six-group support verdict or authorize automatic edits.
 
 ### Ten-source opportunity freeze · 2026-12-18
 
-- [ ] Run a separate cohort with the same matcher (72cd8318f), helper
+- [x] Run a separate cohort with the same matcher (72cd8318f), helper
   (4a3e0838e), deduplication, three arms and support checks as 20d165e3.
   Never pool the cohorts. From the local registry select new names absent
   from the issue, declared Rust version, 50–650 kB Rust under src, no
@@ -1235,7 +1235,7 @@ not change the six-group support verdict or authorize automatic edits.
   the previously sampled lexical family and keep one cranelift source.
   Pin BLAKE3 below. No replacements. Keep failed scans and zero support
   visible. Fetch locked dependencies before offline all-target Clippy.
-- [ ] For each remaining top-one and top-five miss after the five-rule
+- [x] For each remaining top-one and top-five miss after the five-rule
   control, use labels only after ranking. Require a structural hit,
   actual changed output, file and version policy, item guards and an
   unprotected slot within depth. Report candidate opportunities separately
@@ -1254,3 +1254,46 @@ e3f98ccadeade663cc7ade9e3a490cce04e2b63af368862c43dcc7953f2fb0f3  parlance-0.1.2
 877a33a9ab2cb937c3595969af36e714f5addd8e7088be8b1ca47181e5480bfb  utf8_iter-1.1.0.crate
 99e60ab91ed1bf53e58116c37ae0e11524c3fe072e8ac7855fb8106c9517fead  wasmi_core-2.0.6.crate
 ```
+
+### Ten-source result · amo 48739ba1 · freeze 4c9172404
+
+**Failed the frozen gate.** crc 3.4.0 and ktx2 0.5.0 could not complete
+all-target Clippy. Keep both unscored. The crc bench declares the unstable
+test feature and the ktx2 example references an absent test_tex.ktx2.
+utf8_iter had zero in-vocabulary positives and two unmatched use_self
+additions (src/handler.rs and src/str.rs). Do not treat unmatched proposals
+as valid edits based on compilation alone. No observed blind positives,
+lost hits or displaced labels among the scored rows.
+
+Misses are incumbent / two rules / five rules. Totals describe only the
+eight completed scans. No support verdict can pass on this cohort.
+
+| Source | Positive | No event | Top 1 | Top 3 | Top 5 | Pool |
+|---|---:|---:|---:|---:|---:|---:|
+| cranelift-assembler-x64-meta-0.135.7 | 34 | 56 | 30/30/30 | 27/26/26 | 27/26/26 | 13/12/12 |
+| ec4rs-1.2.0 | 24 | 87 | 23/15/15 | 21/13/13 | 20/12/12 | 17/9/9 |
+| libbz2-rs-sys-0.2.2 | 16 | 78 | 13/13/13 | 13/13/11 | 13/13/11 | 13/13/11 |
+| no_std_io2-0.9.4 | 13 | 58 | 10/6/4 | 10/5/2 | 9/4/1 | 6/2/0 |
+| parlance-0.1.2 | 11 | 39 | 9/9/9 | 6/6/6 | 6/6/6 | 2/2/2 |
+| r-efi-7.2.0 | 323 | 624 | 320/320/319 | 320/319/318 | 320/319/318 | 45/44/43 |
+| utf8_iter-1.1.0 | 0 | 17 | 0/0/0 | 0/0/0 | 0/0/0 | 0/0/0 |
+| wasmi_core-2.0.6 | 13 | 84 | 10/8/6 | 10/8/6 | 10/8/6 | 5/3/1 |
+| Scored subtotal | 434 | 1043 | 415/401/396 | 407/390/382 | 405/388/380 | 101/85/78 |
+
+Nine of the 396 remaining top-one misses had a policy-eligible changed
+proposal given the correct rule. Only two had a replaceable slot. Both
+rules were absent from the pool and both could enter at one and five.
+
+| Source | Span | Rule |
+|---|---|---|
+| ec4rs | src/glob/splitter.rs 40–151 | string_lit_as_bytes |
+| libbz2-rs-sys | src/bzlib.rs 1346–1574 | unreadable_literal |
+
+Even a perfect selector limited to these edits could rescue at most
+two of 380 top-five misses. Only two source groups could improve. Even
+among seven positive groups, drawing only ties has probability at least
+(5/7)^7 ≈ 9.49%. Keep training stopped. The oracle used labels after
+ranking and cannot serve as a classifier.
+
+- [ ] Verify both residual proposals, investigate the two unmatched
+  constructor edits and reproduce the build failures (amo c33334a2).
