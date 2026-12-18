@@ -133,7 +133,10 @@ from = "win"; to = "gates"; label = "only if it wins"
   34 / 32 / 30 and top-five misses 25 / 23 / 22 for incumbent / two
   rules / five rules. No verified hits were lost. Only roxmltree improved
   over two rules. The paired lower bound was zero at both depths against
-  both comparators. Keep the five-rule control offline.
+  both comparators. Attribution replay 469f880d found all five rescued
+  rules absent from their respective retained pools. Three spans gained
+  `use_self`. Only `uninlined_format_args` in the roxmltree ast and stats
+  examples improved on two rules. Keep the five-rule control offline.
 - **Training stopped at the support check.** On twelve reused crates,
   three extra rule families recovered nine previously missed spans over
   the two-rule control. Ten proposed edits cleared eleven distinct lint

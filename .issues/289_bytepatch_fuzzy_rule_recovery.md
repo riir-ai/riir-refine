@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, six-source quality insufficient, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, six-source quality insufficient, semantic replay queued, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1175,6 +1175,30 @@ one-sided fifth percentiles are zero. Three improving groups would be
 needed per comparison on this fixed cohort. Do not select or append
 sources after seeing outcomes to clear the bound.
 
-- [ ] Attribute rescues by prior rank, rule and Clippy site (amo 469f880d).
+- [x] Attribute rescues by prior rank, rule and Clippy site (amo 469f880d).
   Check semantic applicability separately. Template independence remains
   unverified. Keep the control offline and T2–T3 stopped.
+
+**Attribution** (amo 469f880d). Each rescued rule was absent from the
+incumbent retained pool. The depths below count a rescue only when the
+incumbent had no valid hit there. A deeper cutoff can already contain a
+different valid rule. Count each span once per depth, even when multiple
+targets repeat a diagnostic.
+
+| Source and inclusive lines | Added rule | Rescued depths vs incumbent | Beyond two rules |
+|---|---|---|---|
+| rand_core src/block.rs 138–165 | use_self | 3, 5, pool | none |
+| roxmltree examples/ast.rs 1–19 | uninlined_format_args | 1, 3, 5, pool | all four |
+| roxmltree examples/stats.rs 3–61 | uninlined_format_args | 1 | 1 |
+| roxmltree src/lib.rs 1494–1508 | use_self | 1, 3, 5, pool | none |
+| version-compare src/cmp.rs 39–315 | use_self | 1, 3 | none |
+
+Neither doc_markdown nor either other added family rescued a miss here.
+The only incremental gain came from two examples in one crate, with
+formatting diagnostics on lines 16–17 and 19, 30, 33, 48 respectively.
+Those are Clippy sites, pending verification of the actual proposer edits.
+
+- [ ] Compare all five span-local propose_fix outputs on disposable
+  copies with locked offline all-target tests and Clippy before and after.
+  Compare stdout, stderr and exit status of both XML examples on three
+  inputs each (amo 284ba059).
