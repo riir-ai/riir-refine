@@ -1,4 +1,6 @@
 # Plan 024 — KAT Phase 0 T0.6: the charge model (per-unit burn) + charge consumer
+**Status:** CLOSED - landed 2026-08-26 2512ef40 (Proposal 005 Phase 0 T0.6). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 Executes [Proposal 005](../.proposals/005_kat_heal_service_network.md) **Phase 0 T0.6** — the
 charge-model decision + the consumer of meter events. Opened 2026-08-26 after [Plan 023](023_kat_phase0_meter.md)

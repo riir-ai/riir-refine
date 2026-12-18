@@ -1,4 +1,6 @@
 # Plan 025 — KAT Phase 0 T0.1: account key + `login`/`account` (local view)
+**Status:** CLOSED - landed 2026-08-26 cf822629 (Proposal 005 Phase 0 T0.1). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 Executes [Proposal 005](../.proposals/005_kat_heal_service_network.md) **Phase 0 T0.1** — the account-key
 substrate + the two identity CLI commands. Opened 2026-08-26 after [Plan 024](024_kat_phase0_charge.md)

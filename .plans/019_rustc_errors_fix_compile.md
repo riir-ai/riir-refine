@@ -1,4 +1,6 @@
 # Plan 019 — `rustc_errors` domain: `cargo heal --fix-compile` (oracle-driven compile-error repair + self-evolving real-use loop)
+**Status:** CLOSED - all phases landed (the rustc_errors domain shipped default-on 2026-08-29; T3 delegation discharged, Issue 035 closed 8d0d9aa3 2026-08-22; T4 standing). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 **Date:** 2026-08-21
 **Source:** owner call, same day. Motivating evidence — the E0597 incident

@@ -1,4 +1,6 @@
 # Plan 013 — Batch 68: tantivy varint word-composition + riders
+**Status:** CLOSED - landed 2026-08-19 52213120 (batch 68: varint-compose-word-single-store the honest-loser annotation + tz-blsr xor-clear anti-shape; Research 075). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 **Source:** Research 075 (distill verdict YES-B scoped to `common/src/vint.rs` + `bitpacker/src/bitpacker.rs` + the bitset.rs rider).
 **Scope:** 1 lead rule + 1 free rider + 1 optional B− secondary. Corpus 72 → 73 or 74 (rust_perf).

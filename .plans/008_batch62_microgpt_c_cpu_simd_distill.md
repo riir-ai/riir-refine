@@ -1,4 +1,6 @@
 # Plan 008 — Batch 62: microGPT-C CPU SIMD distill (transposed GEMV + Newton-loses annotation)
+**Status:** CLOSED - landed 2026-08-19 72633502 (batch 62: transposed-weight-register-gemv 1.18-6.08x ParetoDominant + newton-loses annotation, corpus 65->67). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 **Source:** `vixhal-baraiya/microgpt-c` (Research 070 — the distill verdict, corrected to YES B on user challenge).
 **Route:** `rust_perf` (simd + arithmetic categories) — explicitly NOT kernel_opt (CPU SIMD trap; the GPU plane-per-row twins are cited distinct-by-substrate).

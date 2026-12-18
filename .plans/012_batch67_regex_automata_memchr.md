@@ -1,4 +1,6 @@
 # Plan 012 — Batch 67: regex-automata memchr byte-find (rust_perf)
+**Status:** CLOSED - landed 2026-08-19 866fdab5 (batch 67: regex-automata distill, corpus 71->72). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 > Executes Research 074 (`.research/074_batch67_regex_automata_memchr_pool.md`) — the
 > regex-automata distill verdict. Plan-first per the standing discipline.

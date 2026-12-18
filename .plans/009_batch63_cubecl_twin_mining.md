@@ -1,4 +1,6 @@
 # Plan 009 — Batch 63: the CubeCL twin file-mining batch (`ternary_deltanet_gpu_forward.rs`)
+**Status:** CLOSED - landed 2026-08-19 (batch 63, the CubeCL twin file-mining batch); flag renamed kernel_heal->kernel_opt at f3a93b57 2026-10-02. Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 **Created:** 2026-08-19 (plan-first discipline — BEFORE any corpus edit)
 **Source:** `crates/riir-gpu/src/ternary_deltanet_gpu_forward.rs` @ origin/develop `42cc13e0d`, **5,432 lines**, committed-clean (the sibling is active on the CUDA twin only — re-verified at batch start; extracted byte-exact to `target/b63/cubecl_twin.rs` for lane stability).

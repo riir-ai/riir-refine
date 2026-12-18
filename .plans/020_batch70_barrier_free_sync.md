@@ -1,4 +1,6 @@
 # Plan 020 — Batch 70: barrier-free sync paper distill (kernel_opt)
+**Status:** CLOSED - landed (batch 70: barrier-free sync paper distill); the kernel flag renamed kernel_heal->kernel_opt at f3a93b57 2026-10-02. Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 Source: Sung, Shyamsunder, Zhang, Kroening, Choi — "A Barrier-Free
 Synchronization Algorithm for Multi-Engine AI Accelerators"

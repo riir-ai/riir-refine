@@ -1,4 +1,6 @@
 # Plan 018 — `sec` Domain Phase 0 + First Mining Batch (FFI/Drop Family)
+**Status:** CLOSED - Phase 0+2 landed (f7da1962 2026-08-29 batch 88, corpus 6->11; the sec domain ships suggest-only per the Issue-212 G5 cost verdict). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 Executes [Proposal 004](../.proposals/004_sec_domain_fourth_heal_domain.md). Seeded from [Research 078](../.research/078_sec_domain_seed_verdict_rust_secure_code_index.md). The batch number is assigned at land time per the queue snapshot (next by AGENTS.md count: Batch 70). Plan-first discipline (the Batch 60 adopted rule): no corpus edit before this plan exists — it does now.
 

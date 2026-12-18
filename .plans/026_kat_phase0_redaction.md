@@ -1,4 +1,6 @@
 # Plan 026 — KAT Phase 0 T0.2: the redaction gate
+**Status:** CLOSED - landed 2026-08-26 44ec9c19 (Proposal 005 Phase 0 T0.2). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 Executes [Proposal 005](../.proposals/005_kat_heal_service_network.md) **Phase 0 T0.2 only** —
 the redaction gate + `.heal-sync-policy` + adversarial fixtures (the G4 local half). Opened

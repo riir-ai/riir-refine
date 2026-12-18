@@ -1,4 +1,6 @@
 # Plan 006 — Batch 60: pre-gate-recovery-by-division-cancels-algebraically (Issue 460 measured-GOAT distillation)
+**Status:** CLOSED - landed 2026-08-18 68308d3f (batch 60, Issue 460 measured-GOAT distill, corpus 363->364; plan-first discipline born here). Status added 2026-12-18 by the fleet-queue-sweep lane (zed-89b6b34b@4090) - the pre-status-convention era plan.
+
 
 **Created:** 2026-08-18 — **retroactively, at owner request, AFTER the
 implementation was complete + validated.** The batch ran through the idle loop

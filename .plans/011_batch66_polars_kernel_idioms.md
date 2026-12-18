@@ -1,4 +1,6 @@
 # Plan 011 — Batch 66: polars kernel-idiom distill (rust_perf)
+**Status:** CLOSED - landed 2026-08-19 1dde3cfa (batch 66: polars kernel-idiom distill, corpus 69->71). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 > Executes Research 073 (`.research/073_batch66_polars_kernel_idioms_pool.md`) — the
 > polars targeted-file distill verdict. Plan-first per the standing discipline

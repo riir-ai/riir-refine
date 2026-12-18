@@ -1,4 +1,6 @@
 # Plan 017 — DFlash2 Selection-Headroom POC (drafter mechanism × our ruliology, no target model)
+**Status:** CLOSED - measured NEGATIVE 2026-08-21 75cfa49c (Bench 043 / Issue 034 T1: the selector-addressable band is 0 of 101 spans; 9 defers stand as the recorded negative). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 **Status: CLOSED NEGATIVE 2026-08-21.** Phase 1 ran; the T1.2 stop rule fires on the
 selector-addressable band (0 of 101 spans, bar 2pp). Phases 2-4 are closed UNBUILT — G1's

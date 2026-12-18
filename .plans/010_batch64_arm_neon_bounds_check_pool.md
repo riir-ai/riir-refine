@@ -1,4 +1,6 @@
 # Plan 010 — Batch 64: the ARM Neon / CPU-SIMD / bounds-check pool (2 online-search candidates)
+**Status:** CLOSED - landed 2026-08-19 0c8d6eb5 (batch 64: loop-order-innermost-contiguous 7.14-13.80x ParetoDominant + debug-assert-length-hoist, corpus 67->69). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 **Created:** 2026-08-19 (plan-first — BEFORE any corpus edit)
 **Source:** the 2026-08-18 queue-item-11 online perf-search pool (recorded in `.distill/001_mining_queue_snapshot.md` with full provenance + dedup analysis + caveats). Both candidates verified ABSENT from the rust_perf list at sweep time; re-verify against the CURRENT 67-rule list at authoring time (Batch 62 added 2 since the sweep).

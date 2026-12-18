@@ -1,4 +1,6 @@
 # Plan 023 — KAT Phase 0 T0.5: the code-token meter
+**Status:** CLOSED - landed 2026-08-26 54703626 (Proposal 005 Phase 0 T0.5). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 Executes [Proposal 005](../.proposals/005_kat_heal_service_network.md) **Phase 0 T0.5 only** —
 the alloc-free, version-stamped, raw-span-byte word-token meter (the "KAT bill"). Opened

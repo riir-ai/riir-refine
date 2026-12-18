@@ -1,4 +1,6 @@
 # Plan 014 — clippy-bench: frozen real-code healing bench + SVG score history
+**Status:** CLOSED as a document - all landed (14/17 tasks done, 5 declared-defer [-] per the 2026-08-21 5193ba98 normalization; the bench lane shipped as the score-bench/gen-freeze machinery). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 ## Motivation
 

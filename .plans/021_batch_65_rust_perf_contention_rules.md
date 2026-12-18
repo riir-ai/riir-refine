@@ -1,4 +1,6 @@
 # Plan 021 — Batch 65: rust_perf contention rules (hotpath.rs distill)
+**Status:** CLOSED - T8 closeout 2026-08-23 7a24eb30 (batch 65 landed in c7e1aeb). Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 Source: Paweł Urbanek, "Lessons Learned Building High-Performance Rust
 Profiler" (hotpath.rs/blog/rust-performance-profiling, 2026-05-12). Pool

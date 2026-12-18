@@ -1,4 +1,6 @@
 # Plan 016 — Contrastive-scope consumer adoption (Bench 669 T5 reopen)
+**Status:** CLOSED - all 6 tasks landed; the lane last moved at the 2026-09-04 link-integrity sweep 8e94fd7d. Status added 2026-12-18 by the fleet-queue-sweep lane.
+
 
 **Date:** 2026-08-20
 **Source:** katgpt-rs [Bench 669](../../katgpt-rs/.benchmarks/669_contrastive_scope_poc_goat.md) T5 verdict — "a shipped opt-in primitive awaiting its consumer". The issue's own promotion rule: *"if G-gates pass AND a consumer adopts (riir-clippy L4 2D gate or riir-ai engram), promote per GOAT discipline; else record negative result and close."*
