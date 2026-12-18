@@ -1,6 +1,7 @@
 # Plan 230 — Batch 228: the coverage-report re-arm pack XIX (clippy corpus)
+**Status:** LANDED 2026-10-13 — Batch 228, all gates green (Research 259). Updated 2026-12-18 for the literal guard.
 
-**Status:** LANDED 2026-10-13 — Batch 228, all gates green (Research 259)
+- [x] Issue 291 fixed in `22bb90f8`. Restrict automatic `manual_repeat_n` edits to built-in literals. Earlier Clippy probes measured lint resolution only. See the [clone regression](../.docs/05_clippy_verify/clippy_verifier.md#observable-cloning).
 
 The recorded-spare queue ran empty at Batch 227 (the pool consumed: intake
 done=28/open=0, walk #14 done, nothing search-unblockable). The owed unit is

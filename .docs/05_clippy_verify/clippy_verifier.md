@@ -101,3 +101,18 @@ empty slices at both tested optimization levels.
 
 - [`../04_pruner/honesty_contract.md`](../04_pruner/honesty_contract.md) —
   the fast vs slow path distinction
+
+## Observable cloning
+
+Issue 291, fixed in `22bb90f8` for Plan 230. A clean Clippy run can miss
+a change in behavior. For counts 0, 1 and 3, a custom Clone counter read
+0, 1 and 3 with `repeat(x).take(n)` and 0, 0 and 2 with `repeat_n(x, n)`.
+[RepeatN can yield the original](https://doc.rust-lang.org/std/iter/fn.repeat_n.html).
+For an empty Vec with capacity 8, the three observed capacities changed
+from [0, 0, 0] to [0, 0, 8].
+
+The proposer accepts built-in literals and skips bindings and calls whose
+Clone behavior it cannot establish. The regression
+`observable_clones_are_not_replaced` failed before the guard and passed
+afterward. All 1,699 Clippy-domain tests passed with only `clippy_lints`
+enabled, and Clippy passed for the library and tests with warnings denied.
