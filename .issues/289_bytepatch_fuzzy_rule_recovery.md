@@ -1318,5 +1318,21 @@ fixtures. The two excluded builds reproduced on stable. The crc bench
 failed E0554 on feature(test). The ktx2 load example failed to include
 ../data/test_tex.ktx2. Neither is a zero-miss source.
 
-- [ ] Isolate constructor syntax on utf8_iter using Clippy 1.99.0 and a
+- [x] Isolate constructor syntax on utf8_iter using Clippy 1.99.0 and a
   return-type positive control (amo a608a0d4). Keep the frozen result.
+
+**Explicit syntax ruled out** (amo a608a0d4, Clippy 0.1.99 b940084d7e).
+Both constructors compiled without use_self diagnostics with explicit
+named or inferred lifetime arguments, type arguments alone, no arguments
+or Self. Naming the concrete return type produced exactly two diagnostics
+at handler.rs 123 and str.rs 59. Neither was on a constructor. Lint
+suppression across the crate cannot explain the silence.
+
+The [upstream use_self implementation](https://github.com/rust-lang/rust-clippy/blob/master/clippy_lints/src/use_self.rs)
+checks expression type equality against the impl type in check_expr.
+Its check_ty handles regions separately. This motivates a lifetime test.
+The upstream branch is not the pinned compiler source.
+
+- [ ] Compare plain, generic, borrowed, static and nested fields with
+  a concrete return-type control on Clippy 1.99 (amo de7b9d4a). Keep
+  the distinction between a valid Rust edit and a matched lint.
