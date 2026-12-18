@@ -1390,13 +1390,17 @@ Require identical ranked outputs between the two recovery arms.
 - [x] Default replay 405ff072 reproduced ranking parity, 7 additions,
   zero eligible files per rule and 10 policy parses per arm. Exclude
   timing because Zed triggered the scheduler alert at 05:48:58 UTC.
-- [ ] Measure default eligibility on amo (4b9b39ed) after three CPU
-  checks spaced 15 seconds apart.
+- [x] Requested cancellation of 4b9b39ed after an unrelated riir-ai
+  Cargo test (PID 77937) overlapped the run. Exclude timing. Cargo
+  itself used only 1% CPU while host load reached 8.6.
+- [ ] Measure default eligibility on amo (0ef313ec). Check for Cargo,
+  rustc and clippy-driver even below 50% CPU at all three idle samples
+  and after timing.
 - [x] Positive replay a382e66b matched rankings with 315 eligible files
   per rule, 30 policy parses per arm and 47 additions. Exclude timing
   because Zed reached 68.2% CPU at the final process check (limit 50%).
-- [ ] Measure positive eligibility on amo (cfccc960) with the same three
-  idle checks as the default retry and the unchanged final check.
+- [ ] Measure positive eligibility on amo (cfccc960) with three CPU
+  checks spaced 15 seconds apart and the unchanged final check.
 
 ```text
 PROVENANCE: power=AC Power load=3.55 swap=3528.81M canary=skipped powermode=0(auto) ane=ok
