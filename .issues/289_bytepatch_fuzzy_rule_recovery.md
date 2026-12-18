@@ -1387,7 +1387,11 @@ Require identical ranked outputs between the two recovery arms.
   per rule, parsed policy 30 times per arm and added 47 candidates.
   Exclude both timings because the scheduler flagged Zed interference.
   The process check stopped b8c33244 before timing due to signpost_reporter.
-- [ ] Measure default eligibility on amo (405ff072).
+- [x] Default replay 405ff072 reproduced ranking parity, 7 additions,
+  zero eligible files per rule and 10 policy parses per arm. Exclude
+  timing because Zed triggered the scheduler alert at 05:48:58 UTC.
+- [ ] Measure default eligibility on amo (4b9b39ed) after three CPU
+  checks spaced 15 seconds apart.
 - [ ] Measure positive eligibility on amo (a382e66b).
 
 ```text
