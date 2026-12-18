@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, expanded cost failed, ordered batch build queued, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, expanded cost failed, ordered batch over budget, overlap build queued, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1031,7 +1031,7 @@ PROVENANCE: power=AC Power load=1.43 swap=3552.81M canary=skipped powermode=0(au
   (61/61), versions as above. The last and xml-rs exposed the original
   order mismatch. The generated workspace regression also checks nested
   paths, config overrides, ambiguous ownership and all-or-nothing output.
-- [ ] Release build 01a286f7-2010-7610-b252-48b27a014706 on amo uses the
+- [x] Release build 01a286f7-2010-7610-b252-48b27a014706 on amo uses the
   72cd8318f matcher and previous sibling pins, embedding the ordered helper
   (BLAKE3 7b64654d313e6c9e6bdf6b0d1f36aba92d92fa553fd19edb72e4703c4d14b516).
   Require ordered batch paths, identical eligibility sets, seven additions
@@ -1039,3 +1039,27 @@ PROVENANCE: power=AC Power load=1.43 swap=3552.81M canary=skipped powermode=0(au
   span AST. Charge all policy work each pass. Require 12 balanced quiet
   release rounds, median batch/original below 1 and batch/incumbent at
   most 1.10. The third arm is the unmodified scan. No training.
+
+
+**Ordered batch result** (amo 391bee22, exclusive, 2026-12-18). Both
+expanded arms agreed on all 3,548 rankings, seven additions and ten file
+policy parses. Both version lists were empty. This tests the cost of
+rejecting candidates. Positive eligibility is covered separately above.
+The 12 paired ratios gave medians of 1.601139 original/incumbent,
+1.187806 batch/incumbent and 0.744078 batch/original. Even the best
+batch/incumbent round was 1.176263. **Cost failed** in all 12 rounds.
+Free memory before timing was 4,189,324 pages of 16 KiB. Peak RSS was
+1,002,487,808 bytes with zero swaps. The rig reported no contamination.
+
+```text
+PROVENANCE: power=AC Power load=4.56 swap=3536.81M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=2.98 swap=3536.81M canary=skipped powermode=0(auto) ane=ok
+```
+
+- [ ] Rematch the same arms and thresholds with the batch helper from
+  `4a3e0838e` and overlapped policy resolution (amo build c90c225f).
+  Start the helper inside each timed pass, wait before the first version
+  check or at scan end, and charge completion even with no candidates.
+  Skip dependency traversal only when no member reaches either floor.
+  Keep ambiguous ownership checks across all members in mixed workspaces.
+  Require a separate positive-eligibility timing before generalizing.

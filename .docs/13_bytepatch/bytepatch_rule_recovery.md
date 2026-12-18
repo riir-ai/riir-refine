@@ -115,6 +115,11 @@ from = "win"; to = "gates"; label = "only if it wins"
   reparsing and 59.10% with shared syntax trees. Both variants made
   seven additions and agreed on every ranking. All 12 rounds exceeded
   budget. Keep the expanded control offline.
+- **Ordered batching still exceeded budget** (amo 391bee22). One process
+  per scan reduced median paired runtime by 25.59% against unbatched
+  resolution. Overhead against the incumbent was 18.78% across 12 rounds.
+  All 3,548 rankings and seven additions matched. Neither version floor
+  admitted a file, so this run covers rejection cost only.
 - **Training stopped at the support check.** On twelve reused crates,
   three extra rule families recovered nine previously missed spans over
   the two-rule control. Ten proposed edits cleared eleven distinct lint
