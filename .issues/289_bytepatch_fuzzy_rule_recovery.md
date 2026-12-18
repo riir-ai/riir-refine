@@ -1121,3 +1121,28 @@ PROVENANCE: power=AC Power load=2.62 swap=3536.81M canary=skipped powermode=0(au
 T4 still requires independent top-one and top-five miss reductions.
 Parity compares two implementations of the same deterministic control.
 It cannot establish the incremental value of a trained classifier.
+
+### Six-source transfer freeze · 2026-12-18
+
+- [ ] Run matcher 72cd8318f and helper 4a3e0838e on the following cached
+  registry archives (BLAKE3). Select previously unused latest cached
+  versions with declared Rust version, lockfile, 30–600 kB of Rust in
+  src and no listed dependencies including target and dev sections.
+  No replacement. Keep build failures and unsupported sources visible.
+
+```text
+40dc874d90b2eec1b86fe595fbe8c5c842c2b3a69a80335d8cfc35801ed504cf  autocfg-1.5.2.crate
+35dbe814ee6b3e1546014494f89ec59bb880f3491e0030f871d476b10c04e28f  daachorse-3.0.3.crate
+379939c42c2063fae7c07b070635ccb28b293e40659819b90b917c941ee0b4ab  rand_core-0.10.1.crate
+95cc545c551da163c88532fb489426d11904b0b4032e9766f6365db226338ad1  roxmltree-0.20.0.crate
+75851da03c92c8f759abdf586801005c74552abb616d18f6a64abe087d0d8adc  shlex-2.0.1.crate
+78193d64dbefaa0b78c2c7609763a13efd05d78ae2a9fdc76d58ecd3e01a4575  version-compare-0.2.0.crate
+```
+
+- [ ] Compare incumbent, two-rule and five-rule scans at 1/3/5/pool.
+  Use offline locked all-target Clippy, original package settings,
+  exact span deduplication against Bench 049 and within the cohort.
+  Require positive and no-event support per crate, zero blind positives,
+  unmatched additions, displaced labels and lost hits. Apply the paired
+  support check at one and five. Keep findings diagnostic pending
+  template independence and semantic checks. No training.
