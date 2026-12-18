@@ -1,3 +1,5 @@
+> Closed Plan 564 — [BTreeMap projections](../.research/568_clippy_btree_projections.md). Both iter_kv_map edits changed dispatch. Review only.
+
 > Closed Plan 563 — [Small-array iterators](../.research/567_clippy_small_array_iterators.md). Both suggested rewrites changed trait dispatch. Review only.
 
 > Closed Plan 562 — [Optional iterator maps](../.research/565_clippy_optional_iterator_maps.md). A moved Vec iterator dropped its suffix early. Both lints remain review only.

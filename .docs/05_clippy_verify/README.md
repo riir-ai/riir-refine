@@ -64,3 +64,5 @@ Keep `unnecessary_fold` out of automatic fixes for unknown iterators.
 [Small-array iterator rewrites](../../.research/567_clippy_small_array_iterators.md)
 compile in both profiles while changing the selected trait implementation.
 Keep these suggestions under manual review.
+
+[Research 568](../../.research/568_clippy_btree_projections.md) shows that both machine-applicable iter_kv_map projections preserved items but changed trait dispatch. Keep both review-only.
