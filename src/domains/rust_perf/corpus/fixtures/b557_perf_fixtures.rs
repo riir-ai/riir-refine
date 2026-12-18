@@ -110,12 +110,12 @@ fn maj3(a: u64, b: u64, c: u64) -> u64 {
 }
 
 fn bit_len(x: usize) -> usize {
-    usize::BITS - x.leading_zeros() as usize
+    (usize::BITS - x.leading_zeros()) as usize
 }
 
 /// Wallace/CSA tree: fold 1-bit-slice words into a bit-sliced integer
 /// (LSB-first). Full adder (0x96 xor / 0xE8 maj), half adder.
-fn popcount_bits(mut cur: Vec<u64>) -> Vec<u64> {
+fn popcount_bits(cur: Vec<u64>) -> Vec<u64> {
     let mut cols: Vec<Vec<u64>> = vec![cur];
     let mut b = 0usize;
     loop {
@@ -176,12 +176,15 @@ fn add_into_acc(acc: &mut Vec<u64>, val: &[u64], prev_max: usize, add_max: usize
                 0
             }
             1 => {
-                carry = None;
-                if has_a {
+                let only = if has_a {
                     a
-                } else {
+                } else if has_v {
                     v
-                }
+                } else {
+                    carry.unwrap()
+                };
+                carry = None;
+                only
             }
             2 => {
                 let (x, y) = if !has_a {
@@ -237,16 +240,14 @@ fn argmax_bitsliced(accs: &[Vec<u64>], n_classes: usize) -> (Vec<u64>, Vec<u64>)
         for b in 1..width {
             gt = (at(b) & !best[b]) | (!(at(b) ^ best[b]) & gt);
         }
-        if c + 1 < n_classes {
-            for b in 0..width {
-                best[b] = (gt & at(b)) | (!gt & best[b]);
-            }
-            for (k, bi) in best_i.iter_mut().enumerate() {
-                if (c >> k) & 1 == 1 {
-                    *bi |= gt;
-                } else {
-                    *bi &= !gt;
-                }
+        for b in 0..width {
+            best[b] = (gt & at(b)) | (!gt & best[b]);
+        }
+        for (k, bi) in best_i.iter_mut().enumerate() {
+            if (c >> k) & 1 == 1 {
+                *bi |= gt;
+            } else {
+                *bi &= !gt;
             }
         }
     }
@@ -349,9 +350,14 @@ impl CompiledGateNet {
             }
         }
         for l in 1..DEPTH {
-            let (src_idx, dst_idx) = (l % 2, (l + 1) % 2);
-            let src = &banks[src_idx];
-            let dst = &mut banks[dst_idx];
+            let src_idx = l % 2;
+            let (src, dst) = if src_idx == 0 {
+                let (lo, hi) = banks.split_at_mut(1);
+                (&lo[0], &mut hi[0])
+            } else {
+                let (lo, hi) = banks.split_at_mut(1);
+                (&hi[0], &mut lo[0])
+            };
             for g in 0..WIDTH {
                 for w in 0..n_words {
                     let a = src[usize::from(self.wire_a[l][g]) * n_words + w];
@@ -470,7 +476,7 @@ fn epilogue_bitsliced(
             for (c, acc) in accs.iter().enumerate() {
                 let mut cnt = 0u32;
                 for (b, word) in acc.iter().enumerate() {
-                    cnt += u32::from((word >> lane) & 1) << b;
+                    cnt += (((word >> lane) & 1) as u32) << b;
                 }
                 row[c] = cnt;
             }
@@ -492,7 +498,7 @@ fn argmax_per_lane(vw: &[u64], n_words: usize, slots_per_class: usize) -> Vec<u8
                 let mut count: u32 = 0;
                 for s in 0..slots_per_class {
                     let bits = vw[(c * slots_per_class + s) * n_words + w];
-                    count += u32::from((bits >> lane) & 1);
+                    count += ((bits >> lane) & 1) as u32;
                 }
                 if count > best_count {
                     best_count = count;
@@ -592,9 +598,9 @@ fn f557_csa_unit() {
     for lane in 0..LANES {
         let mut decoded = 0u32;
         for (b, word) in out.iter().enumerate() {
-            decoded |= u32::from((word >> lane) & 1) << b;
+            decoded |= (((word >> lane) & 1) as u32) << b;
         }
-        assert_eq!(u64::from(decoded), (lane as u64).count_ones());
+        assert_eq!(u64::from(decoded), u64::from((lane as u64).count_ones()));
     }
     // the ripple add: four branch groups of 6-bit counts — decode per
     // lane and compare against the scalar per-lane sums.
@@ -790,8 +796,8 @@ fn f557_threearm() {
         }
         best_b = best_b.min(t.elapsed().as_nanos());
     }
-    let ns_a = best_a / u128::from(n_samples);
-    let ns_b = best_b / u128::from(n_samples);
+    let ns_a = best_a / n_samples as u128;
+    let ns_b = best_b / n_samples as u128;
     println!("arm (a) bit-sliced epilogue : {ns_a} ns/sample (best of {iters}, 24-slot shape)");
     println!("arm (b) per-lane incumbent  : {ns_b} ns/sample (best of {iters}, 24-slot shape)");
     println!(
