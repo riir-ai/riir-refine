@@ -162,6 +162,12 @@ from = "win"; to = "gates"; label = "only if it wins"
   and unguarded recovery agreed on all 3,548 rankings in each scenario
   with 7 and 47 additions respectively. See the [paired measurements
   and host conditions](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#guarded-release-result).
+- **Six-rule recovery remains experimental.** Require every literal edit to
+  have at least six leading decimal digits in an integer or fractional part.
+  Skip semicolon recovery when any edited expression ends in a closing brace.
+  These checks removed five unmatched suggestions while keeping 13 top-one
+  and 14 top-five rescues over guarded five on 14 projects (amo c92ef027).
+  Three missing builds failed the 17-project gate. See the [frozen follow-up](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#independent-six-rule-transfer-freeze--2026-12-18-gmt7).
 - **Training stopped at the support check.** On twelve reused crates,
   three extra rule families recovered nine previously missed spans over
   the two-rule control. Ten proposed edits cleared eleven distinct lint
