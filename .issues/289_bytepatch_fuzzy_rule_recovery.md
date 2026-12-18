@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, clean timing pending, independent support insufficient, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, both guarded timing retries pending, independent support insufficient, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1390,7 +1390,7 @@ Require identical ranked outputs between the two recovery arms.
 - [x] Default replay 405ff072 reproduced ranking parity, 7 additions,
   zero eligible files per rule and 10 policy parses per arm. Exclude
   timing because Zed triggered the scheduler alert at 05:48:58 UTC.
-- [x] Requested cancellation of 4b9b39ed after an unrelated riir-ai
+- [x] Confirmed cancellation of 4b9b39ed after an unrelated riir-ai
   Cargo test (PID 77937) overlapped the run. Exclude timing. Cargo
   itself used only 1% CPU while host load reached 8.6.
 - [ ] Measure default eligibility on amo (0ef313ec). Check for Cargo,
@@ -1399,8 +1399,11 @@ Require identical ranked outputs between the two recovery arms.
 - [x] Positive replay a382e66b matched rankings with 315 eligible files
   per rule, 30 policy parses per arm and 47 additions. Exclude timing
   because Zed reached 68.2% CPU at the final process check (limit 50%).
-- [ ] Measure positive eligibility on amo (cfccc960) with three CPU
-  checks spaced 15 seconds apart and the unchanged final check.
+- [x] Positive run cfccc960 stopped before the benchmark. Zed exceeded
+  the 50% CPU limit on all five attempts (60.8%, 55.6%, 88.3%, 102.2%,
+  53.0%). No parity or timing sample was produced.
+- [ ] Measure positive eligibility on amo (9ee27f63) with the same CPU
+  and compiler checks as 0ef313ec.
 
 ```text
 PROVENANCE: power=AC Power load=3.55 swap=3528.81M canary=skipped powermode=0(auto) ane=ok
