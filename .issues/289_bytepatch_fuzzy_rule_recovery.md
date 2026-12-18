@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, guarded timing pending in one isolated booking, independent support insufficient, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, guarded cost passed both scenarios, independent support insufficient, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1393,7 +1393,7 @@ Require identical ranked outputs between the two recovery arms.
 - [x] Confirmed cancellation of 4b9b39ed after an unrelated riir-ai
   Cargo test (PID 77937) overlapped the run. Exclude timing. Cargo
   itself used only 1% CPU while host load reached 8.6.
-- [ ] Measure default eligibility first in amo job 739bf7cf. Check for Cargo,
+- [x] Measured default eligibility first in amo job 739bf7cf. Check for Cargo,
   rustc and clippy-driver even below 50% CPU at all three idle samples
   and after timing.
 - [x] Positive replay a382e66b matched rankings with 315 eligible files
@@ -1402,7 +1402,7 @@ Require identical ranked outputs between the two recovery arms.
 - [x] Positive run cfccc960 stopped before the benchmark. Zed exceeded
   the 50% CPU limit on all five attempts (60.8%, 55.6%, 88.3%, 102.2%,
   53.0%). No parity or timing sample was produced.
-- [ ] Measure positive eligibility second in 739bf7cf with the same
+- [x] Measured positive eligibility second in 739bf7cf with the same
   CPU and compiler checks. Use a fresh target directory for each run.
 - [x] Consolidated both scenarios into one isolated booking so amo drains
   once. Cancelled 7821e228 and 13fbc449 before launch. Keep the same
@@ -1418,3 +1418,38 @@ Require identical ranked outputs between the two recovery arms.
 PROVENANCE: power=AC Power load=3.55 swap=3528.81M canary=skipped powermode=0(auto) ane=ok
 PROVENANCE: power=AC Power load=2.82 swap=3528.81M canary=skipped powermode=0(auto) ane=ok
 ```
+
+### Guarded release result
+
+2026-12-18 19:16 GMT+7
+
+**Cost PASS** on amo 739bf7cf, isolated release, binary e247fb3e above.
+The two recovery arms agreed on all 3,548 rankings per scenario.
+Each ratio below uses paired wall times across 12 balanced rounds.
+All 24 guarded/incumbent ratios were below 1.10.
+
+| MSRV | Eligible per rule | Parses per arm | Additions | Median guarded/incumbent | Worst guarded/incumbent | Median guarded/unguarded overlap |
+|---|---:|---:|---:|---:|---:|---:|
+| Default | 0 | 10 | 7 | 1.046436 | 1.051564 | 1.001231 |
+| 1.58 | 315 | 30 | 47 | 1.071999 | 1.078288 | 0.999844 |
+
+Process checks passed and the scheduler reported no interference.
+Free 16 KiB pages were 3,766,955 and 3,675,329 respectively.
+Peak RSS was 1,010,614,272 and 1,013,547,008 bytes with zero process
+swaps. The largest resident processes were spindump, Zed and mds_stores.
+Only Zed used measurable CPU among the six largest (17.0% and 6.5%).
+macOS reported no commit limit in the capture. The lines below show
+outer preflight, before timing and after timing for each scenario in order.
+
+```text
+PROVENANCE: power=AC Power load=1.46 swap=4237.75M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=2.55 swap=4237.75M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=2.95 swap=4237.75M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=2.80 swap=4237.75M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=3.29 swap=4237.75M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=2.78 swap=4237.75M canary=skipped powermode=0(auto) ane=ok
+```
+
+This measures the deterministic five-rule control with the lifetime guard.
+The timing corpus does not establish transfer quality. Independent support
+remains insufficient for promotion or BytePatch training.

@@ -155,7 +155,13 @@ from = "win"; to = "gates"; label = "only if it wins"
   struct literal evidence in lifetime-parameterized impls restored both
   unmatched utf8_iter rankings to the incumbent. All other 2,161 rows were
   identical. No verified hit was lost. This preserves the observed gains
-  without resolving missing source coverage or measuring guard overhead.
+  while leaving gaps in source coverage.
+- **Guarded recovery passed the 10% cost ceiling** (amo 739bf7cf).
+  Median overhead versus the incumbent was 4.64% by default and 7.20%
+  with MSRV 1.58. The worst rounds reached 5.16% and 7.83%. Guarded
+  and unguarded recovery agreed on all 3,548 rankings in each scenario
+  with 7 and 47 additions respectively. See the [paired measurements
+  and host conditions](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#guarded-release-result).
 - **Training stopped at the support check.** On twelve reused crates,
   three extra rule families recovered nine previously missed spans over
   the two-rule control. Ten proposed edits cleared eleven distinct lint
