@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, guarded cost passed both scenarios, 14 numeric spans and fontdb choices verified, 17-source validation blocked by three incomplete builds and one unmatched suggestion, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, guarded cost passed both scenarios, six-rule diagnostic added four unmatched suggestions, 17-source validation blocked by three incomplete builds and one unmatched suggestion, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1565,8 +1565,39 @@ coreaudio crate in cpal 0.2.12 (E0463). All three stay unscored.
   `c0b655a86b5b4fc05324e08b9c684368e7413e1f` let the same six tests
   pass before and after. Semicolons added at lines 230, 237 and 244
   cleared zero diagnostics and added zero. Keep the suggestion unmatched.
-- [ ] Compare the guarded five-rule control with unreadable_literal
+- [x] Compare the guarded five-rule control with unreadable_literal
   appended sixth (amo 06e59f24). Keep policy checks and slot protection
   identical, with labels used only for evaluation. This reuses the
   discovery cohort, so report incremental results as diagnostic. Retain
   the full gate including incomplete projects and unmatched additions.
+
+### Numeric insertion replay · 2026-12-18 GMT+7
+
+**Gate failed** (amo 06e59f24). On the same 14 scored projects the
+sixth rule changed 18 of 1,797 rows. All 13 top-one and 14 top-five
+rescues matched the previously verified edit spans by project, file,
+line range and rule. No lost hit or displaced verified rule at any depth.
+
+| Depth | Five misses | Six misses | Rescues |
+|---|---:|---:|---:|
+| 1 | 183 | 170 | 13 |
+| 3 | 165 | 151 | 14 |
+| 5 | 152 | 138 | 14 |
+| Pool | 87 | 75 | 12 |
+
+Top-one/top-five rescues by project were bitstream-io 9/9, color 2/3,
+fixedbitset 1/1 and litrs 1/1. Four new unmatched literal suggestions
+appeared in bincode tests/test.rs:187 and color src/chromaticity.rs:25,
+src/color.rs:197 and src/colorspace.rs:374. The imara-diff semicolon
+mismatch and three coverage exclusions persist. This cohort informed
+rule selection. The five-rule cost result cannot certify the sixth rule.
+
+- [x] Check 12 literal and four assignment cases with Clippy 0.1.99
+  (b940084d7e). Six-digit fractions triggered unreadable_literal,
+  four and five digits alone did not. Plain assignments triggered
+  semicolon_if_nothing_returned while both conditional RHS cases
+  ending in a brace stayed silent.
+- [ ] Test recovery-only evidence checks on every proposed edit
+  (amo c92ef027). Require at least six digits in the integer or
+  fractional part and reject semicolon insertions after a closing
+  brace. Preserve the original coverage and displacement checks.
