@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, expanded cost failed, ordered batch over budget, overlap build queued, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, expanded cost failed, ordered batch over budget, overlap below ceiling on empty eligibility, confirmation pending, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1063,3 +1063,25 @@ PROVENANCE: power=AC Power load=2.98 swap=3536.81M canary=skipped powermode=0(au
   Skip dependency traversal only when no member reaches either floor.
   Keep ambiguous ownership checks across all members in mixed workspaces.
   Require a separate positive-eligibility timing before generalizing.
+
+### Overlap result · 2026-12-18
+
+- [x] Verify release parity (amo 5e85fe76, build c90c225f). Both
+  expanded arms parsed policy for ten files, agreed on both empty
+  eligibility sets and preserved all 3,548 rankings and seven additions.
+  Median paired ratios over 12 rounds were 1.589353 original/incumbent,
+  1.048863 overlap/incumbent and 0.660587 overlap/original. Overlap
+  overhead ranged from 3.36% to 6.92%. All 12 rounds cleared 10%.
+  This measures the combined shortcut and overlap on rejection only.
+- [ ] Confirm timing with process checks (amo b9cb6b20). No scheduler
+  alert on 5e85fe76, but the pre-timing snapshot showed Zed at 94.5%
+  CPU. Free memory was 4,242,210 pages of 16 KiB, peak RSS 1,003,929,600
+  bytes and zero swaps. Exclude flagged 219382b8 from the cost verdict.
+- [ ] Positive control (amo b6b4c895) fixes Clippy MSRV at 1.58.0 for
+  this run only. Require both lists nonempty and identical, more than
+  seven additions, ranking parity and the same paired timing thresholds.
+
+```text
+PROVENANCE: power=AC Power load=2.49 swap=3536.81M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=2.13 swap=3536.81M canary=skipped powermode=0(auto) ane=ok
+```
