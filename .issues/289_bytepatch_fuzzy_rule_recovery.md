@@ -1392,7 +1392,11 @@ Require identical ranked outputs between the two recovery arms.
   timing because Zed triggered the scheduler alert at 05:48:58 UTC.
 - [ ] Measure default eligibility on amo (4b9b39ed) after three CPU
   checks spaced 15 seconds apart.
-- [ ] Measure positive eligibility on amo (a382e66b).
+- [x] Positive replay a382e66b matched rankings with 315 eligible files
+  per rule, 30 policy parses per arm and 47 additions. Exclude timing
+  because Zed reached 68.2% CPU at the final process check (limit 50%).
+- [ ] Measure positive eligibility on amo (cfccc960) with the same three
+  idle checks as the default retry and the unchanged final check.
 
 ```text
 PROVENANCE: power=AC Power load=3.55 swap=3528.81M canary=skipped powermode=0(auto) ane=ok
