@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, guarded cost passed both scenarios, six-rule diagnostic added four unmatched suggestions, 17-source validation blocked by three incomplete builds and one unmatched suggestion, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · independent transfer and six-rule cost pending · T1 training stopped · no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1597,7 +1597,54 @@ rule selection. The five-rule cost result cannot certify the sixth rule.
   four and five digits alone did not. Plain assignments triggered
   semicolon_if_nothing_returned while both conditional RHS cases
   ending in a brace stayed silent.
-- [ ] Test recovery-only evidence checks on every proposed edit
+- [x] Test recovery-only evidence checks on every proposed edit
   (amo c92ef027). Require at least six digits in the integer or
   fractional part and reject semicolon insertions after a closing
   brace. Preserve the original coverage and displacement checks.
+
+**Full gate failed** (amo c92ef027). The checks removed all four unmatched
+numeric additions and the imara-diff semicolon addition. Of 1,797 paired
+rows across 14 projects, 15 changed. The 310 positive spans and 1,039
+clean spans yielded zero blind labels, unmatched additions, losses or
+displacements. The miss counts in the table above held at every depth.
+csv-core, hound and semver remain incomplete. The separate library-only
+replay (amo 96c0d191) cannot satisfy the all-target gate.
+
+### Independent six-rule transfer freeze · 2026-12-18 GMT+7
+
+- [ ] Replay the same checks against the incumbent and guarded five on
+  all 24 archives below (BLAKE3, Rust 1.99.0, all targets, default features).
+  Preserve the full denominator and report each incomplete build. Fail on
+  any missing project, blind label, unmatched admission, hit loss or verified
+  rule displacement. Report paired misses and rescues at 1, 3, 5 and pool,
+  project support at 1 and 5, and residual eligible edits separately.
+  No label-informed selection or replacement. Any subset is diagnostic.
+- [ ] Validate recovered edits by family and measure six-rule overhead
+  including setup under both MSRV scenarios before any promotion.
+
+```text
+cea15a70abc7ffc04a59920a33ae57e028a72ca1b12f3fa9490ef9362eba9315  accesskit_consumer-0.35.0.crate
+2d89e5dab14a76531d3da6c5ac8e4f55c88fd2ea2603476a5845094435dd0dd6  allocator-api2-0.2.22.crate
+c94f11f6d23bc27866be28920e77b0c683019de82081df9ce704f9cc7a6ca492  atoi_simd-0.18.1.crate
+8ecb07f14ad757cfadbe19e44bc5eb74a4b5a87e7af62854eef007fd44583427  const_format-0.2.35.crate
+c907f7883bdf81c0c0d3d214226aa9c57cac9eeb824f64425ebce6850ce34322  darling_core-0.20.11.crate
+fa326f741a559bd0d40f2e62292a5842826e383526bcc0f6177ffd54395e78df  derive_more-impl-2.1.1.crate
+c90af820a4974b0b554a9637ca882388264a4725cd61a74e6da07d4e70c1c3bc  fluent-uri-0.4.1.crate
+e42bce1ddc185cda26ddcf658ad7c4d9cc7cfac3a1a458e97bf3616f496964c1  futures-lite-2.6.1.crate
+eb644cb256ca94900a56f912832cbc6c975007c9b852c4edd66f63cdc1846d39  hexasphere-18.0.0.crate
+31b2773009ffdb08ea76bc0f7f5fa6f2086334ee509d4ea0d8979bc9bb579a2b  httlib-huffman-0.3.4.crate
+010c671fb1d44d87a6441ba43089aca54f247c9955f5df10cf7aadb5883894b0  iri-string-0.7.10.crate
+a78471ed3ea296ed120b5c753d59edf9d9e51695ccb43926d36cf5be057c33cc  libloading-0.8.9.crate
+d2d9cb4f868ece9d4e5ecb727a95f5ed870e7c974f0067fb9a5e1252014f635c  lock_api-0.4.14.crate
+6f0e237f7819f578f90eba9d9c3093794e595d01c6de1a41e30c2593a0c5ab26  pin-project-lite-0.2.17.crate
+94b972d7f49e19ba04a4d6c04ede2e94c1c68309899732222986e45a67594ea1  pretty_assertions-1.4.1.crate
+2b2dfda669742ef0272ac62b7c4e057b9a67051fe93e9ebb708aa1f0324b9bf2  simdutf8-0.1.5.crate
+c21d0a8eb120de88ff0200670e67db8c8f27f7464ff681bf261afcef6fe7214c  sval-2.15.0.crate
+c2cd862b3699d8b2d1cc80cdb539020de2780f7c537c40584f1bd3db59d33a84  tracing-core-0.1.36.crate
+c4c37037f7368b7104646c715cb3054017c6f8c5a35c1432685dcd4c71feaf46  triomphe-0.1.15.crate
+6e19006c8a5b7b50b8e76e1068b2bfe41296f76958dff4572a704ad41735941d  unicode-script-0.5.8.crate
+98eec88f0a47e1749b2c3f832f42cc00b39e37027227245d9e861a17a74fb4bd  ureq-proto-0.6.0.crate
+306dba4247a9dd2c564a448febb1596b8504290a1fa0b0355552345759d43810  vte-0.14.1.crate
+5533bb816822b71edde438cac37f434204a6733a327985bb5bc70d1ff0300a0d  zune-jpeg-0.5.15.crate
+59ccfec72c3ab2de2cd183aa240699564ee4c3a7be98e3a1adbd1a67ac236b61  zvariant_utils-4.2.0.crate
+```
