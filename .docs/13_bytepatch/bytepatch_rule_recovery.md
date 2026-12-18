@@ -143,6 +143,14 @@ from = "win"; to = "gates"; label = "only if it wins"
   Both XML examples preserved output and exit status on three inputs each.
   One version-compare span accounted for 49 sites. Two constructor
   warnings remained in the recovered rand_core span.
+- **Ten fresh sources failed the transfer gate** (amo 48739ba1 and
+  c33334a2). Two builds failed. The eight completed scans left 380
+  top-five misses. With the correct labels, two spans had an eligible
+  edit and an available slot at both depths. They cleared three string
+  literal warnings in ec4rs and one numeric literal warning in libbz2-rs-sys.
+  Two additional use_self suggestions in utf8_iter cleared no warnings.
+  All 40 tests in these three crates passed before and after. Keep training
+  stopped and recovery offline.
 - **Training stopped at the support check.** On twelve reused crates,
   three extra rule families recovered nine previously missed spans over
   the two-rule control. Ten proposed edits cleared eleven distinct lint

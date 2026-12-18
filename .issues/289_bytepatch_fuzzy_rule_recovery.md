@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, residual replay queued, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, two unmatched suggestions, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1295,5 +1295,28 @@ among seven positive groups, drawing only ties has probability at least
 (5/7)^7 ≈ 9.49%. Keep training stopped. The oracle used labels after
 ranking and cannot serve as a classifier.
 
-- [ ] Verify both residual proposals, investigate the two unmatched
+- [x] Verify both residual proposals, investigate the two unmatched
   constructor edits and reproduce the build failures (amo c33334a2).
+
+### Residual edit verification · amo c33334a2 · 2026-12-18
+
+The release proposer changed disposable copies. Locked offline all-target
+tests passed before and after (40 in each run). No new Clippy warning
+keys appeared. Count keys by file, primary line and lint.
+
+| Source | Tests | Warning keys | Observed effect |
+|---|---:|---:|---|
+| ec4rs | 36 | 63 → 60 | string_lit_as_bytes cleared at src/glob/splitter.rs 44, 65, 66 |
+| libbz2-rs-sys | 2 | 574 → 573 | unreadable_literal cleared at src/bzlib.rs 1443 |
+| utf8_iter | 2 | 69 → 69 | use_self changed src/handler.rs 124 and src/str.rs 60 without clearing a warning |
+
+Only the first two spans count as verified opportunities. Correct labels
+selected both rules after ranking. No learned model selected them.
+The utf8_iter suggestions still fail the independent label check.
+This run compared tests and diagnostics only, with no separate output
+fixtures. The two excluded builds reproduced on stable. The crc bench
+failed E0554 on feature(test). The ktx2 load example failed to include
+../data/test_tex.ktx2. Neither is a zero-miss source.
+
+- [ ] Isolate constructor syntax on utf8_iter using Clippy 1.99.0 and a
+  return-type positive control (amo a608a0d4). Keep the frozen result.
