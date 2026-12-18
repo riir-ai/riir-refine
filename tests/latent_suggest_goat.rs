@@ -590,5 +590,9 @@ fn perf_recovery_distinguishes_rank_from_applicability() {
         "fn count_flags(flags: &[bool]) -> usize { flags.iter().filter(|&&b| b).count() }",
         true,
     );
-    check("bool-to-bitpack", "fn count_flags(flags: &[u64]) -> usize { flags.iter().map(|w| w.count_ones() as usize).sum() }", false);
+    check(
+        "bool-to-bitpack",
+        "fn count_flags(flags: &[u64]) -> usize { flags.iter().map(|w| w.count_ones() as usize).sum() }",
+        false,
+    );
 }

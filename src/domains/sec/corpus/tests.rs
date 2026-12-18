@@ -405,7 +405,7 @@ fn batch422_rules_present_families_and_provenance() {
     ];
     assert_eq!(
         all.len(),
-        169, // Batch 552 adds four metal-virtio rules (entries_15: parse-once-snapshot-double-fetch + sandbox-self-check-exact-denial-enumeration + allowlist-generated-from-surface-uncheckable-omitted + quota-release-at-actual-free, Plan 535 / Research 535); prior Batch 549 added the client redirect rule.
+        170, // Batch 555 adds the P114 intake-conversion rule (entries_16: dir-walk-strict-parse-propagates-foreign-file, the healer's-own-usage class, mozilla/sccache @ 97bd4af); prior Batch 552 adds four metal-virtio rules (entries_15: parse-once-snapshot-double-fetch + sandbox-self-check-exact-denial-enumeration + allowlist-generated-from-surface-uncheckable-omitted + quota-release-at-actual-free, Plan 535 / Research 535); prior Batch 549 added the client redirect rule.
         "security corpus size after Batch 552"
     );
     for (id, family) in ids {
