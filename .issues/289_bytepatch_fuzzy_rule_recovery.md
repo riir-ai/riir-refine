@@ -1364,3 +1364,28 @@ Keep the cohorts separate. The two failed builds and zero-positive source
 remain. This regression does not override the failed frozen transfer gate.
 The [offline replay patch](../.docs/13_bytepatch/use_self_recovery.patch)
 is outside the compiled matcher. Its runtime cost was not measured.
+
+### Guard cost rematch · 2026-12-18
+
+Amo release build e247fb3e, BLAKE3
+`ae1464e5bf9f2bc9985e723b44728ce4103647881ab8a3d2d0434ff79430659b`.
+Use the same 12 balanced rounds and median guarded/incumbent ceiling
+of 1.10. Also report guarded/overlap and every excursion above budget.
+Require identical ranked outputs between the two recovery arms.
+
+- [x] Positive parity c15a9c2b. Both arms admitted 315 files per rule,
+  parsed policy 30 times, added 47 candidates and agreed on 3,548
+  rankings. The median guarded/incumbent ratio was 1.076853 and
+  guarded/overlap was 1.003308. Eleven rounds cleared the ceiling.
+  Round one reached 1.178275. Treat timing as provisional because
+  Zed used 57.1% CPU in the internal snapshot, above the 50% process
+  check. Free memory was 3,659,893 pages of 16 KiB. Peak RSS was
+  1,026,506,752 bytes with zero swaps.
+- [ ] Repeat positive eligibility with bounded settling (1da4c179).
+- [ ] Measure default eligibility (46f69fbf). Exclude b8c33244 because
+  signpost_reporter triggered the process check before timing.
+
+```text
+PROVENANCE: power=AC Power load=3.55 swap=3528.81M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=2.82 swap=3528.81M canary=skipped powermode=0(auto) ane=ok
+```
