@@ -1,4 +1,4 @@
 # Plan 570 — Clippy unnecessary_join
-**Status:** In progress under issue 294.
+**Status:** Closed. Issue 294 resolved in `e488bccc`. [Research 576](../.research/576_join.md) records the observable type change.
 
-- [ ] Check compiler applicability and observable behavior before admission.
+- [x] Check compiler applicability and observable behavior before admission.

@@ -1,5 +1,7 @@
 # 05 — clippy_verify (Phase 3 lint resolution)
 
+[Research 576](../../.research/576_join.md) resolved issue 294 in `e488bccc`. Keep unnecessary_join review-only when an iterator can observe the collection type.
+
 [Research 572](../../.research/572_clippy_split_and_utf8.md) shows how replacing splitn or UTF-8 conversion on a wrapper can select a different method or range index. Both rewrites stay review-only.
 
 [Research 552](../../.research/552_clippy_manual_find.md) records a manual_find dispatch change on both hits and misses. Keep generic iterators review-only.
