@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, overlap passed positive cost, empty eligibility confirmation pending, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, independent quality open, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1073,7 +1073,7 @@ PROVENANCE: power=AC Power load=2.98 swap=3536.81M canary=skipped powermode=0(au
   1.048863 overlap/incumbent and 0.660587 overlap/original. Overlap
   overhead ranged from 3.36% to 6.92%. All 12 rounds cleared 10%.
   This measures the combined shortcut and overlap on rejection only.
-- [ ] Confirm timing with process checks (amo b9cb6b20). No scheduler
+- [x] Confirm timing with process checks (amo b9cb6b20). No scheduler
   alert on 5e85fe76, but the pre-timing snapshot showed Zed at 94.5%
   CPU. Free memory was 4,242,210 pages of 16 KiB, peak RSS 1,003,929,600
   bytes and zero swaps. Exclude flagged 219382b8 from the cost verdict.
@@ -1100,3 +1100,24 @@ PROVENANCE: power=AC Power load=2.13 swap=3536.81M canary=skipped powermode=0(au
 PROVENANCE: power=AC Power load=2.87 swap=3536.81M canary=skipped powermode=0(auto) ane=ok
 PROVENANCE: power=AC Power load=2.10 swap=3536.81M canary=skipped powermode=0(auto) ane=ok
 ```
+
+**Five-rule cost gate passed on both measured scenarios.** Amo b9cb6b20
+passed the before and after process checks and preflight with no scheduler
+alert. Both expanded scans agreed on the two empty eligibility sets, ten
+policy parses, seven additions and every ranked output across 3,548 spans.
+The paired medians over 12 balanced rounds were 1.595628 original to
+incumbent, 1.048709 overlap to incumbent and 0.657514 overlap to original.
+Overhead ranged from 3.23% to 7.71%. Use this run for empty eligibility.
+Keep b6b4c895 separate for positive eligibility. Both met the 10% ceiling
+in every round. Before timing, 4,201,145 pages of 16 KiB were free, Zed
+used 28.9% CPU and RustDesk 12.1%. Peak RSS was 1,004,453,888 bytes with
+zero swaps. These snapshots cannot exclude activity between checks.
+
+```text
+PROVENANCE: power=AC Power load=3.61 swap=3536.81M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=2.62 swap=3536.81M canary=skipped powermode=0(auto) ane=ok
+```
+
+T4 still requires independent top-one and top-five miss reductions.
+Parity compares two implementations of the same deterministic control.
+It cannot establish the incremental value of a trained classifier.
