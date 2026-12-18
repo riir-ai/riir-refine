@@ -1,16 +1,20 @@
-"""Print absolute files eligible for offline use_self recovery, one per line.
+"""Print absolute files eligible for offline rule recovery, one per line.
 
 Run with Python 3.11+, workspace root and fresh Clippy target directory.
+Optional third argument selects use_self (default) or uninlined_format_args.
 Use the scan's environment. Intersect with existing reachability, item and
 lint checks before inserting a candidate. Never filter incumbent hits.
 """
+import argparse
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
-import sys
 import tomllib
+
+
+FLOORS = {"use_self": (1, 37), "uninlined_format_args": (1, 58)}
 
 
 def version(value):
@@ -19,7 +23,7 @@ def version(value):
     return None
 
 
-def eligible(package):
+def eligible(package, floor):
     manifest = Path(package["manifest_path"]).parent
     start = Path(os.environ.get("CLIPPY_CONF_DIR", manifest))
     if not start.is_absolute():
@@ -40,14 +44,14 @@ def eligible(package):
                 return False
             if configs:
                 if "msrv" in configs[0]:
-                    return (version(configs[0]["msrv"]) or ()) >= (1, 37)
+                    return (version(configs[0]["msrv"]) or ()) >= floor
                 break
     except (OSError, ValueError, RuntimeError):
         return False
-    return (version(package.get("rust_version")) or ()) >= (1, 37)
+    return (version(package.get("rust_version")) or ()) >= floor
 
 
-def allowed(metadata, target):
+def allowed(metadata, target, rule="use_self"):
     root = Path(metadata["workspace_root"]).resolve()
     members = set(metadata["workspace_members"])
     targets = {}
@@ -55,7 +59,7 @@ def allowed(metadata, target):
     for package in metadata["packages"]:
         key = package["id"]
         if key in members:
-            policies[key] = eligible(package)
+            policies[key] = eligible(package, FLOORS[rule])
             for item in package["targets"]:
                 targets.setdefault(Path(item["src_path"]).resolve(), set()).add(key)
 
@@ -77,16 +81,20 @@ def allowed(metadata, target):
             if len(ids) == 1 and policies.get(next(iter(ids)), False)}
 
 
-def main(root, target):
+def main(root, target, rule):
     metadata = json.loads(subprocess.check_output(
         ["cargo", "metadata", "--offline", "--no-deps", "--format-version=1"],
         cwd=root, timeout=60))
     if Path(metadata["workspace_root"]).resolve() != root.resolve():
         raise ValueError("run from the scanned workspace root")
-    for path in sorted(allowed(metadata, target)):
+    for path in sorted(allowed(metadata, target, rule)):
         if "\n" not in str(path) and "\r" not in str(path):
             print(path)
 
 
 if __name__ == "__main__":
-    main(*map(Path, sys.argv[1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("target", type=Path)
+    parser.add_argument("rule", nargs="?", choices=FLOORS, default="use_self")
+    main(**vars(parser.parse_args()))

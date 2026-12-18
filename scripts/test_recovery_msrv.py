@@ -29,10 +29,10 @@ class RecoveryPolicy(unittest.TestCase):
             subprocess.run(["cargo", "clippy", "--offline", "--workspace", "--all-targets",
                             "--target-dir", "out"], cwd=root, env=env, check=True, timeout=90)
 
-            def check(*names):
+            def check(*names, rule=None):
                 result = subprocess.check_output(
                     [sys.executable, Path(__file__).resolve().with_name("recovery_msrv.py"),
-                     root, root / "out"], env=env, text=True, encoding="utf-8", timeout=90)
+                     root, root / "out", *([rule] if rule else [])], env=env, text=True, encoding="utf-8", timeout=90)
                 self.assertEqual(set(result.splitlines()),
                                  {str(root / name / "src/lib.rs") for name in names})
 
@@ -46,7 +46,13 @@ class RecoveryPolicy(unittest.TestCase):
             env["CLIPPY_CONF_DIR"] = str(root / "modern")
             (root / "modern/clippy.toml").write_text('msrv="1.37"', encoding="utf-8")
             check("modern", "old", "unknown")
-            (root / "modern/clippy.toml").write_text('msrv="bad"', encoding="utf-8")
+            config = root / "modern/clippy.toml"
+            config.write_text('msrv="1.57"', encoding="utf-8")
+            check(rule="uninlined_format_args")
+            check("modern", "old", "unknown", rule="use_self")
+            config.write_text('msrv="1.58"', encoding="utf-8")
+            check("modern", "old", "unknown", rule="uninlined_format_args")
+            config.write_text('msrv="bad"', encoding="utf-8")
             check()
 
 
