@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, guarded cost passed both scenarios, independent support insufficient, no promotion · 2026-12-18
+**Status:** OPEN · offline POC · T1 training stopped for insufficient incremental support, trait rewrite rejected, two-rule cost passed, five-rule overlap passed both cost scenarios, ten-source transfer failed coverage and label checks, two residual edits verified, offline lifetime guard passed regression and ranking parity, guarded cost passed both scenarios, 17-source validation frozen, independent support insufficient, no promotion · 2026-12-18
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1453,3 +1453,38 @@ PROVENANCE: power=AC Power load=2.78 swap=4237.75M canary=skipped powermode=0(au
 This measures the deterministic five-rule control with the lifetime guard.
 The timing corpus does not establish transfer quality. Independent support
 remains insufficient for promotion or BytePatch training.
+
+### Independent guarded transfer · 2026-12-18 GMT+7
+
+- [ ] Run the frozen lifetime guard from 53e93516 on the following
+  17 archive pins (BLAKE3), one source group per upstream repository.
+  Selected from local registry metadata before replay, with distinct
+  owners, a library target, packaged lockfile and at most 15 locked
+  packages. This convenience sample favors small dependency graphs.
+- [ ] Report all-target coverage, clean and positive support, unmatched
+  additions, displacement and paired k=1/3/5/pool counts against incumbent
+  and two-rule control. Keep every source in the denominator. Incomplete
+  builds, blind labels, unsupported groups or regressions block approval.
+  Run the existing paired support check at k=1 and 5 on complete evidence.
+  Inspect remaining actionable opportunities separately. No training or
+  threshold changes during this test.
+
+```text
+e27a739487a604f64414ebe81f86e9b8f47f8b931f694a8ec74c57a39c405fa1  arbitrary-1.4.2.crate
+a50209acfc88232d4c683c209b603cce6dda96074b97154bc949ab38f150b758  arrayvec-0.7.7.crate
+3f61071c2af5cd7aabd4a201e064dc50f9356c9ca86faaba20f18d48999e1f19  bincode-1.3.3.crate
+1049f36963a9d549e6b592c6111ac9cfd9629c9cead259d35a4a5b95f06ed374  bitstream-io-4.10.0.crate
+9a429bba296be2708d0cc310468688f051f0fde55f4d21c0a51270084cc15f8f  bytemuck-1.23.2.crate
+933afa6e063532b08cf9225b81044ab25e7287006ca8fe01b586443e3301ea92  color-0.3.3.crate
+33a2624937a57446e15ee425496c8d409e264539961d40853f2b25102415ffee  csv-core-0.1.13.crate
+5c15107be3e531423edc6512c2357b534c99c5bbd2a92535adfcf0d0edcdfa75  deunicode-1.6.2.crate
+222a6d647331d5f47439074b6c435eeb96e0986b44bf26696c32700eba6186e0  emath-0.33.3.crate
+e66e67909f4de83ec78d64879869e0bf13e364bf4877953a1fe29437829ad9a6  fixedbitset-0.5.9.crate
+17e767bf695483ff16311c51e56c9b0631587fcc51791bc95180e90e870016e3  fontdb-0.23.0.crate
+603bef9dcbf5b8f875fe77d6605200f876e698ed9fec1c06ce3a83950d16d241  hound-3.5.1.crate
+7656ddc1c93dc0679398335fd141b9967d9413fff371315df354995683b5928d  imara-diff-0.2.0.crate
+cb8630266d7636cd87096b448696ac19f344dd44c91e65db8b1fb0ff962c3d66  litrs-1.0.0.crate
+7f820493768f3e56e38dddb5c494b288a2e2b5b927ba76d591b6b56d51609192  miniz_oxide-0.8.9.crate
+098dd7c08746f4519e7257f4e3023e7b92bc97be2cba014ede9a83d5948b5283  rustc-demangle-0.1.26.crate
+175533a032e76b769305405467530e1450279308008222a6587c83d6a52ee99e  semver-1.0.27.crate
+```
