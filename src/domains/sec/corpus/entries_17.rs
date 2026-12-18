@@ -19,9 +19,9 @@
 //! raw trimmed command text); under-keying collapses distinct approvals
 //! into one grant.
 //!
-//! FACES (count-neutral, in entries_03): the display-honesty instance
-//! (eb9ae81d) → `unicode-deception-trojan-source-identifiers`; the
-//! c6e6f67f temp-file row → `predictable-temp-dir-security-operation`.
+//! FACES (count-neutral, in `entries_03`): the display-honesty instance
+//! (`eb9ae81d`) → `unicode-deception-trojan-source-identifiers`; the
+//! `c6e6f67f` temp-file row → `predictable-temp-dir-security-operation`.
 //!
 //! SOURCE: ashhart/tensorfold (Apache-2.0 — LICENSE + NOTICE + the
 //! README license line verified at the tip `858931301` this session;
@@ -46,10 +46,10 @@
 //!   "Full access relied on commandClass returning secret-read to ask
 //!   before reading credential files, which missed commands where the
 //!   reader was not the first word (such as compound commands, subshells,
-//!   newline-separated commands, or unlisted utilities like sort, cut, or
-//!   ln)"; the fix: "run the credential approval patterns against
-//!   classifyCommandTokens(command), and check it in
-//!   toolApprovalReasonForMode before the Full access command-class bypass
+//!   newline-separated commands, or unlisted utilities like `sort`, `cut`, or
+//!   `ln`)"; the fix: "run the credential approval patterns against
+//!   `classifyCommandTokens(command)`, and check it in
+//!   `toolApprovalReasonForMode` before the Full access command-class bypass
 //!   so credential reads ask even when embedded or run through unlisted
 //!   utilities without altering sandbox profiles or auto-allowing network
 //!   commands" — the pinned reader set: `true && cat id_rsa`, `(cat
@@ -57,11 +57,11 @@
 //!   id_rsa`, `ln -s id_rsa copy.txt`.
 //! - 2cec9dd5 (3 files, +65/−16): the key-completeness law verbatim —
 //!   "Saved approval scope keys omitted keystroke modifiers for
-//!   controller_action, collapsed browser_automation target fields while
+//!   `controller_action`, collapsed `browser_automation` target fields while
 //!   ignoring typed text and form field values, and whitespace-collapsed
-//!   run_command inputs before classifying and hashing"; the fix: "Key
-//!   controller_action scopes from normalized action inputs including
-//!   sorted modifiers, hash browser_automation target fields separately
+//!   `run_command` inputs before classifying and hashing"; the fix: "Key
+//!   `controller_action` scopes from normalized action inputs including
+//!   sorted modifiers, hash `browser_automation` target fields separately
 //!   along with digests of text and fields without exposing values in
 //!   labels, and classify and hash raw trimmed commands so
 //!   newline-separated commands keep distinct scopes and compound-shell
@@ -69,11 +69,11 @@
 //! - eb9ae81d (3 files, +85/−8): the display face, verbatim — "Display
 //!   controls/bidi as code-point escapes and collapse blank-line padding;
 //!   keep the command unchanged." (the `HIDDEN_CONTROL_RE` classes ride the
-//!   face text in entries_03).
+//!   face text in `entries_03`).
 //! - c6e6f67f (6 files, +178/−7): the temp-file face, verbatim quotes in
-//!   entries_03 (world-shared /tmp fallback + 0755 unowned dirs +
-//!   O_CREAT|O_TRUNC 0644 symlink-following temps → per-user root refusal +
-//!   0700 owned dirs + O_EXCL|O_NOFOLLOW 0600 temps + atomic rename +
+//!   `entries_03` (world-shared /tmp fallback + 0755 unowned dirs +
+//!   `O_CREAT|O_TRUNC` 0644 symlink-following temps → per-user root refusal +
+//!   0700 owned dirs + `O_EXCL|O_NOFOLLOW` 0600 temps + atomic rename +
 //!   read-side ownership verify).
 //!
 //! All suggestion-only, NotBenchable-by-domain (approval-policy/
