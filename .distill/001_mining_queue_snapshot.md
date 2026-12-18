@@ -1,3 +1,5 @@
+> Closed Plan 566 — [String methods](../.research/570_clippy_string_methods.md). Both string_extend_chars and chars_last_cmp changed dispatch. Review only.
+
 > Closed Plan 565 — [manual_str_repeat](../.research/569_clippy_manual_str_repeat.md). Owned String dispatch changed. Review only.
 
 > Closed Plan 564 — [BTreeMap projections](../.research/568_clippy_btree_projections.md). Both iter_kv_map edits changed dispatch. Review only.

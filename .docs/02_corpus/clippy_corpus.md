@@ -110,3 +110,8 @@ available.
 ## Receiver dispatch in suggested edits
 
 Check owned receivers with visible extension traits before admitting method rewrites. [Research 569](../../.research/569_clippy_manual_str_repeat.md) reproduces a compiling change to String repetition, including at count zero.
+
+Keep `string_extend_chars` and `chars_last_cmp` review-only on owned
+strings. A trait taking `&self` can intercept either replacement.
+[Research 570](../../.research/570_clippy_string_methods.md) shows how
+a successful build can lose appended text or change a suffix check.
