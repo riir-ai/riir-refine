@@ -1,0 +1,54 @@
+"""Offline Cargo workspace integration test for the Issue 289 probe."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+class RecoveryPolicy(unittest.TestCase):
+    def test_package_policy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            env = os.environ.copy()
+            env.pop("CLIPPY_CONF_DIR", None)
+            (root / "Cargo.toml").write_text(
+                '[workspace]\nmembers=["modern","old","unknown"]\n'
+                '[workspace.package]\nrust-version="1.37"\n', encoding="utf-8")
+            (root / "shared.rs").write_text("pub struct Shared;", encoding="utf-8")
+            for name, policy in [("modern", "rust-version.workspace=true"),
+                                 ("old", 'rust-version="1.36"'), ("unknown", "")]:
+                package = root / name
+                (package / "src").mkdir(parents=True)
+                (package / "Cargo.toml").write_text(
+                    f'[package]\nname="{name}"\nversion="0.1.0"\nedition="2018"\n{policy}\n',
+                    encoding="utf-8")
+                (package / "src/lib.rs").write_text(
+                    '#[path="../../shared.rs"] pub mod shared;', encoding="utf-8")
+            subprocess.run(["cargo", "clippy", "--offline", "--workspace", "--all-targets",
+                            "--target-dir", "out"], cwd=root, env=env, check=True, timeout=90)
+
+            def check(*names):
+                result = subprocess.check_output(
+                    [sys.executable, Path(__file__).resolve().with_name("recovery_msrv.py"),
+                     root, root / "out"], env=env, text=True, encoding="utf-8", timeout=90)
+                self.assertEqual(set(result.splitlines()),
+                                 {str(root / name / "src/lib.rs") for name in names})
+
+            check("modern")
+            (root / "clippy.toml").write_text('msrv="1.36"', encoding="utf-8")
+            check()
+            (root / "old/.clippy.toml").write_text('msrv="1.37"', encoding="utf-8")
+            check("old")
+            (root / "old/clippy.toml").write_text('msrv="1.99"', encoding="utf-8")
+            check()
+            env["CLIPPY_CONF_DIR"] = str(root / "modern")
+            (root / "modern/clippy.toml").write_text('msrv="1.37"', encoding="utf-8")
+            check("modern", "old", "unknown")
+            (root / "modern/clippy.toml").write_text('msrv="bad"', encoding="utf-8")
+            check()
+
+
+if __name__ == "__main__":
+    unittest.main()
