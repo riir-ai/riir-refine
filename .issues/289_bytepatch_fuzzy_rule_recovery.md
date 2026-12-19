@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, 15 eligible projects under evaluation, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1893,3 +1893,19 @@ top-five gains. Keep training stopped. No timing inference from this run.
 - `xcursor-0.3.11` `b2e91e9a236ad1f9d33736da3d8cd473804ca6b2048cb76d1f432e46790cab21`
 
 </details>
+
+### Compatibility decision · 2026-12-19 GMT+7
+
+- [x] Matched all 18 build decisions from `8c7793db` to the frozen list
+  in order. The separate diagnostic `d00650af` reproduced all three
+  exclusions. Stable Rust rejected a nightly feature in bit_field's bench.
+  Clippy treated findings as errors in aligned (including a manual
+  divisibility check) and parse_int (including mixed-case hex digits).
+  No feature overrides, relaxed lint levels or replacement archives.
+- [ ] Score all 15 eligible archives in `6a05f0cf`. Compare project-level
+  gains over five separately from gains over the incumbent.
+- [ ] Build the matched release harness in `3fde9784`. Before timing,
+  compare all 3,548 six-rule rankings with separately parsed instantiation
+  and check policy equality. Keep the original 12 interleaved triples
+  and include policy setup. Evaluate default and positive eligibility on
+  a quiet rig. A build alone provides no evidence for the 10% ceiling.
