@@ -117,3 +117,5 @@ Keep `string_extend_chars` and `chars_last_cmp` review-only on owned
 strings. A trait taking `&self` can intercept either replacement.
 [Research 570](../../.research/570_clippy_string_methods.md) shows how
 a successful build can lose appended text or change a suffix check.
+
+[Plan 571](../../.plans/571_clippy_method_pairs.md) (claim `2d498f24`) excluded generic find_map and as_deref rewrites. [Research 577](../../.research/577_clippy_method_pairs.md) reproduces the callback count and receiver dispatch differences.

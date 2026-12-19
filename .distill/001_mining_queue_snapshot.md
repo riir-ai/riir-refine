@@ -1,4 +1,4 @@
-> Plan 571 claimed by codex-31018c4e1503@m3. Clippy b940084d7e manual_find_map and option_as_ref_deref, diagnostic replay pending.
+> Closed Plan 571 — [Research 577](../.research/577_clippy_method_pairs.md). manual_find_map changes call counts. option_as_ref_deref needs compiler receiver checks. Review only.
 
 > Closed Plan 570 — [Research 576](../.research/576_join.md). An overridden collect observes the unnecessary_join target change. Review only.
 
