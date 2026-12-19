@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer and six-rule cost pending · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1612,7 +1612,7 @@ replay (amo 96c0d191 cancelled, completed on m3 below) cannot satisfy the all-ta
 
 ### Independent six-rule transfer freeze · 2026-12-18 GMT+7
 
-- [ ] Replay the same checks against the incumbent and guarded five on
+- [x] Replay the same checks against the incumbent and guarded five on
   all 24 archives below (BLAKE3, Rust 1.99.0, all targets, default features).
   Preserve the full denominator and report each incomplete build. Fail on
   any missing project, blind label, unmatched admission, hit loss or verified
@@ -1675,3 +1675,25 @@ incomplete builds. Keep this denominator separate from all-target results.
   multiline if blocks, the unit-returning call triggered the lint. Both
   panic! and a function returning ! stayed silent. Keep the unmatched
   result counted and verify any change against the frozen control.
+
+### Frozen independent result · amo 53094e89 · 2026-12-19 GMT+7
+
+**Failed.** Of the 24 archives pinned in 87d22d35a, 20 scored.
+const_format, pin-project-lite, simdutf8 and sval were incomplete.
+The scored subset also failed. Across 3,057 rows (480 positives,
+1,837 clean) there were zero blind labels, lost hits or displacements,
+but two unmatched suggestions. These were uninlined_format_args in
+zune-jpeg src/components.rs at 82 and use_self in zvariant_utils
+src/signature/fields.rs at 14. Neither row changed between five and six.
+
+| Misses on scored projects | First | Top 3 | Top 5 | Pool |
+|---|---:|---:|---:|---:|
+| Incumbent | 376 | 364 | 337 | 227 |
+| Guarded five | 320 | 288 | 263 | 154 |
+| Guarded six | 319 | 286 | 261 | 152 |
+
+Both changed rankings were unreadable_literal in iri-string examples
+flamegraph-parse and flamegraph-resolve. Only one project supplied
+incremental support at either rank one or five. Keep six offline.
+- [ ] Diagnose the four incomplete builds and two unmatched suggestions
+  without replacing archives or using diagnostic labels at ranking time.
