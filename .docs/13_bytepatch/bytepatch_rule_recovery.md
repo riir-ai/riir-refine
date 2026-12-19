@@ -176,6 +176,24 @@ from = "win"; to = "gates"; label = "only if it wins"
   an exploratory ceiling on these spans. BytePatch was never trained. Results write back to katgpt-rs Research 710
   (Issue 289 T5), negative or not.
 
+## Scope and logging checks
+
+In `9de205f40`, the ordinary `use_self` proposer skips a block if
+a local item or import could bind the impl name. The binding applies
+even before its declaration. For example, an inner enum named
+`Fields` can have tuple constructors while the enclosing `Fields`
+uses named fields. Rewriting the inner constructors to `Self` targets
+the enclosing type. Independent sibling blocks remain eligible.
+
+For offline recovery under `latent_retrieval`, apply
+`uninlined_format_args::recovery_match(file, logging_active)` only
+when inserting an absent rule, reusing the parsed span. Pass `false`
+unless the caller has established argument expansion for **every**
+affected logging call. A Cargo feature name alone cannot establish
+this for an arbitrary macro. A mixed span with an unverified logging
+edit must abstain because insertion authorizes the whole rule.
+Diagnostic-backed format edits retain their existing behavior.
+
 ## Replaying the lifetime guard
 
 Apply [the diagnostic patch](use_self_recovery.patch) to a disposable

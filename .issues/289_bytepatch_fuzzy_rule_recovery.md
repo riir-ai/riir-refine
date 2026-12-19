@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, six causes isolated, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1724,7 +1724,41 @@ at both sites. The outer variants use named fields while the local
 variants are tuple constructors. This controlled substitution shows the
 risk. The complete proposer output still needs a regression test.
 
-- [ ] Exercise the actual use_self proposer on the nested type and a
+- [x] Exercise the actual use_self proposer on the nested type and a
   non-shadowed control. Verify emitted edits compile and preserve binding.
-- [ ] Test logging macro eligibility against both feature sets without
+- [x] Test logging macro eligibility against both feature sets without
   consuming Clippy labels during ranking.
+
+### Scope and logging regression · 2026-12-19 GMT+7
+
+`9de205f40` protects the ordinary use_self proposer and adds an offline
+logging check for absent uninlined_format_args candidates. The two scope
+tests failed before the fix. Afterward all 95 focused tests passed under
+both default features and latent_retrieval. Clippy reported four unrelated
+corpus warnings. No recovery path was promoted.
+
+On m3 the actual proposer abstained on the outer impl in the pinned
+zvariant_utils archive. A compiled alias-shadowing control retained the
+local call and rewrote the sibling call, returning (7, 1). For the pinned
+zune-jpeg components file the offline check rejected unknown activation
+and accepted confirmed activation. After applying the ordinary format
+proposer, all-target Clippy passed with and without log and the line 144
+diagnostic was absent in both runs.
+
+- [ ] Record the consumer residue table from amo fd4e7367 and score-bench
+  result from 9752026c. Neither job measures the six-rule timing ceiling.
+
+**Frozen regression, m3.** Replayed the 53094e89 inputs with the three
+relevant proposer files (helpers, use_self and uninlined_format_args)
+from `9de205f40` over `72cd8318f`. Applied the lifetime patch and passed
+false to the logging check on absent format insertions in both guarded
+arms. The 20 per-project score rows matched amo after removing only the
+unmatched field. Both unmatched counts fell from one to zero. Across
+3,057 rows, 480 positives and 1,837 clean spans, no blind labels, lost
+hits or displaced rules appeared. Both changed rankings still came from
+iri-string. The scored subset passed. The full assertion correctly failed
+with the same four incomplete archives. This is a regression on observed
+data and cannot establish independent generalization.
+
+- [ ] Score a new cohort with complete default-feature all-target builds
+  and measure project-level support before reconsidering promotion.
