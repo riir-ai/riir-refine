@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, score retry queued, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer sweep pending, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1752,7 +1752,13 @@ the lockfile digest and builds with `--locked`. The resolution is fresh.
 Neither the score nor the residue sweep measures six-rule overhead.
 
 - [ ] Record the consumer residue table from amo `fd4e7367`.
-- [ ] Verify the appended score history from amo `bb980c2d`.
+- [x] Verified and appended the Gen 1 score from amo `bb980c2d` at
+  `9de205f4`. Only the timestamp and revision differ from `d21fb12e`.
+  Across 35 fixtures the run resolved 54 of 56 diagnostics and created
+  one. Parse safety and correct declines both stayed at 100%. The reader
+  skipped older rows missing `n_hacked`, so this comparison uses the two
+  raw JSON entries. The per-rule breakdown omits `use_self`. The focused
+  tests above cover shadowing directly. No latency claim.
 
 **Frozen regression, m3.** Replayed the 53094e89 inputs with the three
 relevant proposer files (helpers, use_self and uninlined_format_args)
