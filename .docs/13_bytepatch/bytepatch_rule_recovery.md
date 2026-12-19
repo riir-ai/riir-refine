@@ -207,6 +207,20 @@ gains over five rules came from duplicate allocation code in one project.
 Even among the 12 projects with positives, the paired support test failed
 at both rank one and rank five. Keep the five-rule control for comparison.
 
+## Cargo dependency files and recovery eligibility
+
+The [offline policy reader](../../scripts/recovery_msrv.py) uses Cargo
+target roots and rustc dependency files to identify each file's owning
+package. It merges evidence across layouts before checking the minimum
+Rust version. A file with multiple owners stays ineligible.
+
+Cargo 1.100.1 placed dependency files under
+`debug/build/<package>/<hash>/out/` in two projects. Reading only the
+earlier locations missed 177 of 315 eligible paths per rule at MSRV 1.58.
+The [five-project comparison](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#cargo-layout-parity)
+verified exact path equality after `38604dfb0`, including empty results
+under default settings. The frozen timing binary embeds the earlier reader.
+
 ## Replaying the lifetime guard
 
 Apply [the diagnostic patch](use_self_recovery.patch) to a disposable

@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 policy reader fixed, default parity verified, isolated timing queued · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, default parity verified, isolated timing queued · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1973,3 +1973,26 @@ from alloc-no-stdlib. No independent basis for training or promotion.
   This is parity of six against its reparse, not equality with five.
 - [ ] Check isolated `79869584` against 10% for both scenarios. This
   measures the frozen binary. The standalone reader fix is `38604dfb0`.
+
+### Cargo layout parity
+
+- [x] Amo `60bd2b47` verified `38604dfb0` on five projects. Switch only
+  riir-music and seal-std from Cargo 1.99.0 to 1.100.1 for the mixed build.
+  For each scenario the revised reader returned exactly the same ordered
+  paths per project and rule on both builds as the original reader on the
+  pinned build. The default scenario returned empty lists throughout.
+
+At Clippy MSRV 1.58.0, the following counts apply separately to
+`use_self` and `uninlined_format_args`.
+
+| Project | Pinned baseline | Mixed before | Mixed after |
+|---|---:|---:|---:|
+| riir-deployer | 61 | 61 | 61 |
+| riir-dao | 27 | 27 | 27 |
+| riir-react | 50 | 50 | 50 |
+| riir-music | 19 | 0 | 19 |
+| seal-std | 158 | 0 | 158 |
+| Total | 315 | 138 | 315 |
+
+The 177 restored paths measure eligibility only. They do not establish
+additional correct edits or the cost of reading the new layout.
