@@ -68,20 +68,36 @@ use syn::{Expr, ExprMacro, File, LitStr, Macro, Path};
 
 /// Collect the lint's edits against the original source. Empty = no match.
 pub(crate) fn collect_edits(_source: &str, file: &File) -> Vec<SourceEdit> {
-    let mut v = Collector { edits: Vec::new() };
+    let mut v = Collector::default();
     v.visit_file(file);
     v.edits
 }
 
+/// Offline recovery inserts whole rules. Require evidence that every logging
+/// invocation in the span expands its arguments. Unknown activation is false.
+/// Diagnostic-backed proposals continue to use the normal collector.
+#[cfg(any(test, feature = "latent_retrieval"))]
+#[must_use]
+pub fn recovery_match(file: &File, logging_active: bool) -> bool {
+    let mut v = Collector {
+        require_active_log: !logging_active,
+        ..Collector::default()
+    };
+    v.visit_file(file);
+    !v.blocked && !v.edits.is_empty()
+}
+
+#[derive(Default)]
 struct Collector {
+    require_active_log: bool,
+    blocked: bool,
     edits: Vec<SourceEdit>,
 }
 
 impl<'ast> Visit<'ast> for Collector {
     fn visit_expr_macro(&mut self, m: &'ast ExprMacro) {
         syn::visit::visit_expr_macro(self, m);
-        self.try_inline(&m.mac);
-        self.descend_nested_macros(&m.mac);
+        self.collect_macro(&m.mac);
     }
 
     /// Statement-position macros (`println!(…);`) parse as `Stmt::Macro`,
@@ -89,8 +105,7 @@ impl<'ast> Visit<'ast> for Collector {
     /// are visited.
     fn visit_stmt_macro(&mut self, m: &'ast syn::StmtMacro) {
         syn::visit::visit_stmt_macro(self, m);
-        self.try_inline(&m.mac);
-        self.descend_nested_macros(&m.mac);
+        self.collect_macro(&m.mac);
     }
 }
 
@@ -112,7 +127,27 @@ impl TemplatePos {
     }
 }
 
+fn is_log(name: &str) -> bool {
+    matches!(name, "info" | "warn" | "error" | "debug" | "trace")
+}
+
 impl Collector {
+    fn collect_macro(&mut self, mac: &Macro) {
+        let before = self.edits.len();
+        self.try_inline(mac);
+        self.descend_nested_macros(mac);
+        if self.require_active_log
+            && self.edits.len() > before
+            && mac
+                .path
+                .segments
+                .last()
+                .is_some_and(|s| is_log(&s.ident.to_string()))
+        {
+            self.blocked = true;
+        }
+    }
+
     fn try_inline(&mut self, mac: &Macro) {
         let Some(pos) = macro_family(&mac.path) else {
             return;
@@ -171,7 +206,8 @@ fn macro_family(path: &Path) -> Option<TemplatePos> {
     let name = path.segments.last()?.ident.to_string();
     Some(match name.as_str() {
         "format" | "println" | "print" | "eprintln" | "eprint" | "panic" | "format_args"
-        | "bail" | "anyhow" | "info" | "warn" | "error" | "debug" | "trace" => First,
+        | "bail" | "anyhow" => First,
+        name if is_log(name) => First,
         "assert" | "debug_assert" | "write" | "writeln" | "ensure" => Second,
         "assert_eq" | "assert_ne" | "debug_assert_eq" | "debug_assert_ne" => Third,
         _ => return None,
@@ -1359,6 +1395,25 @@ mod tests {
         assert!(out.contains("\"bad node {x} failed\""), "{out}");
         assert!(out.contains("anyhow::anyhow!"), "path mangled: {out}");
         assert!(syn::parse_file(&out).is_ok(), "{out}");
+    }
+
+    #[test]
+    fn recovery_requires_active_logging_for_every_edited_invocation() {
+        for body in [
+            r#"trace!("id {}", id);"#,
+            r#"println!("{}", id); log::debug!("{}", id);"#,
+            r#"let _ = tracing::info!("{}", id);"#,
+            r#"trace!("{}", wrap(format!("{}", id)));"#,
+        ] {
+            let source = format!("fn f(id: u8) {{ {body} }}");
+            let file = syn::parse_file(&source).unwrap();
+            assert!(!super::recovery_match(&file, false), "{body}");
+            assert!(super::recovery_match(&file, true), "{body}");
+            assert!(propose_fix("uninlined_format_args", &source).is_some());
+        }
+        let file =
+            syn::parse_file(r#"fn f(id: u8) { trace!("ready"); println!("{}", id); }"#).unwrap();
+        assert!(super::recovery_match(&file, false));
     }
 
     #[test]

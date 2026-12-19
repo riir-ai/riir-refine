@@ -158,12 +158,40 @@ struct Collector<'a> {
     edits: Vec<SourceEdit>,
 }
 
+// Local items bind throughout their block, even before their declaration.
+// Skipping the declaration alone would still rewrite its callers.
+fn hides_type(item: &Item, name: &str) -> bool {
+    match item {
+        Item::Enum(x) => x.ident == name,
+        Item::Struct(x) => x.ident == name,
+        Item::Union(x) => x.ident == name,
+        Item::Type(x) => x.ident == name,
+        Item::Trait(x) => x.ident == name,
+        Item::TraitAlias(x) => x.ident == name,
+        Item::Mod(x) => x.ident == name,
+        Item::ExternCrate(x) => x.rename.as_ref().map_or(&x.ident, |(_, alias)| alias) == name,
+        Item::Use(x) => super::helpers::binds_name(&x.tree, name),
+        _ => false,
+    }
+}
+
 impl<'ast> Visit<'ast> for Collector<'ast> {
     // ── suppression guards (see module docs 2-3) ──
     fn visit_type_param_bound(&mut self, _b: &'ast syn::TypeParamBound) {}
     fn visit_item(&mut self, _i: &'ast Item) {}
     fn visit_attribute(&mut self, _a: &'ast syn::Attribute) {}
     fn visit_macro(&mut self, _m: &'ast syn::Macro) {}
+
+    fn visit_block(&mut self, block: &'ast syn::Block) {
+        if block
+            .stmts
+            .iter()
+            .any(|stmt| matches!(stmt, syn::Stmt::Item(item) if hides_type(item, &self.name)))
+        {
+            return;
+        }
+        syn::visit::visit_block(self, block);
+    }
 
     fn visit_type_path(&mut self, tp: &'ast TypePath) {
         self.try_path(&tp.path, Ctx::Type);
@@ -392,6 +420,34 @@ mod tests {
         // entered); the return-type `S` still fires.
         assert!(out.contains("where S: Tr"), "{out}");
         assert!(out.contains("fn f() -> Self"), "{out}");
+    }
+
+    #[test]
+    fn local_type_hides_impl_name_for_entire_block() {
+        let input = "enum Fields { Static { n: u8 } }
+impl Fields {
+    fn iter() -> u8 {
+        let first = Fields::Static(3);
+        enum Fields { Static(u8) }
+        let Fields::Static(n) = first;
+        n
+    }
+}";
+        assert!(propose_fix("use_self", input).is_none());
+    }
+
+    #[test]
+    fn local_import_does_not_suppress_sibling_scope() {
+        let input = "struct S;
+mod other { pub struct Inner; impl Inner { pub fn value() -> u8 { 7 } } }
+impl S {
+    fn value() -> u8 { 1 }
+    fn pair() -> (u8, u8) {
+        ({ use other::{Inner as S}; S::value() }, { S::value() })
+    }
+}";
+        let output = propose_fix("use_self", input).expect("sibling scope");
+        assert_eq!(output, input.replace("{ S::value() }", "{ Self::value() }"));
     }
 
     #[test]

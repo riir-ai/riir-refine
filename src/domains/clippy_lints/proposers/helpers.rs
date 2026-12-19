@@ -249,6 +249,19 @@ pub(crate) fn byte_range<T: Spanned>(t: &T) -> std::ops::Range<usize> {
     t.span().byte_range()
 }
 
+/// Whether a use tree binds the bare name `name` (an alias target
+/// or a final segment) — the rename/glob shapes a syntax-only proposer
+/// cannot resolve.
+pub(super) fn binds_name(tree: &syn::UseTree, name: &str) -> bool {
+    match tree {
+        syn::UseTree::Name(n) => n.ident == name,
+        syn::UseTree::Rename(r) => r.rename == name,
+        syn::UseTree::Glob(_) => true, // a glob could bind anything — refuse
+        syn::UseTree::Path(p) => binds_name(&p.tree, name),
+        syn::UseTree::Group(g) => g.items.iter().any(|t| binds_name(t, name)),
+    }
+}
+
 /// File-level std-name shadow guard (the `legacy_numeric_constants` /
 /// `io_other_error` pattern, factored at the second consumer — Batch 157).
 /// Path resolution prefers in-scope items, and a rewrite that spells a std

@@ -129,10 +129,10 @@ impl<'ast> Visit<'ast> for Scan {
         } else if is_std_iter_repeat_tree(&u.tree) {
             self.out.has_repeat_use = true;
         } else {
-            if binds_name(&u.tree, "iter") {
+            if super::helpers::binds_name(&u.tree, "iter") {
                 self.out.iter_shadowed = true;
             }
-            if binds_name(&u.tree, "repeat") {
+            if super::helpers::binds_name(&u.tree, "repeat") {
                 self.out.repeat_shadowed = true;
             }
         }
@@ -174,19 +174,6 @@ fn is_std_iter_repeat_tree(tree: &syn::UseTree) -> bool {
         return false;
     };
     n2.ident == "repeat"
-}
-
-/// Whether a NON-std use tree binds the bare name `name` (an alias target
-/// or a final segment) — the rename/glob shapes a syntax-only proposer
-/// cannot resolve.
-fn binds_name(tree: &syn::UseTree, name: &str) -> bool {
-    match tree {
-        syn::UseTree::Name(n) => n.ident == name,
-        syn::UseTree::Rename(r) => r.rename == name,
-        syn::UseTree::Glob(_) => true, // a glob could bind anything — refuse
-        syn::UseTree::Path(p) => binds_name(&p.tree, name),
-        syn::UseTree::Group(g) => g.items.iter().any(|t| binds_name(t, name)),
-    }
 }
 
 struct Collector<'a> {
