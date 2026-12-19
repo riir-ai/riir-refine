@@ -9,6 +9,45 @@ bytes beside this doc. Live work: [Issue 289](../../.issues/289_bytepatch_fuzzy_
 The public figure and copy stay concept-level: the order of steps and their
 status. No measured number is typed into public copy (family numbers law).
 
+## Hexadecimal grouping
+
+Teaching note for [the public BytePatch section](https://refine.riir.ai/#bytepatch).
+
+**Finding the rule and writing the edit are separate steps.** The matcher
+can suggest `unreadable_literal` and still leave a warning in place if the
+rewrite only handles decimal digits. In Rust, `0x100000001b3` and
+`0x100_0000_01b3` express the same integer. Starting at the right and
+grouping four hexadecimal digits at a time leaves the first group shorter.
+No leading zero is needed. Keeping the exact digits also gives us a simple
+check on the edit. Removing the inserted separators must restore the input.
+
+There is a limit to that argument. `stringify!(0x100000001b3)` observes
+the spelling itself. The expression visitor leaves macro token streams
+alone. The rewrite in `fdf8aab37` targets ungrouped hexadecimal integers
+with at least six digits, preserving case, leading zeros and suffixes.
+
+**Evidence and scope.** In the selected-file experiment below, reranking
+found no additional confirmed fixes after the opt-in healer ran. Grouping
+hexadecimal digits separately cleared 18 of the 39 remaining warnings.
+We then tested the compiled proposer on an unedited archive of the same
+project (riir-ai `f34343026`). On lines flagged by Clippy, we accepted only
+proposals matching an independent separator-only transformation. Of 304
+lines with hexadecimal warnings in 98 files, 274 changed in 91 files. The second
+locked, offline workspace all-target Clippy 1.99 run (all, pedantic, nursery)
+cleared 274 warnings and left 30 hexadecimal lines flagged. Examples left
+untouched include `assert_eq!` and `vec!` arguments and the already
+separated `0xDEADBEEF_CAFEBABE`. One existing
+`cast_precision_loss` moved three columns because three separators preceded
+the cast. No new warning remained after matching the source. These counts
+overlap the selected-file trial and must not be summed. This tests rewrite
+coverage with known locations, not automatic discovery or runtime behavior.
+
+**Fact check, 2026-12-19.** Claude returned PASS on the educational draft
+for grouping arithmetic, sample scope and attribution using the supplied
+selected-file evidence. The later workspace counts above come from the
+local replay. Pixel and PixelOmni inspired the proposed byte reader.
+We did not train BytePatch. Public section source in riir-dapps `d9b24a5`.
+
 ## The question
 
 The latent matcher (`src/draft/latent_matcher.rs`) retrieves candidate rules

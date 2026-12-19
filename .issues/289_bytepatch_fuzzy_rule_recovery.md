@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, numeric edits verified across four projects, quality support failed, legacy panic guard cleared both mismatches, Gen 1 unchanged on m3, zero-positive coverage failure remains · riir-ai replay found zero extra confirmed top-five fixes after opt-in healing · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, numeric edits verified across four projects, quality support failed, legacy panic guard cleared both mismatches, Gen 1 unchanged on m3, zero-positive coverage failure remains · riir-ai replay found zero extra confirmed top-five fixes after opt-in healing · hex proposer verified on 274 real lines · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -2197,7 +2197,7 @@ The earlier paired support verdict stands.
 
 - [x] Replay the frozen six rules against riir-ai `f34343026` in a disposable checkout.
 - [x] Compare confirmed additions with the installed opt-in healer and rerank residuals.
-- [ ] Validate radix grouping independently before adding it to the proposer. Preserve literal spelling except separators and check macro-sensitive contexts.
+- [x] Validate hexadecimal grouping separately. `fdf8aab37` preserves spelling except separators and leaves macro token streams alone. See the [teaching example](../.docs/13_bytepatch/bytepatch_rule_recovery.md#hexadecimal-grouping) and riir-dapps `d9b24a5`.
 
 The local blueprint history had aggregate decline counts without source
 locations. Fresh locked offline workspace all-target Clippy 1.99.0 gave
@@ -2225,3 +2225,11 @@ sites with zero new diagnostics, leaving 13 items_after_statements, seven
 doc_markdown and one unreadable_literal. These 18 are outside the frozen
 proposer. Neither selection on known matches nor a Clippy pass establishes
 generalization or behavioral equivalence. No live edits or latency claim.
+
+Hexadecimal follow-up on m3, 2026-12-19. Clippy-domain tests passed
+1,724 with four ignored. Gen 1 release correctness at `fdf8aab37` matched
+the preceding 35-fixture JSON row except for revision and timestamp.
+Only the row is appended because the SVG reader skipped legacy records
+missing `n_hacked`. This run provides no timing evidence. The 274 cleared
+sites in the full diagnostic replay were proposer edits at known locations.
+They do not change the failed ranking verdict or establish a BytePatch gain.
