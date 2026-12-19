@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, six-rule timing queued · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, six-rule timing blocked during coverage setup · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1906,7 +1906,7 @@ top-five gains. Keep training stopped. No timing inference from this run.
   gains over five separately from gains over the incumbent.
 - [x] Built the matched release harness in `3fde9784`. Verified BLAKE3
   `4b09f57b15d8219ec557dccbab9d4f7fdd520890a06f0bf6616626dd90c0cd7e`.
-- [ ] Evaluate both scenarios in isolated amo job `149ab9bf` using the
+- [ ] Evaluate both scenarios in one isolated run using the
   sibling pins and idle checks from `739bf7cf`. Before timing,
   compare all 3,548 six-rule rankings with separately parsed instantiation
   and check policy equality. Keep the original 12 interleaved triples
@@ -1938,3 +1938,15 @@ src/bin/tests.rs lines 14–19. Count two spans but only one supporting
 project. The third incumbent rescue came from lexical-parse-integer.
 All three residual spans with available slots at one and five also came
 from alloc-no-stdlib. No independent basis for training or promotion.
+
+### Six-rule timing setup
+
+- [x] Reject `149ab9bf` for timing. The default scenario stopped with
+  ENOENT at the dependency directory read before the parity check.
+  No latency or overhead verdict is available from this run.
+- [x] Standalone `324d4c65` found both metadata and dep-info under
+  `reach-riir-deployer/debug/deps` with the same mirror pins. This only
+  verifies the first project when invoking Cargo directly.
+- [ ] Trace the verified binary in shared job `b52b0446`. Inspect Cargo
+  arguments and the directories reached before exit. Stop before the
+  first timing preflight. Require all five dependency sets before timing.
