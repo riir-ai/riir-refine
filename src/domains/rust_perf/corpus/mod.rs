@@ -9,7 +9,17 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 720 entries across 15 categories as of Batch 558 (Plan 572, Research
+//! 722 entries across 15 categories as of Batch 559 (Plan 573, Research
+//! 582: the 12-17 sweep's remaining `rust_perf` rows, `entries_192` ×2.
+//! R1 `two-level-segregated-fit-suballocator-bounded-empty-cache`
+//! [allocation: O(1) good-fit two-level free lists, split + coalesce,
+//! whole empty backing buffers cached under a byte cap, zero-size
+//! blocks never enter the lists — uzu `ce09ce37` + llama.cpp
+//! `f48d38cc`]. R2 `mapped-table-residency-byte-cap-refuse-on-failed-release`
+//! [io: fault-around-wide granules accounted before the read, DONTNEED
+//! release past the cap, a refused release refuses the row — tensorfold
+//! `ecb85050`]. Fixtures `b559_perf_fixtures.rs` 7/7 standalone debug
+//! AND -O.) Prior 720 entries across 15 categories as of Batch 558 (Plan 572, Research
 //! 578: the coldwave engine transcription `rust_perf` half,
 //! `entries_191` ×2. R1 `replay-checksum-canonicalizes-nan-bits`
 //! [measurement-honesty: a cross-platform replay/checksum comparison
@@ -1228,6 +1238,7 @@ mod entries_189;
 mod entries_19;
 mod entries_190;
 mod entries_191;
+mod entries_192;
 mod entries_20;
 mod entries_21;
 mod entries_22;
@@ -1804,6 +1815,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_189::entries());
     entries.extend(entries_190::entries());
     entries.extend(entries_191::entries());
+    entries.extend(entries_192::entries());
     Corpus::new(entries)
 }
 

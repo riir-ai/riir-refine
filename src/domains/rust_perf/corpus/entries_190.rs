@@ -293,12 +293,12 @@ pub fn argmax_bitsliced_epilogue(
 /// the EPILOGUE-only cell — both arms start from the same seeded
 /// bit-sliced vote words (the gate-graph prefix is identical work in
 /// every deployment shape, so the arms isolate the decision). n =
-/// samples (n_words = ceil(n / 64)). Both arms allocate ZERO in the hot
+/// samples (`n_words` = ceil(n / 64)). Both arms allocate ZERO in the hot
 /// loop (stack arrays; the fold accumulators replace the output Vec) —
 /// the alloc axis is 0/0 by construction and the timing axis carries
 /// the verdict. The seeded LCG honors the unseeded-RNG law.
 #[cfg(feature = "rust_perf_bench")]
-#[allow(clippy::items_after_test_module)] // bench-spec tables live after the corpus tests by design
+#[allow(clippy::items_after_test_module, clippy::too_many_lines)] // bench-spec tables live after the corpus tests by design
 fn bit_sliced_vote_epilogue_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![4_096, 65_536, 262_144],

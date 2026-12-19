@@ -1,5 +1,14 @@
 ## HISTORY.md — riir-refine
 
+## 2026-12-20 — Batch 559 landed: the 12-17 sweep's remaining rust_perf rows (Plan 573) — 2 rules + 2 faces
+
+`feat:` on `develop` (amo, claude-da702a82@amo, claim `1e8194c0`). rust_perf 720→722 (`entries_192`):
+R1 `two-level-segregated-fit-suballocator-bounded-empty-cache` (allocation — uzu `ce09ce37` TLSF +
+llama.cpp `f48d38cc` zero-size clause folded) + R2 `mapped-table-residency-byte-cap-refuse-on-failed-release`
+(io — tensorfold `ecb85050`). Count-neutral kernel faces: gpu_91 ← tensorfold `e70cacde` (zero-GPU yield
+unwind), gpu_98 ← uzu `59e2a0a` (part-size key). Fixtures b559 7/7 debug AND -O; Research 582 LANDED.
+Teardown: `.raw/b559-*` + `/tmp/p573` removed.
+
 ## 2026-12-19 — Batch 558 landed: the coldwave engine transcription (Plan 572) — 7 rules + 1 face
 
 `feat:` on `develop` (amo, zed-57652081@amo, claim `bfc2e621` — the landing commit is the record).
