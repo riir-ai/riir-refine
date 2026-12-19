@@ -207,6 +207,11 @@ gains over five rules came from duplicate allocation code in one project.
 Even among the 12 projects with positives, the paired support test failed
 at both rank one and rank five. Keep the five-rule control for comparison.
 
+The allocation replay (amo `19d5f0b1`) verified that the proposer only
+inserted digit separators. Six Clippy findings cleared with no new sites,
+the same nine tests passed and all 375 bytes of example output matched.
+The duplicated code still contributes just one independent project.
+
 ## Frozen six-rule timing
 
 The [paired release run and host record](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#frozen-six-rule-cost-verdict)
