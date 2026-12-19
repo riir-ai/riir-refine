@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, allocation and iri-string edits verified, quality support failed, 32 additional archives frozen · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, allocation and iri-string edits verified, quality support failed, 32-archive screen found legacy panic mismatch · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -2078,10 +2078,10 @@ counts and abstain when target coverage or a tail's return type is unknown.
 
 ## Independent sample of 32 archives
 
-- [ ] Screen all 32 pins using Rust 1.99.0, locked default features and
+- [x] Screen all 32 pins using Rust 1.99.0, locked default features and
   all workspace targets. Report fetch failures separately. Retain only exit
   status before scoring and include every eligible project, even with no hits.
-- [ ] Compare guarded six against five and incumbent at the frozen depths
+- [x] Compare guarded six against five and incumbent at the frozen depths
   and report unmatched, lost and displaced sites. Apply the existing paired
   support test at ranks one and five separately from the earlier cohorts.
 
@@ -2130,3 +2130,38 @@ shared source. Group related wins before drawing conclusions. No timing rerun.
 - `bit-vec-0.10.2` `b32266da2a954b77fcdef51492c9fce5784000e14cb2852cb3cc8ad56557ab5b`
 
 </details>
+
+### Frozen 32 results and legacy panic guard
+
+Amo `b755e2b8` failed the original gate. All 32 fetched. Seven failed
+the all-target screen (futures-channel, sha2, zerocopy-derive, clipboard-win,
+mio, bitflags, bit-vec). The 25 eligible projects yielded 3,412 rows,
+346 positive, 2,127 clean and zero blind. security-framework-sys had
+zero positives. Two unmatched insertions occurred in rust-ini 0.21.3
+at src/lib.rs spans starting on lines 512 and 907.
+
+| Comparator | Misses at 1 / 3 / 5 / pool | Rescues at 1 / 3 / 5 / pool | Lost / displaced |
+|---|---|---|---|
+| Incumbent | 264 / 248 / 234 / 104 | 45 / 56 / 53 / 40 | 0 / 0 |
+| Five rules | 222 / 196 / 185 / 65 | 3 / 4 / 4 / 1 | 0 / 0 |
+
+Diagnostic only. On the 24 projects with positives, `recovery_support.py`
+found positive fifth percentiles against incumbent at ranks one and five
+(15 and 16 projects improved). Against five, coreaudio-rs improved at
+both depths and guillotiere only at five. Both lower bounds failed.
+The seven changed rankings do not establish independent generalization.
+
+Rust 1.99 reproduced the reason for both unmatched insertions. rust-ini
+declares Rust 1.64 and edition 2018. With a single captured string
+argument, the edited panic prints literal braces on 2018 and interpolates
+on 2021. Clippy flagged panic, assert and debug_assert only on 2021
+in the paired probe. It flagged assert_eq on both.
+
+Claude verdict (CLI, 2026-12-19) was SKIP for the host project and
+require edition confirmation for foreign sources. The latter applies.
+With no edition proof in offline recovery, reject the whole rule when
+it would directly edit those three macros. Preserve diagnostic-backed
+proposals and the separate logging check.
+
+- [ ] Replay the same 32 pins with the guard. Keep the zero-positive
+  failure visible and compare per-project scores and unmatched counts.

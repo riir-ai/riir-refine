@@ -218,6 +218,14 @@ million-iteration loop bound. Adding digit separators cleared both
 tests passed before and after (amo `c22a7456`). Both examples ran silently.
 This replay verifies the edits without adding independent ranking evidence.
 
+The [32-archive replay](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#frozen-32-results-and-legacy-panic-guard)
+found two unsupported format suggestions in rust-ini. Its minimum Rust
+version permits captured format arguments, but its 2018 edition treats
+a single panic string literally. Offline recovery now abstains when an
+edit would change a `panic!`, `assert!` or `debug_assert!` message without
+edition evidence. This guard applies only to offline recovery. The timing
+below predates it. Six rules still lack independent support over five.
+
 ## Frozen six-rule timing
 
 The [paired release run and host record](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#frozen-six-rule-cost-verdict)

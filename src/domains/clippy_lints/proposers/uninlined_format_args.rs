@@ -75,12 +75,15 @@ pub(crate) fn collect_edits(_source: &str, file: &File) -> Vec<SourceEdit> {
 
 /// Offline recovery inserts whole rules. Require evidence that every logging
 /// invocation in the span expands its arguments. Unknown activation is false.
+/// Without a target edition, reject edits that can turn a formatted panic
+/// into a literal message on pre-2021 Rust. MSRV alone cannot prove edition.
 /// Diagnostic-backed proposals continue to use the normal collector.
 #[cfg(any(test, feature = "latent_retrieval"))]
 #[must_use]
 pub fn recovery_match(file: &File, logging_active: bool) -> bool {
     let mut v = Collector {
         require_active_log: !logging_active,
+        unknown_edition: true,
         ..Collector::default()
     };
     v.visit_file(file);
@@ -90,6 +93,7 @@ pub fn recovery_match(file: &File, logging_active: bool) -> bool {
 #[derive(Default)]
 struct Collector {
     require_active_log: bool,
+    unknown_edition: bool,
     blocked: bool,
     edits: Vec<SourceEdit>,
 }
@@ -153,6 +157,18 @@ impl Collector {
             return;
         };
         if let Some(edits) = inline_args(&mac.tokens, pos) {
+            // Check direct edits only. Nested format! captures have their own semantics.
+            if self.unknown_edition
+                && !edits.is_empty()
+                && mac.path.segments.last().is_some_and(|segment| {
+                    matches!(
+                        segment.ident.to_string().as_str(),
+                        "panic" | "assert" | "debug_assert"
+                    )
+                })
+            {
+                self.blocked = true;
+            }
             self.edits.extend(edits);
         }
     }
@@ -1395,6 +1411,37 @@ mod tests {
         assert!(out.contains("\"bad node {x} failed\""), "{out}");
         assert!(out.contains("anyhow::anyhow!"), "path mangled: {out}");
         assert!(syn::parse_file(&out).is_ok(), "{out}");
+    }
+
+    #[test]
+    fn recovery_without_edition_preserves_legacy_panic_messages() {
+        for body in [
+            r#"panic!("Key `{}` does not exist", s);"#,
+            r#"println!("ok {}", s); std::panic!("missing {}", s);"#,
+            r#"assert!(false, "missing {}", s);"#,
+            r#"debug_assert!(false, "missing {}", s);"#,
+            r#"match s { "" => panic!("missing {}", s), _ => () }"#,
+        ] {
+            let source = format!("fn f(s: &str) {{ {body} }}");
+            let file = syn::parse_file(&source).unwrap();
+            assert!(
+                propose_fix("uninlined_format_args", &source).is_some(),
+                "{body}"
+            );
+            for active in [false, true] {
+                assert!(!super::recovery_match(&file, active), "{body}");
+            }
+        }
+        for body in [
+            r#"assert_eq!(s, "", "missing {}", s);"#,
+            r#"if s.is_empty() { panic!("empty"); } println!("key {}", s);"#,
+        ] {
+            let source = format!("fn f(s: &str) {{ {body} }}");
+            assert!(
+                super::recovery_match(&syn::parse_file(&source).unwrap(), false),
+                "{body}"
+            );
+        }
     }
 
     #[test]
