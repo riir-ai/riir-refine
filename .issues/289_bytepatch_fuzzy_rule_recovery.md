@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer sweep pending, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer sweep and 16-project transfer pending, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1774,3 +1774,39 @@ data and cannot establish independent generalization.
 
 - [ ] Score a new cohort with complete default-feature all-target builds
   and measure project-level support before reconsidering promotion.
+
+### Independent all-target cohort · 2026-12-19 GMT+7
+
+Amo `a5ba1d54` reuses the `53094e89` harness and sibling pins. Apply
+the three proposer files and lifetime check as in the frozen regression.
+Treat logging activation as unknown for both recovery arms. Compare six
+against five and baseline. Count each project once per depth, retaining
+ties and reporting losses separately. Any incomplete archive fails the
+full gate. This shared job supplies no timing evidence.
+
+The sample favors smaller libraries with a lockfile, no declared top-level
+development dependencies and at most two direct normal dependencies.
+Names were screened against the issue, Research 710 and the last replay.
+This sample cannot estimate workspace-wide prevalence.
+
+<details>
+<summary>Frozen crate archives and BLAKE3 digests</summary>
+
+- `cmake-0.1.58` `22cd0fb68128e6565ababf51d94cdab14d58167456bea7e199447f5b08186d8a`
+- `dissimilar-1.0.10` `ed9c6292d091a91f86d3ed9e8e47a36cddef984460bbaa26394aee71e4d48caf`
+- `dpi-0.1.2` `85583aca10cb7ea0572695a74cfe52a1a32bc7064c4cbf55144049eff4c1a5d7`
+- `dtoa-1.0.10` `2333061bffc5c9a16531dec54639dbd642b7c683fbd75c6ab6537374c15f3f6f`
+- `enumflags2-0.7.12` `ad9a68440ebcb1298be232971270edd1f9fda745f1f8a0704b088bbe0ecb20f9`
+- `float4-0.2.0` `8f6565f152979387faf1762d9e2fc7f0c56d5f22fb1e16787a40dc9f6e09e87e`
+- `mime-0.3.18` `847fb4fa939da5719060eb8c22bff2cb1d9e9c76d7e51117f30ce66f6117371a`
+- `num-integer-0.1.47` `1b627421ca8b6fa3e24624b87e64d8ef020fa5f198cb0635b23fd273e2eecde0`
+- `octets-0.3.7` `9a20fbb8a1337ede8799c61e9c30648ef421747afd0debc15652ffb9b9bfa2dc`
+- `powerfmt-0.2.1` `2bee782de78cded173697bc9f7d523d3174da30247d60b15abdbf61cd551fdbc`
+- `quick-error-2.0.1` `9a89da5cf7bbc19a99f6bdc597845d44717d4f0faa819c15cb403aae667d3f36`
+- `scroll-0.12.0` `22267ebfb53e6e5abf7766288d5e51b67f0e9ff47ae19a180e0e1c3d0bebf847`
+- `siphasher-1.0.5` `8566ac3fe8975f710460555f47b1fc3133308f42ab3ca83e0fe80963b3ec7739`
+- `svgtypes-0.16.2` `9c9674446bf8dcd0192df5cd6259423b418cb7f174416f7b3c63885eb4242143`
+- `unicase-2.9.0` `6db1f0821590939fc74e8038d2e26aa2f63f52c54c7984f46ace0b981203544f`
+- `xmlparser-0.13.6` `3e08189b3ee729282731e5735b0f4d0cdd35fd275390afb584b34db9152fc302`
+
+</details>
