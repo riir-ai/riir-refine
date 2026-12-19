@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, 15 eligible projects under evaluation, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1865,7 +1865,7 @@ top-five gains. Keep training stopped. No timing inference from this run.
   errors in mime and redundant `x @ _` patterns as errors in unicase.
   No flags were relaxed and these archives remain in the denominator.
 
-- [ ] For the next sample, include every buildable archive from amo
+- [x] For the next sample, include every buildable archive from amo
   `8c7793db` and disclose the rejected count separately. The eligibility
   check discards diagnostic output and uses only all-target exit status.
   Keep zero-positive projects visible and the original assertions intact.
@@ -1902,10 +1902,36 @@ top-five gains. Keep training stopped. No timing inference from this run.
   Clippy treated findings as errors in aligned (including a manual
   divisibility check) and parse_int (including mixed-case hex digits).
   No feature overrides, relaxed lint levels or replacement archives.
-- [ ] Score all 15 eligible archives in `6a05f0cf`. Compare project-level
+- [x] Score all 15 eligible archives in `6a05f0cf`. Compare project-level
   gains over five separately from gains over the incumbent.
 - [ ] Build the matched release harness in `3fde9784`. Before timing,
   compare all 3,548 six-rule rankings with separately parsed instantiation
   and check policy equality. Keep the original 12 interleaved triples
   and include policy setup. Evaluate default and positive eligibility on
   a quiet rig. A build alone provides no evidence for the 10% ceiling.
+
+### Paired transfer on the 15 eligible archives
+
+Amo `6a05f0cf` failed the positive-support check. All 15 built. The 612
+paired rows included 98 positive and 353 clean spans. No blind labels,
+unmatched insertions, lost hits or displacements occurred. Keep dirs,
+downcast-rs and range-alloc in the record with zero positives and 21,
+6 and 2 clean spans respectively. The full `recovery_support.py` input
+exited 1 on missing positive support. As a sensitivity check, the 12
+positive projects alone exited 2. All four fifth percentiles were zero.
+
+| Depth | Incumbent misses | Five misses | Six misses |
+|---|---:|---:|---:|
+| 1 | 67 | 66 | 64 |
+| 3 | 60 | 59 | 57 |
+| 5 | 56 | 55 | 53 |
+| Pool | 42 | 41 | 39 |
+
+At both one and five, six improved on incumbent in two projects and on
+five in one. The two changed rankings both recovered `unreadable_literal`
+in alloc-no-stdlib 2.0.4. The pinned archive contains byte-identical
+allocation statements in src/bin/example.rs lines 106–111 and
+src/bin/tests.rs lines 14–19. Count two spans but only one supporting
+project. The third incumbent rescue came from lexical-parse-integer.
+All three residual spans with available slots at one and five also came
+from alloc-no-stdlib. No independent basis for training or promotion.

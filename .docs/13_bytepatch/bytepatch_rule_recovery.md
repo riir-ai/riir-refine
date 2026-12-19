@@ -200,6 +200,13 @@ five and six rules produced identical rankings on 529 spans across
 baseline. Five more projects failed to build, leaving the full test
 incomplete. The sixth rule remains experimental.
 
+A [second sample](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#paired-transfer-on-the-15-eligible-archives)
+screened 18 archives for build compatibility before scoring. All 15
+eligible projects built, but three had no positive spans. The only two
+gains over five rules came from duplicate allocation code in one project.
+Even among the 12 projects with positives, the paired support test failed
+at both rank one and rank five. Keep the five-rule control for comparison.
+
 ## Replaying the lifetime guard
 
 Apply [the diagnostic patch](use_self_recovery.patch) to a disposable
