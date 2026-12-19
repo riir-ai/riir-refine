@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · independent transfer and six-rule cost pending · T1 training stopped · no promotion · 2026-12-18
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer and six-rule cost pending · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1608,7 +1608,7 @@ rows across 14 projects, 15 changed. The 310 positive spans and 1,039
 clean spans yielded zero blind labels, unmatched additions, losses or
 displacements. The miss counts in the table above held at every depth.
 csv-core, hound and semver remain incomplete. The separate library-only
-replay (amo 96c0d191) cannot satisfy the all-target gate.
+replay (amo 96c0d191 cancelled, completed on m3 below) cannot satisfy the all-target gate.
 
 ### Independent six-rule transfer freeze · 2026-12-18 GMT+7
 
@@ -1648,3 +1648,30 @@ c4c37037f7368b7104646c715cb3054017c6f8c5a35c1432685dcd4c71feaf46  triomphe-0.1.1
 5533bb816822b71edde438cac37f434204a6733a327985bb5bc70d1ff0300a0d  zune-jpeg-0.5.15.crate
 59ccfec72c3ab2de2cd183aa240699564ee4c3a7be98e3a1adbd1a67ac236b61  zvariant_utils-4.2.0.crate
 ```
+
+### Library-only diagnostic · 2026-12-19 GMT+7
+
+- [x] Replay the cancelled 7d22ad8e payload on m3 using its pinned Git
+  archives and Rust 1.99.0. All 17 libraries scored. The gate failed
+  on two unmatched suggestions across 2,013 rows. Four rankings changed
+  versus five. There were no blind labels, lost hits or displacements.
+
+| Misses | First | Top 3 | Top 5 | Pool |
+|---|---:|---:|---:|---:|
+| Incumbent | 156 | 141 | 129 | 70 |
+| Guarded five | 134 | 115 | 103 | 46 |
+| Guarded six | 132 | 112 | 100 | 43 |
+
+All incremental top-five gains came from color. Library scope drops
+integration tests but includes sources from the three previously
+incomplete builds. Keep this denominator separate from all-target results.
+
+- [ ] Check item coverage for emath 0.33.3 smart_aim.rs. The suggestion
+  for items_after_statements starts at 143 in a test marked at 144.
+  Library file coverage alone cannot certify this item.
+- [ ] Check diverging tails for csv-core 0.1.13 reader.rs. The unmatched
+  semicolon_if_nothing_returned suggestion covers the impl at 1226 with
+  a panic! tail at 1233. In a standalone Rust 1.99.0 Clippy probe using
+  multiline if blocks, the unit-returning call triggered the lint. Both
+  panic! and a function returning ! stayed silent. Keep the unmatched
+  result counted and verify any change against the frozen control.
