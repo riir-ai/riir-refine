@@ -405,8 +405,8 @@ fn batch422_rules_present_families_and_provenance() {
     ];
     assert_eq!(
         all.len(),
-        173, // Batch 556 adds the agent-policy cluster (entries_17: compound-package-install-network-override + credential-read-approval-position-independent + approval-scope-key-input-completeness, tensorfold @ 9ac2a436/ab7989d4/2cec9dd5 + the eb9ae81d/c6e6f67f faces on entries_03 hosts); prior Batch 555 adds the P114 intake-conversion rule (entries_16: dir-walk-strict-parse-propagates-foreign-file, the healer's-own-usage class, mozilla/sccache @ 97bd4af); prior Batch 552 adds four metal-virtio rules (entries_15, Plan 535 / Research 535); prior Batch 549 added the client redirect rule.
-        "security corpus size after Batch 556"
+        175, // Batch 558 adds the coldwave FFI pair (entries_18: flat-number-ffi-surface + opaque-provenance-ffi-tile, Coldwave-Engine/coldwave @ 3b7ef0aeff2dcfa2c81be47e9258709f6439642f, Plan 572 / Research 578); prior Batch 556 adds the agent-policy cluster (entries_17: compound-package-install-network-override + credential-read-approval-position-independent + approval-scope-key-input-completeness, tensorfold @ 9ac2a436/ab7989d4/2cec9dd5 + the eb9ae81d/c6e6f67f faces on entries_03 hosts); prior Batch 555 adds the P114 intake-conversion rule (entries_16: dir-walk-strict-parse-propagates-foreign-file, the healer's-own-usage class, mozilla/sccache @ 97bd4af); prior Batch 552 adds four metal-virtio rules (entries_15, Plan 535 / Research 535); prior Batch 549 added the client redirect rule.
+        "security corpus size after Batch 558"
     );
     for (id, family) in ids {
         let r = all

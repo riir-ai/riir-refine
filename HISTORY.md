@@ -1,5 +1,26 @@
 ## HISTORY.md — riir-refine
 
+## 2026-12-19 — Batch 558 landed: the coldwave engine transcription (Plan 572) — 7 rules + 1 face
+
+`feat:` on `develop` (amo, zed-57652081@amo, claim `bfc2e621` — the landing commit is the record).
+shader_perf 26→28 (R1 `discard-variant-mip-flicker-split-by-mask-and-samples`, the B LEAD + R3
+`workgroup-uniform-load-broadcasts-barrier-reach-bound` + the count-neutral uniformity-enforcement
+FACE on `branch-divergent-sample-select`) · rust_perf 717→720 (R2
+`replay-checksum-canonicalizes-nan-bits` + R5 `both-quartiles-agree-paired-verdict`, `entries_191`)
+· kernel_opt 1264→1266 (R4 `gpu-compaction-preserves-order-prefix-scan-not-atomic-append`,
+`entries_gpu_218`) · sec 173→175 (R7a `flat-number-ffi-surface` + R7b `opaque-provenance-ffi-tile`,
+`entries_18`). Source Coldwave-Engine/coldwave @ `3b7ef0aeff2dcfa2c81be47e9258709f6439642f`
+(Coldwave License — transcription-only); Research 578 → LANDED. **The B557 PIN-DRIFT ABSORPTION**
+(disclosed on the corpus heads + the re-pin chains): B557's `entries_gpu_217`/`entries_190` landed
+with the corpus but never reached the manifest, the Compute category slice, or the kernel census
+lists — three census misses absorbed (entries_gpu_217 backfilled into
+`expected_corpus_files`/`per_file_entries`/Compute beside `entries_gpu_218`'s join-at-landing) —
+plus the B557 embedded-pair G1-cascade defect repaired (the unmasked `(m >> 2)` in the lut3
+exhaustive test; `--full --emit-status` now 364 green / 0 FAIL / 1266 rows). The Issue-296
+clippy residue repaired in-pass (the parsimony test's unused-mut + too-many-lines + the
+intentional-cast allow). Issue 297 removed at the landing (its close condition — the plan's claim
+landing — met; this row is the receipt). Teardown: `.raw/coldwave` removed.
+
 ## 2026-12-18 — Batches 552–556 landed + the Plan-542 T6 probe tranche — compact doc-sync row
 
 Newest-first continuation of the 12-17 wave rows (each batch's full record lives in its landing

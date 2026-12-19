@@ -2215,8 +2215,11 @@ mod tests {
     /// casts collide. The search is deterministic (BLAKE3 embeds + IEEE f64
     /// folds — same result every run, every platform); a miss fails loud.
     #[test]
+    #[allow(clippy::too_many_lines)] // the sq_of closure + the variant sweep are the fixture body
     fn parsimony_decides_after_equal_sigma() {
         let rule = "needless_return";
+        #[allow(clippy::cast_possible_truncation)]
+        // the INTENTIONAL f64→f32 narrowing — the mirror catches the cast-collision ties
         let sq_of = |code: &str| -> f32 {
             let d = crate::embedder::embed(rule, code);
             // mirror gp_acquisition's empty-model σ²: the exact-order f64
@@ -2225,6 +2228,8 @@ mod tests {
             for slot in d {
                 s += f64::from(slot) * f64::from(slot);
             }
+            // The f64→f32 narrowing is INTENTIONAL — this mirror exists to
+            // catch the cast-collision ties.
             s as f32
         };
         // base_a produces the longer codes; base_b the shorter — any hit
@@ -2319,7 +2324,7 @@ mod tests {
             gp.sigma_sq(&dir_b),
             "test premise: the searched pair must tie σ² exactly"
         );
-        let mut p = p.with_gp_tiebreak([]);
+        let p = p.with_gp_tiebreak([]);
         let mut p = p.with_parsimony_tiebreak();
         let r = p
             .heal("needless_return", "fn a() { return 1; }", &corpus)

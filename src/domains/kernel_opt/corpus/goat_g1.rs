@@ -158,7 +158,10 @@ pub fn expected_corpus_files() -> Vec<String> {
     // range cap follows the landing — entries_gpu_215 joins (the
     // TensorFold 1.4.3 guarded-bank survivor). Batch 553 (Research
     // 556): entries_gpu_216 joins (the 12-17 sweep pool head).
-    for n in 1..=216 {
+    // Batch 558 (Plan 572 / Research 578): entries_gpu_218 joins AT
+    // LANDING (the coldwave engine transcription kernel half — the
+    // discipline holding).
+    for n in 1..=218 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -526,6 +529,14 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         // 12-17 delta sweep pool head — the cubecl host-import seed + the
         // tensorfold split-exchange pair).
         entries_gpu_216,
+        // Batch 558 (Plan 572 / Research 578): entries_gpu_218 joins AT
+        // LANDING (the coldwave engine transcription kernel half — the
+        // order-preserving compaction rule). EN-RANGE REPAIR in the same
+        // commit: B557 shipped entries_gpu_217 WITHOUT joining either
+        // census list (the reconciliation caught it — the B379/B402 class,
+        // 6th instance); 217 backfills beside 218.
+        entries_gpu_218,
+        entries_gpu_217,
         entries_gpu_37,
         entries_gpu_36,
         entries_gpu_01,
@@ -1451,7 +1462,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 217); // Numbered modules plus popcorn (216 numbered + popcorn; entries_gpu_216 at Batch 553).
+        assert_eq!(names.len(), 219); // Numbered modules plus popcorn (218 numbered + popcorn; entries_gpu_218 at Batch 558, with B557's entries_gpu_217 backfilled into the census the same commit — the EN-RANGE REPAIR class, disclosed).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));

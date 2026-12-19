@@ -9,7 +9,22 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 717 entries across 15 categories as of Batch 554 (Plan-free — the
+//! 720 entries across 15 categories as of Batch 558 (Plan 572, Research
+//! 578: the coldwave engine transcription `rust_perf` half,
+//! `entries_191` ×2. R1 `replay-checksum-canonicalizes-nan-bits`
+//! [measurement-honesty: a cross-platform replay/checksum comparison
+//! hashes float BITS after mapping every NaN payload to ONE canonical
+//! value, the writeback bit-compare second site spelled in-rule].
+//! R2 `both-quartiles-agree-paired-verdict` [measurement-honesty: a
+//! paired A/B verdict lands only when BOTH quartiles of the per-step
+//! ratios agree in sign, the median-only call a straddling tail
+//! flips].) PIN-DRIFT ABSORPTION, disclosed: the manifest rode 717
+//! through B557's landing while the corpus carried its
+//! `entries_190` rule (benchable, `bench_spec: Some`; the manifest's
+//! benchable half was one behind too, 179 vs the measured 180). This
+//! batch's `--write` absorbs that one beside its own two (720 = 717,
+//! B557's landed-but-unmanifested one, this batch's two; the B310-era
+//! pin-drift class). Prior 717 entries as of Batch 554 (Plan-free: the
 //! 12-17 delta sweep's `rust_perf` pool head, Research 557:
 //! `entries_189` ×3 — R1 `thread-local-config-caches-self-invalidate-by-generation`
 //! [caching: a config cache that copies per thread reaches other
@@ -1211,6 +1226,7 @@ mod entries_187;
 mod entries_188;
 mod entries_189;
 mod entries_190;
+mod entries_191;
 mod entries_19;
 mod entries_20;
 mod entries_21;
@@ -1787,6 +1803,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_188::entries());
     entries.extend(entries_189::entries());
     entries.extend(entries_190::entries());
+    entries.extend(entries_191::entries());
     Corpus::new(entries)
 }
 

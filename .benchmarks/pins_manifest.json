@@ -6,7 +6,7 @@
   "dist_rules": 8,
   "docker_rules": 31,
   "kernel_opt": {
-    "rules": 1264,
+    "rules": 1266,
     "witness": {
       "activity_dim": 8,
       "experts": 15,
@@ -14,13 +14,13 @@
     }
   },
   "rust_perf": {
-    "benchable": 179,
+    "benchable": 180,
     "categories": 15,
-    "notbenchable": 538,
-    "rules": 717
+    "notbenchable": 540,
+    "rules": 720
   },
   "sec": {
-    "rules": 173
+    "rules": 175
   },
-  "shader_perf_rules": 26
+  "shader_perf_rules": 28
 }
