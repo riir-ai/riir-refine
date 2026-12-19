@@ -92,16 +92,16 @@ title = "Rule in the pool"; body = "the usual path, unchanged"
 status = "live"
 [[step]]
 id = "ctl"; n = "3b.1"; lane = "lab"; col = 2
-title = "Simple control"; body = "a deterministic, non-learned widening of the pool"
-status = "planned"; note = "the bar"
+title = "Simple control"; body = "Rules widened the pool but displaced a correct hit."
+status = "tested"; note = "offline"
 [[step]]
 id = "bytes"; n = "3b.2"; lane = "lab"; col = 3
-title = "Byte scores"; body = "raw bytes name a rule family or clean; abstain if unsure"
-status = "planned"
+title = "Byte scores"; body = "Too few independent misses to train the model."
+status = "deferred"; note = "no training"
 [[step]]
 id = "win"; n = "3b.3"; lane = "lab"; col = 4
-title = "Win, lose nothing"; body = "more verified rules, no lost hits, within budget"
-status = "planned"; note = "pending"
+title = "Does it win?"; body = "More verified fixes, no lost hits, within budget."
+status = "unproven"
 [[step]]
 id = "gates"; n = "4"; lane = "me"; col = 5
 title = "Same gates"; body = "structural check, compile gate, your review"
