@@ -1,6 +1,8 @@
 # Plan 574 — weird-silicon `04-lazarus-crc`: the meet-in-the-middle CRC search-algebra batch
 
-**Status:** STAGED — UNCLAIMED (verdict MARGINAL C+ **conditional** — Research 579 is the controlling record; delegated-owner gate session `62f397f3-f59a-4212-aed3-077759f49a35` r1 REVISE → r2 AGREE 2026-12-20; the claim rides this plan's allocation commit; nominal Batch window re-derives at claim — 557 in flight, 558 landed, 559 claimed)
+**Status:** CLAIMED (04-lazarus-crc@m3, epoch 1797708360, expires 2026-12-21T19:26:00+00:00) — verdict MARGINAL C+ **conditional** (Research 579 is the controlling record; delegated-owner gate session `62f397f3-f59a-4212-aed3-077759f49a35` r1 REVISE → r2 AGREE 2026-12-20); nominal Batch 560 + `entries_193` re-derived at claim 2026-12-19T19:26Z (B559 landed `d5fd639fd` — Plan 573's allocator batch first-allocated `entries_192`; tip at claim `bce709e97`; fixtures follow the batch: `b560_perf_fixtures.rs`)
+
+**Claimed:** 04-lazarus-crc@m3, 1797708360, expires 2026-12-21T19:26:00+00:00
 
 Source: `github.com/alesha-pro/weird-silicon` scoped to `04-lazarus-crc/` — PIN `063d4e43b0018a066648b13bc0c42a55a02f220c` (single squashed commit; the SAME pin as Research 561/riir-infer 063 — one pinned clone covers every weird-silicon surface). MIT in-tree. Name-collision hazards carried in Research 579 §Name collisions AND in the rule doc comments (Lazarus ≠ the Microsoft backdoor paper; "meet-in-the-middle" spelled out, never the MITM acronym).
 
