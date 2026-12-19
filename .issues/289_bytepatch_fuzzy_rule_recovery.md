@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, allocation and iri-string edits verified, quality support failed, 32-archive screen found legacy panic mismatch · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, allocation and iri-string edits verified, quality support failed, legacy panic guard cleared both mismatches, zero-positive coverage failure remains · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -2163,5 +2163,19 @@ With no edition proof in offline recovery, reject the whole rule when
 it would directly edit those three macros. Preserve diagnostic-backed
 proposals and the separate logging check.
 
-- [ ] Replay the same 32 pins with the guard. Keep the zero-positive
+- [x] Replay the same 32 pins with the guard. Keep the zero-positive
   failure visible and compare per-project scores and unmatched counts.
+
+Amo `b2e0da57` replayed the frozen harness with the format guard from
+`1dce2314b`. The same seven archives failed screening. Across the other
+25 projects, all 3,412 rows were scored and all per-project comparison
+counts above stayed unchanged at every depth. Both rust-ini unmatched
+sites disappeared (2 → 0). No blind spans, lost hits or displacements.
+The gate still failed (exit 101) solely because security-framework-sys
+had 428 clean spans and no positives. This is regression evidence only.
+The earlier paired support verdict stands.
+
+- [ ] Verify the four incremental numeric spans in coreaudio-rs and
+  guillotiere against their tests and Clippy sites (amo `4ec05792`).
+- [ ] Record the Gen 1 score for the guard (amo `15657e20`). The earlier
+  attempts stopped at mirror setup and preflight respectively.

@@ -223,7 +223,10 @@ found two unsupported format suggestions in rust-ini. Its minimum Rust
 version permits captured format arguments, but its 2018 edition treats
 a single panic string literally. Offline recovery now abstains when an
 edit would change a `panic!`, `assert!` or `debug_assert!` message without
-edition evidence. This guard applies only to offline recovery. The timing
+edition evidence. Replaying the guard from `1dce2314b` cleared both
+unmatched sites and preserved all 25 projects’ comparison counts.
+The coverage check still failed because security-framework-sys had
+no positive spans. This guard applies only to offline recovery. The timing
 below predates it. Six rules still lack independent support over five.
 
 ## Frozen six-rule timing
