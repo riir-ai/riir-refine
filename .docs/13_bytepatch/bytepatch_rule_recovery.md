@@ -207,6 +207,15 @@ gains over five rules came from duplicate allocation code in one project.
 Even among the 12 projects with positives, the paired support test failed
 at both rank one and rank five. Keep the five-rule control for comparison.
 
+## Frozen six-rule timing
+
+The [paired release run and host record](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#frozen-six-rule-cost-verdict)
+showed 5.29% median overhead at default settings and 7.56% at MSRV 1.58
+against the incumbent. The worst of 24 rounds reached 8.28%, below the
+10% ceiling. All 3,548 rankings matched the independently parsed six-rule
+reference in each scenario. Independent project support still failed.
+Keep five as the comparison control and leave recovery offline.
+
 ## Cargo dependency files and recovery eligibility
 
 The [offline policy reader](../../scripts/recovery_msrv.py) uses Cargo

@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, default parity verified, isolated timing queued · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, quality support failed · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1619,8 +1619,8 @@ replay (amo 96c0d191 cancelled, completed on m3 below) cannot satisfy the all-ta
   rule displacement. Report paired misses and rescues at 1, 3, 5 and pool,
   project support at 1 and 5, and residual eligible edits separately.
   No label-informed selection or replacement. Any subset is diagnostic.
-- [ ] Validate recovered edits by family and measure six-rule overhead
-  including setup under both MSRV scenarios before any promotion.
+- [ ] Validate recovered edits by family before promotion. The frozen
+  six-rule cost result is recorded below.
 
 ```text
 cea15a70abc7ffc04a59920a33ae57e028a72ca1b12f3fa9490ef9362eba9315  accesskit_consumer-0.35.0.crate
@@ -1666,10 +1666,10 @@ All incremental top-five gains came from color. Library scope drops
 integration tests but includes sources from the three previously
 incomplete builds. Keep this denominator separate from all-target results.
 
-- [ ] Check item coverage for emath 0.33.3 smart_aim.rs. The suggestion
+- [x] Check item coverage for emath 0.33.3 smart_aim.rs. The suggestion
   for items_after_statements starts at 143 in a test marked at 144.
   Library file coverage alone cannot certify this item.
-- [ ] Check diverging tails for csv-core 0.1.13 reader.rs. The unmatched
+- [x] Check diverging tails for csv-core 0.1.13 reader.rs. The unmatched
   semicolon_if_nothing_returned suggestion covers the impl at 1226 with
   a panic! tail at 1233. In a standalone Rust 1.99.0 Clippy probe using
   multiline if blocks, the unit-returning call triggered the lint. Both
@@ -1906,7 +1906,7 @@ top-five gains. Keep training stopped. No timing inference from this run.
   gains over five separately from gains over the incumbent.
 - [x] Built the matched release harness in `3fde9784`. Verified BLAKE3
   `4b09f57b15d8219ec557dccbab9d4f7fdd520890a06f0bf6616626dd90c0cd7e`.
-- [ ] Evaluate both scenarios in one isolated run using the
+- [x] Evaluate both scenarios in one isolated run using the
   sibling pins and idle checks from `739bf7cf`. Before timing,
   compare all 3,548 six-rule rankings with separately parsed instantiation
   and check policy equality. Keep the original 12 interleaved triples
@@ -1971,7 +1971,7 @@ from alloc-no-stdlib. No independent basis for training or promotion.
   passed reparse parity on 3,548 rankings before the intentional preflight
   stop. Five and six made seven additions each and differed on two rows.
   This is parity of six against its reparse, not equality with five.
-- [ ] Check isolated `79869584` against 10% for both scenarios. This
+- [x] Check isolated `79869584` against 10% for both scenarios. This
   measures the frozen binary. The standalone reader fix is `38604dfb0`.
 
 ### Cargo layout parity
@@ -1996,3 +1996,66 @@ At Clippy MSRV 1.58.0, the following counts apply separately to
 
 The 177 restored paths measure eligibility only. They do not establish
 additional correct edits or the cost of reading the new layout.
+
+### Frozen six-rule cost verdict
+
+**PASS for cost only.** Amo isolated release `79869584`, binary `3fde9784`,
+verified both scenarios on 3,548 rankings. The separately parsed reference
+matched six exactly. Five versus six differed on two rankings per scenario.
+The temporary 1.99.0 pins for riir-music and seal-std retained the old
+layout. This timing includes policy setup but excludes the newer standalone
+reader change `38604dfb0`. No production switch or training follows.
+
+| MSRV | Additions each | Policy parses each | Five vs incumbent median | Six vs incumbent median | Six vs incumbent max | Six vs five median |
+|---|---:|---:|---:|---:|---:|---:|
+| Default | 7 | 10 | +5.21% | +5.29% | +6.56% | +0.17% |
+| 1.58 | 47 | 30 | +7.21% | +7.56% | +8.28% | +0.35% |
+
+Recomputed the median of the 12 paired ratios separately in each scenario.
+All 24 six-rule ratios cleared 1.10. The positive scenario waited for
+PerfPowerServices to settle before measurement. No scheduler interference
+was reported. Free 16 KiB pages were 4,506,642 and 4,448,549. Zed led RSS
+at 1,806,576 and 1,828,832 KiB. Preflight ran before and after each timed set,
+default first, then positive.
+
+```text
+PROVENANCE: power=AC Power load=3.64 swap=3990.19M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=2.61 swap=3990.19M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=2.33 swap=3990.19M canary=skipped powermode=0(auto) ane=ok
+PROVENANCE: power=AC Power load=1.85 swap=3990.19M canary=skipped powermode=0(auto) ane=ok
+```
+
+<details>
+<summary>Interleaved release times in nanoseconds</summary>
+
+| Round | Default incumbent | Five | Six | 1.58 incumbent | Five | Six |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 1089348416 | 1133955000 | 1137733416 | 1069945625 | 1141981208 | 1147094792 |
+| 2 | 1085328041 | 1132595542 | 1139368417 | 1063852458 | 1136555125 | 1146692791 |
+| 3 | 1076965709 | 1142082042 | 1143064125 | 1064431583 | 1144193709 | 1140868125 |
+| 4 | 1063198917 | 1120799125 | 1119290541 | 1068767916 | 1143668167 | 1150702875 |
+| 5 | 1063285792 | 1124674500 | 1120883709 | 1064410667 | 1141430041 | 1143640167 |
+| 6 | 1066029292 | 1128811291 | 1124130792 | 1065224416 | 1141021500 | 1145736625 |
+| 7 | 1066184917 | 1114519750 | 1122682250 | 1064447459 | 1153756625 | 1141751584 |
+| 8 | 1064425750 | 1114950541 | 1117349250 | 1065645291 | 1142103959 | 1142565375 |
+| 9 | 1065944375 | 1116484916 | 1121120084 | 1061503084 | 1143392750 | 1149345417 |
+| 10 | 1064445416 | 1123359500 | 1134321500 | 1067441792 | 1142956416 | 1148075541 |
+| 11 | 1067937375 | 1121456917 | 1122357792 | 1065036833 | 1144148375 | 1147471292 |
+| 12 | 1063678125 | 1121157000 | 1122504250 | 1066554709 | 1150762500 | 1150705416 |
+
+</details>
+
+### Library-only mismatch checks
+
+On m3, verified the two archive digests above and ran Rust 1.99.0 Clippy
+offline and locked with all, pedantic and nursery warnings. The emath
+library scan emitted no items_after_statements in smart_aim.rs. The tests
+scan reported lines 172, 173, 174, 189 and 197 inside test_aim. The
+library scan therefore cannot certify that test item.
+
+In csv-core the original reader.rs library scan emitted no
+semicolon_if_nothing_returned. In a disposable copy, replacing the panic
+at 1233 with `core::hint::black_box(())` produced that diagnostic at 1233.
+This unit-returning control only tests lint applicability. It changes
+behavior and is never a proposed edit. Retain both original unmatched
+counts and abstain when target coverage or a tail's return type is unknown.
