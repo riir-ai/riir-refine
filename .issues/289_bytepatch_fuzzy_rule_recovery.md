@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, six-rule timing blocked during coverage setup · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, six-rule timing blocked on riir-music dep-info · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1947,6 +1947,12 @@ from alloc-no-stdlib. No independent basis for training or promotion.
 - [x] Standalone `324d4c65` found both metadata and dep-info under
   `reach-riir-deployer/debug/deps` with the same mirror pins. This only
   verifies the first project when invoking Cargo directly.
-- [ ] Trace the verified binary in shared job `b52b0446`. Inspect Cargo
+- [x] Trace the verified binary in shared job `b52b0446`. Inspect Cargo
   arguments and the directories reached before exit. Stop before the
   first timing preflight. Require all five dependency sets before timing.
+  The first three projects produced debug/deps. The fourth, riir-music,
+  received the correct explicit target directory and Clippy finished,
+  but the expected debug/deps directory was absent. The harness stopped
+  there. It never invoked seal-std, so that project remains untested.
+- [ ] Compare the emitted artifact paths with explicit build directory
+  placement on riir-music in `f7405473`. Keep all five coverage checks.
