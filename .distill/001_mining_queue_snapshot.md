@@ -1,3 +1,5 @@
+> Plan 571 claimed by codex-31018c4e1503@m3. Clippy b940084d7e manual_find_map and option_as_ref_deref, diagnostic replay pending.
+
 > Closed Plan 570 — [Research 576](../.research/576_join.md). An overridden collect observes the unnecessary_join target change. Review only.
 
 > Plan 542 T7–T16 completed in [Research 575](../.research/575_oxil_admission.md). Six review notes and four exclusions. No corpus change.
