@@ -81,7 +81,9 @@ def resolve_rules(metadata, target):
 
     owners = {}
     debug = target / "debug"
-    for pattern in ("deps/*.d", "examples/*.d", "build/*/*.d"):
+    # Cargo 1.100.1 also emits build/<package>/<hash>/out/<target>.d.
+    # Merge owners across layouts before deciding whether a source is shared.
+    for pattern in ("deps/*.d", "examples/*.d", "build/*/*.d", "build/*/*/out/*.d"):
         for dep in debug.glob(pattern):
             # rustc emits one empty make rule per prerequisite. Match the
             # compilation root to a Cargo target, never the nearest manifest.

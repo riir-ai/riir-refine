@@ -25,6 +25,32 @@ class RecoveryPolicy(unittest.TestCase):
                 self.assertEqual(resolve_rules(metadata, None),
                                  {"use_self": [], "uninlined_format_args": []})
 
+    def test_nested_cargo_output_preserves_owner_checks(self):
+        from recovery_msrv import resolve_rules
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, CLIPPY_CONF_DIR=tmp):
+            root = Path(tmp).resolve()
+            (root / "clippy.toml").write_text("", encoding="utf-8")
+            packages = [
+                {"id": name, "rust_version": version, "manifest_path": str(root / name / "Cargo.toml"),
+                 "targets": [{"src_path": str(root / name / "lib.rs")}]}
+                for name, version in [("modern", "1.58"), ("old", "1.36")]
+            ]
+            metadata = {"workspace_root": str(root), "workspace_members": ["modern", "old"],
+                        "packages": packages}
+            target = root / "target"
+            debug = target / "debug"
+            nested = debug / "build/modern/ce371a75ed92ccef/out"
+            nested.mkdir(parents=True)
+            (nested / "modern.d").write_text(
+                "modern/lib.rs:\nmodern/only.rs:\nshared.rs:\n", encoding="utf-8")
+            (debug / "deps").mkdir()
+            (debug / "deps/old.d").write_text("old/lib.rs:\nshared.rs:\n", encoding="utf-8")
+            allowed = [str(root / "modern/lib.rs"), str(root / "modern/only.rs")]
+            self.assertEqual(resolve_rules(metadata, target),
+                             {"use_self": allowed, "uninlined_format_args": allowed})
+
     def test_package_policy(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
