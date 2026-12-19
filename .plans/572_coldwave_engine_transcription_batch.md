@@ -1,6 +1,7 @@
 # 572 — coldwave engine transcription batch (shader_perf + rust_perf + sec)
 
 **Status:** OPEN — staged plan-first UNCLAIMED; the claim rides the authoring lane's allocation commit (48 h lease, the push the arbiter)
+**Claimed:** zed-57652081@amo, epoch=1797695943, expires=2026-12-21T15:59:03+00:00
 
 Distill source: Coldwave-Engine/coldwave @ PIN `3b7ef0aeff2dcfa2c81be47e9258709f6439642f` (v0.5.0,
 tip 2026-12-18) — controlling record `.research/578_coldwave_engine_distill.md`; verdict AGREE
