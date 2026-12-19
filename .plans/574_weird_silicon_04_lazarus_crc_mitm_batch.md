@@ -2,9 +2,7 @@
 
 **Status:** LANDED — Batch 560 (04-lazarus-crc@m3, claimed epoch 1797708360, expired 2026-12-21T19:26Z — DISCHARGED by this landing, the push the arbiter; verdict MARGINAL C+ **conditional** — the conditional DISCHARGED: the outcome gate PASSED at the counted cell, 32,768× ≥ the pre-registered 20× bar, bit-identical solutions, `sha_checks == 2` collision class, 5/5 both postures; `entries_193` + the count-neutral GF(2) delta-shift FACE on `entries_147`; delegated-owner gate session `62f397f3-f59a-4212-aed3-077759f49a35` r1 REVISE → r2 AGREE 2026-12-20; nominal Batch 560 + `entries_193` re-derived at claim 2026-12-19T19:26Z — B559 landed `d5fd639fd`, Plan 573's allocator batch first-allocated `entries_192`; fixtures follow the batch: `b560_perf_fixtures.rs`)
 
-**Claimed:** 04-lazarus-crc@m3, 1797708360, expires 2026-12-21T19:26:00+00:00
-
-**Lease closed:** 04-lazarus-crc@m3, epoch 1797708360, expiry 2026-12-21T19:26:00+00:00 (discharged by the Batch 560 landing, the push the arbiter)
+**Lease closed:** 04-lazarus-crc@m3, epoch 1797708360, expiry 2026-12-21T19:26:00+00:00 (discharged by the Batch 560 landing, the push the arbiter; claim record: 04-lazarus-crc@m3, epoch 1797708360, was expires 2026-12-21T19:26:00+00:00)
 
 Source: `github.com/alesha-pro/weird-silicon` scoped to `04-lazarus-crc/` — PIN `063d4e43b0018a066648b13bc0c42a55a02f220c` (single squashed commit; the SAME pin as Research 561/riir-infer 063 — one pinned clone covers every weird-silicon surface). MIT in-tree. Name-collision hazards carried in Research 579 §Name collisions AND in the rule doc comments (Lazarus ≠ the Microsoft backdoor paper; "meet-in-the-middle" spelled out, never the MITM acronym).
 
