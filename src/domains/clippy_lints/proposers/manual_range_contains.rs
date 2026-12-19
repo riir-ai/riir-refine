@@ -64,7 +64,6 @@ pub(crate) fn collect_edits(source: &str, file: &File) -> Vec<SourceEdit> {
         source,
         edits: Vec::new(),
         proven: BTreeMap::new(),
-        saved: BTreeMap::new(),
     };
     v.visit_file(file);
     v.edits
@@ -75,26 +74,21 @@ struct Collector<'a> {
     edits: Vec<SourceEdit>,
     /// Signature-proven scalar bindings of the enclosing fn (type text).
     proven: BTreeMap<String, String>,
-    /// The set to restore on fn exit (one-deep save).
-    saved: BTreeMap<String, String>,
 }
 
 impl<'ast> Visit<'ast> for Collector<'ast> {
     fn visit_item_fn(&mut self, f: &'ast ItemFn) {
-        let saved = std::mem::take(&mut self.proven);
-        self.proven = scalar_param_heads_over(f.sig.inputs.iter(), &f.block);
-        self.saved = saved;
-        syn::visit::visit_item_fn(self, f);
-        self.proven = std::mem::take(&mut self.saved);
+        self.visit_body(&f.sig, &f.block);
     }
 
     fn visit_impl_item_fn(&mut self, f: &'ast ImplItemFn) {
-        let saved = std::mem::take(&mut self.proven);
-        self.proven = scalar_param_heads_over(f.sig.inputs.iter(), &f.block);
-        self.saved = saved;
-        syn::visit::visit_impl_item_fn(self, f);
-        self.proven = std::mem::take(&mut self.saved);
+        self.visit_body(&f.sig, &f.block);
     }
+
+    // A binding in a nested constant can shadow a proven runtime parameter.
+    fn visit_expr_const(&mut self, _: &'ast syn::ExprConst) {}
+    fn visit_item_const(&mut self, _: &'ast syn::ItemConst) {}
+    fn visit_item_static(&mut self, _: &'ast syn::ItemStatic) {}
 
     fn visit_expr_binary(&mut self, b: &'ast ExprBinary) {
         syn::visit::visit_expr_binary(self, b);
@@ -104,7 +98,20 @@ impl<'ast> Visit<'ast> for Collector<'ast> {
     }
 }
 
-impl Collector<'_> {
+impl<'ast> Collector<'ast> {
+    fn visit_body(&mut self, sig: &'ast syn::Signature, block: &'ast syn::Block) {
+        // Range::contains and RangeInclusive::contains are non-const on Rust 1.99.
+        if sig.constness.is_some() {
+            return;
+        }
+        let saved = std::mem::replace(
+            &mut self.proven,
+            scalar_param_heads_over(sig.inputs.iter(), block),
+        );
+        self.visit_block(block);
+        self.proven = saved;
+    }
+
     fn try_rewrite(&self, b: &ExprBinary) -> Option<String> {
         if !matches!(b.op, BinOp::And(_)) {
             return None;
@@ -238,6 +245,28 @@ fn literal_text(e: &Expr, source: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::super::propose_fix;
+
+    #[test]
+    fn preserves_const_ranges_and_restores_outer_runtime_bindings() {
+        let source = r"
+pub const fn is_thermal_lod(b: u8) -> bool { b >= 6 && b <= 9 }
+impl T { const fn valid(b: u8) -> bool { b > 6 && b < 9 } }
+fn constants(b: u8) {
+    const C: bool = { let b = 7u8; b >= 6 && b <= 9 };
+    static S: bool = { let b = 7u8; b >= 6 && b <= 9 };
+    let _ = const { let b = 7u8; b >= 6 && b <= 9 };
+}
+fn check(b: u8) -> bool {
+    fn nested(x: u8) -> bool { x == 0 }
+    b >= 6 && b <= 9
+}
+";
+        let fixed = propose_fix("manual_range_contains", source).expect("runtime comparison");
+        assert_eq!(
+            fixed,
+            source.replace("    b >= 6 && b <= 9\n", "    (6..=9).contains(&b)\n")
+        );
+    }
 
     #[test]
     fn inclusive_left_form_fires() {
