@@ -9,7 +9,22 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 722 entries across 15 categories as of Batch 559 (Plan 573, Research
+//! 723 entries across 15 categories as of Batch 560 (Plan 574, Research
+//! 579: the weird-silicon `04-lazarus-crc` distill `rust_perf` half,
+//! `entries_193` ×1 + one count-neutral face on `entries_147` (B483).
+//! R `composable-target-search-meets-in-middle-hash-join`
+//! [complexity, BENCHABLE-shaped decision content: product-space
+//! enumeration under a cancellable composable target statistic →
+//! meet-in-the-middle hash join over per-axis deltas, 2·|P|^(k/2) vs
+//! |P|^k, every cheap-checksum hit a candidate confirmed by the
+//! expensive check — alesha-pro/weird-silicon @ `063d4e43` MIT;
+//! the pre-registered Plan 574 outcome gate PASSED at the counted cell:
+//! 4,194,304 enum byte-passes vs 128 MITM = 32,768× (bar 20×),
+//! bit-identical solution sets, the forced CRC-collision arm
+//! `sha_checks == 2`; raw-space delta algebra probe-verified this lane
+//! — the delta-shift GF(2) basis face folded into `entries_147`'s
+//! `context_notes`]. Fixtures `b560_perf_fixtures.rs` 5/5 standalone
+//! debug AND -O.) Prior 722 entries across 15 categories as of Batch 559 (Plan 573, Research
 //! 582: the 12-17 sweep's remaining `rust_perf` rows, `entries_192` ×2.
 //! R1 `two-level-segregated-fit-suballocator-bounded-empty-cache`
 //! [allocation: O(1) good-fit two-level free lists, split + coalesce,
@@ -1239,6 +1254,7 @@ mod entries_19;
 mod entries_190;
 mod entries_191;
 mod entries_192;
+mod entries_193;
 mod entries_20;
 mod entries_21;
 mod entries_22;
@@ -1816,6 +1832,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_190::entries());
     entries.extend(entries_191::entries());
     entries.extend(entries_192::entries());
+    entries.extend(entries_193::entries());
     Corpus::new(entries)
 }
 

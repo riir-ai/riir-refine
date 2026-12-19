@@ -1,5 +1,8 @@
 ## HISTORY.md — riir-refine
 
+## 2026-12-20 — Batch 560: the weird-silicon `04-lazarus-crc` MITM distill (Plan 574 / Research 579)
+
+LANDED on m3 by 04-lazarus-crc@m3 (claim epoch 1797708360; delegated-owner gate session `62f397f3-f59a-4212-aed3-077759f49a35` r1 REVISE → r2 AGREE). `entries_193` ×1 (`composable-target-search-meets-in-middle-hash-join`, complexity, BENCHABLE-shaped decision content — the pre-registered outcome gate PASSED: 4,194,304 enum byte-passes vs 128 MITM = 32,768× at the fixture scale, bit-identical solutions, the forced CRC-collision arm 2 hits/2 sha-checks/1 emit, max/OR decline pinned, honesty arms green, 5/5 both postures) + the count-neutral GF(2) delta-shift FACE on `entries_147` (B483). rust_perf 722→723; pins_manifest + the count web one-landing (total 2392). The lane's measured finding of record: the delta algebra composes in the RAW pre-xorout space (value-linear) — probe-pinned before the fixtures went green (the post-xorout form mismatches; the founding lesson recorded in the fixtures' header). Teardown: NONE — `.raw/weird-silicon` is Plan 559 T7's removal (verdict condition (a)). Source alesha-pro/weird-silicon @ `063d4e43` MIT (the same pin as Research 561 / riir-infer 063).
 ## 2026-12-20 — Batch 559 landed: the 12-17 sweep's remaining rust_perf rows (Plan 573) — 2 rules + 2 faces
 
 `feat:` on `develop` (amo, claude-da702a82@amo, claim `1e8194c0`). rust_perf 720→722 (`entries_192`):
