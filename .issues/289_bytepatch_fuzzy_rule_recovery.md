@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, six causes isolated, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797496246, expires 2026-12-19T08:30:46Z
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1695,5 +1695,36 @@ src/signature/fields.rs at 14. Neither row changed between five and six.
 Both changed rankings were unreadable_literal in iri-string examples
 flamegraph-parse and flamegraph-resolve. Only one project supplied
 incremental support at either rank one or five. Keep six offline.
-- [ ] Diagnose the four incomplete builds and two unmatched suggestions
+- [x] Diagnose the four incomplete builds and two unmatched suggestions
   without replacing archives or using diagnostic labels at ranking time.
+
+### Independent failure isolation · m3 · 2026-12-19 GMT+7
+
+Rust 1.99.0, original six BLAKE3-checked archives, default features,
+workspace all targets and the same three warning groups reproduced all
+four build failures. The following variations are diagnostic only.
+The frozen result remains failed with 20/24 scored.
+
+| Archive | Default failure | Separate diagnostic |
+|---|---|---|
+| const_format | src/lib.rs:509 explicitly rejects tests without __test | Enabling __test passed |
+| pin-project-lite | compiletest.rs and expandtest.rs require trybuild and macrotest | Neither appears in the packaged dev dependencies |
+| simdutf8 | Crate denies Clippy groups including pedantic and nursery | Capping lints at warn passed, ineligible for scoring |
+| sval | tags and value_derive examples cannot find sval_derive_macros | Enabling derive passed |
+
+Both unmatched suggestions were shared by five and six. In zune-jpeg
+src/components.rs:144 the trace! call produced the expected warning
+when log was enabled. A separate default-feature control replacing trace!
+with a direct format! also triggered the warning.
+
+In zvariant_utils src/signature/fields.rs, iter declares its own enum
+Fields at line 19. Replacing Fields::Static and Fields::Dynamic at 36–37
+with Self::Static and Self::Dynamic in a scratch copy produced E0533
+at both sites. The outer variants use named fields while the local
+variants are tuple constructors. This controlled substitution shows the
+risk. The complete proposer output still needs a regression test.
+
+- [ ] Exercise the actual use_self proposer on the nested type and a
+  non-shadowed control. Verify emitted edits compile and preserve binding.
+- [ ] Test logging macro eligibility against both feature sets without
+  consuming Clippy labels during ranking.
