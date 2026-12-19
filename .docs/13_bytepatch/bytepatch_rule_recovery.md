@@ -84,7 +84,7 @@ from = "hit"; to = "gates"
 from = "win"; to = "gates"; label = "only if it wins"
 ```
 
-## Where it stands (2026-12-18, Issue 289)
+## Where it stands (2026-12-19, Issue 289)
 
 - **T1 coverage census** at `d2322b767`: of 2,128 historical spans, 1,066
   carry at least one lint the clippy seed corpus knows (six repositories);
@@ -193,6 +193,12 @@ affected logging call. A Cargo feature name alone cannot establish
 this for an arbitrary macro. A mixed span with an unverified logging
 edit must abstain because insertion authorizes the whole rule.
 Diagnostic-backed format edits retain their existing behavior.
+
+On the [next independent cohort](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#guarded-transfer-results),
+five and six rules produced identical rankings on 529 spans across
+11 projects. Both recovered four top-one and ten top-five misses over
+baseline. Five more projects failed to build, leaving the full test
+incomplete. The sixth rule remains experimental.
 
 ## Replaying the lifetime guard
 

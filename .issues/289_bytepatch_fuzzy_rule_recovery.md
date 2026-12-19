@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer sweep and 16-project transfer pending, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, six-rule cost unmeasured · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1751,7 +1751,7 @@ Cargo stopped before scoring. Replacement `bb980c2d` uses a worktree at
 the lockfile digest and builds with `--locked`. The resolution is fresh.
 Neither the score nor the residue sweep measures six-rule overhead.
 
-- [ ] Record the consumer residue table from amo `fd4e7367`.
+- [x] Recorded the [consumer screen](#consumer-screen) from amo `fd4e7367`.
 - [x] Verified and appended the Gen 1 score from amo `bb980c2d` at
   `9de205f4`. Only the timestamp and revision differ from `d21fb12e`.
   Across 35 fixtures the run resolved 54 of 56 diagnostics and created
@@ -1808,5 +1808,88 @@ This sample cannot estimate workspace-wide prevalence.
 - `svgtypes-0.16.2` `9c9674446bf8dcd0192df5cd6259423b418cb7f174416f7b3c63885eb4242143`
 - `unicase-2.9.0` `6db1f0821590939fc74e8038d2e26aa2f63f52c54c7984f46ace0b981203544f`
 - `xmlparser-0.13.6` `3e08189b3ee729282731e5735b0f4d0cdd35fd275390afb584b34db9152fc302`
+
+</details>
+
+### Consumer screen
+
+Amo `fd4e7367` ran `cargo clippy --workspace --all-features --all-targets --keep-going`.
+The script counted emitted diagnostics by file and byte offset. It did
+not force `clippy::use_self` on. Ten repositories emitted no warnings
+of any kind. Three listed paths were absent (riir-armageddon, riir-burner,
+seal-remake-unity). Zero reported sites does not prove absence of old
+shadowing edits. The binding tests above exercise the guard directly.
+
+| repo | class | live sites |
+|---|---|---|
+| katgpt-rs | `use_self` | 0 |
+| katgpt-web | `use_self` | 0 |
+| riir-ai | `use_self` | 0 |
+| riir-auth | `use_self` | 0 |
+| riir-chain | `use_self` | 0 |
+| riir-refine | `use_self` | 0 |
+| riir-dao | `use_self` | 0 |
+| riir-dapps | `use_self` | 0 |
+| riir-deployer | `use_self` | 0 |
+| riir-game-sdk | `use_self` | 0 |
+| riir-mmorpg-examples | `use_self` | 0 |
+| riir-neuron-db | `use_self` | 0 |
+| riir-train | `use_self` | 0 |
+| riir-viewbridge | `use_self` | 0 |
+| seal-game-editor | `use_self` | 0 |
+| seal-remake | `use_self` | 0 |
+
+### Guarded transfer results
+
+Amo `a5ba1d54` failed the full gate. Eleven projects produced 529 paired
+rankings, including 145 positive and 298 clean spans. Five and six agreed
+on all 529. Neither lost a hit or displaced a correct rule. No unmatched
+insertions or blind labels appeared on the scored projects.
+
+| Depth | Baseline misses | Rescued by either control | Extra rescues by six |
+|---|---:|---:|---:|
+| 1 | 118 | 4 | 0 |
+| 3 | 114 | 10 | 0 |
+| 5 | 104 | 10 | 0 |
+| Pool | 58 | 10 | 0 |
+
+At rank one dpi, enumflags2 and powerfmt gained over baseline. At five,
+siphasher also gained. All eleven projects tied on six versus five at
+both depths. The residual probe found no remaining eligible top-one or
+top-five gains. Keep training stopped. No timing inference from this run.
+
+- [x] Diagnose the incomplete dissimilar, dtoa, mime, num-integer and
+  unicase archives with the pinned all-target flags (amo `6ddaaad4`).
+  Stable Rust rejected the nightly-only benchmark features in dissimilar,
+  dtoa and num-integer (E0554). Clippy reported redundant field names as
+  errors in mime and redundant `x @ _` patterns as errors in unicase.
+  No flags were relaxed and these archives remain in the denominator.
+
+- [ ] For the next sample, include every buildable archive from amo
+  `8c7793db` and disclose the rejected count separately. The eligibility
+  check discards diagnostic output and uses only all-target exit status.
+  Keep zero-positive projects visible and the original assertions intact.
+
+<details>
+<summary>Compatibility sample before filtering, BLAKE3</summary>
+
+- `aligned-0.4.3` `b5c47aac6f51756aa67e52a36b2f70f39d095c2845a7eb5b3b042f5d52435676`
+- `alloc-no-stdlib-2.0.4` `2a84ca3f346b8596e6a602eb9ffbe6a4f06e53c09f38ea7b189ee226bacf3593`
+- `bit_field-0.10.3` `7cc92a36be690fdb7bde08c33f13bfa443dbc86ff940bc2935cb227c401237e6`
+- `cranelift-bforest-0.135.7` `c6d4bf252ae4951423f5de12c3c5bdedb7de456484b9d8da461490109d7222aa`
+- `dirs-6.0.0` `0553e7e9826d7dd9f48bb4822b560c3cc5382b9eba33cc6493b6e061ff58a71f`
+- `downcast-rs-2.0.2` `1f62afec1f0e9a5b1b67e635c2db678f74ef10c378ac958cae0160cf641f3fad`
+- `embassy-futures-0.1.2` `aef55a9b448af88ea8bbc19997427871e66526590b5253628c80de57a35dd319`
+- `id-arena-2.3.0` `73c09dcbf3455aa87b8b36a413109ca180488d329c8096c4c42ac0edfde1ec44`
+- `lexical-parse-integer-1.0.6` `e4efefd309f91bf9e38aeab9678044a423beb4a6acd6b2d229e9f0b706575111`
+- `number_prefix-0.4.0` `87a7e46227796ceb40736daa857d15fabcde7607507a651d551179c0c7d5123d`
+- `numtoa-0.3.1` `ca19e5b9f481dd3c8a310ff679eae610fe243805bd14210006c638bcb12ea32b`
+- `parse_int-0.9.0` `1632161d8064ba8c1f4e1467ef4d0ba27afcf7f723c1f6f8d417a886a1350585`
+- `percent-encoding-2.3.2` `0186fadac50a37978cd1a885bd70a4f7a485de5d36c497aac3497b553b2b3ee4`
+- `pico-args-0.5.0` `bd084c3b8bcca76bb51297bb157a5b404dcf1a694403c8ac412af2015f672fb0`
+- `range-alloc-0.1.5` `1a74e6526137eb429fbec79ef4f3feb484ec450017998b2fa952938a965753de`
+- `rustc-hash-2.1.5` `55553643d83418c5dc6f5ed2277d558fb92fc36715fc8151b988953eca1d7006`
+- `thread_local-1.1.10` `325d6e328f2fe0a1409cc5c531d059a4b68ead100f27ed5cfc257f2b14bee677`
+- `xcursor-0.3.11` `b2e91e9a236ad1f9d33736da3d8cd473804ca6b2048cb76d1f432e46790cab21`
 
 </details>
