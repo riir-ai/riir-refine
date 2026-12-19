@@ -212,6 +212,12 @@ inserted digit separators. Six Clippy findings cleared with no new sites,
 the same nine tests passed and all 375 bytes of example output matched.
 The duplicated code still contributes just one independent project.
 
+In the earlier cohort, both iri-string 0.7.10 examples used the same
+million-iteration loop bound. Adding digit separators cleared both
+`unreadable_literal` findings without adding a Clippy site. The same 93
+tests passed before and after (amo `c22a7456`). Both examples ran silently.
+This replay verifies the edits without adding independent ranking evidence.
+
 ## Frozen six-rule timing
 
 The [paired release run and host record](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#frozen-six-rule-cost-verdict)

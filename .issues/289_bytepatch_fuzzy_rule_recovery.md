@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, allocation edits verified, quality support failed · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, allocation and iri-string edits verified, quality support failed · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1945,9 +1945,15 @@ from alloc-no-stdlib. No independent basis for training or promotion.
   Clippy cleared six distinct `unreadable_literal` sites and added none.
   The same nine all-target tests passed and the 375-byte example output
   matched exactly. Existing unrelated warnings remained.
-- [ ] Verify the two earlier iri-string 0.7.10 example edits separately
-  (amo `c22a7456`). These examples share a loop bound and count as one
-  project in the earlier cohort.
+- [x] Verify the two earlier iri-string 0.7.10 example edits separately.
+  On amo `c22a7456` (Rust 1.99.0, riir-refine `72cd8318f`), the proposer
+  changed only `0..1000000` to `0..1_000_000` in each example. Clippy
+  cleared `unreadable_literal` at examples/flamegraph-parse.rs line 4
+  and examples/flamegraph-resolve.rs line 13 with no new Clippy sites.
+  The same 93 all-target tests passed before and after. Both release
+  examples exited successfully with empty stdout, so the output comparison
+  provides no additional behavioral evidence. The two edits count as one
+  project in the earlier cohort and leave the paired support result unchanged.
 
 ### Six-rule timing setup
 
