@@ -12,16 +12,14 @@
 //! digits (`100`, `1023`, `1024`, `10000` — the boundary is digit COUNT,
 //! not value: `10000` is silent while `999999` fires), any existing
 //! underscore (even a bad grouping — that is `large_digit_groups`'
-//! territory), and hex/octal/binary notation. Note the `_`-separated
-//! suffix form (`1234567_i64`) REFUSES — the `_` guard runs first; the
-//! fixture uses the no-underscore suffix form only.
+//! territory), and octal/binary notation.
 //!
-//! Clippy's own suggestion is `MaybeIncorrect`; it does not matter here —
-//! regrouping decimal digits cannot change a literal's value, so this
-//! proposer is FIXABLE-tier (parse-only provable), not oracle-dependent.
+//! Clippy 1.99 also flags ungrouped hexadecimal integers at six digits.
+//! Group from the right in fours, preserving case, leading zeros and suffix.
+//! Macro token streams are opaque to the expression visitor.
 //!
-//! Guards (refuse): any `_` (already grouped), hex/octal/binary prefix
-//! (`0x`/`0o`/`0b`), float exponent (`1e6`, `1.5E3` — regrouping across
+//! Guards refuse existing digit separators, octal/binary prefixes and
+//! float exponents (`1e6`, `1.5E3` — regrouping across
 //! the exponent boundary changes nothing but the digits text is not a
 //! plain decimal), and non-digit/non-dot characters anywhere. The
 //! fraction part is regrouped left-to-right only when it has >3 digits
@@ -162,7 +160,11 @@ impl<'ast> Visit<'ast> for Collector<'_> {
                 return;
             }
         }
-        let Some(regrouped) = regroup(&text) else {
+        let replacement = match &e.lit {
+            Lit::Int(n) if text.starts_with("0x") => regroup_hex(&text, n.suffix()),
+            _ => regroup(&text),
+        };
+        let Some(regrouped) = replacement else {
             return;
         };
         if regrouped != text {
@@ -194,6 +196,24 @@ fn split_suffix(text: &str) -> (&str, &str) {
     } else {
         text.split_at(suf_start)
     }
+}
+
+// Use the parsed suffix because a..f (including e) are digits here.
+fn regroup_hex(text: &str, suffix: &str) -> Option<String> {
+    let body = text.strip_prefix("0x")?.strip_suffix(suffix)?;
+    let digits = if suffix.is_empty() {
+        body
+    } else {
+        body.strip_suffix('_').unwrap_or(body)
+    };
+    if digits.len() < 6 || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let mut out = String::with_capacity(text.len() + (digits.len() - 1) / 4);
+    out.push_str("0x");
+    group_right(&mut out, digits, 4);
+    out.push_str(&text[2 + digits.len()..]);
+    Some(out)
 }
 
 /// Regroup a plain decimal literal. `None` = refuse (not a plain
@@ -235,7 +255,8 @@ fn regroup(text: &str) -> Option<String> {
     if int_part.len() < 6 && !frac_long {
         return None;
     }
-    let mut out = group_right(int_part);
+    let mut out = String::with_capacity(text.len() + text.len() / 3);
+    group_right(&mut out, int_part, 3);
     if let Some(f) = frac_part {
         out.push('.');
         if f.len() > 3 {
@@ -248,23 +269,13 @@ fn regroup(text: &str) -> Option<String> {
     Some(out)
 }
 
-/// `1234567` → `1_234_567` (right-to-left groups of 3).
-fn group_right(digits: &str) -> String {
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    let first = digits.len() % 3;
-    let mut idx = 0usize;
-    while idx < digits.len() {
-        if idx > 0 {
+fn group_right(out: &mut String, digits: &str, width: usize) {
+    for (i, digit) in digits.bytes().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(width) {
             out.push('_');
         }
-        let end = if idx == 0 && first > 0 { first } else { 3 };
-        out.push_str(&digits[idx..idx + end]);
-        idx += end;
+        out.push(char::from(digit));
     }
-    if out.is_empty() {
-        out.push_str(digits);
-    }
-    out
 }
 
 /// `789012` → `789_012` (left-to-right groups of 3 — fraction digits).
@@ -282,10 +293,33 @@ fn group_left(digits: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{group_left, group_right, split_suffix};
+    use super::{group_left, split_suffix};
 
     fn fix(code: &str) -> Option<String> {
         super::super::propose_fix("unreadable_literal", code)
+    }
+
+    #[test]
+    fn hex_preserves_spelling_and_is_idempotent() {
+        for (before, after) in [
+            ("0x100000001b3", "0x100_0000_01b3"),
+            ("0xFEEDFACEu64", "0xFEED_FACEu64"),
+            ("0x00abcd_u32", "0x00_abcd_u32"),
+            ("0xabcdef", "0xab_cdef"),
+            ("0x0123456789abcdefusize", "0x0123_4567_89ab_cdefusize"),
+        ] {
+            let wrap = |n: &str| format!("fn f() {{ let x = {n}; }}");
+            let out = fix(&wrap(before)).expect("long hex integer");
+            assert_eq!(out, wrap(after));
+            assert!(fix(&out).is_none());
+        }
+    }
+
+    #[test]
+    fn hex_leaves_short_grouped_and_macro_tokens_alone() {
+        assert!(
+            fix("fn f() { let _ = (0x12345u64, 0x1234_5678, stringify!(0xDEADBEEF)); }").is_none()
+        );
     }
 
     #[test]
@@ -350,8 +384,8 @@ mod tests {
 
     #[test]
     fn grouping_arithmetic() {
-        assert_eq!(group_right("1234567"), "1_234_567");
-        assert_eq!(group_right("123456"), "123_456");
+        assert_eq!(super::regroup("1234567").as_deref(), Some("1_234_567"));
+        assert_eq!(super::regroup("123456").as_deref(), Some("123_456"));
         assert_eq!(group_left("789012"), "789_012");
         assert_eq!(group_left("789"), "789");
     }
