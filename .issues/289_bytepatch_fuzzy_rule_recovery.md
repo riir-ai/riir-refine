@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, allocation and iri-string edits verified, quality support failed · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, allocation and iri-string edits verified, quality support failed, 32 additional archives frozen · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -2075,3 +2075,58 @@ at 1233 with `core::hint::black_box(())` produced that diagnostic at 1233.
 This unit-returning control only tests lint applicability. It changes
 behavior and is never a proposed edit. Retain both original unmatched
 counts and abstain when target coverage or a tail's return type is unknown.
+
+## Independent sample of 32 archives
+
+- [ ] Screen all 32 pins using Rust 1.99.0, locked default features and
+  all workspace targets. Report fetch failures separately. Retain only exit
+  status before scoring and include every eligible project, even with no hits.
+- [ ] Compare guarded six against five and incumbent at the frozen depths
+  and report unmatched, lost and displaced sites. Apply the existing paired
+  support test at ranks one and five separately from the earlier cohorts.
+
+The local Cargo cache supplied this convenience sample. Order by ascending
+BLAKE2s of `289-dec19-` plus archive stem. Select the first 32 distinct crate
+names and repository URLs with a library, lockfile of at most 45 packages,
+at most three direct dependencies in the main dependencies table, no explicit
+build script, and 60,000–450,000 bytes of Rust under src. Exclude names
+appearing in this issue at `0bfab26c9`. URL uniqueness alone cannot rule out
+shared source. Group related wins before drawing conclusions. No timing rerun.
+
+<details>
+<summary>Frozen archive stems and BLAKE3 digests</summary>
+
+- `polling-3.11.0` `c27a1b7663112ea65dd7b923724d0a63f1f4b733319ea2e469b84be480a3c6b6`
+- `font-types-0.10.0` `c50e2819ca16e5c8be62dbfa98fa3522760b9d0f45f26342e46d0f57f3a088ec`
+- `objc2-core-audio-types-0.3.2` `1e6889184f905526e83f53aa3474129766ceb0b63736cf44700dbd2ab061a3c0`
+- `futures-channel-0.3.34` `4ebbd96215e13f95d5cf6022a11cb30d65ff9ea7b420dbe075e6022cfb9c1e95`
+- `sha2-0.11.1` `a0fd068608e9b633c3f99d96d571bf898a3637f9f5e5a0f422b4f0e78c2a4153`
+- `twox-hash-2.1.4` `62114362cfd613f4a1889fbc6541e1a43c01b76d4e0852997fe5a6a8bfde945a`
+- `zerocopy-derive-0.8.27` `9a9fa3db61d288675f7762981c9cf2318073bc001598eabdcd6079ee1f61b137`
+- `lru-0.18.5` `739b9334a45dc405c66fe8a79d1bc6e6bd9fdba22e44610acbb1825ac0135e49`
+- `clipboard-win-5.4.1` `721b6608530d7d1e5c9d5b60c4fd9e1bb4d259edd05c80407ba9f4e13911b01c`
+- `coreaudio-rs-0.12.1` `0c83f7d5845ca4fc7c2f62707a75044269e36a5ee5b9553610a49d5f2db47c65`
+- `redox_syscall-0.7.5` `63992b4361ebed28b1c5d41000eddf1bfaf58a115655a41ed028c2afc740f77d`
+- `rustls-pki-types-1.12.0` `b42431b5e9e45c218422fb04e25d15c320147854139a05d82974012e6bdaf97b`
+- `aws-smithy-schema-0.1.0` `43fb1a8e74b570dfdbfd56607bb7d4f7d8244be09a9be1d582d4e018eb0fdf98`
+- `wayland-scanner-0.31.7` `d079308f96a7b9be34df1b76e2ccd5b1991924fc3cbd1444db19b42d86379928`
+- `toml_parser-1.1.3+spec-1.1.0` `175adb207301c6f8c3a0399bb10b9f27a1797d15594435c56f09222a84b6eff9`
+- `lyon_algorithms-1.0.16` `812c9b5b611666b1018ab2f95ca439605874fca7c6eb6e38cfa855a01f90754c`
+- `mio-1.2.1` `b48e64cf8f7ef3528efd44e32477c8bb453c56ed250a98c58521c01c54670938`
+- `parley_data-0.9.0` `afb768669cfa6430b948c99d034bfbcc61c5cf5377b3211142348707bc2f4281`
+- `bitflags-2.13.1` `2f430a2aaec6481f9f42b174a83f70b8b20398e0de512e16244d1d90007a95b8`
+- `memmap2-0.9.12` `c60d0678ffe71bd4827eea1bc9e9e4b3cc3d834b37fd9fbc93f8c0ddc285c1eb`
+- `yoke-0.8.1` `f576159eb6ec769a7f806d456a437699f8b04f9a2d944ee54891f1fd124814bd`
+- `guillotiere-0.7.0` `96f2bc9875dc242bcb47039b4c2cafbff74b3d96b21987980d0f230c2d3643a6`
+- `ctutils-0.4.6` `60c886bc49a5d3187ca4ea3afdb64ea3f047c9df842f5d69fe7e9cecda50f922`
+- `console-0.16.3` `da27e2009fcc33c3c005dfa6ad5eb584e153863c2bf7c95d335916c405b429f3`
+- `rust-ini-0.21.3` `9ca46f93ede294c15834ae82674b9c9012031a548b0cc1cb49994c29cc52c499`
+- `enumset-1.1.15` `a646046cd862d9a7d36a6b296e2fab0e69751f898981157669c581cac9dbc5f7`
+- `security-framework-sys-2.15.0` `020c9957e826ad67be77c789f2699a5533978a60830d30f787dffea7e15602ff`
+- `const-oid-0.10.2` `477e0c0a0bf6393b2c72d1124cd466f4302f2e3230ccb87aeae473db10601647`
+- `windows-collections-0.2.0` `fcb8d8258336ec9002669508f41f9c89c51b1ad898989a8b2f21e00f05340ef1`
+- `xxhash-rust-0.8.19` `ad1fe71e46f4ed54c21a7ea509c5da67af73db0ca72b78f9102eb58df25f4c76`
+- `pin-project-internal-1.1.13` `17d587b1051a5da3f5215f81f88847ae2086b6c0a0564aa2073b9a4144265c56`
+- `bit-vec-0.10.2` `b32266da2a954b77fcdef51492c9fce5784000e14cb2852cb3cc8ad56557ab5b`
+
+</details>
