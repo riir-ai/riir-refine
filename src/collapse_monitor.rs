@@ -125,6 +125,23 @@ pub struct CollapseMetrics {
     pub same_rule_retrieval_rate: f32,
     /// Distinct rules among all retrieved trajectories.
     pub distinct_rules_retrieved: usize,
+    /// Issue 296 — how many picks the parsimony layer decided during this
+    /// measurement. Always 0 unless the measurement armed the layer (the
+    /// collapse-report lane's PROMOTE-ONLY env); part of the determinism
+    /// signature so an armed double-run gates on it too.
+    pub parsimony_tiebreaks: usize,
+}
+
+/// Measure the collapse signature of the real retrieval loop over a fixed
+/// fixture span set, against one memory (store condition). The incumbent
+/// posture — parsimony never armed (the field stays zero).
+#[must_use]
+pub fn measure<E: HealEntry>(
+    memory: &LatentFixMemory,
+    spans: &[(&str, &str)],
+    corpus: &[E],
+) -> CollapseMetrics {
+    measure_with_parsimony(memory, spans, corpus, false)
 }
 
 /// Measure the collapse signature of the real retrieval loop over a fixed
@@ -142,21 +159,29 @@ pub struct CollapseMetrics {
 /// 5. `HealPipeline::heal(rule, buggy, corpus)` with the measured memory
 ///    installed — the real selection verdict (`HealResult.source`).
 ///
+/// `parsimony = true` arms the Issue-296 exact-tie parsimony layer inside
+/// the measured pipeline (report lane only — the count lands in the
+/// metrics and the determinism signature, never in the collapse math).
+///
 /// Deterministic: no RNG, no wall-clock, insertion-order iteration. Pinned
 /// by the committed double-run gate (`collapse_monitor_is_deterministic`).
 #[must_use]
 #[allow(clippy::too_many_lines)]
 // mirrors heal()'s own Steps 1-5 one-for-one; splitting it would separate the loop from the thing measured
 #[allow(clippy::cast_precision_loss)] // counts ≤ 8241 rows / 48 spans — exact in f32 by orders of magnitude
-pub fn measure<E: HealEntry>(
+pub fn measure_with_parsimony<E: HealEntry>(
     memory: &LatentFixMemory,
     spans: &[(&str, &str)],
     corpus: &[E],
+    parsimony: bool,
 ) -> CollapseMetrics {
     // Install the measured memory into a real pipeline (same content, same
     // order — retrieval iterates the Vec in insertion order).
     let owned: Vec<FixTrajectory> = memory.iter().cloned().collect();
     let mut pipeline = HealPipeline::new(TernaryDrafter::fallback(), RustAnalyzerPruner::new());
+    if parsimony {
+        pipeline = pipeline.with_parsimony_tiebreak();
+    }
     *pipeline.memory_mut() = LatentFixMemory::from_trajectories(owned);
 
     let mut drafter = TernaryDrafter::fallback();
@@ -268,6 +293,7 @@ pub fn measure<E: HealEntry>(
         pooled_rule_entropy: normalized_entropy(&pooled_counts),
         same_rule_retrieval_rate: ratio(same_rule, retrieved_total),
         distinct_rules_retrieved: pooled_rule_counts.len(),
+        parsimony_tiebreaks: pipeline.parsimony_tiebreak_count(),
     }
 }
 
@@ -295,22 +321,56 @@ fn retrieved_rule_counts<'a>(
 
 /// Shared tail of the `--collapse-report` bin mode + the audit script's
 /// §1c: measure, double-run for the determinism check, print one line with
-/// the verdict. Returns the first run's metrics.
+/// the verdict. Returns the first run's metrics. The incumbent posture —
+/// parsimony never armed.
 pub fn collapse_report_common<E: HealEntry>(
     label: &str,
     memory: &LatentFixMemory,
     spans: &[(&str, &str)],
     corpus: &[E],
 ) -> CollapseMetrics {
-    let a = measure(memory, spans, corpus);
-    let b = measure(memory, spans, corpus);
+    collapse_report_common_with(label, memory, spans, corpus, false)
+}
+
+/// [`collapse_report_common`] with the Issue-296 parsimony layer armed
+/// inside the measured pipeline. When armed, one extra line prints the
+/// layer's tie-break count — the falsifier's per-window read (a real store
+/// with zero counts closes Issue 296 NEGATIVE).
+pub fn collapse_report_common_with<E: HealEntry>(
+    label: &str,
+    memory: &LatentFixMemory,
+    spans: &[(&str, &str)],
+    corpus: &[E],
+    parsimony: bool,
+) -> CollapseMetrics {
+    let a = measure_with_parsimony(memory, spans, corpus, parsimony);
+    let b = measure_with_parsimony(memory, spans, corpus, parsimony);
     let det = if a.bit_signature() == b.bit_signature() {
         "deterministic"
     } else {
         "NON-DETERMINISTIC"
     };
     println!("{} [{det}]", a.report(label));
+    if parsimony {
+        println!(
+            "parsimony tiebreaks: {} (armed window — a real store with zero closes Issue 296 NEGATIVE)",
+            a.parsimony_tiebreaks
+        );
+    }
     a
+}
+
+/// Issue 296 — PROMOTE-ONLY per the env-switch law: arms the parsimony
+/// layer inside the collapse-report measurement lane (the standing
+/// real-store heal runner). The exact literals `1`/`true`/`on` arm;
+/// everything else (unset included) keeps the incumbent measurement
+/// byte-identical.
+#[must_use]
+pub fn parsimony_lane_armed() -> bool {
+    matches!(
+        std::env::var("RIIR_REFINE_PARSIMONY_TIEBREAK").as_deref(),
+        Ok("1" | "true" | "on")
+    )
 }
 
 impl CollapseMetrics {
@@ -320,7 +380,7 @@ impl CollapseMetrics {
     pub fn bit_signature(&self) -> String {
         format!(
             "spans={} rows={} draft={} retr={} memc={} pool={} pmf={:.6e} psmf={:.6e} \
-             mw={} dw={} dec={} mwr={:.6e} h_span={:.6e} h_pool={:.6e} same={:.6e} dist={}",
+             mw={} dw={} dec={} mwr={:.6e} h_span={:.6e} h_pool={:.6e} same={:.6e} dist={} par={}",
             self.spans,
             self.store_size,
             self.drafter_spans,
@@ -336,7 +396,8 @@ impl CollapseMetrics {
             self.per_span_topk_entropy,
             self.pooled_rule_entropy,
             self.same_rule_retrieval_rate,
-            self.distinct_rules_retrieved
+            self.distinct_rules_retrieved,
+            self.parsimony_tiebreaks
         )
     }
 

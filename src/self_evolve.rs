@@ -442,6 +442,19 @@ pub struct HealPipeline {
     /// observed set explains least), and [`Self::report_outcome`] observes
     /// each reported fix direction so σ² collapses where evidence exists.
     gp: Option<crate::gp_acquisition::GpAcquisition>,
+    /// Issue 296 — the exact-tie parsimony layer (reflex Research 021 track
+    /// B transfer of the Cyborg-LM best-set rule). `false` by default →
+    /// selection is bit-identical to the pre-296 path; installed via
+    /// [`Self::with_parsimony_tiebreak`]. It fires only on combined-score
+    /// ties that REACH it (payoff exactly equal, and σ² exactly equal or
+    /// absent) — never overrides payoff, never displaces σ². The paper's
+    /// rule is a near-tie + size band ("within 0.001 … at most 10 bytes
+    /// larger"); the ε-band half is REFUSED here (the Issue-048-T3
+    /// `==`-is-the-design law) — this is the lawful exact-tie subset.
+    parsimony: bool,
+    /// How many picks the parsimony layer decided (report-only counter —
+    /// the per-run falsifier read; always 0 on a default pipeline).
+    parsimony_tiebreaks: usize,
 }
 
 impl HealPipeline {
@@ -476,6 +489,8 @@ impl HealPipeline {
             #[cfg(feature = "contrastive_scope")]
             scope_scratch: Vec::new(),
             gp: None,
+            parsimony: false,
+            parsimony_tiebreaks: 0,
         }
     }
 
@@ -501,6 +516,33 @@ impl HealPipeline {
     #[must_use]
     pub fn has_gp_tiebreak(&self) -> bool {
         self.gp.is_some()
+    }
+
+    /// Issue 296 — install the exact-tie parsimony layer: a combined-score
+    /// tie that reaches it (σ² equal, or no GP installed) resolves toward
+    /// the smaller fix (`Candidate.code` byte length ascending); equal
+    /// length keeps first-index. Payoff strictly greater always wins and
+    /// σ² strictly higher always wins regardless of size. Default pipeline
+    /// (not installed) is bit-identical — pinned by test.
+    #[must_use]
+    pub fn with_parsimony_tiebreak(mut self) -> Self {
+        self.parsimony = true;
+        self
+    }
+
+    /// Whether the parsimony tie-break is installed (Issue 296).
+    #[must_use]
+    pub fn has_parsimony_tiebreak(&self) -> bool {
+        self.parsimony
+    }
+
+    /// How many picks the parsimony layer decided in this pipeline's
+    /// lifetime (report-only — the falsifier's per-run read: a real
+    /// campaign window with zero exact-post-σ² ties closes Issue 296
+    /// NEGATIVE and the layer retires as dead weight).
+    #[must_use]
+    pub fn parsimony_tiebreak_count(&self) -> usize {
+        self.parsimony_tiebreaks
     }
 
     /// Install the input-scope gate (Bench 669 consumer adoption, Plan 016).
@@ -609,15 +651,17 @@ impl HealPipeline {
             } else {
                 compose(product, evo_score, reliability)
             };
-            // Issue 048 T3 — GP acquisition tie-break: lexicographic AFTER
-            // the combined score. Fires ONLY on exact f32 equality (the
-            // unseen-candidate shape: belief(0,0) both sides + a tied
-            // evolution score); prefers the higher posterior-variance
-            // direction. Never overrides payoff — a strictly greater
-            // combined score always wins regardless of σ². The strict `==`
-            // is the DESIGN: an epsilon compare would let near-ties trigger
-            // the σ² override, which is exactly what "never overriding
-            // payoff" forbids.
+            // Issue 048 T3 — GP acquisition tie-break, then Issue 296 — the
+            // parsimony layer: lexicographic AFTER the combined score. Fires
+            // ONLY on exact f32 equality (the unseen-candidate shape: belief
+            // (0,0) both sides + a tied evolution score); σ² strictly higher
+            // wins first, strictly lower loses, and a tie that survives σ²
+            // (equal σ², or no GP) hands to the smaller fix when the layer
+            // is installed. Never overrides payoff — a strictly greater
+            // combined score always wins regardless of σ² or size. The
+            // strict `==` gates are the DESIGN (Issue 048 T3): an epsilon
+            // compare would let near-ties trigger the σ² override, which is
+            // exactly what "never overriding payoff" forbids.
             #[allow(clippy::float_cmp)]
             let takes = match best {
                 None => true,
@@ -625,12 +669,16 @@ impl HealPipeline {
                     if combined > best_score {
                         true
                     } else if combined == best_score {
-                        match &self.gp {
-                            Some(gp) => {
-                                gp.sigma_sq(&cand.direction)
-                                    > gp.sigma_sq(&candidates[best_idx].direction)
-                            }
-                            None => false,
+                        let sigma = self.gp.as_ref().map(|gp| {
+                            (
+                                gp.sigma_sq(&cand.direction),
+                                gp.sigma_sq(&candidates[best_idx].direction),
+                            )
+                        });
+                        match sigma {
+                            Some((cand_sq, best_sq)) if cand_sq > best_sq => true,
+                            Some((cand_sq, best_sq)) if cand_sq < best_sq => false,
+                            _ => self.parsimony_takes(cand, &candidates[best_idx]),
                         }
                     } else {
                         false
@@ -654,6 +702,20 @@ impl HealPipeline {
             best_score
         };
         (best_idx, best_score)
+    }
+
+    /// Issue 296 — the parsimony layer's verdict for one exact tie: the
+    /// smaller fix wins (strict `<`; equal length keeps the incumbent, so
+    /// first-index order survives as the final fallback). Increments the
+    /// report-only counter exactly when the layer DECIDES a pick — the
+    /// count a real campaign window reads against the pre-registered
+    /// falsifier.
+    fn parsimony_takes(&mut self, cand: &Candidate, incumbent: &Candidate) -> bool {
+        if !self.parsimony || cand.code.len() >= incumbent.code.len() {
+            return false;
+        }
+        self.parsimony_tiebreaks += 1;
+        true
     }
 
     /// Issue 251: does the product law score this pool? Only in
@@ -2028,5 +2090,307 @@ mod tests {
             p.heal("needless_return", "fn a() { return 1; }", &corpus)
                 .is_some()
         );
+    }
+
+    // ── Issue 296 — exact-tie parsimony layer ───────────────────────
+
+    #[test]
+    fn parsimony_tiebreak_default_has_none_installed() {
+        let p = make_pipeline();
+        assert!(
+            !p.has_parsimony_tiebreak(),
+            "default: parsimony not installed → bit-identical pre-296"
+        );
+        assert_eq!(p.parsimony_tiebreak_count(), 0, "counter starts at zero");
+    }
+
+    /// The 048 exact-tie shape (three identical-stat candidates under a
+    /// fresh neutral evolution layer) with lengths 22 / 36 / 12: no GP,
+    /// parsimony installed → the smallest code wins (one counter flip);
+    /// the DEFAULT pipeline stays first-index (the long drafter pick) with
+    /// the counter at zero — the bit-identity pin arm.
+    #[test]
+    fn parsimony_smallest_code_wins_exact_tie_no_gp() {
+        let corpus = mock_corpus();
+        let long_a = "fn a() { 1 } // padded-past-the-drafter-pick";
+        assert!(long_a.len() > corpus[0].fixed_code.len());
+        let short_b = "fn b() { 2 }";
+        assert!(short_b.len() < corpus[0].fixed_code.len());
+        let mut p_pars = make_pipeline();
+        p_pars.seed_trajectory(FixTrajectory::new(
+            "needless_return".to_string(),
+            "fn a() { return 1; }".to_string(),
+            long_a.to_string(),
+        ));
+        p_pars.seed_trajectory(FixTrajectory::new(
+            "needless_return".to_string(),
+            "fn b() { return 2; }".to_string(),
+            short_b.to_string(),
+        ));
+        let mut p_pars = p_pars.with_parsimony_tiebreak();
+        // The tie premise, asserted empirically like 048: a fresh evolution
+        // layer scores both directions equally.
+        let dir_a = embed_helper("needless_return", long_a);
+        let dir_b = embed_helper("needless_return", short_b);
+        assert_eq!(
+            p_pars.evolution.score_candidate("needless_return", &dir_a),
+            p_pars.evolution.score_candidate("needless_return", &dir_b),
+            "test premise: fresh evolution layer must tie the directions"
+        );
+        let r = p_pars
+            .heal("needless_return", "fn a() { return 1; }", &corpus)
+            .unwrap();
+        assert_eq!(r.fixed_code, short_b, "exact tie, no GP → smallest code");
+        assert_eq!(
+            p_pars.parsimony_tiebreak_count(),
+            1,
+            "the layer decided exactly one pick (the memB flip)"
+        );
+
+        // The default twin: same pool, no parsimony → first-index (the
+        // drafter candidate, pushed first), counter untouched.
+        let mut p_def = make_pipeline();
+        p_def.seed_trajectory(FixTrajectory::new(
+            "needless_return".to_string(),
+            "fn a() { return 1; }".to_string(),
+            long_a.to_string(),
+        ));
+        p_def.seed_trajectory(FixTrajectory::new(
+            "needless_return".to_string(),
+            "fn b() { return 2; }".to_string(),
+            short_b.to_string(),
+        ));
+        let r0 = p_def
+            .heal("needless_return", "fn a() { return 1; }", &corpus)
+            .unwrap();
+        assert_eq!(
+            r0.fixed_code, corpus[0].fixed_code,
+            "no parsimony → first-index tie order (the pre-296 behavior)"
+        );
+        assert_eq!(p_def.parsimony_tiebreak_count(), 0);
+    }
+
+    /// σ² strictly higher wins even with parsimony installed — the layer
+    /// never displaces 048. The σ² winner (unobserved direction) carries
+    /// the LONGEST code to prove size played no part; the counter stays at
+    /// zero because the σ² step decided every contested pick.
+    #[test]
+    fn parsimony_never_displaces_sigma() {
+        let long_b = "fn b() { 2 } // the-longest-candidate-in-this-tie-pool";
+        let mut p = make_pipeline();
+        p.seed_trajectory(FixTrajectory::new(
+            "needless_return".to_string(),
+            "fn a() { return 1; }".to_string(),
+            "fn a() { 1 }".to_string(),
+        ));
+        p.seed_trajectory(FixTrajectory::new(
+            "needless_return".to_string(),
+            "fn b() { return 2; }".to_string(),
+            long_b.to_string(),
+        ));
+        let dir_a = embed_helper("needless_return", "fn a() { 1 }");
+        let dir_draft = embed_helper("needless_return", mock_corpus()[0].fixed_code.as_str());
+        let p = p.with_gp_tiebreak([dir_a, dir_draft]);
+        let mut p = p.with_parsimony_tiebreak();
+        let corpus = mock_corpus();
+        let r = p
+            .heal("needless_return", "fn a() { return 1; }", &corpus)
+            .unwrap();
+        assert_eq!(
+            r.fixed_code, long_b,
+            "the unobserved direction's higher σ² wins; parsimony never consulted"
+        );
+        assert_eq!(
+            p.parsimony_tiebreak_count(),
+            0,
+            "σ² decided every contested pick — the counter must stay zero"
+        );
+    }
+
+    /// Exact tie + GP installed + EXACTLY equal σ² → the smaller code wins
+    /// (the new layer). The equal-σ² pair is found by a bounded search over
+    /// a fixture family rather than pinned by hand: with an EMPTY GP the
+    /// posterior is the prior, σ²(x) = ‖x‖² (the linear kernel), so two
+    /// candidates tie on σ² exactly when their embedded norms' f64→f32
+    /// casts collide. The search is deterministic (BLAKE3 embeds + IEEE f64
+    /// folds — same result every run, every platform); a miss fails loud.
+    #[test]
+    fn parsimony_decides_after_equal_sigma() {
+        let rule = "needless_return";
+        let sq_of = |code: &str| -> f32 {
+            let d = crate::embedder::embed(rule, code);
+            // mirror gp_acquisition's empty-model σ²: the exact-order f64
+            // dot of d with itself, cast to f32
+            let mut s = 0.0f64;
+            for slot in d {
+                s += f64::from(slot) * f64::from(slot);
+            }
+            s as f32
+        };
+        // base_a produces the longer codes; base_b the shorter — any hit
+        // pair keeps len(b) < len(a) by the explicit filter below.
+        let variants = |base: &str| -> Vec<(String, f32)> {
+            (0..16384)
+                .map(|n| {
+                    let code = format!("{base}{n}");
+                    let sq = sq_of(&code);
+                    (code, sq)
+                })
+                .collect()
+        };
+        let a_vars = variants("fn a() { 1 } // long-padded-candidate-pad-");
+        let b_vars = variants("fn b() { 2 } // x");
+        // Retrieval ranks by dot(query_dir, traj_dir) (the BM25/trust axes
+        // are identical across the pair) — mirror it so the searched pair
+        // is pinned with the LONG fix retrieving FIRST: then the short fix
+        // arrives at the tie as the challenger and the layer must flip.
+        let query_dir = crate::embedder::embed(rule, "fn a() { return 1; }");
+        let dot_of = |dir: &crate::embedder::Direction| -> f64 {
+            let mut s = 0.0f64;
+            for i in 0..crate::embedder::EMBED_DIM {
+                s += f64::from(query_dir[i]) * f64::from(dir[i]);
+            }
+            s
+        };
+        let mut b_by_sq: std::collections::HashMap<u32, &String> =
+            std::collections::HashMap::with_capacity(b_vars.len());
+        for (code, sq) in &b_vars {
+            b_by_sq.entry(sq.to_bits()).or_insert(code);
+        }
+        let mut pair = None;
+        for (code_a, sq_a) in &a_vars {
+            if let Some(code_b) = b_by_sq.get(&sq_a.to_bits()) {
+                if code_b.len() < code_a.len()
+                    && dot_of(&crate::embedder::embed(rule, code_a))
+                        > dot_of(&crate::embedder::embed(rule, code_b)) + 1e-3
+                {
+                    pair = Some((code_a.clone(), (*code_b).clone()));
+                    break;
+                }
+            }
+        }
+        let (code_a, code_b) =
+            pair.expect("no exact-σ² collision in the fixture family — widen the search");
+        assert!(code_b.len() < code_a.len());
+
+        // The corpus fix needs σ² strictly BELOW the pair's so the drafter
+        // candidate loses its own σ² contests and the final contested pair
+        // is exactly (memA, memB). Searched the same deterministic way.
+        let mut corpus_fix = None;
+        for n in 0..4096u32 {
+            let code = format!("fn foo() -> i32 {{ 42 }} // c{n}");
+            if sq_of(&code) < sq_of(&code_a) {
+                corpus_fix = Some(code);
+                break;
+            }
+        }
+        let corpus_fix =
+            corpus_fix.expect("no below-pair corpus fix in the fixture family — widen");
+        let corpus = vec![ClippyFixEntry {
+            lint_name: rule.to_string(),
+            lint_group: "style".to_string(),
+            buggy_code: "fn foo() -> i32 { return 42; }".to_string(),
+            fixed_code: corpus_fix,
+        }];
+
+        let mut p = make_pipeline();
+        p.seed_trajectory(FixTrajectory::new(
+            rule.to_string(),
+            "fn a() { return 1; }".to_string(),
+            code_a.clone(),
+        ));
+        p.seed_trajectory(FixTrajectory::new(
+            rule.to_string(),
+            "fn b() { return 2; }".to_string(),
+            code_b.clone(),
+        ));
+        // The tie premise (fresh layer ties both directions) + the equal-σ²
+        // premise, both asserted on the actual candidate embeddings.
+        let dir_a = crate::embedder::embed(rule, &code_a);
+        let dir_b = crate::embedder::embed(rule, &code_b);
+        assert_eq!(
+            p.evolution.score_candidate(rule, &dir_a),
+            p.evolution.score_candidate(rule, &dir_b),
+            "test premise: fresh evolution layer must tie the directions"
+        );
+        let gp = crate::gp_acquisition::GpAcquisition::new();
+        assert_eq!(
+            gp.sigma_sq(&dir_a),
+            gp.sigma_sq(&dir_b),
+            "test premise: the searched pair must tie σ² exactly"
+        );
+        let mut p = p.with_gp_tiebreak([]);
+        let mut p = p.with_parsimony_tiebreak();
+        let r = p
+            .heal("needless_return", "fn a() { return 1; }", &corpus)
+            .unwrap();
+        assert_eq!(
+            r.fixed_code, code_b,
+            "equal σ² after the GP step → the smaller fix wins"
+        );
+        assert_eq!(
+            p.parsimony_tiebreak_count(),
+            1,
+            "the layer decided exactly one pick (the memB flip over memA)"
+        );
+    }
+
+    /// Arms (iv)+(v): a strictly-greater combined score wins regardless of
+    /// code size — with GP AND without — and the counter stays at zero
+    /// (parsimony is only ever consulted on exact ties).
+    #[test]
+    fn parsimony_never_overrides_payoff() {
+        let long_a = "fn a() { 1 } // the-payoff-winner-carries-a-long-code";
+        let short_b = "fn b() { 2 }";
+        assert!(long_a.len() > short_b.len());
+        let corpus = mock_corpus();
+
+        let seed = |p: &mut HealPipeline| {
+            p.seed_trajectory(FixTrajectory::new(
+                "needless_return".to_string(),
+                "fn a() { return 1; }".to_string(),
+                long_a.to_string(),
+            ));
+            p.seed_trajectory(FixTrajectory::new(
+                "needless_return".to_string(),
+                "fn b() { return 2; }".to_string(),
+                short_b.to_string(),
+            ));
+            for _ in 0..10 {
+                p.report_outcome(
+                    "needless_return",
+                    "fn a() { return 1; }",
+                    long_a,
+                    true,
+                    false,
+                );
+            }
+        };
+
+        // (iv) with GP seeded toward the WINNER's direction (σ² prefers the
+        // loser) — payoff still picks the strictly-better long fix.
+        let mut p_gp = make_pipeline();
+        seed(&mut p_gp);
+        let dir_a = embed_helper("needless_return", long_a);
+        let p_gp = p_gp.with_gp_tiebreak([dir_a]);
+        let mut p_gp = p_gp.with_parsimony_tiebreak();
+        let r_gp = p_gp
+            .heal("needless_return", "fn a() { return 1; }", &corpus)
+            .unwrap();
+        assert_eq!(
+            r_gp.fixed_code, long_a,
+            "strictly better score wins regardless of σ² or size"
+        );
+        assert_eq!(p_gp.parsimony_tiebreak_count(), 0);
+
+        // (v) the no-GP twin: same verdict, counter still zero.
+        let mut p_no = make_pipeline();
+        seed(&mut p_no);
+        let mut p_no = p_no.with_parsimony_tiebreak();
+        let r_no = p_no
+            .heal("needless_return", "fn a() { return 1; }", &corpus)
+            .unwrap();
+        assert_eq!(r_no.fixed_code, long_a);
+        assert_eq!(p_no.parsimony_tiebreak_count(), 0);
     }
 }

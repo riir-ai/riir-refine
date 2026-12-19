@@ -16391,7 +16391,13 @@ fn main() {
     if args.collapse_report {
         #[cfg(feature = "latent_retrieval")]
         {
-            use riir_refine::collapse_monitor::collapse_report_common;
+            use riir_refine::collapse_monitor::{
+                collapse_report_common_with, parsimony_lane_armed,
+            };
+            // Issue 296 — the falsifier's runner: PROMOTE-ONLY env arms the
+            // exact-tie parsimony layer inside the measured pipelines; the
+            // armed window's count line is the pre-registered read.
+            let parsimony_lane = parsimony_lane_armed();
             let spans = riir_refine::draft::eval_fixtures_clippy::CLIPPY_SPANS;
             let corpus = riir_refine::build_seed_corpus().entries;
 
@@ -16419,11 +16425,12 @@ fn main() {
                         if bad > 0 {
                             eprintln!("collapse-report: {bad} corrupt row(s) skipped");
                         }
-                        collapse_report_common(
+                        collapse_report_common_with(
                             &format!("  store({})", root.display()),
                             &riir_refine::collapse_monitor::memory_from_store_rows(&store.dump()),
                             spans,
                             &corpus,
+                            parsimony_lane,
                         );
                         return;
                     }
@@ -16441,7 +16448,13 @@ fn main() {
                 let mut mem = riir_refine::memory::LatentFixMemory::default();
                 match mem.load(&envelope) {
                     Ok(()) => {
-                        collapse_report_common("  envelope", &mem, spans, &corpus);
+                        collapse_report_common_with(
+                            "  envelope",
+                            &mem,
+                            spans,
+                            &corpus,
+                            parsimony_lane,
+                        );
                         return;
                     }
                     Err(e) => {
