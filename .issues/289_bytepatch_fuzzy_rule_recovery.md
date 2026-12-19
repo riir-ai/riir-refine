@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, numeric edits verified across four projects, quality support failed, legacy panic guard cleared both mismatches, Gen 1 unchanged on m3, zero-positive coverage failure remains · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, numeric edits verified across four projects, quality support failed, legacy panic guard cleared both mismatches, Gen 1 unchanged on m3, zero-positive coverage failure remains · riir-ai replay found zero extra confirmed top-five fixes after opt-in healing · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -2192,3 +2192,36 @@ The earlier paired support verdict stands.
   diagnostics resolved, one created, 100% parse safety and correct declines.
   This checks general correctness. The guarded replay above exercises
   offline recovery directly. No latency measurement.
+
+### 2026-12-19 · Real workspace replay on m3
+
+- [x] Replay the frozen six rules against riir-ai `f34343026` in a disposable checkout.
+- [x] Compare confirmed additions with the installed opt-in healer and rerank residuals.
+- [ ] Validate radix grouping independently before adding it to the proposer. Preserve literal spelling except separators and check macro-sensitive contexts.
+
+The local blueprint history had aggregate decline counts without source
+locations. Fresh locked offline workspace all-target Clippy 1.99.0 gave
+zero default diagnostics. Adding all, pedantic and nursery produced 32,871
+distinct primary sites, including 8,817 for the six rules. Across 21,860
+ranked rows and 1,338 positive spans, recovery rescued 76/102/99/78 misses
+at ranks 1/3/5/pool against incumbent, 31/42/42/34 against five. The gate
+failed with 59 unmatched insertions and one displaced correct rule in
+polytope_router.rs despite zero lost spans.
+
+112 new top-five entries matching a rule in the same span selected 90 files.
+Filtering proposed backtick and separator changes against the original
+diagnostics cleared 218 warnings on their own. For the paired comparison
+we applied only the installed 0.6.0 healer's changes to those same files
+using a six-rule diagnostic feed and `--groups pedantic,nursery`, then ran
+workspace all-target Clippy again. Six-rule sites fell from 1,138 to 39
+without a per-file lint count increase. Reranking with labels restricted to
+these files yielded no additional confirmed top-five edits. The filtered
+run failed its aggregate assertion and cannot certify unlabelled files.
+
+A separate scratch trial grouped hexadecimal digits from the right in
+fours. Fifteen suggestions preserved digits exactly. Three padded suggestions
+were regrouped without padding. All-target Clippy cleared 18 unreadable_literal
+sites with zero new diagnostics, leaving 13 items_after_statements, seven
+doc_markdown and one unreadable_literal. These 18 are outside the frozen
+proposer. Neither selection on known matches nor a Clippy pass establishes
+generalization or behavioral equivalence. No live edits or latency claim.

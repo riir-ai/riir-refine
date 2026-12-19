@@ -293,3 +293,13 @@ Pixel authors.
   escalation-check lane (closed: no safe threshold, Bench 121).
 - riir-ai `.docs/04_supergoat_candidates/pixel_rgb_bytepatch.md` — the
   cross-repo candidate page.
+
+### Ranked hits versus additional fixes
+
+In the Issue 289 riir-ai replay (`f34343026`), six-rule retrieval recovered
+99 top-five misses against the incumbent ranker. The installed opt-in
+healer already cleared 1,099 of 1,138 six-rule diagnostics across the 90
+selected files. Reranking produced zero additional confirmed top-five
+fixes. A separate hexadecimal separator trial cleared 18 of the remaining
+39 without adding diagnostics. Count that gain under proposer coverage.
+The ranking gate still failed on unmatched and displaced rules.

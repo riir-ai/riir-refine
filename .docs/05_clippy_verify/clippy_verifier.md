@@ -129,3 +129,15 @@ Clone behavior it cannot establish. The regression
 `observable_clones_are_not_replaced` failed before the guard and passed
 afterward. All 1,699 Clippy-domain tests passed with only `clippy_lints`
 enabled, and Clippy passed for the library and tests with warnings denied.
+
+### Const contexts in manual_range_contains (2026-12-19)
+
+Issue 295 fixed in `d3c501106`. A partial diagnostic feed with verification
+disabled let the proposer replace an inclusive comparison in the const
+function `is_thermal_lod` (riir-ai `f34343026`, thermal_lod/mod.rs line 367).
+The replacement called a non-const method and failed compilation. The guard
+preserves comparisons in const contexts. Replaying the same feed with the
+rebuilt CLI scanned five spans and left the file byte-identical. All 19
+targeted tests passed. The m3 Gen 1 correctness replay matched the previous
+35-fixture row in every field except timestamp and revision. This reproducer
+does not exercise the default compile gate.

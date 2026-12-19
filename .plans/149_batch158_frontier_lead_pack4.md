@@ -1,5 +1,4 @@
 # Plan 149 — Batch 158: the frontier-lead mining pack IV (2 lints)
-
 **Status:** COMPLETE (2026-09-18) — all tasks `[x]`; closed with the batch landing
 
 Source: the Batch 157 re-arm's committed leads (frontier rows in
@@ -41,7 +40,8 @@ Counts: corpus 72 → 74 (2 new entries), FIXABLE 53 → 55, VERIFY unchanged
        non-proven receiver refusal, literal-receiver arm)
 - [x] T4 `manual_range_contains` proposer + module tests (both operand
        orders, inclusive + exclusive, mixed-pair refusal, comment refusal,
-       unproven-ident refusal, `while` condition arm)
+       unproven-ident refusal, `while` condition arm). Const-context guard
+       added in `d3c501106` (Issue 295).
 - [x] T5 Dispatch rows + FIXABLE 53→55 + tier-count test (len 55)
 - [x] T6 Corpus entries ×2 + size pin 72→74 (`corpus_size_is_74`) + header
        doc + `all_lints_fire_and_parse` rows 72→74 + mod.rs doc counts
