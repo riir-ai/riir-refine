@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 policy reader fixed, six-rule parity pending · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 policy reader fixed, default parity verified, isolated timing queued · T1 training stopped · no promotion · 2026-12-19
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -1963,7 +1963,13 @@ from alloc-no-stdlib. No independent basis for training or promotion.
 - [x] Extend the offline policy reader to merge both layouts before the
   unique-owner check. The mixed-layout test failed before the change.
   All three tests passed on 1.98.1, 1.99.0 and 1.100.1.
-- [ ] Verify the frozen binary separately in `5faf835d`. Its embedded
+- [x] Verify the frozen binary separately in `5faf835d`. Its embedded
   reader and Rust scan still need the earlier layout. Pin only riir-music
   and seal-std to 1.99.0 inside disposable worktrees, keeping all other
   project pins. Do not extrapolate frozen timings to the revised reader.
+  All five dependency directories were present. Default eligibility
+  passed reparse parity on 3,548 rankings before the intentional preflight
+  stop. Five and six made seven additions each and differed on two rows.
+  This is parity of six against its reparse, not equality with five.
+- [ ] Check isolated `79869584` against 10% for both scenarios. This
+  measures the frozen binary. The standalone reader fix is `38604dfb0`.
