@@ -6,8 +6,8 @@ riir-dapps `cloudflare/kat-service/src/assets/refine_bytepatch_flow.svg` +
 `refine_bytepatch_flow_m.svg` (inlined on refine.riir.ai `#bytepatch`), same
 bytes beside this doc. Live work: [Issue 289](../../.issues/289_bytepatch_fuzzy_rule_recovery.md).
 
-The public figure and copy stay concept-level: the order of steps and their
-status. No measured number is typed into public copy (family numbers law).
+The public chart reads the selected-file counts from the pinned replay JSON.
+The flow diagram shows the research status separately.
 
 ## Hexadecimal grouping
 
@@ -25,6 +25,47 @@ There is a limit to that argument. `stringify!(0x100000001b3)` observes
 the spelling itself. The expression visitor leaves macro token streams
 alone. The rewrite in `fdf8aab37` targets ungrouped hexadecimal integers
 with at least six digits, preserving case, leading zeros and suffixes.
+
+### What changed on disk
+
+The public chart (riir-dapps `babfcf6f6`, `src/data/bytepatch_replay.json`)
+uses the selected-file experiment recorded in `54fba3bb`. The aggregate
+history in `.refine/blueprint_history.jsonl` lacked diagnostic locations,
+so we regenerated Clippy diagnostics from the pinned source. Selection
+required a matching top-five addition. These are six-rule counts across
+the same 90 files from one project.
+
+| Step | Warnings remaining | Additional warnings cleared |
+|---|---:|---:|
+| Before fixes | 1,138 | — |
+| Existing opt-in healer | 39 | 1,099 |
+| Fuzzy reranking | 39 | 0 |
+| Hexadecimal grouping trial | 21 | 18 |
+
+No new diagnostic appeared in the grouping trial. The two chart scales
+show the full population and the last 39 warnings separately.
+
+### Installing the fix
+
+[riir-refine 0.6.1](https://crates.io/crates/riir-refine/0.6.1) ships the
+hexadecimal rewrite. The pedantic lint group is opt-in. Preview with
+`cargo refine --groups pedantic --domain clippy path/to/file.rs`.
+
+```sh
+cargo install --locked riir-refine --version 0.6.1
+```
+
+Registry tag `cratesio-riir-refine-0.6.1` points to `25d3a48887bc`, a
+cherry-pick of `fdf8aab37` onto the published 0.6.0 tree `9913bcc52cb1`.
+The isolated publish script reused the previous registry lock with only
+the root version changed. The standalone build and locked dry run passed.
+The registry build emitted warnings including feature names removed by
+packaging. The published archive comparison covered all 746 files. Only
+the proposer, root version fields and build stamp differed. The release
+CLI grouped a suffixed hex integer and preserved the spelling inside
+`stringify!`. Both versions of the sample compiled and printed identical
+output. The 90-file experiment predates publication and used a separate
+trial, not an end-to-end test of this release.
 
 **Evidence and scope.** In the selected-file experiment below, reranking
 found no additional confirmed fixes after the opt-in healer ran. Grouping
