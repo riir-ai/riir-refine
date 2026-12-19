@@ -229,6 +229,12 @@ The coverage check still failed because security-framework-sys had
 no positive spans. This guard applies only to offline recovery. The timing
 below predates it. Six rules still lack independent support over five.
 
+In the same sample, the four extra numeric recoveries cleared 90
+`unreadable_literal` sites without introducing a new Clippy site (amo
+`4ec05792`). The same 11 library tests passed before and after. Of those
+90 sites, 88 came from coreaudio-rs and two from guillotiere. Only
+coreaudio-rs improved at rank one. Both improved at rank five.
+
 ## Frozen six-rule timing
 
 The [paired release run and host record](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#frozen-six-rule-cost-verdict)
