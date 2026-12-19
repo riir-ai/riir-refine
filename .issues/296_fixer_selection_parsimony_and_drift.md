@@ -1,6 +1,7 @@
 # Issue 296 — Exact-tie parsimony ordering in `select_best_candidate` (Cyborg LM transfer)
 
-**Status:** PROPOSED — unclaimed. Scoped by verdict round 1 (session `9c45da3d-1c1c-4fc7-9517-8306543f3007`, 2026-12-19): EXACT ties only, layered AFTER the σ² tie-break — the ε-near-tie form is REFUSED by the recorded Issue-048-T3 design law and is NOT proposed here. Origin: reflex `.research/021_Cyborg_Language_Models_Program_Replacement.md` (track B) — the best-set rule of "Cyborg Language Models" (Ivanitskiy et al., 2026-12, <https://miv.name/clm>) §7.3: *"a list or tree within 0.001 of a winner … and at most 10 bytes larger, wins instead"* — at near-ties, the simpler artifact wins. Our transfer is the lawful subset.
+**Status:** PROPOSED. Scoped by verdict round 1 (session `9c45da3d-1c1c-4fc7-9517-8306543f3007`, 2026-12-19): EXACT ties only, layered AFTER the σ² tie-break — the ε-near-tie form is REFUSED by the recorded Issue-048-T3 design law and is NOT proposed here. Origin: reflex `.research/021_Cyborg_Language_Models_Program_Replacement.md` (track B) — the best-set rule of "Cyborg Language Models" (Ivanitskiy et al., 2026-12, <https://miv.name/clm>) §7.3: *"a list or tree within 0.001 of a winner … and at most 10 bytes larger, wins instead"* — at near-ties, the simpler artifact wins. Our transfer is the lawful subset.
+**Claimed:** zed-321475ed@m3, 1797692604, expires 2026-12-21T15:03Z
 
 ## The delta
 
