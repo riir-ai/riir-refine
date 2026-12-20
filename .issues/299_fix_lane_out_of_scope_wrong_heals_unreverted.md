@@ -1,5 +1,5 @@
 # Issue 299: a `cargo refine --fix` run on riir-train left three wrong heals in the sibling katgpt-rs tree — out-of-scope writes, two non-compiling, none reverted
-**Status:** OPEN · scope and rule guards landed in 823222824, cross-package rollback verified, installed binary and live restoration pending — filed 2026-12-20 (claude-amo session, amo) from a live observation; report only, the dirty edits were deliberately NOT reverted by the filer (another lane's same-day uncommitted state — the owning run/lane decides).
+**Status:** OPEN · scope and rule guards landed in 823222824, cross-package rollback verified, installed on amo, live restoration pending — filed 2026-12-20 (claude-amo session, amo) from a live observation; report only, the dirty edits were deliberately NOT reverted by the filer (another lane's same-day uncommitted state — the owning run/lane decides).
 **Claimed:** codex-315fca73c257@m3, 1797739759, expires 2026-12-22T04:09:19+00:00
 
 ## Observation (amo, 2026-12-20 ~03:05Z / 10:06 local)
@@ -24,7 +24,7 @@
 ## Tasks
 
 - [ ] T1 Reproduce from the three hunks above (they are in katgpt-rs's working tree as of filing; `git -C ../katgpt-rs diff crates/katgpt-pruners` — if already reverted, the table is the specimen).
-- [ ] T2 Scope guard: refuse writes outside the given paths (or outside the invoking repo); test with a path dep in a sibling.
+- [x] T2 Scope guard: refuse writes outside the given paths (or outside the invoking repo); test with a path dep in a sibling.
 - [x] T3 Gate coverage: the compile gate must include every crate whose files were touched, and a `--tests` leg when a touched hunk is under `cfg(test)`; revert on failure, including out-of-tree files.
 - [x] T4 Rule bounds: `redundant_closure` skips closures whose argument type differs from the callee's parameter type by a deref coercion; `useless_vec` skips when the expected type is pinned to `Vec<_>`. Add both specimens as negative fixtures.
 - [ ] T5 Whoever owns the run: revert the three hunks in katgpt-rs (or confirm they were reverted) and note it here.
@@ -52,8 +52,7 @@ its dependency and checks the surviving bytes in both packages.
 
 The first job stopped before compilation due to a missing mirror declaration.
 Pinned amo jobs `6e04ff5c` and `9fde3fb5` cover the scoped checks and
-failure matrix respectively. Keep the Issue 298 sweep paused pending results
-and verification of the installed executable.
+failure matrix respectively. The Issue 298 holder received the installation result.
 
 ### Guard verification
 
@@ -68,4 +67,15 @@ The full failure matrix passed 14/14 on amo (9fde3fb5), including
 A test-only type error in the dependency was reverted and a valid edit in
 the consumer survived. This verifies the enabled fix_verify path with
 both files supplied. It does not identify which process wrote the original
-hunks. The installed binary still needs a separate scope check.
+hunks. Amo job `d5f6b6de` built the locked release at `823222824` and checked
+two crates connected by a path dependency. The binary refused the hard link
+with exit 2. After removing that link, the scan skipped both symlink forms
+and the dependency source matched the original byte for byte. The smoke
+ran offline with the automatic oracle disabled. It does not reproduce the
+historical process. Job `daa7cca2b` verified both digests, preserved the
+old executable and checked the installed release features. Rollback test
+commit `f530e515` covers the cross-package failure case.
+
+The three files were still modified at installation. Ownership inquiry
+`01a291b1-ee43-7431-92b0-5ed5047687a5` is pending. The Issue 298 holder
+received the scope and rollback results in `01a291b7-66e8-7b33-accd-e7e9842337af`.
