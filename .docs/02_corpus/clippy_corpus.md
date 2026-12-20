@@ -8,6 +8,8 @@ A diagnostic alone does not establish a safe edit. [Batch 533](../../.research/5
 
 [Plan 567](../../.plans/567_clippy_byte_and_char_access.md) (claim `aacf2b89`) excluded bytes_nth and chars_next_cmp. Both replacements compiled and changed results through local traits. See [the dispatch fixture](../../.research/571_clippy_byte_and_char_access.md).
 
+[Plan 580](../../.plans/580_clippy_iterator_receivers.md) excluded `iter_count` and `iter_nth`. Both compiler edits changed method dispatch in [the receiver fixture](../../.research/586_clippy_iterator_receivers.md).
+
 ## ClippyFixEntry
 
 ```rust
