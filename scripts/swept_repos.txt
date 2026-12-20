@@ -14,6 +14,6 @@
 /Users/katopz/git/riir-neuron-db
 /Users/katopz/git/riir-train
 /Users/katopz/git/riir-viewbridge
-/Users/katopz/git/seal-game-editor
-/Users/katopz/git/seal-remake
-/Users/katopz/git/seal-remake-unity
+/Users/katopz/git/mmorpg-editor
+/Users/katopz/git/mmorpg-remake
+/Users/katopz/git/mmorpg-remake-unity

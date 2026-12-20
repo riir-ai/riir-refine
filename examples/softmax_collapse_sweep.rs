@@ -13,7 +13,9 @@
 //! ```
 //!
 //! Default workspace: the parent of this repo; default population: every
-//! child named `riir-*`, `katgpt-rs`, `seal-*` that is a git checkout.
+//! checkout named `riir-*`, `katgpt-rs` or in the local game family.
+//! The workspace alias for `mmorpg-remake` names the family, including
+//! checkouts without individual aliases. Explicit repository lists win.
 //! A repo whose walk yields zero `.rs` files is printed as `EMPTY-WALK`,
 //! never as a clean zero; a file that does not parse is counted as
 //! `unparsed`, never folded into the clean column.
@@ -70,6 +72,28 @@ fn one_line(t: &str) -> String {
     }
 }
 
+#[path = "../src/bin/census/aliases.rs"]
+mod aliases;
+
+fn game_prefix(names: &aliases::Aliases) -> &str {
+    let Some(anchor) = names.get("mmorpg-remake") else {
+        return "mmorpg-";
+    };
+    anchor
+        .strip_suffix("remake")
+        .filter(|prefix| prefix.ends_with('-'))
+        .expect("cannot infer the local game family, supply an explicit repository list")
+}
+
+#[test]
+fn family_preserves_unregistered_siblings_and_separator() {
+    let mut names = aliases::Aliases::new();
+    assert_eq!(game_prefix(&names), "mmorpg-");
+    names.insert("mmorpg-remake".into(), "demo-game-remake".into());
+    assert!("demo-game-site".starts_with(game_prefix(&names)));
+    assert!(!"demo-gameplay".starts_with(game_prefix(&names)));
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let here = std::env::current_dir().expect("cwd");
@@ -78,12 +102,14 @@ fn main() {
         None => (here.parent().expect("parent").to_path_buf(), Vec::new()),
     };
     let mut repos: Vec<String> = if picked.is_empty() {
+        let names = aliases::load(&ws);
+        let family = game_prefix(&names);
         std::fs::read_dir(&ws)
             .expect("read workspace")
             .filter_map(Result::ok)
             .filter(|e| e.path().join(".git").exists())
             .map(|e| e.file_name().to_string_lossy().into_owned())
-            .filter(|n| n.starts_with("riir-") || n == "katgpt-rs" || n.starts_with("seal-"))
+            .filter(|n| n.starts_with("riir-") || n == "katgpt-rs" || n.starts_with(family))
             .collect()
     } else {
         picked

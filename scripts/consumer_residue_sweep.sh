@@ -62,7 +62,8 @@
 
 set -uo pipefail
 
-REPO_LIST="$(cd "$(dirname "$0")" && pwd)/swept_repos.txt"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)" || exit 2
+REPO_LIST="$SCRIPT_DIR/swept_repos.txt"
 GREP_RE=""
 
 case "${1:-}" in
@@ -81,17 +82,46 @@ LINTS=("$@")
 [ -f "$REPO_LIST" ] || { echo "missing repo list: $REPO_LIST" >&2; exit 2; }
 
 # ── Repo set ───────────────────────────────────────────────────────────────
+# Keep the original absolute roots and order. Resolve only the contract
+# basenames through the trusted workspace codec beside this checkout.
+resolved=$(python3 -IB - "$SCRIPT_DIR/../../katgpt-rs/scripts/repo_alias.py" "$REPO_LIST" <<'PYTHON'
+from pathlib import Path
+import runpy
+import sys
+
+codec = Path(sys.argv[1])
+if codec.is_file():
+    disk = runpy.run_path(str(codec))["disk"]
+elif codec.with_name("repo_alias.local.txt").exists():
+    raise SystemExit("local mappings exist but their workspace codec is missing")
+else:
+    print("No workspace codec found. Using contract names only.", file=sys.stderr)
+    def disk(name):
+        return name
+for line in Path(sys.argv[2]).read_text(encoding="utf-8").splitlines():
+    name = line.partition("#")[0].strip()
+    if not name:
+        continue
+    path = Path(name)
+    if not path.is_absolute():
+        raise SystemExit("expected an absolute consumer path")
+    if path.name == "mmorpg-remake-unity":
+        local = disk("mmorpg-remake") + "-unity"
+    else:
+        local = disk(path.name)
+    print(path.with_name(local))
+PYTHON
+) || { echo "cannot resolve consumer repository list" >&2; exit 2; }
 REPOS=()
 while IFS= read -r line; do
-    line="${line%%#*}"
-    line="$(printf '%s' "$line" | tr -d '[:space:]')"
     [ -n "$line" ] || continue
     if [ -d "$line" ]; then
         REPOS+=("$line")
     else
         echo "note: skipping absent repo $line" >&2
     fi
-done < "$REPO_LIST"
+done <<< "$resolved"
+[ -n "${REPOS[0]:-}" ] || { echo "no consumer repositories available" >&2; exit 2; }
 
 echo "── consumer residue sweep ──"
 echo "classes: ${LINTS[*]}"
