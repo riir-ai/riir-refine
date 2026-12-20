@@ -72,3 +72,7 @@ Batch 1 (per the verdict conditions): **R1 + R2a + R2b + R5 (+ R9 if it survives
 ## Queue slot
 
 Batch 562 under Plan 575. The next batch can investigate R4 and R7 independently.
+
+## Follow-up in Batch 564
+
+[Plan 578](../.plans/578_tokenizer_followup.md) admitted R4 and R7 at 718f47fa4 after independent review and fixture checks. Both are suggestions only. The Batch 562 timing applies solely to its original workload.
