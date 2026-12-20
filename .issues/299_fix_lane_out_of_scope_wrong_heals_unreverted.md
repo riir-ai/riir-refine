@@ -72,7 +72,7 @@ two crates connected by a path dependency. The binary refused the hard link
 with exit 2. After removing that link, the scan skipped both symlink forms
 and the dependency source matched the original byte for byte. The smoke
 ran offline with the automatic oracle disabled. It does not reproduce the
-historical process. Job `daa7cca2b` verified both digests, preserved the
+historical process. Job `aa7cca2b` verified both digests, preserved the
 old executable and checked the installed release features. Rollback test
 commit `f530e515` covers the cross-package failure case.
 
