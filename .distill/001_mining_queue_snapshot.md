@@ -1,3 +1,5 @@
+> **CLAIM** Plan 581, Rust 1.99.0 Clippy iter_next_slice and iter_cloned_collect, codex-315fca73c257@m3, 1797783288, expires 2026-12-22T16:14:48+00:00. Receiver safety intake.
+
 > [Plan 580](../.plans/580_clippy_iterator_receivers.md) closed 2026-12-20. Keep iter_count and iter_nth review-only pending method resolution evidence. [Research 586](../.research/586_clippy_iterator_receivers.md) records both counterexamples.
 
 > **Batch 564 landed at 718f47fa4** — Plan 578, Research 581 R4 and R7, huggingface/tokenizers at a2b598011f64c92e6b9b54193481d477e862cd64.
