@@ -1,0 +1,47 @@
+# Issue 298: workspace re-sweep after the corpus growth — cargo refine fix over the contract repos
+
+**Status:** OPEN — the fix-lane stores went cold before the December corpus growth; the sweep is unstarted. Owner ask 2026-12-20 ("the corpus grew so it should re-refine fix all over the repo").
+
+**Claimed:** zed@amo (GLM 5.3 Flash), 1797735710, expires 2026-12-22T03:01:50+00:00
+
+## The finding (evidence, measured 2026-12-20 on amo)
+
+The corpus grew +~230 rules in December while no consumer repo's fix lane ran against it:
+
+| evidence | value |
+|---|---|
+| corpus now | 2,392 rules (kernel 1,266 / rust_perf 723 / sec 175 / shader 28 / clippy + rest; `pins_manifest`) — rust_perf alone 717→723 in B558–B560 (2026-12-17..20) |
+| last fix-lane touch per repo (`.refine/trajectories.kv` mtime) | riir-ai 2026-11-03 · riir-infer 2026-10-26 · riir-train 2026-10-27 · katgpt-rs 2026-10-28 · riir-rethink 2026-11-11 · seal-remake 2026-10-26 |
+| score-bench (the self-eval, NOT a fix sweep) | ran 2026-12-19 ×3 (278 rows total) — proves the tool is healthy, not that consumers were swept |
+| box state at filing | amo load 17.7/30, 3 managed jobs running + 4 queued + exclusive waiters — the sweep is gated on a QUIET window, not started under contention |
+
+So: every rule landed since ~November (B4xx–B560, hundreds of rules) has never met the live repos. The fix rate the site shows (p50 96%) is the frozen 35-case bench, not workspace coverage.
+
+## The ask
+
+Re-run the fixer over the contract repos, heavy-first, and file residue where `fix` declines:
+
+1. **Order:** riir-infer → riir-train → riir-ai → riir-rethink → katgpt-rs → the rest of `scripts/swept_repos.txt` (skip `seal-game-editor`/`sealm-toolkit` issues not created by katopz per box posture; seal-* generally deprioritized on amo).
+2. **Per repo:** `cargo refine <paths>` (dry) first — read the fixable-% and the `[no corpus rule]` anchors — then `cargo refine fix <paths>` (compile-gated; `--verify-args "--features <set>"` for gated code). Never `--no-verify` on a claim of record.
+3. **Commit policy:** each repo's own rule (riir-* = commit directly on develop, conventional prefix; a repo with a merge gate goes through its gate). Commit only your own hunks; `Session:` trailer per the staged-set law.
+4. **Residue:** findings the fixer declines → the repo's own `.issues/` (or `--misses` queue output pasted into the repo's issue) with counts; `[no corpus rule]` families → the corpus-gap intake (`--corpus-gap`), which is the next batch's mining input.
+5. **Perf-claim law:** any repo whose fix touches a hot path gets `cargo refine fix` BEFORE any benchmark claim is quoted (AGENTS golden rule) — the sweep doubles as the pre-bench hygiene pass for the repos it covers.
+6. **Box gate:** run on a quiet amo (`agent-mail rig status` — no managed jobs, load < ~5, disk > 100 GB). One repo per lane; `CARGO_TARGET_DIR=/tmp/<repo>-refine-sweep` if the repo's own target is held by another lane.
+
+## Non-goals
+
+- No new rules are authored here — misses queue into the existing batch lane (the mining queue snapshot owns that).
+- No re-pin of `score_history` — the bench fixture set is frozen; a sweep does not move it.
+
+## Close condition
+
+Every repo in the order above has a same-day fix commit (or a filed residue issue naming why zero findings applied), recorded in this file's T-table below; then the issue folds to HISTORY with the counts.
+
+## Progress
+
+- [ ] riir-infer — dry + fix + residue
+- [ ] riir-train — dry + fix + residue
+- [ ] riir-ai — dry + fix + residue
+- [ ] riir-rethink — dry + fix + residue
+- [ ] katgpt-rs — dry + fix + residue
+- [ ] remaining `swept_repos.txt` repos — dry + fix + residue
