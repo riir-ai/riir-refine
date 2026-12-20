@@ -1,4 +1,4 @@
-//! riir-refine Issue 276 (seal-sprints sprint!462 T3, owner call): the
+//! riir-refine Issue 276 (mmorpg-sprints sprint!462 T3, owner call): the
 //! riir.ai identity gate at the REAL binary's process boundary.
 //!
 //! Account-plane commands (`login` — both arms, `account`, `totp`) refuse a
@@ -20,10 +20,9 @@ mod hermetic_home;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The measured incident URL — the sealmax ledger (riir-dapps 462): hosted,
-/// outside the riir.ai family, non-loopback. The exact shape the gate
-/// exists for.
-const FOREIGN_URL: &str = "https://mainnet.sealmax.online";
+/// A hosted mainnet outside the admitted family. The test must refuse
+/// this address before any network access.
+const FOREIGN_URL: &str = "https://mainnet.tenant.example";
 
 fn scratch(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
@@ -81,7 +80,7 @@ fn assert_identity_refusal(code: Option<i32>, text: &str) {
         "the refusal must name the isolation reason. output:\n{text}"
     );
     assert!(
-        text.contains("mainnet.sealmax.online"),
+        text.contains("mainnet.tenant.example"),
         "the refusal names the refused URL. output:\n{text}"
     );
     assert!(
@@ -179,7 +178,7 @@ fn the_dev_escape_opens_a_staging_host_and_passes_the_gate() {
         &dir,
         &[(
             "RIIR_REFINE_KAT_IDENTITY_HOSTS_ALLOW",
-            "mainnet.sealmax.online",
+            "mainnet.tenant.example",
         )],
         &["kat", "account"],
     );

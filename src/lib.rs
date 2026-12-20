@@ -23,7 +23,7 @@
 //! ## Architecture
 //!
 //! This crate borrows the **drafter+pruner+corpus pattern** from
-//! `riir-games-quest/quest_grammar` (`SealQuestCorpus` + `TernaryDraftModel` +
+//! `riir-games-quest/quest_grammar` (`QuestCorpus` + `TernaryDraftModel` +
 //! `ConstraintPruner`) but has **zero game-domain coupling**. It is a developer
 //! tool, not game content.
 //!
@@ -577,7 +577,7 @@ pub mod kat_join;
 // riir-refine Issue 276 (sprint!462 T3, owner call): the riir.ai identity
 // gate — `login` + every account-signing path refuses a non-riir.ai service
 // host before any network call (dapps never share an identity; the measured
-// sealmax passkey incident). Ungated: a pure host classifier over the
+// cross-instance passkey incident). Ungated: a pure host classifier over the
 // katplane host helpers, compiled in every build; the CLI entries invoke it
 // where the kat plane exists.
 pub mod identity_gate;

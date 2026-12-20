@@ -117,7 +117,7 @@ fn spawn_topup_mock(mode: &'static str) -> TopupMock {
                 ("ok", "/history") => (
                     200,
                     format!(
-                        r#"{{"account_id":"{}","balance_micro":8000000,"granted":false,"contributed":false,"burn":null,"first_commitment_hex":null,"cegel_balance_micro":0,"seal_balance_micro":0,"receipts":[],"receipts_total_matching":0,"receipts_truncated":false,"events":[],"events_total":0,"events_truncated":false,"tuna_balance_micro":47200000,"tuna_expires_unix":2000000000,"purchases":[{{"seq":7,"pack_id":1,"status":"open","usdc_base":1000000,"paid_base":0,"kat_micro":0,"created_unix":10,"settled_unix":0,"reference":"3RefX7"}},{{"seq":2,"pack_id":1,"status":"settled","usdc_base":1000000,"paid_base":1000000,"kat_micro":10000000,"created_unix":5,"settled_unix":9,"reference":""}}],"purchases_total":2,"purchases_truncated":false}}"#,
+                        r#"{{"account_id":"{}","balance_micro":8000000,"granted":false,"contributed":false,"burn":null,"first_commitment_hex":null,"cegel_balance_micro":0,"unknown_balance_micro":0,"receipts":[],"receipts_total_matching":0,"receipts_truncated":false,"events":[],"events_total":0,"events_truncated":false,"tuna_balance_micro":47200000,"tuna_expires_unix":2000000000,"purchases":[{{"seq":7,"pack_id":1,"status":"open","usdc_base":1000000,"paid_base":0,"kat_micro":0,"created_unix":10,"settled_unix":0,"reference":"3RefX7"}},{{"seq":2,"pack_id":1,"status":"settled","usdc_base":1000000,"paid_base":1000000,"kat_micro":10000000,"created_unix":5,"settled_unix":9,"reference":""}}],"purchases_total":2,"purchases_truncated":false}}"#,
                         "a".repeat(32)
                     ),
                 ),
@@ -126,7 +126,7 @@ fn spawn_topup_mock(mode: &'static str) -> TopupMock {
                 ("capped2", "/history") => (
                     200,
                     format!(
-                        r#"{{"account_id":"{}","balance_micro":0,"granted":false,"contributed":false,"burn":null,"first_commitment_hex":null,"cegel_balance_micro":0,"seal_balance_micro":0,"receipts":[],"receipts_total_matching":0,"receipts_truncated":false,"events":[],"events_total":0,"events_truncated":false,"purchases":[{{"seq":8,"pack_id":1,"status":"open","usdc_base":1000000,"paid_base":0,"kat_micro":0,"created_unix":20,"settled_unix":0,"reference":"RefNew"}},{{"seq":7,"pack_id":1,"status":"open","usdc_base":1000000,"paid_base":0,"kat_micro":0,"created_unix":10,"settled_unix":0,"reference":"3RefX7"}}],"purchases_total":2,"purchases_truncated":false}}"#,
+                        r#"{{"account_id":"{}","balance_micro":0,"granted":false,"contributed":false,"burn":null,"first_commitment_hex":null,"cegel_balance_micro":0,"unknown_balance_micro":0,"receipts":[],"receipts_total_matching":0,"receipts_truncated":false,"events":[],"events_total":0,"events_truncated":false,"purchases":[{{"seq":8,"pack_id":1,"status":"open","usdc_base":1000000,"paid_base":0,"kat_micro":0,"created_unix":20,"settled_unix":0,"reference":"RefNew"}},{{"seq":7,"pack_id":1,"status":"open","usdc_base":1000000,"paid_base":0,"kat_micro":0,"created_unix":10,"settled_unix":0,"reference":"3RefX7"}}],"purchases_total":2,"purchases_truncated":false}}"#,
                         "a".repeat(32)
                     ),
                 ),
@@ -421,7 +421,7 @@ fn account_history_renders_the_purchases_section() {
 fn account_history_without_purchases_renders_no_section() {
     // Unit-level: the route shape with the fields stripped parses as the
     // empty page (the same pin the worker contract carries server-side).
-    let stripped = r#"{"account_id":"ab","balance_micro":1,"granted":false,"contributed":false,"burn":null,"first_commitment_hex":null,"cegel_balance_micro":0,"seal_balance_micro":0,"receipts":[],"receipts_total_matching":0,"receipts_truncated":false,"events":[],"events_total":0,"events_truncated":false}"#;
+    let stripped = r#"{"account_id":"ab","balance_micro":1,"granted":false,"contributed":false,"burn":null,"first_commitment_hex":null,"cegel_balance_micro":0,"unknown_balance_micro":0,"receipts":[],"receipts_total_matching":0,"receipts_truncated":false,"events":[],"events_total":0,"events_truncated":false}"#;
     let h: ServiceHistory = {
         let v: serde_json::Value = serde_json::from_str(stripped).unwrap();
         let (_rows, total, truncated) =
@@ -493,7 +493,7 @@ fn topup_capped_with_one_open_intent_shows_it_without_asking() {
                 "/history" => (
                     200,
                     format!(
-                        r#"{{"account_id":"{}","balance_micro":0,"granted":false,"contributed":false,"burn":null,"first_commitment_hex":null,"cegel_balance_micro":0,"seal_balance_micro":0,"receipts":[],"receipts_total_matching":0,"receipts_truncated":false,"events":[],"events_total":0,"events_truncated":false,"purchases":[{{"seq":7,"pack_id":1,"status":"open","usdc_base":1000000,"paid_base":0,"kat_micro":0,"created_unix":10,"settled_unix":0,"reference":"3RefX7"}}],"purchases_total":1,"purchases_truncated":false}}"#,
+                        r#"{{"account_id":"{}","balance_micro":0,"granted":false,"contributed":false,"burn":null,"first_commitment_hex":null,"cegel_balance_micro":0,"unknown_balance_micro":0,"receipts":[],"receipts_total_matching":0,"receipts_truncated":false,"events":[],"events_total":0,"events_truncated":false,"purchases":[{{"seq":7,"pack_id":1,"status":"open","usdc_base":1000000,"paid_base":0,"kat_micro":0,"created_unix":10,"settled_unix":0,"reference":"3RefX7"}}],"purchases_total":1,"purchases_truncated":false}}"#,
                         "a".repeat(32)
                     ),
                 ),

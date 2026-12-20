@@ -1,12 +1,10 @@
-//! riir-refine Issue 276 (seal-sprints sprint!462 T3, owner call 2026-12-11):
+//! riir-refine Issue 276 (mmorpg-sprints sprint!462 T3, owner call 2026-12-11):
 //! `cargo refine login` — and every account-signing path — refuses a
 //! non-riir.ai service host. Dapps do not leak into each other: the same
 //! account key must never register/bind its identity rows on another
-//! instance's ledger. Measured incident: `RIIR_REFINE_KAT_SERVICE_URL=
-//! https://mainnet.sealmax.online` let the refine CLI register a passkey on
-//! sealmax's ledger for the shared riir-auth key, and the seal editor (same
-//! key) then hit `403 passkey_required … run cargo refine login` — the
-//! instance had silently taken over the shared identity.
+//! instance's ledger. A service URL override once let this CLI register a
+//! passkey on a different ledger. A second client using the same key then
+//! received a 403 requiring that passkey.
 //!
 //! **The gate is the IDENTITY plane, not the whole URL seam.** The ambient
 //! tails (burn sync, mining push, fixstat) are never-exit-code lanes and are
@@ -120,8 +118,8 @@ fn refusal_text(url: &str, host: &str) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "this CLI signs in to riir.ai only — instances such as sealmax have their own \
-         sign-in; the account identity must not bind across dapps (seal-sprints 462).\n  \
+        "this CLI signs in to riir.ai only — other instances have their own sign-in. \
+         The account identity must not bind across dapps.\n  \
          refused url: {url} (host {host})\n  \
          admitted hosts: {family}, loopback\n  \
          dev/test escape: {IDENTITY_HOSTS_ALLOW_ENV}=<host>[,<host>…]"
@@ -133,10 +131,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_measured_incident_url_refuses_with_the_reason_and_escape() {
+    fn foreign_mainnet_refuses_with_the_reason_and_escape() {
         let _guard = ESCAPE_LOCK.lock().unwrap();
-        let err = classify("https://mainnet.sealmax.online").unwrap_err();
-        assert!(err.contains("sealmax"), "{err}");
+        let err = classify("https://mainnet.tenant.example").unwrap_err();
+        assert!(err.contains("mainnet.tenant.example"), "{err}");
         assert!(err.contains("signs in to riir.ai only"), "{err}");
         assert!(err.contains(IDENTITY_HOSTS_ALLOW_ENV), "{err}");
         // T3's shape: the refusal names the isolation law, not a net-pin
@@ -149,7 +147,8 @@ mod tests {
         let _guard = ESCAPE_LOCK.lock().unwrap();
         for url in [
             "https://ledger.example.com",
-            "https://sealmax.online",
+            "https://mainnet.riir.ai.tenant.example",
+            "https://tenant.example",
             "https://kat.other-instance.dev",
         ] {
             let err = classify(url).unwrap_err();
@@ -206,11 +205,11 @@ mod tests {
         let _guard = ESCAPE_LOCK.lock().unwrap();
         std::env::set_var(
             IDENTITY_HOSTS_ALLOW_ENV,
-            "staging.example.com, sealmax.online",
+            "staging.example.com, tenant.example",
         );
         assert!(classify("https://staging.example.com").is_ok());
         assert!(
-            classify("https://SEALMAX.online").is_ok(),
+            classify("https://TENANT.example").is_ok(),
             "case-folded match"
         );
         // The escape widens; the default family was never gated off.

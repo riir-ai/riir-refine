@@ -450,7 +450,7 @@ fn command_service_url() -> String {
 /// identity gate at the ACCOUNT-plane command entries — `login` + every
 /// account-signing surface refuses a non-riir.ai service host BEFORE any
 /// network call, prompt, or account load (dapps never share an identity;
-/// the measured incident: the env override pointed login at sealmax and the
+/// the measured incident: the env override pointed login at another instance and the
 /// shared key registered a passkey there). Deliberately NOT inside
 /// [`command_service_url`]: the ambient tails (burn sync, mining push,
 /// fixstat) are never-exit-code lanes, and the owner-key surfaces (admin,
@@ -1249,7 +1249,7 @@ fn run_kat_login(import_key: Option<&Path>, provider: Option<&str>, totp_code: O
     use riir_refine::kat_account::KatAccount;
 
     // Issue 276: the identity gate FIRST — before the join prompt and both
-    // arms (the provider flow dials early; the measured sealmax incident
+    // arms (the provider flow dials early; the measured cross-instance incident
     // entered here).
     ensure_identity_host("kat login");
 
@@ -2174,7 +2174,7 @@ fn run_kat_login_provider(provider: &str, totp_code: Option<&str>) {
     // Found live 2026-12-09 (riir-dapps Plan 063 T8e, a fresh-key login).
     // ONLY where the service runs auth v2 (`/genesis` params): an auth-v1
     // instance (no genesis — the account IS the key hash) needs no claim,
-    // and an unconditional one refused the sealmax login with "the trial
+    // and an unconditional one refused a foreign login with "the trial
     // reservoir is empty" (Plan 063 T8f, 2026-12-10).
     let needs_claim = riir_kat::kat_net_intent::genesis_auth_v2(&url) == Some(true);
     if let Some(acct) = needs_claim
@@ -17973,7 +17973,7 @@ fn main() {
 
     // ── the scan precompute (P-PAR, 2026-11-05): read + secret + suggest
     // hoisted out of the per-file loop into a parallel phase. The scan was
-    // the run's serial floor — measured 53.3 s on seal-game-editor (770
+    // the run's serial floor — measured 53.3 s on mmorpg-editor (770
     // files, 63 MB, user ≈ real: single core, ~7 ms/span) — and per-file
     // work (~70 ms avg) dwarfs thread overhead by 4 orders. Default-on;
     // `RIIR_REFINE_SCAN_PARALLEL=0` (exact literal) restores the serial
@@ -18101,7 +18101,7 @@ fn main() {
             .min(files.len());
         // Byte-weighted contiguous ranges (P-PAR): file-count chunks let one
         // monster file pin its whole chunk (the 1.5 MB feat-map lib.rs made
-        // one thread eat half the 15.7 s wall on seal-game-editor). A greedy
+        // one thread eat half the 15.7 s wall on mmorpg-editor). A greedy
         // prefix split on metadata sizes keeps every slice contiguous —
         // results concatenate in file order, byte-identical — while
         // balancing bytes per thread.
@@ -21608,7 +21608,7 @@ fn run_docker_lane(paths: &[PathBuf], suggest: bool, fix: bool, write: bool) -> 
 
 /// Plan 134 T0.2: the render-stage `.wgsl` lane, widened by Batch 450
 /// (Plan 437) to also reach WGSL embedded in `.rs` sources (raw-string
-/// shaders — the seal-render canvas class): same `has_render` gate, but
+/// shaders — the renderer canvas class): same `has_render` gate, but
 /// LINE RULES ONLY — the block rules key on bare `loop`/`while` lines
 /// that plain host Rust also contains, so they stay `.wgsl`-file-only.
 /// Suggest = stage-aware scanner citations (rule tags `fix`/`suggest` by
