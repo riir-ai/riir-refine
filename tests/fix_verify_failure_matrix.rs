@@ -582,3 +582,43 @@ fn arm_cfg_escalation_falls_back_when_all_features_baseline_broken() {
     // and the post-edit round.
     assert_eq!(report.n_checks, 3, "{report:?}");
 }
+
+/// Checking the consumer alone builds its path dependency without cfg(test).
+/// The verifier must check both owners and restore only the bad dependency edit.
+#[test]
+fn sibling_test_only_failure_reverts_without_losing_consumer_edit() {
+    let consumer = Fixture::new("consumer299");
+    let mut dependency = Fixture::new("dependency299");
+    let manifest = consumer.dir.join("Cargo.toml");
+    let original = std::fs::read_to_string(&manifest).unwrap();
+    let sibling = dependency.dir.file_name().unwrap().to_str().unwrap();
+    std::fs::write(
+        manifest,
+        format!(
+            "{}\n[dependencies]\nfvfx_matrix = {{ path = '../{sibling}' }}\n",
+            original.replace("fvfx_matrix", "fvfx_consumer")
+        ),
+    )
+    .unwrap();
+    dependency.original = concat!(
+        "#[cfg(test)]\n",
+        "fn encode<T>(_: &T) {}\n",
+        "#[test]\n",
+        "fn empty() { encode::<Vec<u8>>(&vec![]); }\n"
+    )
+    .to_owned();
+    std::fs::write(&dependency.lib, &dependency.original).unwrap();
+    let bad = FileEditSet {
+        path: dependency.lib.clone(),
+        original: dependency.original.clone(),
+        fixed: dependency.original.replace("&vec![]", "&[]"),
+        edits: vec![edit("useless_vec", 4, "&[]", "&vec![]")],
+    };
+    let report = FixVerifier::new().verify(&[consumer.edit_set(), bad]);
+    assert!(report.baseline_clean && report.ended_clean, "{report:?}");
+    assert_eq!(report.kept_edits, 1, "{report:?}");
+    assert_eq!(report.reverted.len(), 1, "{report:?}");
+    assert_eq!(report.reverted[0].rule_id, "useless_vec");
+    assert_eq!(dependency.lib_on_disk(), dependency.original);
+    assert_eq!(consumer.lib_on_disk(), consumer.fixed());
+}
