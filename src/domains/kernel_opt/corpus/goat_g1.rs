@@ -160,8 +160,10 @@ pub fn expected_corpus_files() -> Vec<String> {
     // 556): entries_gpu_216 joins (the 12-17 sweep pool head).
     // Batch 558 (Plan 572 / Research 578): entries_gpu_218 joins AT
     // LANDING (the coldwave engine transcription kernel half — the
+    // discipline holding). Batch 561 (Plan 576 / Research 583):
+    // entries_gpu_219 joins (the 12-17 sweep kernel remainder — the
     // discipline holding).
-    for n in 1..=218 {
+    for n in 1..=219 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -536,6 +538,10 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         // census list (the reconciliation caught it — the B379/B402 class,
         // 6th instance); 217 backfills beside 218.
         entries_gpu_218,
+        // Batch 561 (Plan 576 / Research 583): entries_gpu_219 joins AT
+        // LANDING (the 12-17 sweep kernel remainder — the indirect-exec
+        // priming rule; the discipline holding).
+        entries_gpu_219,
         entries_gpu_217,
         entries_gpu_37,
         entries_gpu_36,
@@ -1462,7 +1468,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 219); // Numbered modules plus popcorn (218 numbered + popcorn; entries_gpu_218 at Batch 558, with B557's entries_gpu_217 backfilled into the census the same commit — the EN-RANGE REPAIR class, disclosed).
+        assert_eq!(names.len(), 220); // Numbered modules plus popcorn (219 numbered + popcorn; entries_gpu_219 at Batch 561 — the discipline holding).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));

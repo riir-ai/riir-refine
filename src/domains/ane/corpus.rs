@@ -145,7 +145,7 @@ fn decode(window: &[f32]) -> Vec<f32> {
         // ── R2 (B) — the overflow pole of the pow2 prescale family ──────────
         AneRule {
             rule_id: "ane-fp16-norm-pow2-prescale-overflow".to_string(),
-            ane_concept: "power-of-2 prescale keeps fp16 norm statistics from overflowing"
+            ane_concept: "power-of-2 prescale keeps fp16 norm statistics from overflowing FACE (Batch 561 - ml-explore/mlx @ 7c34b3e4fdd193858574f44180fd28369430a684 '[Metal] Keep two-pass attention partials in float16 range' #5127, MIT, quotes byte-verified at the T0 clone .raw/b561-mlx this lane; count-neutral - the pow2-prescale range-management LAW stays this rule's, the face adds the STORE-BOUNDARY MEAN-NORMALIZE instance for cross-block attention partials): two-pass attention stores per-block partials (sum(exp(s - max_b) * v)) in the OUTPUT dtype (half) - unnormalized partials overflow f16's 65504 at large values (v=16384 over 4096 keys); the repair PRE-NORMALIZES at the store - `U inv = sum_exp_score > 0 ? 1.0f / sum_exp_score : 0.0f; for (...) o[i] *= inv;` (a block MEAN, always in range; the zero-denominator arm stores zeros) - and the second pass's combine factor carries the block sum back: `factor = fast::exp(maxs[simd_gid] - max_score); if constexpr (is_half) factor *= sums[simd_gid];` - the scale is FACTORED between store and combine, never lost, and the normalization fires ONLY for the narrow store dtype (`if constexpr (is_same_v<T, half>)`; the f32 path keeps the incumbent bytes). Batch 561."
                 .to_string(),
             trigger: "an fp16 mean-of-squares / RMS norm whose squared accumulator can \
                       overflow half precision (residual streams reach thousands while fp16 \

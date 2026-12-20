@@ -9,8 +9,16 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 723 entries across 15 categories as of Batch 560 (Plan 574, Research
-//! 579: the weird-silicon `04-lazarus-crc` distill `rust_perf` half,
+//! 724 entries across 15 categories as of Batch 561 (Plan 576, Research
+//! 583: the 12-17 delta sweep remainder `rust_perf` half, `entries_194`
+//! ×1 + six count-neutral faces on their owners). R
+//! `phase-keyed-inclusive-interval-scratch-plan` [allocation, suggestion-only
+//! NotBenchable-by-domain: transients planned by INCLUSIVE execution-phase
+//! intervals, a deterministic first-fit pack over lifetime-intersection
+//! checks (peak, never the sum), an independent validator re-checking
+//! alignment/extent/live-alias before launch — ashhart/tensorfold @
+//! `f224f547` Apache-2.0]; prior Batch 560 (Plan 574, Research 579: the
+//! weird-silicon `04-lazarus-crc` distill `rust_perf` half,
 //! `entries_193` ×1 + one count-neutral face on `entries_147` (B483).
 //! R `composable-target-search-meets-in-middle-hash-join`
 //! [complexity, BENCHABLE-shaped decision content: product-space
@@ -1255,6 +1263,7 @@ mod entries_190;
 mod entries_191;
 mod entries_192;
 mod entries_193;
+mod entries_194;
 mod entries_20;
 mod entries_21;
 mod entries_22;
@@ -1833,6 +1842,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_191::entries());
     entries.extend(entries_192::entries());
     entries.extend(entries_193::entries());
+    entries.extend(entries_194::entries());
     Corpus::new(entries)
 }
 
