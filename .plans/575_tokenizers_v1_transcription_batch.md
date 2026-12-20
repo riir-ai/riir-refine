@@ -55,7 +55,10 @@ Timing job `8b2b0fe0` stopped when the fixer edited the R2b
 fixture. The fixture now includes that edit. The generated driver also
 removes duplicate allocator imports. Both optimized programs compiled
 with warnings denied and a second refine pass left them unchanged.
-Isolated timing job `963a9541` awaits a quiet slot. No speedup is claimed.
+Amo refused `963a9541` before timing because load was 25.05 against
+the 6.0 ceiling. Replacement `3484de51` waits up to 210 seconds for two
+samples at or below 6.0 ten seconds apart, then runs the same preflight
+before and after measurement. No speedup is claimed.
 
 ## Follow-up selection
 
