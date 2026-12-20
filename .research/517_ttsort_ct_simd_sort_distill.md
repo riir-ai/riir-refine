@@ -55,7 +55,7 @@ int32 N=16: 4.12 cyc/el (ttsortavx2) vs C++ std::sort 12.12 (2.9×) and djbsort 
 
 ## Lane-intel axis
 
-NONE-LOW. The league lanes (decode/prefill kernels) do not sort; no open lane owns sorting pain. Consumer SHAPES exist (reflex `bm25_floor.rs` row sorts, `option_cond.rs` index sorts; seal-std buff/stat ordering) but nothing measures sorting as a bottleneck — named here as future consumer evidence only, never as lane mapping. No league/lane line is filed.
+NONE-LOW. The league lanes (decode/prefill kernels) do not sort; no open lane owns sorting pain. Consumer SHAPES exist (reflex `bm25_floor.rs` row sorts, `option_cond.rs` index sorts; mmorpg-std buff/stat ordering) but nothing measures sorting as a bottleneck — named here as future consumer evidence only, never as lane mapping. No league/lane line is filed.
 
 ## Product-coverage axis — seeds the sorting-network family
 

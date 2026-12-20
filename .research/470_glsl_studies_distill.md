@@ -19,7 +19,7 @@
 
 ## Domain routing
 
-**shader_perf** (WGSL render-pipeline). The tempting WRONG domain: kernel_opt (@compute + host-orchestration) — these are @fragment raymarch/material studies. GLSL ES 3.00 → WGSL transcription; fixtures ORIGINAL WGSL. `shader_perf` stands at **8 rules** (re-derived live this session from `corpus.rs` — families SampleBudget/LoopBoundedness/StageTraffic/BranchCoherence/DerivativeSafety, unchanged since Plan 134 2026-09-16) — the corpus's thinnest GPU-adjacent domain against a whole-fleet render surface (seal-render's canvas WGSL, riir-shader gamefx). **Product-coverage YES: this source is shader_perf's first large external seed; new ShaderFamily variants (numerics/precision; raymarch/SDF) are part of the batch, not a blocker (enum extension, same-commit).**
+**shader_perf** (WGSL render-pipeline). The tempting WRONG domain: kernel_opt (@compute + host-orchestration) — these are @fragment raymarch/material studies. GLSL ES 3.00 → WGSL transcription; fixtures ORIGINAL WGSL. `shader_perf` stands at **8 rules** (re-derived live this session from `corpus.rs` — families SampleBudget/LoopBoundedness/StageTraffic/BranchCoherence/DerivativeSafety, unchanged since Plan 134 2026-09-16) — the corpus's thinnest GPU-adjacent domain against a whole-fleet render surface (mmorpg-render's canvas WGSL, riir-shader gamefx). **Product-coverage YES: this source is shader_perf's first large external seed; new ShaderFamily variants (numerics/precision; raymarch/SDF) are part of the batch, not a blocker (enum extension, same-commit).**
 
 ## Dedup evidence (live greps this session, 3+ vocabularies)
 

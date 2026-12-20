@@ -8,7 +8,7 @@
 
 **The falsifier (pre-registered in plan 454):** "the cull never loses". HELD — no clean loss at any geometry (the sub-1.0 reads were box-noise; the paired re-runs tied). The fold condition ("a demonstrated win required at --release") FAILED — TIE at every geometry — so the pre-registered fold-to-C+ fired.
 
-**The cells (m3 --release, 2026-12-09, box state: load 6.8→177→48→6.8 across the window — the sibling seal-render bench ran mid-window and was waited out; powermode 2(high), AC; the numbers below are the QUIET-WINDOW runs, min-of-two interleaved):**
+**The cells (m3 --release, 2026-12-09, box state: load 6.8→177→48→6.8 across the window — the sibling mmorpg-render bench ran mid-window and was waited out; powermode 2(high), AC; the numbers below are the QUIET-WINDOW runs, min-of-two interleaved):**
 
 | geometry | tiles | path | incumbent | fixed | ratio | verdict |
 |---|---|---|---|---|---|---|
@@ -34,6 +34,6 @@
 
 **Cell artifacts:** the cell source lived at `.cellwork/i454_goat{,_fixed}` (the two cargo crates + the patched `tiny-skia-fixed` twin, `painter.rs` fill loop + the `pub(crate) conservative_round_to_int` re-export + the atomic tile counters); torn down at the landing per the completion law — the essential numbers live in this record and in `entries_142.rs`'s rule notes. The fixture arms live in `b475_perf_fixtures.rs` (f475_r1a-r1d).
 
-**Box-state PROVENANCE (the quiet-window runs):** m3, AC power, powermode 2 (High Power, disclosed), load 6.8 (the 40.784/40.723 cell) and 5-7 (the 5.182/5.176 cell) — the sibling seal-render bench held the box at 48-177 earlier in the window; those runs were discarded and re-run quiet. swap 602.88M; canary skipped (no dedicated-GPU lane — CPU rasterizer cell).
+**Box-state PROVENANCE (the quiet-window runs):** m3, AC power, powermode 2 (High Power, disclosed), load 6.8 (the 40.784/40.723 cell) and 5-7 (the 5.182/5.176 cell) — the sibling mmorpg-render bench held the box at 48-177 earlier in the window; those runs were discarded and re-run quiet. swap 602.88M; canary skipped (no dedicated-GPU lane — CPU rasterizer cell).
 
 Session: zed-60e24b80@m3 (continuation), epoch 1796820000. NOTHING INVENTED — every number from this session's cell runs.

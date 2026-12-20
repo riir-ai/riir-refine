@@ -762,9 +762,9 @@ Root cause: the 3 applying arms ran `--fix` without `--no-verify` — red only u
 
 - cargo resolves path deps even behind `optional = true` — `riir-infer` joined rust.yml's sibling loop; release.yml was BROADER and PRE-EXISTING broken since 2026-09-10 (riir-kat spin-out): both loops now clone `riir-ai riir-neuron-db riir-kat riir-auth riir-llm riir-infer`.
 
-## 2026-09-23 — P36: the `[C2·documented-write-only]` downgrade (config-audit; the seal-remake `FeatureFlags`/`SessionMeta`/`WasmLimits` idle-pass intake)
+## 2026-09-23 — P36: the `[C2·documented-write-only]` downgrade (config-audit; the mmorpg-remake `FeatureFlags`/`SessionMeta`/`WasmLimits` idle-pass intake)
 
-- `classify_self_referential` takes `field_docs` (one marker vocabulary home); the EVERY-field rule is load-bearing (one unmarked field keeps the strong verdict — negative arm pinned). seal-remake re-audit live-verifies all three C2s render weak.
+- `classify_self_referential` takes `field_docs` (one marker vocabulary home); the EVERY-field rule is load-bearing (one unmarked field keeps the strong verdict — negative arm pinned). mmorpg-remake re-audit live-verifies all three C2s render weak.
 
 ## 2026-09-23 — Batch 172 / Plan 166: the mezura rust_perf distill, rust_perf 145 → 149 — the dual-mask GOAT lead at 43×/18×
 
@@ -1000,7 +1000,7 @@ Root cause: the 3 applying arms ran `--fix` without `--no-verify` — red only u
 
 ## 2026-09-16 — P28: the `[gpu-uniform]` downgrade (config-audit × shader uniform blocks)
 
-- `collect_gpu_uniform_structs` closes `#[uniform(…)]` blocks transitively; rows render `[gpu-uniform]` (downgrade-not-suppress — WGSL consumes the bytes, the detector cannot see it). seal-game-editor 2 [A] → 0 [A] + 2 gpu-uniform; canaries hold.
+- `collect_gpu_uniform_structs` closes `#[uniform(…)]` blocks transitively; rows render `[gpu-uniform]` (downgrade-not-suppress — WGSL consumes the bytes, the detector cannot see it). mmorpg-editor 2 [A] → 0 [A] + 2 gpu-uniform; canaries hold.
 
 ## 2026-09-16 — Issue 102 T5: the corpus authoring meta-rule guide (Library Drift's meta-skill, formalized)
 
@@ -1034,13 +1034,13 @@ Root cause: the 3 applying arms ran `--fix` without `--no-verify` — red only u
 
 - The strand-keep poison (a KEEP ending at a typeck-masked E0614 scored as full success): `JourneyCredit` over the fixseq ring + `journey_factor` discounts success evidence in tainted journeys; EXACTLY 1.0 with no journey data (pre-105 stores bit-identical). Gate `tests/journey_credit_gate` 3/3.
 
-## The 09-14 evening queue-4 hygiene sweep — eleven more seal-game-editor issues closed on code evidence, the numbering-collision defect measured and filed as issue 151 (2026-09-14)
+## The 09-14 evening queue-4 hygiene sweep — eleven more mmorpg-editor issues closed on code evidence, the numbering-collision defect measured and filed as issue 151 (2026-09-14)
 
-- 11 issue files removed on landed-at-HEAD evidence (seal-game-editor `2415427b`); issue 125 deliberately left OPEN (verified not fixed); issue 151 filed (TWELVE dual-allocated plan numbers measured).
+- 11 issue files removed on landed-at-HEAD evidence (mmorpg-editor `2415427b`); issue 125 deliberately left OPEN (verified not fixed); issue 151 filed (TWELVE dual-allocated plan numbers measured).
 
-## The 09-14 evening queue-1 unit — seal-game-editor issues 088/099/100 closed on verified HEAD evidence, the 088 sqlite_store half fixed (2026-09-14)
+## The 09-14 evening queue-1 unit — mmorpg-editor issues 088/099/100 closed on verified HEAD evidence, the 088 sqlite_store half fixed (2026-09-14)
 
-- 099/100 verified fixed at HEAD (carrier FilterDropdown + relation-driven options); 088's remaining half (two orphaned doc blocks) deleted. seal-game-editor `bbbeac56`.
+- 099/100 verified fixed at HEAD (carrier FilterDropdown + relation-driven options); 088's remaining half (two orphaned doc blocks) deleted. mmorpg-editor `bbbeac56`.
 
 ## P21 post-mining intake — the oracle-suggestion-children consumption: the `--clippy-json` fix lane applies clippy's own MachineApplicable suggestions verbatim (the P15 Unknown-receiver residue closed) (2026-09-14)
 
@@ -1050,15 +1050,15 @@ Root cause: the 3 applying arms ran `--fix` without `--no-verify` — red only u
 
 - Probe-first: the full firing envelope (Option+false→`is_some_and`, Option+true→`is_none_or`, Result+false→`is_ok_and`; Result+true SILENT — no `is_err_or` in std). `receiver_kind` substrate + SAFE-LET extension (exactly-once binding, never assigned, not a param) + the proposer (Unknown REFUSES). P-numbering note: the P-series is per-session and has dual-allocated before.
 
-## The 09-14 production re-heal of seal-game-editor — the P13 "owning lane's move" discharged same-day (2026-09-14)
+## The 09-14 production re-heal of mmorpg-editor — the P13 "owning lane's move" discharged same-day (2026-09-14)
 
 - Oracle-fed `--fix --write --verify` at `d310c030`: 25 verified edits / 9 files, findings 49 → 19 (the remainder is exactly the documented divergence classes). The fresh feed caught 3 `unused_must_use` in the same session's own new tests (cfg(test) code needs `--all-targets`).
 
-## The 09-14 morning re-arm pass — sweep blockers narrowed to ONE (riir-ai's stale checkout), healer HEAD binary staged clean-of-sibling-WIP, seal-game-editor #147 closed as the queue-1 unit (2026-09-14)
+## The 09-14 morning re-arm pass — sweep blockers narrowed to ONE (riir-ai's stale checkout), healer HEAD binary staged clean-of-sibling-WIP, mmorpg-editor #147 closed as the queue-1 unit (2026-09-14)
 
-- riir-viewbridge CLONED (16/20); every sweep re-arm gated on riir-ai advancing. Issue 104 RETRACTED (false alarm; lesson: `git ls-remote` lists ref TIPS not ancestry; `git merge-base --is-ancestor <sha> origin/<branch>` settles any "history loss" allegation). Junction farm at `C:\git2` (E: is exFAT — no junctions). seal-game-editor #147 closed at `d310c030`.
+- riir-viewbridge CLONED (16/20); every sweep re-arm gated on riir-ai advancing. Issue 104 RETRACTED (false alarm; lesson: `git ls-remote` lists ref TIPS not ancestry; `git merge-base --is-ancestor <sha> origin/<branch>` settles any "history loss" allegation). Junction farm at `C:\git2` (E: is exFAT — no junctions). mmorpg-editor #147 closed at `d310c030`.
 
-## The 2026-09-14 Protocol B sweep — 10 repos screened, seal-game-editor healed oracle-fed (the queue-3 unit; first large multi-crate `--clippy-json --fix --write --verify` run) (2026-09-14)
+## The 2026-09-14 Protocol B sweep — 10 repos screened, mmorpg-editor healed oracle-fed (the queue-3 unit; first large multi-crate `--clippy-json --fix --write --verify` run) (2026-09-14)
 
 Dev-sweep network discipline: `RIIR_HEAL_KAT_METER=0 RIIR_HEAL_KAT_GATE=0 RIIR_HEAL_KAT_SERVICE_URL=http://127.0.0.1:9` neutralizes the lease context. Screen: 4 CLEAN, seal-game-editor healed (`e2112bce`, 61→49), 4 blocked with named re-arm conditions, riir-shader recorded-not-touched.
 
@@ -1301,9 +1301,9 @@ Full text in AGENTS.md: monotonic never-reused counters per directory, one count
 
 - TF-IDF cosine (plain TF-cosine REJECTED — generic scaffold swamped rare op signatures); 3 absorption candidates found incl. clippy's own split of one lint detected unprompted (the calibration anchor); `score_history.jsonl` rows gain `cross_ooo`.
 
-## 2026-09-14 — Plan 195 executed (seal-game-editor issue 150): the UNIQUE carrier index, its reconcile twin, and the clash report that opens the file
+## 2026-09-14 — Plan 195 executed (mmorpg-editor issue 150): the UNIQUE carrier index, its reconcile twin, and the clash report that opens the file
 
-- Landed on seal-game-editor develop `e25f98a4`: UNIQUE index + `working_schema::reconcile_indexes` + the clash row; five plan amendments recorded (EDITOR_SCHEMA mirror + version bump; `drift_split`; duplicates counted before drop). editor-data 876/876 + 10/10.
+- Landed on mmorpg-editor develop `e25f98a4`: UNIQUE index + `working_schema::reconcile_indexes` + the clash row; five plan amendments recorded (EDITOR_SCHEMA mirror + version bump; `drift_split`; duplicates counted before drop). editor-data 876/876 + 10/10.
 
 ## 2026-09-15 — Issue 108 T1+T2: the component-necessity flip-rate harness (CVRR at the dispatch seam)
 
@@ -1478,7 +1478,7 @@ The re-open trigger fired (Batch 329 landed `f53555e04`; the sibling's
 Batch-330 WIP `entries_57.rs` untouched — disjoint write sets). Harvested
 the REAL telemetry both sources: blueprint strata (11 repos, 37 campaigns,
 23 rules — 0 candidates) + the four trajectory stores (riir-refine 376 /
-katgpt-rs 397 / riir-infer 8 / seal-game-editor 315 rows; riir-chain's
+katgpt-rs 397 / riir-infer 8 / mmorpg-editor 315 rows; riir-chain's
 store decodes EMPTY — 0 rows), aggregated per rule with the W/C component
 split. The pinned predicate (attempts ≥ 8 ∧ share ≥ 0.5) flags exactly
 ONE rule all-time: `hashmap-with-capacity` — 9/18, ALL W-class, last seen
@@ -1655,7 +1655,7 @@ OWN matcher at the identical posture (lease overlay + active-set + standing
 depth policy); the armed escalation seat keeps serial (the hosted
 deadline/rate-latch contract); matcher-build failure exits loud pre-thread;
 thread panics propagate via `resume_unwind`. Measured A/B same binary on
-seal-game-editor (770 files, 63 MB, ~7 ms/span): 53.3 s → 15.7 s wall (3.4×,
+mmorpg-editor (770 files, 63 MB, ~7 ms/span): 53.3 s → 15.7 s wall (3.4×,
 8 threads), stdout byte-identical vs the serial arm, the roll-up (770 files ·
 7048 spans · 159 findings) matches. `2986c4a92`: file-count chunks let the
 1.5 MB monster file pin one thread — greedy BYTE-PREFIX ranges keep slices

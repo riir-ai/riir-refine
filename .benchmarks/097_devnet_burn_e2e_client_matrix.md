@@ -27,7 +27,7 @@ the build ran on it (it compiles clean) and NO merge was performed. Also
 measured: hung `git fetch` processes were killed by PID only after
 confirming, via `Get-CimInstance Win32_Process` command lines, that the
 victims were this session's own riir-clippy fetches — a sibling agent's
-seal-game-editor processes ran untouched alongside.
+mmorpg-editor processes ran untouched alongside.
 
 ## 2. The test fleet (throwaway accounts — G2)
 

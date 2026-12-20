@@ -61,7 +61,7 @@ The prior verdict's blocker was the toolchain gate (prebuilt backends served onl
 
 ## Lane-intel line (the recording half)
 
-The build-lane verdict's adoption question is CLOSED-NEGATIVE by executed pilot (sprint!363). The lane value of this re-distill is the record update: the toolchain gate half-lifted (1.99.1 prebuilt; 1.98.1 unserved), the pins unmoved, the re-open triggers unchanged and un-fired, and the build-hygiene rung-3b row + seal-sprints issue-363 closure stand as-is. The seal-sprints `002` Arm B was already updated at the pilot close (2026-12-07) — no further lane file needed.
+The build-lane verdict's adoption question is CLOSED-NEGATIVE by executed pilot (sprint!363). The lane value of this re-distill is the record update: the toolchain gate half-lifted (1.99.1 prebuilt; 1.98.1 unserved), the pins unmoved, the re-open triggers unchanged and un-fired, and the build-hygiene rung-3b row + mmorpg-sprints issue-363 closure stand as-is. The mmorpg-sprints `002` Arm B was already updated at the pilot close (2026-12-07) — no further lane file needed.
 
 ## Product-coverage axis
 

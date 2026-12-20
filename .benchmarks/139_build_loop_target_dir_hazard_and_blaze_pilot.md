@@ -39,7 +39,7 @@ race is the uplift path, not compile time.
 Why `CARGO_BIN_EXE`: uplifted artifacts (`target/<profile>/<bin>`) carry no
 feature hash, so any build of the package in the same dir overwrites them. The
 class is LIVE in this fleet: `git grep -l CARGO_BIN_EXE -- '*.rs'` = riir-refine
-**18 files**, seal-game-editor 4, seal-remake 1 (katgpt-rs, riir-ai, riir-kat,
+**18 files**, mmorpg-editor 4, mmorpg-remake 1 (katgpt-rs, riir-ai, riir-kat,
 riir-train 0).
 
 ### Cells (4 runs each: 1 + 3 repeats; all 4/4 identical)
@@ -94,7 +94,7 @@ Pre-registered protocol (fixed before install):
   registration: ssh timeout to 100.100.117.44). Run under
   `agent-mail rig run amo --exclusive` so the pairs see a quiet box;
   provenance line beside the numbers.
-- **Loop:** seal-game-editor (bevy/egui tree) in a `/tmp` worktree of
+- **Loop:** mmorpg-editor (bevy/egui tree) in a `/tmp` worktree of
   amo's clone (siblings symlinked read-only); target `-p feat-item --lib`
   (egui + editor-core/widgets/data/release + seal-anim, 83 tests).
 - **Edit:** rewrite one appended probe fn body in `crates/feat-item/src/lib.rs`
@@ -120,7 +120,7 @@ correctness precondition ("identical pass count") is unreachable; 0/14 valid
 arms. Per the decision rule: FAIL → recorded, not adopted.** The speed bar was
 never reached because the load/precondition leg failed first:
 
-- **seal-game-editor (the registered target):** the daemon cannot LOAD the
+- **mmorpg-editor (the registered target):** the daemon cannot LOAD the
   workspace — `coreaudio-sys v0.2.18`'s build script contains a fn blaze's MIR
   frontend cannot compile (`clang_sys::build::dynamic::search_libclang_directories:
   IncompleteExpr`), and "a build with nothing of rustc's has nothing else to

@@ -56,7 +56,7 @@ The B− rests on R1 alone (the corpus's B− precedent: slint B471, vello B470 
 
 ## Lane-intel — the fleet build lane (HIGH)
 
-Mapped lane: the fleet's build tooling — the `build-tricks` skill (kache on job lanes, CoW warm clones, box slots, isolated CARGO_TARGET_DIR), the `build-hygiene` skill (the dev-edit loop, pre-registered A/B bars), the seal-remake dev loop (the 4.9 s pilot_dylib edit loop), the sprint#262 box-slot law.
+Mapped lane: the fleet's build tooling — the `build-tricks` skill (kache on job lanes, CoW warm clones, box slots, isolated CARGO_TARGET_DIR), the `build-hygiene` skill (the dev-edit loop, pre-registered A/B bars), the mmorpg-remake dev loop (the 4.9 s pilot_dylib edit loop), the sprint#262 box-slot law.
 
 Transferable, with the record:
 1. **Replay (second-checkout restore, 13.5 ms median)** — the strongest form of the fleet's APFS-CoW warm-clone trick; directly relevant to the fleet's multi-agent worktree habit (every ticket is a worktree; a replayable build makes a new worktree's first build ~free).

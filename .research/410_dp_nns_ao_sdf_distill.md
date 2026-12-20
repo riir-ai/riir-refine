@@ -1,6 +1,6 @@
 # Research 410 — DP-NNS-AO-for-threejs distill verdict (SDF ambient occlusion; the DP-NNS negative)
 
-**Status:** DISTILLED — lane executed as seal-sprints sprint#032 (owner go 2026-11-14: port + bench + replace-if-GOAT + grass exclusion); the corpus-mining batch rides a later batch window (candidates staged below, plan-first law binds when it opens).
+**Status:** DISTILLED — lane executed as mmorpg-sprints sprint#032 (owner go 2026-11-14: port + bench + replace-if-GOAT + grass exclusion); the corpus-mining batch rides a later batch window (candidates staged below, plan-first law binds when it opens).
 
 ## Source
 

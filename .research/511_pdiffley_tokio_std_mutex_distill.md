@@ -48,7 +48,7 @@ Route `rust_perf` (concurrency). The tempting-wrong domain is none — this is h
 
 ### Lane intel
 
-**NONE.** No open workspace lane maps: no mutex-choice issue exists in any sibling `.issues/`, and the league is GPU-only (the guard-lifetime family has never had a lane). The fleet's tokio services (seal-remake authority/relay fan-out, the reflex/instinct serve edges) are the named home population per the entries_125 precedent — no measured incident exists, so this ships as the named check, never a filing.
+**NONE.** No open workspace lane maps: no mutex-choice issue exists in any sibling `.issues/`, and the league is GPU-only (the guard-lifetime family has never had a lane). The fleet's tokio services (mmorpg-remake authority/relay fan-out, the reflex/instinct serve edges) are the named home population per the entries_125 precedent — no measured incident exists, so this ships as the named check, never a filing.
 
 ### Product coverage
 

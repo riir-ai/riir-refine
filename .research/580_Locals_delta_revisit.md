@@ -44,7 +44,7 @@
 
 ## Lane intel (delta-only; prior intel in Research 315 unchanged)
 
-1. **macOS Metal command-buffer watchdog drop class** — a LIVE hazard for our Metal lanes (riir-infer prefill/decode, seal-render): the watchdog can end a command buffer mid-chunk while the display needs the GPU, leaving partial cache writes; the marks/rewind recovery is the reference design. Recommendation named-not-filed: a hazard note in riir-infer beside the prefill-graph lane is the natural home; the verdict names file+content, never edits sibling issues itself.
+1. **macOS Metal command-buffer watchdog drop class** — a LIVE hazard for our Metal lanes (riir-infer prefill/decode, mmorpg-render): the watchdog can end a command buffer mid-chunk while the display needs the GPU, leaving partial cache writes; the marks/rewind recovery is the reference design. Recommendation named-not-filed: a hazard note in riir-infer beside the prefill-graph lane is the natural home; the verdict names file+content, never edits sibling issues itself.
 2. **solve.py measured parallel-agent negative** — parallel agents on ONE engine run 0.6–0.9× per-agent; sequential fresh-context attempts solved 10/10 fastest (the Ralph loop). Agent-lane intel corroborating single-box batching contention.
 3. **Qwenputer exact-tool offload** — the modelless-first mandate's serving instance (computed 80/80 vs sampled 38/80 on the same questions); fleet-positive-instance record only.
 4. Locals stays a **non-scoring reference** on the league's MLX side (on record since 10-25); no scored row moves, no re-pin, no scored-opponent ADD (owner call stays the charter's).

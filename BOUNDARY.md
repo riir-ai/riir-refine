@@ -84,7 +84,7 @@ through the core's features.
   `ternary_inference` in either artifact; private siblings stay
   `publish = false`.
 
-- **Dapp identity isolation** (seal-sprints sprint!462, owner call
+- **Dapp identity isolation** (mmorpg-sprints sprint!462, owner call
   2026-12-11): refine's account identity (the riir-auth key home + the login
   CLI) serves the riir.ai family only. Login and every account-signing path
   refuse an instance host (e.g. sealmax). Sharing the chain substrate is not

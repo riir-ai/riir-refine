@@ -12,7 +12,7 @@ latency bars; box state does not bear on them). Lane:
 
 Report-only, deterministic end to end. Inputs: `--dump-trajectories` JSONL from 11
 repo-local stores (riir-refine, riir-ai, katgpt-rs, riir-neuron-db, riir-chain,
-riir-dapps, riir-game-sdk, riir-infer, riir-reflex, riir-train, seal-remake);
+riir-dapps, riir-game-sdk, riir-infer, riir-reflex, riir-train, mmorpg-remake);
 12,852 rows total → **1,935 Certified + usable fix pairs** after the tier filter
 (`EvidenceTier::Certified` = verified-mechanical only) and the nonempty/changed
 filters. Slice digest `c159e9fd2a9fb7ef…f6183` (BLAKE3 over the sorted pair texts;

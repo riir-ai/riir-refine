@@ -40,7 +40,7 @@ better catch if not yet."
 
 Closure: the corpus batch (plan 365, scan-time detection) + the two skill additions
 (write/review-time detection), landed with this note: rust-developer §7 footgun bullet
-(seal-game-editor — the global symlink's canonical home), rust-optimize checklist item 13
+(mmorpg-editor — the global symlink's canonical home), rust-optimize checklist item 13
 (katgpt-rs).
 
 ## Why this is corpus-worthy (the decision content)
@@ -102,7 +102,7 @@ novelty × dedup × yield.
 ## Lane-intel axis
 
 LOW — no open workspace lane maps to these shapes: the workspace's own hot loops already
-follow the rust-developer hot-loop law, and the seal-remake render path already recycles
+follow the rust-developer hot-loop law, and the mmorpg-remake render path already recycles
 buffers. No sibling filing.
 
 ## Product-coverage axis
@@ -122,7 +122,7 @@ R4/R5 likely drops on the family adjudication — the honest drop is recorded, n
 
 Queue row + `.plans/366_batch356_ai_appeasement_rust_perf_distill.md` (Batch 356 STAGED
 unclaimed) landed in the same commit as this note. Skill additions landed in the same
-window: rust-developer §7 (seal-game-editor — the symlink's canonical home), rust-optimize
+window: rust-developer §7 (mmorpg-editor — the symlink's canonical home), rust-optimize
 checklist item 13 (katgpt-rs).
 
 Session: amo (user distill lane), epoch 1794487465

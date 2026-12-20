@@ -31,11 +31,11 @@ fresh (`~/.cargo/targets` absent pre-bench); sccache stats zeroed pre-bench.
 | E | sys+sccache cold | riir-refine | **15.50** | 374 MB | +14% populate tax vs A (within/near drift — marked) |
 | F | sys+sccache+INCR=0, riir-kat | cross-project | **10.89** | 273 MB | vs plain I 10.40 s — NO wall gain |
 | I | sys cold | riir-kat | **10.40** | 273 MB | baseline for F |
-| S1 | sys cold | seal-game-editor (bevy) | **94.09** | 1.29 GB | 539 s CPU |
+| S1 | sys cold | mmorpg-editor (bevy) | **94.09** | 1.29 GB | 539 s CPU |
 | S2 | sys 2nd worktree | sge wt | **88.81** | 1.27 GB | full re-pay at bevy scale |
-| S3 | fork cold | seal-game-editor | **186.96** | →3.17 GB | first-build TAX 2.0× wall / 3.3× CPU vs S1 (anomaly, see below) |
+| S3 | fork cold | mmorpg-editor | **186.96** | →3.17 GB | first-build TAX 2.0× wall / 3.3× CPU vs S1 (anomaly, see below) |
 | S4 | fork 2nd worktree | sge wt | **12.77** | +425 MB | **0.14× S2 — the fork's amortization, REAL at bevy scale** |
-| S5 | fork warm | seal-game-editor | **4.93** | — | steady-state warm gate |
+| S5 | fork warm | mmorpg-editor | **4.93** | — | steady-state warm gate |
 
 ## Pre-registered bars → verdicts
 
@@ -81,7 +81,7 @@ fresh (`~/.cargo/targets` absent pre-bench); sccache stats zeroed pre-bench.
   first-build cost without reproducing it.
   **Repro queued (Issue 211 closed 2026-11-07, the row moved here):** isolated
   A/B as Exclusive amo job `200b5b44` (cargo-hc at `amo:~/bin/cargo-hc`
-  sha-verified, seal-game-editor at amo develop head, plain arm on a scratch
+  sha-verified, mmorpg-editor at amo develop head, plain arm on a scratch
   `CARGO_TARGET_DIR`, fork unit reset per rep, 2 interleaved reps). File
   upstream ONLY if reproduced; the posting act is owner-reserved
   (outward-facing). The fork itself is NOT adopted (delegated-owner verdict

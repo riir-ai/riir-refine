@@ -24,8 +24,8 @@
 **Tool-lane (the atlas/deslop-please convention — named-not-filed; the adopting lane decides):** the source addresses a class the workspace has ALREADY paid for. Facts measured this session:
 
 - `git-coworktree` was **NOT installed** on this box, and a grep for `coworktree` over every sibling's `.agents/`, `AGENTS.md`, `scripts/`, `.docs/`, `~/.agents` and `seal-sprints/TASKS.md` returned **zero hits**. First contact.
-- The workspace holds **55 worktrees across 16 repos** (`git worktree list` census): seal-remake 13, seal-game-editor 9, seal-render 7, riir-ai 5, seal-std 5, katgpt-rs 2, riir-neuron-db 2, riir-game-sdk 2; tracked files 181 (seal-render) to 5,787 (riir-ai) per repo. The Cleanup-at-completion law exists because "one `target/gate` profile can hold 200G+" — worktree sprawl is the named incident class.
-- **Disk, measured via `df` (the README's own method):** binary built from the pin in `/tmp`, run on a scratch local clone of seal-game-editor @ `e301ab1e0` (2,180 files, 109 MiB checkout), box = APFS, git 2.51.0, macOS 27.2.1:
+- The workspace holds **55 worktrees across 16 repos** (`git worktree list` census): mmorpg-remake 13, mmorpg-editor 9, mmorpg-render 7, riir-ai 5, mmorpg-std 5, katgpt-rs 2, riir-neuron-db 2, riir-game-sdk 2; tracked files 181 (mmorpg-render) to 5,787 (riir-ai) per repo. The Cleanup-at-completion law exists because "one `target/gate` profile can hold 200G+" — worktree sprawl is the named incident class.
+- **Disk, measured via `df` (the README's own method):** binary built from the pin in `/tmp`, run on a scratch local clone of mmorpg-editor @ `e301ab1e0` (2,180 files, 109 MiB checkout), box = APFS, git 2.51.0, macOS 27.2.1:
 
   | worktree | files | `git status` | `du` | **freed on removal (`df`)** |
   |---|---|---|---|---|

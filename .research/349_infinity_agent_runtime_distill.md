@@ -73,7 +73,7 @@ All four pass ⇒ GOAT lead. Falsification risk: T1 may grade the kind-gate AMBI
 
 Workspace agent-lane mapping (design intel, not config deltas):
 
-1. **seal-remake bot-host / presence lanes** — the bot host runs 1000-bot batches as AVTD streams in ONE process with impostor LOD past 48 full bodies; Infinity's memory-per-idle-actor economics (rule #3: pool-owned futures, hibernate-as-data, respawn-on-event) is directly citable design intel if/when bot residency economics get re-priced (the `SEAL_PRESENCE_FULL_BODIES`/impostor posture). Follow-up: cite Research 349 in the bot-host design note at its next touch — no issue filed from a verdict.
+1. **mmorpg-remake bot-host / presence lanes** — the bot host runs 1000-bot batches as AVTD streams in ONE process with impostor LOD past 48 full bodies; Infinity's memory-per-idle-actor economics (rule #3: pool-owned futures, hibernate-as-data, respawn-on-event) is directly citable design intel if/when bot residency economics get re-priced (the `SEAL_PRESENCE_FULL_BODIES`/impostor posture). Follow-up: cite Research 349 in the bot-host design note at its next touch — no issue filed from a verdict.
 2. **riir-agents** (Plan 523 shared-context / DeLM, decision_gates) — the event-priority taxonomy (rule #5: user input interrupts, synthetic events defer) + hibernation-between-turns maps onto shared-context session design. Follow-up: available as design reference at the next riir-agents session pass.
 
 What is NOT transferable: every density/memory number (75k agents, Pi — vendor claim, no harness); the Lambda/SQS/EventBridge serverless posture (their platform); RAP wire details (their protocol; the open spec is theirs to evolve).

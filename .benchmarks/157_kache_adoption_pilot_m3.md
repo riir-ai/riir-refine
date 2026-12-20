@@ -50,7 +50,7 @@ Per added worktree: **incumbent 92 MB vs armed ≈ 0**. Apparent du stays 111 MB
 
 ## Bar (e) — dev-loop falsifier: PASS (overhead quantified), disposition holds
 
-5 edit→build iterations on the leaf crate: armed median ~547 ms vs incumbent median ~500 ms → **~9% per-edit overhead** (the wrapper's dep-info/hash pre-pass on the one recompiled unit; incremental is stripped while armed per the T0 axis). 47 ms on a 0.5 s loop is not material HERE, but the same fraction on `just dev` (seal-remake ~4.9 s edit→viewer) would be ~440 ms — perceptible. **Disposition: job lanes armed, interactive dev loops stay incumbent byte-identically** (exactly the pre-registered split; nothing new to decide).
+5 edit→build iterations on the leaf crate: armed median ~547 ms vs incumbent median ~500 ms → **~9% per-edit overhead** (the wrapper's dep-info/hash pre-pass on the one recompiled unit; incremental is stripped while armed per the T0 axis). 47 ms on a 0.5 s loop is not material HERE, but the same fraction on `just dev` (mmorpg-remake ~4.9 s edit→viewer) would be ~440 ms — perceptible. **Disposition: job lanes armed, interactive dev loops stay incumbent byte-identically** (exactly the pre-registered split; nothing new to decide).
 
 ## Bar (f) — clippy-lane hit-rate: PASS (measured, not assumed)
 

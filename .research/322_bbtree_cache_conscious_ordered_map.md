@@ -31,7 +31,7 @@ A 16-repo audit ran this session (parallel subagent; every ranked site read in c
 | 6–10 | GossipRing per-flush sort (#6), karma rep-block per-delta sort (#10), reflex `OptionCond` binary-search probes (#7), seal-anim linear name resolution (#8), AOI curator per-refresh sort (#9) | small but free | ordered-map hold / sorted-Vec+binary_search / scratch | per-repo backlog rows in their issues |
 | 11 | riir-neuron-db `Bm25Index` — `src/bm25.rs:469` | SECOND `doc_lengths` papaya probe per scored posting | inline `dl: u32` into `Posting` kills the second probe (term dict itself is CORRECTLY a hash map — verified, do not "fix") | riir-neuron-db |
 | 12 | katgpt-rs `katgpt-assign` — `solver.rs:611,652,686` | static spec data re-`clone()`+`sort`+`dedup` on every heat recompute | precompute at `specs::compile()`; zero risk | katgpt-rs |
-| 13 | seal-render grass/snow trample — `bevy_canvas_grass.rs:648`, `bevy_canvas_snow.rs:674` | per-frame Vec alloc + full sort at n≤10 | copy `bevy_canvas_fire.rs:374`'s scratch pattern | seal-render |
+| 13 | mmorpg-render grass/snow trample — `bevy_canvas_grass.rs:648`, `bevy_canvas_snow.rs:674` | per-frame Vec alloc + full sort at n≤10 | copy `bevy_canvas_fire.rs:374`'s scratch pattern | mmorpg-render |
 | 14 | seal-std `seal-shop` `:447` / `seal-quest` `walk.rs:130` | linear shop find; 5 HashMaps rebuilt per talk | sorted Vec + binary_search; Arc-cached book index | seal-std |
 
 Verified already-optimal (do NOT touch): papaya `ShardIndex.shards` zone→shard (point-lookup only), `Bm25Index.postings` term dict, `SpatialGrid`/octree (FxHashMap buckets — ordered map is the wrong tool in 2-D+), `SyncRegistry`/`PlayerStateCache`, WKG1 walk grid (row-major direct index), editor-data `asset_catalog` (SQLite already IS the disk B-tree), `RelayCore` (a lock-scope question, not a structure one), chain per-tx divergence (LtHash default-on). Coverage disclosure: ~2.5k BTreeMap / ~1k binary_search hits catalogued across 16 repos; zero `crossbeam_skiplist`/`SortedVec` of consequence.
@@ -62,5 +62,5 @@ Verified already-optimal (do NOT touch): papaya `ShardIndex.shards` zone→shard
 
 - Queue line: this session, `.distill/001_mining_queue_snapshot.md` (same commit).
 - Batch plan: `.plans/289_bbtree_ordered_structure_internals_batch.md` (same commit) — claim row included.
-- Manual track: 8 sibling `.issues/` filed this session (riir-chain, riir-neuron-db, riir-infer, riir-ai, katgpt-rs, riir-game-sdk, seal-render, seal-std), each citing this note + sha, each owning its own GOAT obligation.
+- Manual track: 8 sibling `.issues/` filed this session (riir-chain, riir-neuron-db, riir-infer, riir-ai, katgpt-rs, riir-game-sdk, mmorpg-render, mmorpg-std), each citing this note + sha, each owning its own GOAT obligation.
 - `.raw/bbtree` deleted after this commit per the ephemeral-clone law (sha + license pinned above; quotes "re-verified at mine time" by re-cloning at the pin).

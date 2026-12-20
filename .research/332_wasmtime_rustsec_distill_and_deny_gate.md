@@ -19,7 +19,7 @@ Both bugs are JIT-compiler-internal, but each generalizes to a Rust-shaped userl
 | Candidate | Grade | The class | Fix-space | Dedup |
 |---|---|---|---|---|
 | `packed-field-silent-overflow-wrong-key` | B− | A count/ID packed into a fixed-width bitfield that its legitimate range can exceed (wasmtime's 24-bit value numbers); release builds lose the high bits silently (no overflow checks); the corrupt value then keys a lookup — wrong-item access, not a panic | Capacity assert at the packing site / a checked newtype that refuses construction past the field width / widen the field; regime: the packed field keys a lookup AND the count's source is unbounded or externally influenced | DISTINCT-FROM `unchecked-wire-arithmetic` (wire-taint × arithmetic-op sink vs the packing SITE — the mask/shift is the tell) and clippy `cast_possible_truncation` (blanket `as`-cast pedantic, no key-usage scoping, no fix). ⚠ MUST adjudicate the B258 recorded drop ("integer overflow/truncation owned by unchecked-wire-arithmetic + cast_possible_truncation") in-rule — that drop is the batch's main falsification risk; the sink-level-novelty defense is the Plan-156 T2 shape |
-| `capacity-exceeded-silent-fallback-not-refusal` | B−/C+ | A fixed-capacity structure (jump table, fixed-size wire section, table with a target-count cap) built from variable-length input degrades SILENTLY to a wrong encoding/target when capacity is exceeded — the 0379 fix's refusal half (">65,520 targets refused") is the lesson: capacity-exceeded input must refuse loud, never silently mis-dispatch | Early capacity check + typed error at the encode/build boundary; regime: any encoder/dispatcher with a documented hard cap; in-fleet population: seal-std vessel 512-entry caps, ARTB fixed sections, NeuronShard `#[repr(C)]` fixed layouts | DISTINCT-FROM `length-prefix-validate-before-alloc` (alloc-size DoS sink vs wrong-dispatch sink — the sink-distinct adjudication pattern); no Research 161 overlap (its harvest = unbounded-read only; its dropped set = recursion/set_len/uninit/symlink) |
+| `capacity-exceeded-silent-fallback-not-refusal` | B−/C+ | A fixed-capacity structure (jump table, fixed-size wire section, table with a target-count cap) built from variable-length input degrades SILENTLY to a wrong encoding/target when capacity is exceeded — the 0379 fix's refusal half (">65,520 targets refused") is the lesson: capacity-exceeded input must refuse loud, never silently mis-dispatch | Early capacity check + typed error at the encode/build boundary; regime: any encoder/dispatcher with a documented hard cap; in-fleet population: mmorpg-std vessel 512-entry caps, ARTB fixed sections, NeuronShard `#[repr(C)]` fixed layouts | DISTINCT-FROM `length-prefix-validate-before-alloc` (alloc-size DoS sink vs wrong-dispatch sink — the sink-distinct adjudication pattern); no Research 161 overlap (its harvest = unbounded-read only; its dropped set = recursion/set_len/uninit/symlink) |
 
 NotBenchable-by-domain (no perf validator in sec — the dial9/B258 annotation class, never a demotion). Probe-parity discipline applies at authoring: no default/restriction clippy lint fires on either buggy shape (expected — verify against the pinned toolchain, record in the plan). Yield estimate 1–2 after coordinator falsification.
 
@@ -33,16 +33,16 @@ NotBenchable-by-domain (no perf validator in sec — the dial9/B258 annotation c
 | seal-online-remaster | 27 | zip privilege-escalation trio (0367/0368/0369) · rustls family (0285, 0346, 0347, 0348, 0349) + emSign (0381, 0382, 0383) · zstd family incl. 0410 · tokio 0386 · steamworks 0121 · unmaintained set · deprecated repo — lowest priority |
 | riir-mmorpg-examples | 21 | quinn family (0185, 0338–0342) · rustls (0285, 0346, 0348, 0349) + emSign · quick-xml · ruzstd 0344 · webbrowser · unmaintained set |
 | riir-game-sdk | 20 | same families as mmorpg-examples (minus 0192) |
-| seal-remake | 14 | quinn family (0338, 0340, 0343 sender panic) · rustls + emSign · ruzstd · unmaintained set |
+| mmorpg-remake | 14 | quinn family (0338, 0340, 0343 sender panic) · rustls + emSign · ruzstd · unmaintained set |
 | riir-deployer | 7 | rustls (0285, 0346, 0348, 0349) + emSign (0381, 0382) · unsafe-libyaml |
 | riir-chain | 6 | anyhow 0190 · crossbeam-epoch 0204 · ctutils 0385 · tokio AsyncFd 0386 · crypto-bigint 0387 · atomic-polyfill |
-| seal-game-editor | 12 | zstd family incl. **0410 (wasm32)** · quick-xml · webbrowser · ttf-parser · zvariant family · unsafe-libyaml |
+| mmorpg-editor | 12 | zstd family incl. **0410 (wasm32)** · quick-xml · webbrowser · ttf-parser · zvariant family · unsafe-libyaml |
 | riir-neuron-db | 3 | anyhow 0190 · crossbeam-epoch 0204 · atomic-polyfill |
-| seal-render | 2 | **tokio 0384 — the YANKED 1.54.0 Interval race (only-version-affected ⇒ the lock pins exactly 1.54.0)** · unsafe-libyaml |
+| mmorpg-render | 2 | **tokio 0384 — the YANKED 1.54.0 Interval race (only-version-affected ⇒ the lock pins exactly 1.54.0)** · unsafe-libyaml |
 | katgpt-rs, riir-train | 4 each | atomic-polyfill · paste · ttf-parser · crossbeam-epoch 0204 |
 | riir-infer | 2 | atomic-polyfill · paste (the inference substrate is effectively clean) |
 | riir-auth, riir-dao, riir-dapps, riir-instinct, riir-kat, riir-reflex, riir-reflexer, riir-rethink | 1 each | atomic-polyfill (transitive via katgpt-core → postcard → heapless 0.7) |
-| CLEAN | — | katgpt-web, riir-llm, riir-refab, **riir-refine (post-pin)**, riir-shader, riir-viewbridge, seal-std |
+| CLEAN | — | katgpt-web, riir-llm, riir-refab, **riir-refine (post-pin)**, riir-shader, riir-viewbridge, mmorpg-std |
 
 Out-of-contract, scanned by location: `zed` 67 findings (incl. the same wasmtime pair), `zed-mcp-server-zai-*` clean. Nested lockfiles (seal-game-editor/tools/neuron-publish, tools/seal-e2e) are outside the scan loop — a known fan-out gap.
 
@@ -55,10 +55,10 @@ Out-of-contract, scanned by location: `zed` 67 findings (incl. the same wasmtime
 
 ## The remediation lanes (named to owners — NOT this lane's edits)
 
-1. **quinn-proto ≥ 0.11.18** (remote panic + OOM classes 0185/0338–0343) — the riir-net/webtransport lane (riir-ai, game-sdk, mmorpg-examples, seal-remake). The game network is the workspace's most exposed real surface.
+1. **quinn-proto ≥ 0.11.18** (remote panic + OOM classes 0185/0338–0343) — the riir-net/webtransport lane (riir-ai, game-sdk, mmorpg-examples, mmorpg-remake). The game network is the workspace's most exposed real surface.
 2. **zstd stack**: ruzstd ≥ 0.9.1, zstd ≥ 0.14.3, zstd-safe ≥ 8.2.0, zstd-sys ≥ 2.1.2 (incl. **0410, wasm32-only allocator corruption — the web-bundle posture** in seal-game-editor/seal-online-remaster/riir-ai) — the vessel/texture compression lane.
 3. **rustls ≥ 0.23.46 + webpki-roots ≥ 1.0.10 + rustls-webpki ≥ 0.103.16** (TLS 1.3 level confusion, Debug-secret leak, brotli pre-auth alloc, PQ downgrade, the emSign distrusted intermediates CVE-2026-111943 with well-known private keys) — every TLS-bearing repo.
-4. **tokio ≥ 1.54.1 in seal-render** (0384 — the yanked 1.54.0 pin; trivial bump).
+4. **tokio ≥ 1.54.1 in mmorpg-render** (0384 — the yanked 1.54.0 pin; trivial bump).
 5. **Small real bumps**: anyhow ≥ 1.0.103 (0190 unsound downcast_mut), crossbeam-epoch ≥ 0.9.20 (0204), quick-xml ≥ 0.41.0 (0194/0195 DoS), memmap2 ≥ 0.9.11 (0186 — **check the NeuronShard zero-copy mmap lane's pinned version first**), webbrowser ≥ 1.2.2 (0257), h2 ≥ 0.4.16 (0258), ctutils ≥ 0.4.4 + crypto-bigint ≥ 0.7.6 (0385/0387 constant-time — relevant to any wallet/signing consumer).
 6. **Unmaintained hygiene (upstream-driven)**: atomic-polyfill (18 repos; fix = heapless 0.8/postcard bump in katgpt-rs), paste, unsafe-libyaml, bincode, rustls-pemfile, ttf-parser, number_prefix, rustybuzz, zvariant family — per-repo pins with reasons where no upgrade exists.
 
@@ -90,11 +90,11 @@ Batch 294 / `.plans/298_batch294_rustsec_transcription_and_deny_gate_fanout.md` 
 
 | Repo | Ledger | Commit |
 |---|---|---|
-| riir-llm · riir-shader · seal-std | EMPTY (scan CLEAN) | `324df3c` · `73542ea` · `8c8d8ee` |
+| riir-llm · riir-shader · mmorpg-std | EMPTY (scan CLEAN) | `324df3c` · `73542ea` · `8c8d8ee` |
 | riir-auth · riir-dao · riir-dapps · riir-instinct · riir-kat · riir-reflex · riir-reflexer · riir-rethink | 2023-0089 only | `a7cfdd8` · `4ebc76e` · `915b39e` · `31508e5` · `80b929f` · `ca2eb39` · `b24d13c` · `d41d203` |
 | riir-neuron-db | 2023-0089 only — **dropped from 3 findings to 1 since this scan** (a dep bumped; re-scan before pinning more) | `44e2ee0` |
 | riir-infer | 2023-0089 + 2024-0436 (paste, via gemm/laya) | `1f99c7e` (worktree push, see note) |
-| seal-render | 2026-0384 (yanked tokio 1.54.0 Interval race — exactly-version-affected, reach = wasm-bindgen-futures under bevy on the wasm32 edge) + 2024-0449 (unsafe-libyaml via deprecated serde_yaml, DEV-only) — both pinned with the seal-render bump lane named (plan 298 T2.2) | `d92752e` |
+| mmorpg-render | 2026-0384 (yanked tokio 1.54.0 Interval race — exactly-version-affected, reach = wasm-bindgen-futures under bevy on the wasm32 edge) + 2024-0449 (unsafe-libyaml via deprecated serde_yaml, DEV-only) — both pinned with the mmorpg-render bump lane named (plan 298 T2.2) | `d92752e` |
 | riir-chain | 0089 + 0190 (anyhow 1.0.102) + 0204 (crossbeam-epoch 0.9.18) + 0385 (ctutils 0.4.2) + 0386 (tokio 1.52.3 AsyncFd) + 0387 (crypto-bigint 0.5.5+0.7.5 via k256/ecdsa) — every bump row names its plan 298 T2.2 owning lane | `cce46874` |
 | katgpt-rs (PUBLIC) | 0089 + 0436 (paste via metal 0.33) + 0192 (ttf-parser via plotters) + 0204 (crossbeam-epoch) — the atomic-polyfill FIX lane is THIS repo (T2.3); the ledger says so explicitly | `3478518d9` |
 
@@ -110,9 +110,9 @@ The three remaining on-box big sets adopted with FULL per-finding pins (titles +
 
 | Repo | Ledger (all PINNED, scan PASS) | Commit |
 |---|---|---|
-| seal-remake | 14 rows: 0089 · 0141 Bincode · 0134 rustls-pemfile · 0449 unsafe-libyaml · quinn 0338/0340/0343 · rustls 0285/0346/0348/0349 · emSign 0381/0382 · ruzstd 0344 (the vessel reader's caps noted) | `4c7a15e` |
-| riir-game-sdk | 20 rows: the seal-remake set + quinn 0185/0339/0341/0342 + quick-xml 0194/0195 + webbrowser 0257 | `54c137a` |
-| seal-game-editor | 12 rows: ttf-parser 0192 · unsafe-libyaml 0449 · quick-xml 0194/0195 · webbrowser 0257 · zbus/zvariant 0370/0371/0372 (Linux-desktop transitive, editor runs on macOS) · zstd 0391/0398/0403/0410 (0410 = the wasm32 allocator shim, browser-bundle posture) | `d636452c5` |
+| mmorpg-remake | 14 rows: 0089 · 0141 Bincode · 0134 rustls-pemfile · 0449 unsafe-libyaml · quinn 0338/0340/0343 · rustls 0285/0346/0348/0349 · emSign 0381/0382 · ruzstd 0344 (the vessel reader's caps noted) | `4c7a15e` |
+| riir-game-sdk | 20 rows: the mmorpg-remake set + quinn 0185/0339/0341/0342 + quick-xml 0194/0195 + webbrowser 0257 | `54c137a` |
+| mmorpg-editor | 12 rows: ttf-parser 0192 · unsafe-libyaml 0449 · quick-xml 0194/0195 · webbrowser 0257 · zbus/zvariant 0370/0371/0372 (Linux-desktop transitive, editor runs on macOS) · zstd 0391/0398/0403/0410 (0410 = the wasm32 allocator shim, browser-bundle posture) | `d636452c5` |
 
 New unmaintained IDs classified this pass: 2025-0134 rustls-pemfile (superseded by rustls-pki-types), 2025-0141 Bincode, 2026-0370/0371/0372 the zbus/zvariant family. seal-online-remaster (27 rows, deprecated) stays scan-only; riir-mmorpg-examples scan ERROR (stale-lock class) needs its lane's re-lock before adoption; the not-on-amo repos (riir-ai / katgpt-web / riir-refab / riir-viewbridge / riir-deployer) + riir-train stay with their lanes as recorded above.
 
@@ -139,7 +139,7 @@ Full-farm re-scan from the pilot (35 roots): every landed ledger's root row CLEA
 
 **T2.6 — `deny_gate.sh --scan --deep`**: one cargo-deny pass PER nested Cargo.lock (sub-workspaces excluded from their repo's root workspace), reusing the repo-root deny.toml where present — advisory pins are per-advisory-ID and path-free, so the same repo's ledger is the right config; no root deny.toml = default config (may report pinned advisories as findings — a read-the-row row, never a silent pass). Hidden/ephemeral trees (dot-dirs, target/, vendor/, node_modules/) are PRUNED in the find (traversal skipped, giant target/ stays cheap); a lockfile without a manifest beside it SKIPs loud. Report-only like `--scan`; plain `--scan` is unchanged. The header's former "Known scope gap" paragraph is replaced by the mode doc.
 
-First deep pass, 13 nested locks across the farm (root-scan rows unchanged from the T2.4 ledgers except: riir-chain / riir-infer / seal-render / katgpt-rs now scan CLEAN at root — their T2.4 pins hold; riir-ai + riir-train + zed remain unpinned FINDINGS rows as recorded):
+First deep pass, 13 nested locks across the farm (root-scan rows unchanged from the T2.4 ledgers except: riir-chain / riir-infer / mmorpg-render / katgpt-rs now scan CLEAN at root — their T2.4 pins hold; riir-ai + riir-train + zed remain unpinned FINDINGS rows as recorded):
 
 | Nested lock | Verdict | Note / owning lane |
 |---|---|---|
@@ -194,7 +194,7 @@ contract repo):
 | lane | landing | note |
 |---|---|---|
 | riir-game-sdk | `4c8e403` + `15e38ec` | the sdk lane's own T2.2 residue: quinn-proto 0.11.19 / rustls 0.23.46 / rustls-webpki 0.103.16 / webpki-roots 1.0.11 / clipboard-win 5.4.3 / chacha20 0.10.2 / webbrowser 1.2.5, all scoped; 13 rows discharged (quinn family, rustls family, emSign pair, webbrowser 0257); rustls-pemfile 0134 STAYS (its 2.2.0 ghost survives the scoped update) |
-| seal-render | `a4111eb` | the tokio 1.54.1 lane executed; 0384 discharged |
+| mmorpg-render | `a4111eb` | the tokio 1.54.1 lane executed; 0384 discharged |
 | riir-mmorpg-examples | `abec128` + `66eecb3` + `f1b159f` | the stale-lock gap ADOPTED: deny.toml + gate + 10-row ledger, first scan PASS zero warnings; the same scoped bumps rode in (its lock was refreshed at 1739e67); webbrowser discharged after |
 | jup-tool | `cb55582` + `1484202` | ADOPTED with an EMPTY ledger: rustls 0.23.46 / rustls-webpki 0.103.16 / webpki-roots 1.0.11 scoped (the emSign family bumped away); AGENTS.md seeded |
 | riir-dapps (nested) | `d6e70ed` | the kat-service worker re-lock: the six 0285/0346/0348/0349/0381/0382 findings from the first --deep run discharged |

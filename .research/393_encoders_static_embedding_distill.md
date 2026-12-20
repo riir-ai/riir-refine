@@ -13,7 +13,7 @@ plan-gated as [Plan 360](../.plans/360_encoders_rust_perf_batch.md), claimed + l
 > **Related:** [Plan 360](../.plans/360_encoders_rust_perf_batch.md) (the batch, staged) ·
 > riir-rethink [Research 023](../../riir-rethink/.research/023_encoders_l2_surface_rung_candidate.md)
 > + Issue 061 (the serving-lane
-> half — this note is the corpus half only; the issue file was removed in the rethink six-issue close-out `65e32b8` — git history holds it) · seal-game-editor Bench 010 (the honest negative
+> half — this note is the corpus half only; the issue file was removed in the rethink six-issue close-out `65e32b8` — git history holds it) · mmorpg-editor Bench 010 (the honest negative
 > prior for static-embed QUALITY on one workspace surface) · reflex `--bekko` lane (a DIFFERENT
 > bekko — the bekko-system-one transformer teacher; lane-name collision only).
 
@@ -89,7 +89,7 @@ it carries the full artifact trio, and the lane intel rides along):
   (`Chunker`/`Embedder`/`RetrievalProvider`) and the AnyRAG escalation gateway name a
   dense-embed escalation lane; a static-embed tier is a candidate cheap first rung there.
   No neuron-db issue filed from this session — named for the owning lane.
-- **NOT transferable / no reopen:** seal-game-editor Bench 010 ruled the static embedder
+- **NOT transferable / no reopen:** mmorpg-editor Bench 010 ruled the static embedder
   NO-GO for quest semantic search on QUALITY (hit@5 17/20 vs FtsTrigram 20/20 on a
   lexical-friendly probe; misses were Thai paraphrases). `encoders` moves the COST axis
   ~100× but the Bench-010 kill was quality-vs-FTS on a probe where FTS has no headroom —
