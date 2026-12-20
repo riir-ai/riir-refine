@@ -1,5 +1,22 @@
 # v0.3.5 PUBLISHED — 2026-10-30 (the attempt record below is superseded; kept for the build-from-TAG lesson)
 
+## Registry staging today
+
+Issue 300 was fixed in `9550cbf4`. For crates.io, run
+`sh scripts/cratesio_publish.sh --ref HEAD --stage-only --keep-stage` from
+the repository root. Leave the publish confirmation unset. Each invocation
+prints a private staging directory. The archive, default package version
+and build marker use the same commit. The old workspace lock is discarded.
+Omit `--keep-stage` to clean up automatically on success.
+
+This checks manifest generation only. Run `python3 -B scripts/test_cratesio_stage.py`
+for the offline fixtures. Before release, run the full registry gate without
+`--stage-only` or publish confirmation. The staged feature set requires
+`closure_audit`, absent from katgpt-core 0.6.1. Sibling mode cannot establish
+registry readiness.
+
+## Historical GitHub release
+
 **PUBLISHED 2026-10-30 ~22:3x +07:** <https://github.com/riir-ai/cargo-refine/releases/tag/v0.3.5>
 via `kat-secret exec gh-release-pat --env GH_TOKEN -- gh release create` (the sealed-token
 lane; Touch ID, token never in context). Tap + scoop bumped to 0.3.5 from the release
