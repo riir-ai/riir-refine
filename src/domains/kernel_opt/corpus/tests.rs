@@ -19042,7 +19042,7 @@ fn batch249_slice3_rust_perf_riders() {
     let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
     assert_eq!(
         corpus.entries.len(),
-        728, // Batch 562 adds four tokenizer rules in entries_195.
+        730, // Batch 564 adds two tokenizer rules in entries_196.
         "unexpected rust_perf corpus size while checking the three riders"
     );
     let riders: [(&str, &[&str]); 3] = [

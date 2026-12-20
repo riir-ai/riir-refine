@@ -7760,3 +7760,22 @@ fn batch537_rules_present_and_pinned() {
         "batch-537 F1 face must ride singleflight-identical-work-per-content-key's notes"
     );
 }
+
+#[test]
+fn batch564_pseudocode_parses() {
+    let corpus = build_perf_seed_corpus();
+    for (id, category) in [
+        ("bpe-pair-grid-remap-by-producer-rank", "layout"),
+        ("added-token-post-prefix-length-buckets", "complexity"),
+    ] {
+        let mut matches = corpus.entries.iter().filter(|r| r.rule_id == id);
+        let rule = matches.next().expect("missing Plan 578 rule");
+        assert!(matches.next().is_none(), "duplicate {id}");
+        assert_eq!(rule.category, category);
+        assert!(rule.context_notes.is_some());
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(rule.bench_spec.is_none());
+    }
+}

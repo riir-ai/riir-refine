@@ -9,7 +9,9 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 728 entries across 15 categories as of Batch 562 (Plan 575, Research
+//! 730 entries across 15 categories as of Batch 564 (Plan 578, Research
+//! 581, `entries_196`). The new suggestions cover rank-based pair grids
+//! and post-prefix length buckets. Prior Batch 562 (Plan 575, Research
 //! 581, `entries_195`). Four tokenizers patterns cover blockwise class
 //! masks, exact whole-word folds, rank-safe BPE sweeps and scratch reuse.
 //! Prior Batch 561 (Plan 576, Research
@@ -1268,6 +1270,7 @@ mod entries_192;
 mod entries_193;
 mod entries_194;
 mod entries_195;
+mod entries_196;
 mod entries_20;
 mod entries_21;
 mod entries_22;
@@ -1848,6 +1851,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_193::entries());
     entries.extend(entries_194::entries());
     entries.extend(entries_195::entries());
+    entries.extend(entries_196::entries());
     Corpus::new(entries)
 }
 
