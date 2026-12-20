@@ -1,8 +1,7 @@
 # 579 — Mining batch: cloudflareresearch/infire (kernel_opt + rust_perf + sec)
 
 **Status:** LANDED (batch 580) — faces commit `330d8c1c2` + rules commit (this landing); distill verdict 585 gate session `a309deb6-6cad-49ac-a1aa-0165e5fff3b2` r1 AGREE.
-**Claimed:** zed-bcece996@m3, 1797777931, expires 2026-12-22T14:45:31Z
-**Lease closed:** zed-bcece996@m3, 1797777931, expires 2026-12-22T14:45:31Z — batch landed same session; the fold rides the landing commit.
+**Lease closed:** zed-bcece996@m3, epoch 1797777931, was expires 2026-12-22T14:45:31Z — batch landed same session; the fold rides the landing commit.
 
 Source: `cloudflareresearch/infire` @ `eab00796fc483c44d02a6d22a938896f872643e2` (Apache-2.0, single squashed commit ⇒ every lead PRESENT-at-pin = decision content, never a PR). Research note: `.research/585`. Full candidate table + dedup evidence + caveats live THERE (born-complete); this plan carries only the executable work.
 
