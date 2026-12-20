@@ -49,7 +49,15 @@ pin check. It stopped before integration when the fixer normalized raw
 string delimiters. After applying the eight delimiter changes and two
 documentation edits, all 66,820 comparisons passed again. Both generated
 programs compiled with warnings denied and survived another fixer pass
-unchanged. Integration retry `cfe2f484` is registered.
+unchanged. Job `cfe2f484` passed default retrieval (31 passed, 3 ignored).
+Both library runs caught the same stale 724 count in the kernel rider
+test and missing classifications on the new notes. The generated manifest
+reports 728 rules, 181 benchable and 547 outside the standalone benchmark.
+The extra no-default kernel retrieval command disabled domains referenced
+by tests already present at `823222824`. That configuration still fails
+to compile. Retry `a0b1f90d` uses both documented retrieval commands with
+defaults, checks the regenerated manifest byte for byte and reruns the
+library tests with the count and classifications corrected.
 
 Timing job `8b2b0fe0` stopped when the fixer edited the R2b
 fixture. The fixture now includes that edit. The generated driver also
