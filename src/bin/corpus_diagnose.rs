@@ -159,36 +159,8 @@ fn blueprint_watch(path: &Path) -> Result<BTreeMap<String, (u32, u32)>, String> 
     Ok(per_rule)
 }
 
-fn default_roots() -> Vec<PathBuf> {
-    // This repo first; then the sibling contract checkouts beside it (the
-    // 11-04 posture). Siblings that are absent are skipped with a printed
-    // line — never a failure (a partial checkout is an honest subset).
-    let mut roots = vec![std::env::current_dir().expect("cwd")];
-    if let Some(parent) = roots[0].parent().map(Path::to_path_buf) {
-        for name in [
-            "katgpt-rs",
-            "riir-ai",
-            "riir-chain",
-            "riir-dapps",
-            "riir-game-sdk",
-            "riir-infer",
-            "riir-instinct",
-            "riir-kat",
-            "riir-neuron-db",
-            "riir-reflex",
-            "riir-reflexer",
-            "riir-rethink",
-            "riir-train",
-            "seal-game-editor",
-        ] {
-            let p = parent.join(name);
-            if p.join(".git").exists() {
-                roots.push(p);
-            }
-        }
-    }
-    roots
-}
+mod census;
+use census::default_roots;
 
 /// The enrolled rule's corpus domain — clippy first, then perf (the same
 /// resolution order the bind arm uses; the 11-04 candidate is a rust_perf

@@ -23,33 +23,9 @@ use riir_refine::horizon_report::{self, RunRing};
 
 const PROG: &str = "fix-trajectory-census";
 
-fn default_roots() -> Vec<PathBuf> {
-    let mut roots = vec![std::env::current_dir().expect("cwd")];
-    if let Some(parent) = roots[0].parent().map(PathBuf::from) {
-        for name in [
-            "katgpt-rs",
-            "riir-ai",
-            "riir-chain",
-            "riir-dapps",
-            "riir-game-sdk",
-            "riir-infer",
-            "riir-instinct",
-            "riir-kat",
-            "riir-neuron-db",
-            "riir-reflex",
-            "riir-reflexer",
-            "riir-rethink",
-            "riir-train",
-            "seal-game-editor",
-        ] {
-            let p = parent.join(name);
-            if p.join(".git").exists() {
-                roots.push(p);
-            }
-        }
-    }
-    roots
-}
+#[path = "../src/bin/census/mod.rs"]
+mod census;
+use census::default_roots;
 
 fn refuse(r: &CensusRefusal) -> ! {
     println!("{PROG}: {r}");

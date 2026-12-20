@@ -20,6 +20,8 @@
 //! cargo run --release --example kernel_pregate_census
 //! ```
 
+#[path = "../src/bin/census/aliases.rs"]
+mod aliases;
 use std::path::Path;
 use std::process::Command;
 
@@ -28,7 +30,7 @@ use std::process::Command;
 const ROOTS: [(&str, &str); 4] = [
     (".", "src/*.rs"),
     ("../riir-shader", "*.rs"),
-    ("../seal-render", "*.rs"),
+    ("../mmorpg-render", "*.rs"),
     ("../riir-gpu", "*.rs"),
 ];
 
@@ -234,8 +236,13 @@ fn main() {
     println!("   a real matcher span flips iff it contains at least one flipped line-seat.");
     let mut registered_flips = 0usize;
     let mut registered_span_flips = 0usize;
+    let names = aliases::load(Path::new(".."));
     for (dir, pathspec) in ROOTS {
-        match census_root(dir, pathspec) {
+        let local = dir
+            .strip_prefix("../")
+            .and_then(|key| names.get(key))
+            .map(|disk| format!("../{disk}"));
+        match census_root(local.as_deref().unwrap_or(dir), pathspec) {
             None => {
                 println!("== root {dir} UNSEEN (absent on this box) — recorded UNSEEN, never zero")
             }
