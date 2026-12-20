@@ -1,5 +1,5 @@
 # Issue 299: a `cargo refine --fix` run on riir-train left three wrong heals in the sibling katgpt-rs tree — out-of-scope writes, two non-compiling, none reverted
-**Status:** OPEN · scope and rule guards landed in 823222824, cross-package rollback verified, installed on amo, two live edits pending restoration — filed 2026-12-20 (claude-amo session, amo) from a live observation; report only, the dirty edits were deliberately NOT reverted by the filer (another lane's same-day uncommitted state — the owning run/lane decides).
+**Status:** OPEN · scope and rule guards landed in 823222824, cross-package rollback verified, installed on amo, parent cfg verification in progress, two live edits pending restoration — filed 2026-12-20 (claude-amo session, amo) from a live observation; report only, the dirty edits were deliberately NOT reverted by the filer (another lane's same-day uncommitted state — the owning run/lane decides).
 **Claimed:** codex-315fca73c257@m3, 1797739759, expires 2026-12-22T04:09:19+00:00
 
 ## Observation (amo, 2026-12-20 ~03:05Z / 10:06 local)
@@ -28,6 +28,7 @@
 - [x] T3 Gate coverage: the compile gate must include every crate whose files were touched, and a `--tests` leg when a touched hunk is under `cfg(test)`; revert on failure, including out-of-tree files.
 - [x] T4 Rule bounds: `redundant_closure` skips closures whose argument type differs from the callee's parameter type by a deref coercion; `useless_vec` skips when the expected type is pinned to `Vec<_>`. Add both specimens as negative fixtures.
 - [ ] T5 Whoever owns the run: revert the three hunks in katgpt-rs (or confirm they were reverted) and note it here.
+- [ ] T6 Detect feature gates on immediate parent module declarations during automatic verification and prove rollback for a test-only edit.
 
 
 ## Verification record · 2026-12-20 Bangkok
