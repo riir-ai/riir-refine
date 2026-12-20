@@ -76,6 +76,17 @@ historical process. Job `aa7cca2b` verified both digests, preserved the
 old executable and checked the installed release features. Rollback test
 commit `f530e515` covers the cross-package failure case.
 
-The three files were still modified at installation. Ownership inquiry
-`01a291b1-ee43-7431-92b0-5ed5047687a5` is pending. The Issue 298 holder
+The three files were still modified at installation. The ownership inquiry
+received a reply from the Plan 767 lane on Dec 20 at 16:30 Bangkok
+(`01a292c9-b244-78c1-beed-6ff7b94bf90c`). Its two later invocations
+refused at baseline and the lane disclaims ownership. The responder
+reported that `roaring_membership.rs` was clean and two paths remained
+modified. This does not establish who wrote the edits or how the first
+one was resolved.
+
+Job `55eb92ca` compares the three live paths read-only and reproduces
+the reported edits in an isolated copy of katgpt-rs at `36f044e41`.
+The empty-array test requires both a test target and `coexplain_pruner`.
+The other modules require `bfcf_lsh_cms` and `ropd_rubric`. A library
+check alone cannot establish that the changed test compiles. The Issue 298 holder
 received the scope and rollback results in `01a291b7-66e8-7b33-accd-e7e9842337af`.
