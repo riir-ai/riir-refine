@@ -1,5 +1,5 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · offline POC · five-rule cost passed · six-rule regression passed on 14 scored projects, three incomplete · library-only replay scored 17 with two unmatched · independent transfer failed, scope and logging guards landed, Gen 1 score unchanged, consumer screen recorded, six tied five on 11/16 projects with five incomplete, all 15 eligible projects built, incremental support failed, Cargo 1.100.1 exact path parity verified, frozen six-rule cost passed, numeric edits verified across four projects, quality support failed, legacy panic guard cleared both mismatches, Gen 1 unchanged on m3, zero-positive coverage failure remains · riir-ai replay found zero extra confirmed top-five fixes after opt-in healing · hex proposer verified on 274 real lines · T1 training stopped · no promotion · 2026-12-19
+**Status:** OPEN · deterministic hex fix shipped in 0.6.1 · research results recorded in katgpt-rs `743aadc04` · insufficient independent support for training · no ranking promotion
 **Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
@@ -2233,3 +2233,15 @@ Only the row is appended because the SVG reader skipped legacy records
 missing `n_hacked`. This run provides no timing evidence. The 274 cleared
 sites in the full diagnostic replay were proposer edits at known locations.
 They do not change the failed ranking verdict or establish a BytePatch gain.
+
+### Release and research record · 2026-12-20 Bangkok
+
+- [x] T5 interim write-back verified on katgpt-rs origin/develop at
+  `743aadc04`. The [durable record](../.docs/13_bytepatch/bytepatch_rule_recovery.md#hexadecimal-grouping)
+  covers the selected-file chart, failed ranking gate and the independent
+  package audit. The live chart is riir-dapps `babfcf6f6`, deployment
+  `7c79804`. The registry patch is `25d3a48887bc`.
+- [-] T1 reopening requires independent projects with actionable misses
+  beyond the updated proposer at ranks one and five. Discard neither
+  unmatched insertions nor displaced rules. The historical timings apply
+  only to the earlier frozen binary. T2–T4 remain gated on that evidence.
