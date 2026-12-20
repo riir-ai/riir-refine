@@ -72,6 +72,8 @@ The founding miss, recorded as the lesson: my batch grep output was **tool-trunc
 | `grep -rn -i "allow-credentials\|Access-Control-Allow-Origin\|cors" src/domains/sec/corpus/` | entries_01 B329 (+ F10 face) | S1 = construction-time axis, distinct; WS origin → F5 |
 | `grep -rn -i "thousandths\|q-value\|qvalue" src/domains/` | zero | note (kin entries_151) |
 
+**T1 delta 2026-12-20 (zed-m3-monet-distill@m3 continuation): the R6(a) accept grep re-run literally at authoring HEAD `b4bf5a1fc` — TRUE census 49 (the "~19" above was truncated output too), every hit read, all unrelated, zero owners; the adjudication of record now lives in plan 577 T1.**
+
 **2–3 closest cousins:** entries_06 `bounded-batch-buffer-pool` (the pooling family — monet's is the io_uring-managed receive cousin); entries_119 `memory-headroom-cgroup-honest-not-host-counter` (owns the cpu-count axis monet composes with); sec entries_01 B329 (owns the inbound Host/Origin handshake gate incl. WS); rust_perf entries_122 (owns the outbound-renewed idle clock — the keepalive adjacency dropped).
 
 ## Yield estimate
