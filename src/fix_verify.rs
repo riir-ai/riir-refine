@@ -3152,6 +3152,7 @@ mod tests {
             "    items.iter().filter(|b| is_true(*b)).count()\n",
             "}\n",
             "\n",
+            "#[cfg(test)]\n", // only --all-targets or --tests can catch this bad edit
             "pub fn bad_closure(items: &[bool]) -> usize {\n",
             "    items.iter().filter(|b| **b).count()\n",
             "}\n",

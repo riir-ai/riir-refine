@@ -95,6 +95,18 @@ pub fn rustfmt_available() -> bool {
     })
 }
 
+// A bare rustfmt invocation follows mod declarations, including #[path]
+// into sibling trees. Apply the same explicit bound to both passes. A
+// rustfmt that rejects the option must skip formatting, never retry bare.
+fn single_file_command(file: &Path, edition: &str) -> std::io::Result<Command> {
+    let mut command = Command::new("rustfmt");
+    command
+        .args(["--edition", edition, "--config", "skip_children=true"])
+        .arg(std::path::absolute(file)?)
+        .stdin(std::process::Stdio::null());
+    Ok(command)
+}
+
 /// Decide the fmt plan for one healed file. `src` is the ORIGINAL
 /// (pre-heal) text; `file` must be the on-disk pre-heal file (rustfmt
 /// `--check` reads it — this also picks up any rustfmt.toml by path).
@@ -103,13 +115,14 @@ pub fn decide(src: &str, file: &Path, edition: &str) -> FmtDecision {
     if src.contains("\r\n") {
         return FmtDecision::SkipCrlf;
     }
-    let clean = Command::new("rustfmt")
-        .args(["--check", "--edition", edition])
-        .arg(file)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
+    let clean = single_file_command(file, edition)
+        .and_then(|mut command| {
+            command
+                .arg("--check")
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+        })
         .is_ok_and(|s| s.success());
     if clean {
         FmtDecision::Format
@@ -126,11 +139,8 @@ pub fn decide(src: &str, file: &Path, edition: &str) -> FmtDecision {
 /// Err when rustfmt is missing (`spawn failed`) or exits non-zero (e.g. a
 /// parse error on the healed output — the file is left as-written).
 pub fn apply(file: &Path, edition: &str) -> Result<(), String> {
-    let out = Command::new("rustfmt")
-        .args(["--edition", edition])
-        .arg(file)
-        .stdin(std::process::Stdio::null())
-        .output()
+    let out = single_file_command(file, edition)
+        .and_then(|mut command| command.output())
         .map_err(|e| format!("spawn failed: {e}"))?;
     if out.status.success() {
         return Ok(());
@@ -272,6 +282,27 @@ mod tests {
             "rustfmt should have re-indented: {after}"
         );
         cleanup(&p);
+    }
+
+    #[test]
+    fn check_and_apply_ignore_out_of_scope_child_modules() {
+        if !rustfmt_available() {
+            return;
+        }
+        let sibling_src = "fn untouched()    {}\n";
+        let sibling = temp_file("sibling.rs", sibling_src);
+        let dir = sibling.parent().unwrap().join("selected");
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("rustfmt.toml"), "tab_spaces = 2\n").unwrap();
+        let file = dir.join("lib.rs");
+        let clean = "#[path = \"../sibling.rs\"]\nmod sibling;\nfn f() {\n  g();\n}\n";
+        std::fs::write(&file, clean).unwrap();
+        assert_eq!(decide(clean, &file, "2024"), FmtDecision::Format);
+        std::fs::write(&file, clean.replace("  g();", "g();")).unwrap();
+        apply(&file, "2024").unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), clean);
+        assert_eq!(std::fs::read_to_string(&sibling).unwrap(), sibling_src);
+        cleanup(&sibling);
     }
 
     #[test]

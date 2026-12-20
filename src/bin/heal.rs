@@ -34,7 +34,6 @@
 //! `latent_retrieval``), cargo's subcommand convention makes it `cargo refine
 //! --suggest src/`.
 
-use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
 use riir_refine::EvolveRecorder;
@@ -11194,14 +11193,7 @@ fn is_dockerfile_name(name: &str) -> bool {
 /// Collect Dockerfiles under `root` (Plan 030 T0.4) — the name-matched
 /// twin of [`collect_source_files`], which matches by extension only.
 fn collect_dockerfiles(root: &Path, out: &mut Vec<PathBuf>) {
-    if root.is_file() {
-        let name = root.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if is_dockerfile_name(name) {
-            out.push(root.to_path_buf());
-        }
-        return;
-    }
-    collect_named_walk(root, &is_dockerfile_name, out);
+    riir_refine::draft::span_source::collect_named_files(root, &is_dockerfile_name, out);
 }
 
 /// Whether a file name is a Cargo.toml manifest (Issue 085). Deliberately
@@ -11215,42 +11207,7 @@ fn is_cargo_toml_name(name: &str) -> bool {
 /// Collect Cargo.toml manifests under `root` (Issue 085) — the name-matched
 /// twin of [`collect_dockerfiles`].
 fn collect_cargo_tomls(root: &Path, out: &mut Vec<PathBuf>) {
-    if root.is_file() {
-        let name = root.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if is_cargo_toml_name(name) {
-            out.push(root.to_path_buf());
-        }
-        return;
-    }
-    collect_named_walk(root, &is_cargo_toml_name, out);
-}
-
-/// The shared walk behind both name-matched collectors: depth-first over
-/// real directories, skipping the shared prune set
-/// (`riir_refine::scan_prune::is_pruned_dir_name`), pushing every file
-/// whose name satisfies `keep`.
-fn collect_named_walk(root: &Path, keep: &dyn Fn(&str) -> bool, out: &mut Vec<PathBuf>) {
-    let mut queue: VecDeque<PathBuf> = VecDeque::new();
-    queue.push_back(root.to_path_buf());
-    while let Some(dir) = queue.pop_front() {
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
-                continue;
-            };
-            if riir_refine::scan_prune::is_pruned_dir_name(name) {
-                continue;
-            }
-            if path.is_dir() {
-                queue.push_back(path);
-            } else if keep(name) {
-                out.push(path);
-            }
-        }
-    }
+    riir_refine::draft::span_source::collect_named_files(root, &is_cargo_toml_name, out);
 }
 
 /// One-line summary of a multi-line snippet (first non-trivial line).
@@ -17223,6 +17180,21 @@ fn main() {
     let mut cargo_tomls = Vec::new();
     for path in &args.paths {
         collect_cargo_tomls(path, &mut cargo_tomls);
+    }
+    // An in-place write through a hard link also changes every other name
+    // for that inode. Refuse before dispatching any of the write lanes.
+    #[cfg(unix)]
+    if args.write {
+        use std::os::unix::fs::MetadataExt;
+        for file in files.iter().chain(&wgsl_files).chain(&dockerfiles) {
+            if !matches!(file.symlink_metadata(), Ok(m) if m.is_file() && m.nlink() == 1) {
+                eprintln!(
+                    "refusing to write missing, linked or non-regular file {}",
+                    file.display()
+                );
+                std::process::exit(2);
+            }
+        }
     }
     if files.is_empty() && wgsl_files.is_empty() && dockerfiles.is_empty() && cargo_tomls.is_empty()
     {

@@ -11,14 +11,9 @@
 //! `let upload = |data: &[f32]| ..` breaks as `.map(upload)`: expected
 //! `&[f32]`, found `&Vec<f32>`). An UNANNOTATED closure binding is safe: its
 //! param type is inferred FROM this call site, so the bare path re-derives
-//! the same type. The proposer therefore skips a bare-ident callee that
-//! resolves (same file) to a closure binding with any annotated param, or
-//! to a `fn` item with any reference-typed parameter (a reference param CAN
-//! be a deref-coercion target; by-value params never coerce). Unknown
-//! callees (qualified paths, external fns) still fire — a generic or exact
-//! match is implied by the original call compiling. VERIFY-tier backstop
-//! unchanged: the compile gate reverts anything this guard's heuristics
-//! miss.
+//! the same type. Match annotated bindings by bare identifier, and same-file
+//! reference-taking functions by final path segment, including associated
+//! functions. Unresolved external signatures still need compile verification.
 
 use super::{SourceEdit, edit, src};
 use std::collections::HashSet;
@@ -277,15 +272,13 @@ impl Collector<'_> {
         let Expr::Path(callee_path) = &*call.func else {
             return None;
         };
-        // E0631 guard: a bare-ident callee whose same-file definition pins a
-        // type that can diverge from the item type (an annotated closure
-        // binding, or a fn item taking a reference) stays a closure — the
-        // annotation/reference IS the coercion site.
+        // A qualified call such as Bitmap::from_bits(v) can deref-coerce
+        // just like a free function. Only closure bindings require bare names.
         if let Some(seg) = callee_path.path.segments.last() {
             let name = seg.ident.to_string();
-            if callee_path.path.leading_colon.is_none()
-                && callee_path.path.segments.len() == 1
-                && (self.annotated_closures.contains(&name) || self.ref_param_fns.contains(&name))
+            if self.ref_param_fns.contains(&name)
+                || (callee_path.path.get_ident().is_some()
+                    && self.annotated_closures.contains(&name))
             {
                 return None;
             }
@@ -444,6 +437,16 @@ mod tests {
         let input = "fn go() { let f = |x: i32| x.abs(); }";
         let out = propose_fix("redundant_closure", input);
         assert!(out.is_none(), "method-call closure touched: {out:?}");
+    }
+
+    #[test]
+    fn qualified_reference_callee_keeps_coercion_site() {
+        let input = "struct CompactBitmap;
+            impl CompactBitmap { fn from_bool_vec(_: &[bool]) -> Self { Self } }
+            fn run(regions: &[Vec<bool>]) -> Vec<CompactBitmap> {
+                regions.iter().map(|v| CompactBitmap::from_bool_vec(v)).collect()
+            }";
+        assert!(propose_fix("redundant_closure", input).is_none());
     }
 
     #[test]

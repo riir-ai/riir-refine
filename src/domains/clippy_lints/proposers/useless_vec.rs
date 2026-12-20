@@ -29,11 +29,9 @@
 //!   length is E0277, but parity with clippy's silence is the rule);
 //! - qualified macro paths (`std::vec![…]`) refuse.
 //!
-//! VERIFY tier (type-blind): the consumer's expected type is invisible to
-//! syn — where a callee takes `&Vec<T>` exactly, the array form is E0308.
-//! Real clippy is type-aware and stays silent there; every wrong fire is
-//! check-visible and the compile gate reverts it (the `ptr_arg` VERIFY
-//! precedent — the same `&Vec<T>` param class).
+//! Skip explicit Vec pins in turbofish arguments and typed bindings.
+//! VERIFY tier: inferred expectations and external signatures still require
+//! compiler verification in the target containing the proposed edit.
 
 use super::SourceEdit;
 use syn::spanned::Spanned;
@@ -111,7 +109,51 @@ impl Collector<'_> {
     }
 }
 
+fn pins_vec(ty: &syn::Type) -> bool {
+    match ty {
+        syn::Type::Path(p) => p.path.segments.last().is_some_and(|s| s.ident == "Vec"),
+        syn::Type::Reference(r) => pins_vec(&r.elem),
+        syn::Type::Paren(p) => pins_vec(&p.elem),
+        syn::Type::Group(g) => pins_vec(&g.elem),
+        _ => false,
+    }
+}
+
+fn vec_argument(args: &syn::AngleBracketedGenericArguments) -> bool {
+    args.args
+        .iter()
+        .any(|a| matches!(a, syn::GenericArgument::Type(t) if pins_vec(t)))
+}
+
 impl<'ast> Visit<'ast> for Collector<'_> {
+    fn visit_expr_call(&mut self, call: &'ast syn::ExprCall) {
+        // A type parameter can constrain any argument. Without typeck,
+        // preserve the whole call when an explicit Vec argument is present.
+        if let Expr::Path(path) = &*call.func {
+            if path.path.segments.iter().any(|segment| {
+                matches!(&segment.arguments, syn::PathArguments::AngleBracketed(a) if vec_argument(a))
+            }) {
+                return;
+            }
+        }
+        syn::visit::visit_expr_call(self, call);
+    }
+
+    fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+        if call.turbofish.as_ref().is_some_and(vec_argument) {
+            self.visit_expr(&call.receiver);
+            return;
+        }
+        syn::visit::visit_expr_method_call(self, call);
+    }
+
+    fn visit_local(&mut self, local: &'ast syn::Local) {
+        if matches!(&local.pat, syn::Pat::Type(p) if pins_vec(&p.ty)) {
+            return;
+        }
+        syn::visit::visit_local(self, local);
+    }
+
     fn visit_expr_reference(&mut self, e: &'ast syn::ExprReference) {
         // `&mut vec![..]` refuses (the mutability arm); plain `&` walks.
         if e.mutability.is_none() {
@@ -126,6 +168,26 @@ impl<'ast> Visit<'ast> for Collector<'_> {
 #[cfg(test)]
 mod tests {
     use super::super::propose_fix;
+
+    #[test]
+    fn explicit_vec_pins_refuse_array_substitution() {
+        for body in [
+            "postcard::to_allocvec::<Vec<RuleEdit>>(&vec![]);",
+            "codec.encode::<std::vec::Vec<u8>>(&vec![1, 2]);",
+            "let v: &Vec<u8> = &vec![0; 4];",
+        ] {
+            let src = format!("fn probe() {{ {body} }}");
+            syn::parse_file(&src).expect("valid test input");
+            assert!(propose_fix("useless_vec", &src).is_none(), "{src}");
+        }
+    }
+
+    #[test]
+    fn explicit_vec_pin_does_not_hide_sibling_slice() {
+        let src = "fn probe() { take::<Vec<u8>>(&vec![]); take::<[u8]>(&vec![1]); }";
+        let out = propose_fix("useless_vec", src).expect("slice still eligible");
+        assert_eq!(out, src.replace("&vec![1]", "&[1]"));
+    }
 
     // ── the fire arms ──
 

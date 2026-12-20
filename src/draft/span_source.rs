@@ -4,7 +4,7 @@
 //! headroom span source that accepts sets other than the hardcoded fixtures
 //! (the `*_with_spans` twins on the probe — see `headroom_probe`), and a
 //! repo walk the oracle's batch labeler can consume. This module is the
-//! walk half, hoisted VERBATIM from the `cargo refine` bin
+//! walk half, originally hoisted from the `cargo refine` bin
 //! (`src/bin/heal.rs`, which now delegates here) so the bin, the
 //! [`crate::draft::clippy_oracle`] batch labeler, and the Plan 049 T0.1
 //! dataset builder share ONE walker instead of drifting copies.
@@ -30,11 +30,23 @@ use std::path::{Path, PathBuf};
 /// is `read_dir` traversal order; see [`collect_source_files_sorted`] for
 /// the deterministic form.
 pub fn collect_source_files(root: &Path, ext: &str, out: &mut Vec<PathBuf>) {
-    if root.is_file() {
+    collect_named_files(root, &|name| name.ends_with(ext), out);
+}
+
+/// Walk real files only. Following a link here can escape the requested
+/// checkout or recurse forever. Explicit links are skipped as well.
+pub fn collect_named_files(root: &Path, keep: &dyn Fn(&str) -> bool, out: &mut Vec<PathBuf>) {
+    let Ok(meta) = root.symlink_metadata() else {
+        return;
+    };
+    if meta.is_file() {
         let name = root.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if name.ends_with(ext) {
+        if keep(name) {
             out.push(root.to_path_buf());
         }
+        return;
+    }
+    if !meta.is_dir() {
         return;
     }
     let mut queue: VecDeque<PathBuf> = VecDeque::new();
@@ -51,9 +63,12 @@ pub fn collect_source_files(root: &Path, ext: &str, out: &mut Vec<PathBuf>) {
             if crate::scan_prune::is_pruned_dir_name(name) {
                 continue;
             }
-            if path.is_dir() {
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_dir() {
                 queue.push_back(path);
-            } else if name.ends_with(ext) {
+            } else if kind.is_file() && keep(name) {
                 out.push(path);
             }
         }
@@ -108,6 +123,32 @@ mod tests {
             .iter()
             .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
             .collect()
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sibling_dependency_links_are_outside_scan() {
+        use std::os::unix::fs::symlink;
+        let root = temp_tree("scope");
+        let app = root.join("app");
+        std::fs::create_dir(&app).unwrap();
+        std::fs::write(
+            app.join("Cargo.toml"),
+            "[dependencies]\nother = { path = '../sub' }",
+        )
+        .unwrap();
+        std::fs::write(app.join("lib.rs"), "").unwrap();
+        symlink("../sub", app.join("dep")).unwrap();
+        symlink("../sub/b.rs", app.join("alias.rs")).unwrap();
+        symlink(".", app.join("cycle")).unwrap();
+        assert_eq!(
+            collect_source_files_sorted(&app, ".rs"),
+            [app.join("lib.rs")]
+        );
+        for link in ["dep", "alias.rs"] {
+            assert!(collect_source_files_sorted(&app.join(link), ".rs").is_empty());
+        }
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
