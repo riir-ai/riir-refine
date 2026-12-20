@@ -1441,7 +1441,7 @@ pub fn build_seed_corpus() -> Corpus<ClippyLintDomain> {
         ClippyFixEntry {
             lint_name: "useless_vec".to_string(),
             lint_group: "perf".to_string(),
-            // The P112 intake (2026-11-01, the seal-render clippy sweep —
+            // The P112 intake (2026-11-01, the mmorpg-render clippy sweep —
             // `mip.rs:121/125`'s test-fixture `&vec![7_u8; N]`; fixed
             // manually). VERIFY-tier: type-blind consumer (a callee taking
             // `&Vec<T>` exactly is E0308 — check-visible, the gate

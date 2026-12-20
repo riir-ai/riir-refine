@@ -6,7 +6,7 @@
 //! `serde_json`), which captures ALL fields — not just the `(rule_id, buggy,
 //! fixed)` triple.
 //!
-//! Mirrors the `SealQuestCorpus` pattern from `riir-games-quest/quest_grammar`
+//! Mirrors the quest corpus pattern from `riir-games-quest/quest_grammar`
 //! but is now domain-generic.
 
 use std::marker::PhantomData;

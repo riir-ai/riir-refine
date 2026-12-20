@@ -2,7 +2,7 @@
 //! `&[…]` (the array-literal slice).
 //!
 //! Probe-mapped trigger surface (clippy 1.99.0, 2026-11-10 — the P112
-//! intake, the seal-render `mip.rs:121/125` test-fixture instance): the
+//! intake, the mmorpg-render `mip.rs:121/125` test-fixture instance): the
 //! lint fires DEFAULT-ON on the borrow-immediately shape — `&vec![1, 2,
 //! 3]` at a call-argument position → "you can use a slice directly:
 //! `&[1, 2, 3]`" — and on the repeat form with a literal length

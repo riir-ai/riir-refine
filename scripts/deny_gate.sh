@@ -20,7 +20,7 @@
 #   cargo install cargo-deny --locked
 #
 # Nested lockfiles (Plan 298 T2.6): excluded sub-workspaces with their own
-# Cargo.lock (seal-game-editor tools/*, the cloudflare/ workers, wasm/ builds)
+# Cargo.lock (mmorpg-editor tools/*, the cloudflare/ workers, wasm/ builds)
 # sit OUTSIDE the root lockfile — plain --scan never sees them. `--scan --deep`
 # runs one cargo-deny pass PER nested lockfile, reusing the repo-root
 # deny.toml where present (advisory pins are per-advisory-ID and path-free, so

@@ -23,7 +23,7 @@ pub fn live(c: &AuditConfig) -> usize { c.live }
 
 #[test]
 fn gpu_uniform_const_inited_field_downgrades() {
-    // The seal-game-editor WaterParams shape (P28): the params struct is
+    // The mmorpg-editor WaterParams shape (P28): the params struct is
     // the type of a #[uniform(0)]-bound field, its fields are const-inited
     // in Default and never read in Rust — the WGSL consumes the block.
     let r = one(r"
@@ -644,7 +644,7 @@ pub fn make() -> Dead { Dead::default() }
 
 #[test]
 fn c2_documented_write_only_marker_downgrades() {
-    // The seal-remake FeatureFlags shape: every field doc carries the
+    // The mmorpg-remake FeatureFlags shape: every field doc carries the
     // exact marker vocabulary, zero reads anywhere — the strong C2
     // verdict renders at the weak annotation instead.
     let r = one(r"

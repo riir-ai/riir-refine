@@ -43,7 +43,7 @@ mkdir -p "$LANE"
 
 # The lane worktrees resolve their ../<sibling> path deps INSIDE the lane dir
 # (../katgpt-rs from .plan462-t6-lane/riir-refine is .plan462-t6-lane/katgpt-rs,
-# NOT beside the clone) — the seal-land lane pattern: lay the sibling clones
+# NOT beside the clone) — the landing engine lane pattern: lay the sibling clones
 # into the lane as SYMLINKS (cargo resolves path deps through links; cleanup's
 # rm -rf removes the links, never the live clones). cargo reads every path
 # dep's manifest at workspace load even when optional = true, so the FULL

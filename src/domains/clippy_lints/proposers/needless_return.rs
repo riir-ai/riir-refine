@@ -19,7 +19,7 @@
 //! runs post-expansion, so its verdict is per-view while ours is parse-view;
 //! probe-verified SILENT on the dual-`#[cfg]` return switch). The rewrite
 //! span covers the attribute, so emitting the bare expr would silently drop
-//! it. Live misfire: seal-remake `fps_bench.rs::present_mode_from_env` (the
+//! it. Live misfire: mmorpg-remake `fps_bench.rs::present_mode_from_env` (the
 //! wasm32 arm got promoted to an unguarded tail → `unreachable_code` on
 //! native, caught by the consumer's `-D warnings` clippy).
 
@@ -127,7 +127,7 @@ mod tests {
 
     #[test]
     fn cfg_switched_trailing_return_refused() {
-        // The live misfire (seal-remake fps_bench.rs, minimized): the parse-view
+        // The live misfire (mmorpg-remake fps_bench.rs, minimized): the parse-view
         // last stmt is a cfg-attributed return — only last on the arches whose
         // cfg keeps it. Real clippy is SILENT on the whole switch (probe 2026-09-04,
         // clippy 1.93); the old rewrite promoted the wasm32 arm to an unguarded

@@ -105,7 +105,7 @@
 //!   ([`crate::config_audit::collect_struct_field_sets`]) close it — a
 //!   literal naming a field that no local same-named decl has is provably
 //!   foreign, by the compile argument rather than the import shape.
-//! * **Generic serde bridges (specimen B, seal-game-editor):**
+//! * **Generic serde bridges (specimen B, mmorpg-editor):**
 //!   `fn row_to_mapping<T: serde::Serialize>(row: &T)` — the bridge fn has
 //!   NO struct literal (the serialized value is the generic param), and its
 //!   callers have NO serde call, so fn-scoped co-occurrence is not merely

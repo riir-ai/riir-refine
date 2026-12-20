@@ -65,7 +65,7 @@
 set -euo pipefail
 
 # ── layer selection + per-layer timing (plan 663 / issue 264 — the
-# parallel-driver port of seal-remake's sprint!023_guard_serial shape) ────
+# parallel-driver port of mmorpg-remake's sprint!023_guard_serial shape) ────
 # SELECTED_LAYERS empty = every layer runs (the whole-gate serial run — the
 # pre-port posture, byte-identical). `--layers <ids>` narrows the run to those
 # ids (comma list); scripts/guard_parallel.sh drives lanes of selected ids

@@ -15,7 +15,7 @@
 //!    receiver `x` `OptionLike` by the parse tree's own annotation (exact).
 //! 2. **Safe-let initializers** (the 2026-09-14 extension, this module's
 //!    addition): `let best = v.iter().find(..); best.map_or(false, f)` —
-//!    the born-lint production shape (seal-game-editor `e2112bce`, the
+//!    the born-lint production shape (mmorpg-editor `e2112bce`, the
 //!    receiver was type-UNKNOWN under the v1 pass). SOUND by construction:
 //!    a binding qualifies only when the name is bound EXACTLY ONCE in the
 //!    whole fn (no shadowing `let`/match/for/closure binding anywhere), is

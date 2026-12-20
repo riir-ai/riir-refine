@@ -127,7 +127,7 @@ impl BlockScan<'_> {
                 // `let rows = stmt.query_map(..)?` yields `MappedRows`, an
                 // iterator with no `len()` — the emitted
                 // `with_capacity(rows.len())` is E0599 (found live in
-                // seal-game-editor editor-data, 9 reverts in one sweep).
+                // mmorpg-editor editor-data, 9 reverts in one sweep).
                 // Parse-only can't type the init, so any non-whitelisted
                 // init shape refuses; params/outer-scope bindings stay
                 // permissive (the `--verify` compile gate backstops them).
@@ -690,7 +690,7 @@ mod tests {
         // A bare-path iterable bound to an OPAQUE method-call result may not
         // expose `.len()` at all: rusqlite's `stmt.query_map(..)?` yields
         // `MappedRows`, an iterator with no `len()` — the emitted
-        // `with_capacity(rows.len())` is E0599 (found live in seal-game-editor
+        // `with_capacity(rows.len())` is E0599 (found live in mmorpg-editor
         // editor-data: 9 reverts in one sweep). Parse-only can't type the
         // init, so the shape refuses.
         assert!(propose_fix(

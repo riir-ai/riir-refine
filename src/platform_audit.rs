@@ -53,7 +53,7 @@
 //!   `<base>/a/`) — unions its guaranteed atoms (plus the parent's own,
 //!   transitively) into the child's root context, on both the decl and
 //!   the use side. The first workspace sweep measured 6 FP rows from the
-//!   pre-fold blindness (seal-view `web_link`/`web_mirror`, mmorpg
+//!   pre-fold blindness (viewer `web_link`/`web_mirror`, mmorpg
 //!   `wasm.rs` decls reading ungated). Skipped — the no-fold direction:
 //!   rows carrying `#[path]`, children absent from the scanned set,
 //!   fn-local `mod x;` statements, and files whose incoming rows disagree
@@ -1794,7 +1794,7 @@ pub fn arm() { super::note_ane_dispatch(); }
         assert!(row.test_only, "#![cfg(test)] file marks its uses test-only");
     }
 
-    /// P24 (b), DECL side (the seal-view `web_link` / mmorpg `wasm.rs`
+    /// P24 (b), DECL side (the viewer `web_link` / mmorpg `wasm.rs`
     /// FP class): a file declared by a parent's gated `mod x;` row
     /// inherits the row's atoms — its decls are gated, not platform-dead.
     #[test]

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The parallel guard driver (issue 264 — the port of plan 663's shape; the
-# seal-remake twin measured 3429 s wall vs a ~3 h serial sum on the same
+# mmorpg-remake twin measured 3429 s wall vs a ~3 h serial sum on the same
 # quiet-box posture, and riir-ai's twin confirmed the port).
 #
 #   scripts/guard_parallel.sh                  # default groups + exclusive lane
@@ -43,7 +43,7 @@
 # succeeds must never launder an abort into a pass).
 #
 # Layer ids are READ from the guard's own VALID_LAYERS line — never retyped
-# here (the retyped copy went stale in seal-remake at a new layer: the guard
+# here (the retyped copy went stale in mmorpg-remake at a new layer: the guard
 # grew a layer, this file's coverage loop walked its own shorter list, and the
 # whole-gate verdict printed over a layer no lane ran). A guard layer no group
 # names is NOT a refusal: it rides the EXCLUSIVE lane (alone is always sound,
@@ -405,7 +405,7 @@ fi
 BASE_TARGET="$TARGET"
 LOGDIR="$TARGET/gate-parallel-logs"
 
-# ── sibling barrier (the seal-remake sprint!142 shape): the lanes' first ──
+# ── sibling barrier (the mmorpg-remake sprint!142 shape): the lanes' first ──
 # cargo read must not be the box's discovery that a sibling checkout is torn
 # — a copy mid-assembly or a concurrent sync/pull racing the spawn reds every
 # cargo layer and a landing receipt reads FALSIFIED for what the environment

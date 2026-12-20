@@ -265,7 +265,7 @@ mod tests {
 
     #[test]
     fn born_lint_shape_safe_let_becomes_is_some_and() {
-        // The intake's production shape (seal-game-editor e2112bce): the
+        // The intake's production shape (mmorpg-editor e2112bce): the
         // receiver is a LOCAL binding — safe-let classification (P15) proves
         // it Option through the `.find(` initializer.
         let input = "fn f(v: &[u8]) -> bool { let best = v.iter().find(|x| **x > 1); best.map_or(false, |x| *x > 2) }";

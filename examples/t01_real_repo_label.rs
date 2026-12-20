@@ -6,7 +6,7 @@
 //! The first harness draft chunked repo files into standalone spans and
 //! labeled each in a temp crate. Measured on four source sets (workspace
 //! repos, their unswept corners, and the untouched sibling codebase
-//! `seal-online-remaster`): most real-repo item spans DO NOT COMPILE
+//! `mmorpg-remaster`): most real-repo item spans DO NOT COMPILE
 //! standalone (crate-internal references — `AiBrain`, `ConnectionType`),
 //! and the self-contained fraction that does compile is lint-clean by
 //! construction (agent-written under clippy discipline). Yield: ~0 labels

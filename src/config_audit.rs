@@ -112,7 +112,7 @@
 //! attribute — bevy `AsBindGroup`/`ShaderType`) has its bytes consumed by the
 //! WGSL even when no Rust code reads the field: struct-literal writes and
 //! per-frame buffer uploads are invisible to the member-read tally, and the
-//! instrument does not parse WGSL. Measured specimen: seal-game-editor
+//! instrument does not parse WGSL. Measured specimen: mmorpg-editor
 //! `WaterParams.waves`/`.misc` (2 [A] rows) — written per-frame by the canvas
 //! (`show_animated_water`), read in the vertex/fragment shaders through the
 //! `#[uniform(0)]` block; the sibling field-expr writes in
@@ -249,7 +249,7 @@ pub struct SelfReferentialConfig {
     /// Every Default-impl field's doc carries the deliberate-write-only
     /// marker — the C2 verdict renders at the weak
     /// `[C2·documented-write-only]` annotation (2026-09-23, the
-    /// seal-remake `FeatureFlags`/`SessionMeta`/`WasmLimits` intake): the
+    /// mmorpg-remake `FeatureFlags`/`SessionMeta`/`WasmLimits` intake): the
     /// struct-level verdict is correct in shape (zero external reads) but
     /// every field's authorial intent is already documented. Downgrade-not-
     /// suppress (the `[wire-const]` precedent): the doc's claim is NOT
@@ -991,7 +991,7 @@ fn is_in_crate_segment(seg: &str) -> bool {
 /// sees `use editor_core::types::XRow` from the sibling whose declaration
 /// sits at `crates/editor-core/…` — IN the scanned set — so treating it as
 /// foreign would suppress every cross-crate row literal (measured: the
-/// seal-game-editor sweep lost 207 candidates and all 26 C1 rows to that
+/// mmorpg-editor sweep lost 207 candidates and all 26 C1 rows to that
 /// over-suppression before this table existed). Components like `src`,
 /// `crates`, `benches` are harmless — no import roots collide with them in
 /// practice, and over-inclusion is the collect (conservative) direction.
@@ -1198,7 +1198,7 @@ fn collect_rust_files(p: &Path, out: &mut Vec<PathBuf>) {
                 continue;
             }
             // A NESTED foreign checkout is not this repo's scan surface:
-            // (1) a symlinked directory (seal-game-editor/.wt/riir-ai — an
+            // (1) a symlinked directory (mmorpg-editor/.wt/riir-ai — an
             // alias to a sibling repo root; the first platform-audit
             // workspace sweep duplicated riir-ai's findings under the
             // editor's scan this way, P24 (c)); (2) a dir whose `.git` is

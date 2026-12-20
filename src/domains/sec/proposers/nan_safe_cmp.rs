@@ -262,7 +262,7 @@ impl NanCmpWalker<'_> {
         // Tuple literals refuse: `total_cmp` is an f32/f64-inherent, NOT a
         // tuple method — `(f32, f32).partial_cmp(..)` (egui-Rect-style
         // multi-field compares) has no tuple `total_cmp` to rewrite to, and
-        // the splice is E0599 under `--tests` (found live in seal-game-editor
+        // the splice is E0599 under `--tests` (found live in mmorpg-editor
         // editor-widgets, sorted-by-rect-position test). Parse-only can't see
         // every no-total_cmp type, but a literal tuple IS the common
         // multi-field shape and is detectable — refuse it here.
@@ -450,7 +450,7 @@ mod tests {
         // `total_cmp` is an f32/f64-inherent, NOT a tuple method: a
         // multi-field compare like `(a.top(), a.left()).partial_cmp(..)` has
         // no tuple `total_cmp` to rewrite to — the splice is E0599 under
-        // `--tests` (found live in seal-game-editor editor-widgets sorting
+        // `--tests` (found live in mmorpg-editor editor-widgets sorting
         // egui::Rect positions). The literal-tuple shape is parse-detectable.
         let src_text = "pub fn g(v: &mut [(f32, f32)]) {\n    v.sort_by(|a, b| {\n        (a.0, a.1)\n            .partial_cmp(&(b.0, b.1))\n            .unwrap()\n    });\n}\n";
         let (_, n) = applied(src_text);

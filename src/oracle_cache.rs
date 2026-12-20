@@ -1,7 +1,7 @@
 //! The auto-oracle's persistent results cache (P-PAR, 2026-11-05).
 //!
 //! `cargo clippy` over a workspace is the dominant cost of a `cargo refine`
-//! run (measured: 31.8 s of a 32.8 s run on seal-game-editor) and its output
+//! run (measured: 31.8 s of a 32.8 s run on mmorpg-editor) and its output
 //! is a pure function of (workspace source bytes, manifests + lockfile,
 //! toolchain version, invocation posture). That makes the oracle session
 //! cacheable: same fingerprint → same diagnostics.

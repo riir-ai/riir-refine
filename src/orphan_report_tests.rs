@@ -1158,7 +1158,7 @@ pub fn emit() -> String {
     );
 }
 
-/// Specimen B: the seal-game-editor shape — a generic serde bridge
+/// Specimen B: the mmorpg-editor shape — a generic serde bridge
 /// (`row_to_mapping<T: serde::Serialize>(row: &T)` serializing the VALUE
 /// param typed over the bounded param) whose call sites name the
 /// concrete types by turbofish (`save_t::<CraftRow>(m)` on the call,
@@ -1427,7 +1427,7 @@ pub fn panel() { let _n = Node { position_type: PositionType::Absolute }; }
 }
 
 /// The workspace-sibling shape (the over-suppression the first cut
-/// measured on seal-game-editor — 207 candidates lost): `use
+/// measured on mmorpg-editor — 207 candidates lost): `use
 /// editor_core::types::Node;` where the declaration sits at
 /// `crates/editor-core/…` INSIDE the scanned set. The dash-normalized
 /// path-component table must read the import as local.
