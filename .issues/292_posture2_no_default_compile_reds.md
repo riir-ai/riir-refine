@@ -28,3 +28,4 @@ The clippy gate's posture-2 legs in the recent rig runs either never ran (the B5
 (filing lane only; fix work claimable by the next free refine lane — a bounded mechanical gate-repair class)
 **Claim renewal (fix lane, pixel_gemm item):** zed-2288463e@4090, 1797587792, expires 2026-12-20T09:43Z
 (the filing-lane scope holds for the remaining posture-2 files; this renewal claims the fix work the issue grants to the next free refine lane)
+**Claim renewal 2 (fix lane, draft + band_ood items):** claude-292@amo, 1797763784, expires 2026-12-22T10:49:44Z
