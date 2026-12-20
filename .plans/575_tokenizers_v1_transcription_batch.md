@@ -1,6 +1,6 @@
 # Plan 575 — the tokenizers v1 transcription batch (rust_perf, the tokenizer/encode family seed)
-
-**Status:** STAGED — plan-first, UNCLAIMED (verdict AGREE r1, delegated-owner session `1568ab0a-2cfe-4f48-b67f-3f401b724c4d`; Research 581 the controlling record; nominal Batch 560+ window — re-derive at claim; the push is the arbiter)
+**Status:** IN PROGRESS — Batch 562, source verification (Research 581, verdict AGREE r1, session `1568ab0a-2cfe-4f48-b67f-3f401b724c4d`)
+**Claimed:** codex-315fca73c257@m3, 1797740801, expires 2026-12-22T04:26:41+00:00
 
 Source: huggingface/tokenizers @ `a2b598011f64c92e6b9b54193481d477e862cd64` (v1.0.1-dev.0, Apache-2.0), blog https://huggingface.co/blog/tokenizers-v1-release (2026-12-16). Verdict: YES B+ corpus, staged multi-batch (the vLLM KV-offload precedent). **Verdict conditions carried below as gates.**
 
@@ -20,4 +20,4 @@ Source: huggingface/tokenizers @ `a2b598011f64c92e6b9b54193481d477e862cd64` (v1.
 
 ## Claim
 
-UNCLAIMED. The authoring lane claims per the lease law (`**Claimed:** <session>, <epoch>, expires <ISO-UTC>` appended under this Status line, pushed BEFORE implementing; 48 h expiry).
+Batch 562 claimed above. The authoring lane claims per the lease law (`**Claimed:** <session>, <epoch>, expires <ISO-UTC>` appended under this Status line, pushed BEFORE implementing; 48 h expiry).
