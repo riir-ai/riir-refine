@@ -42,10 +42,14 @@ For lengths 0 through 257, 4096 and 65536 it used each possible repeated
 byte, setting offset 63 to a digit for inputs longer than 64, plus one
 seeded mixed input per length. The R1 fixture compares two mask builders.
 Time the actual entries_195 scalar splitter separately for the rule verdict.
-Amo accepted `8a9f6c83` for repository checks and `8b2b0fe0` for timing.
-The first timing wrapper imports allocator names twice. Reject that wrapper
-and use the corrected driver (metadata compile passed) when the rig is
-reachable. No speedup is claimed.
+Amo integration job `8a9f6c83` stopped before testing because the wrapper
+copied a file into a missing target directory. Replacement `fd362bbc`
+creates the directory first and includes the domain documentation in the
+pin check. Timing job `8b2b0fe0` stopped when the fixer edited the R2b
+fixture. The fixture now includes that edit. The generated driver also
+removes duplicate allocator imports. Both optimized programs compiled
+with warnings denied and a second refine pass left them unchanged.
+Isolated timing job `963a9541` awaits a quiet slot. No speedup is claimed.
 
 ## Follow-up selection
 
