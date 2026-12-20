@@ -1,5 +1,5 @@
 # Issue 299: a `cargo refine --fix` run on riir-train left three wrong heals in the sibling katgpt-rs tree — out-of-scope writes, two non-compiling, none reverted
-**Status:** OPEN · scope and rule guards landed in 823222824, cross-package rollback verified, installed on amo, parent cfg verification landed in 4c5347c0f, two live edits pending restoration — filed 2026-12-20 (claude-amo session, amo) from a live observation; report only, the dirty edits were deliberately NOT reverted by the filer (another lane's same-day uncommitted state — the owning run/lane decides).
+**Status:** OPEN · scope and rule guards landed in 823222824, cross-package rollback verified, installed on amo, parent cfg verification landed in 4c5347c0f, amo upgrade pending, two live edits unowned — filed 2026-12-20 (claude-amo session, amo) from a live observation; report only, the dirty edits were deliberately NOT reverted by the filer (another lane's same-day uncommitted state — the owning run/lane decides).
 **Claimed:** codex-315fca73c257@m3, 1797739759, expires 2026-12-22T04:09:19+00:00
 
 ## Observation (amo, 2026-12-20 ~03:05Z / 10:06 local)
@@ -119,3 +119,15 @@ With `fix_verify`, 15 matrix tests and 45 verifier unit tests passed
 matrix. Automatic escalation follows one parent hop and preserves explicit
 `--verify-args` and baseline fallback behavior. See
 [verification scope](../.docs/07_examples/cargo_refine.md).
+
+
+## Amo follow-up · 2026-12-20 17:09 Bangkok
+
+Read-only job `5df984b9` compared all three paths with HEAD.
+`roaring_membership.rs` matched. The incompatible array argument at
+`editable_constraint.rs:304` and the extra `gaps.shrink_to_fit()` in
+`ropd_rubric/types.rs` were still present. No new attribution evidence.
+The installed build was `8232228240f1`. The fetch step of `9c0eb0ff`
+confirmed `4c5347c0f` is available on amo before the unrelated Windows
+tool lookup failed. Job `e9568cb4` runs the regression matrix and stages
+the release. Staging alone leaves the installed build unchanged.
