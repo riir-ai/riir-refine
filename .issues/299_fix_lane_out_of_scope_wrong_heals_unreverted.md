@@ -1,5 +1,5 @@
 # Issue 299: a `cargo refine --fix` run on riir-train left three wrong heals in the sibling katgpt-rs tree — out-of-scope writes, two non-compiling, none reverted
-**Status:** OPEN · scope and rule guards landed in 823222824, cross-package rollback verified, installed on amo, live restoration pending — filed 2026-12-20 (claude-amo session, amo) from a live observation; report only, the dirty edits were deliberately NOT reverted by the filer (another lane's same-day uncommitted state — the owning run/lane decides).
+**Status:** OPEN · scope and rule guards landed in 823222824, cross-package rollback verified, installed on amo, two live edits pending restoration — filed 2026-12-20 (claude-amo session, amo) from a live observation; report only, the dirty edits were deliberately NOT reverted by the filer (another lane's same-day uncommitted state — the owning run/lane decides).
 **Claimed:** codex-315fca73c257@m3, 1797739759, expires 2026-12-22T04:09:19+00:00
 
 ## Observation (amo, 2026-12-20 ~03:05Z / 10:06 local)
@@ -23,7 +23,7 @@
 
 ## Tasks
 
-- [ ] T1 Reproduce from the three hunks above (they are in katgpt-rs's working tree as of filing; `git -C ../katgpt-rs diff crates/katgpt-pruners` — if already reverted, the table is the specimen).
+- [x] T1 Reproduce from the three hunks above (they are in katgpt-rs's working tree as of filing; `git -C ../katgpt-rs diff crates/katgpt-pruners` — if already reverted, the table is the specimen).
 - [x] T2 Scope guard: refuse writes outside the given paths (or outside the invoking repo); test with a path dep in a sibling.
 - [x] T3 Gate coverage: the compile gate must include every crate whose files were touched, and a `--tests` leg when a touched hunk is under `cfg(test)`; revert on failure, including out-of-tree files.
 - [x] T4 Rule bounds: `redundant_closure` skips closures whose argument type differs from the callee's parameter type by a deref coercion; `useless_vec` skips when the expected type is pinned to `Vec<_>`. Add both specimens as negative fixtures.
@@ -90,3 +90,18 @@ The empty-array test requires both a test target and `coexplain_pruner`.
 The other modules require `bfcf_lsh_cms` and `ropd_rubric`. A library
 check alone cannot establish that the changed test compiles. The Issue 298 holder
 received the scope and rollback results in `01a291b7-66e8-7b33-accd-e7e9842337af`.
+
+
+### Feature-enabled reproduction on amo, Dec 20
+
+Job `55eb92ca` confirmed the original empty-array test passed on
+katgpt-rs `36f044e41` (one executed, 633 filtered). Replaying the
+three reported changes in isolation produced E0631 at
+`roaring_membership.rs:354` and E0308 at `editable_constraint.rs:304`.
+The latter expects a reference to a vector because the call explicitly
+selects `Vec<RuleEdit>`. A borrowed empty array has the wrong type.
+
+The read-only comparison found the closure change gone. The array
+substitution and `ropd_rubric/types.rs:163` capacity change remained.
+The latter has no demonstrated compile failure. Leave both to the
+originating lane. T5 stays open pending restoration confirmation.
