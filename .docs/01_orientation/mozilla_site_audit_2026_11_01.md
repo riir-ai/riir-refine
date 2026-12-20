@@ -38,7 +38,7 @@ sustainability potential). Sessions: reflex `3695ab37`, refine `32571cbd`, rethi
 5. **A moat-vocabulary leak on a public surface.** reflex.riir.ai's sizes-chart click-through
    notes (`reflex-site data/sizes.json`) render *"Instinct is the open teaching lane (052);
    Rethink is the private moat"* — internal strategy vocabulary, publicly visible, exactly
-   what a grant reviewer must not read. GAP 9 keeps seal-*/riir-ai unmentioned; "private
+   what a grant reviewer must not read. GAP 9 keeps the game repositories and riir-ai unmentioned; "private
    moat" for Rethink is v4-true internally but loud publicly.
 6. **The fork/open-source dead end is live on the refine site TODAY:** "Is it on crates.io?
    No — Refine ships as checksum-verified prebuilt binaries only." This collides with the

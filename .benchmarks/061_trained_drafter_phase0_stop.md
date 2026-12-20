@@ -19,7 +19,7 @@ files excluded wholesale).
 **Method pivot (measured, not guessed):** the planned isolated-span labeling
 (chunk → temp crate → oracle) produced ~0 labels per 200 compiled spans on
 FOUR source sets — workspace repos, their unswept corners, and the untouched
-sibling codebase `seal-online-remaster`. Most real-repo item spans do not
+sibling codebase `mmorpg-remaster`. Most real-repo item spans do not
 compile standalone (crate-internal references), and the self-contained
 fraction is lint-clean by construction. The oracle's
 `compiles=false → no labels` contract excludes exactly the code that needs

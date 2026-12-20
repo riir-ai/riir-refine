@@ -1,7 +1,6 @@
 # Plan 359: Batch 348 — the P111 approx_constant + P112 useless_vec clippy_lints corpus batch
-
 **Status:** LANDED 2026-11-10 (zed-amo-b348) — corpus 118→120, all gates green (Research 392)
-**Origin:** `.distill/001_mining_queue_snapshot.md` intake rows P111 (2026-10-31, the riir-shader idle sweep's oracle-anchored lane) + P112 (2026-11-01, the seal-render clippy sweep) + P94's probe record (2026-10-28).
+**Origin:** `.distill/001_mining_queue_snapshot.md` intake rows P111 (2026-10-31, the riir-shader idle sweep's oracle-anchored lane) + P112 (2026-11-01, the mmorpg-render clippy sweep) + P94's probe record (2026-10-28).
 **Lesson applied:** P120 — the intake premise is probed BEFORE authoring; P112's row itself orders the triage ("probe whether P21's verbatim-oracle lane already covers it").
 
 - [x] T0 — claim row in `.distill/001_mining_queue_snapshot.md` + this plan + highwater bump, committed + pushed BEFORE authoring (the push is the arbiter).

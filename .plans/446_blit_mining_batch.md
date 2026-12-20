@@ -1,12 +1,12 @@
 # Plan 446 — Batch 467 (nominal): the blit rust_perf batch — fixed-point gradient fill rule + prefix-sum-2d rider face
+**Status:** LANDED 2026-12-08 — plan-first per the batch law (created BEFORE any corpus edit, 2026-12-07); verdict YES B− (Research 479, verdict gate session `1a0ce2bb-761c-46bb-b7b6-077cc691c338` AGREE round 2); executed as **Batch 469** (entries_137, rust_perf 558 → 559 — the lead BENCHABLE ParetoDominant 4/0/0 two-run + the streaming-sum RIDER FACE on entries_01). Yield delivered: 1 rule + 1 rider face.
 
 **Repos:** [riir-refine]
-**Status:** LANDED 2026-12-08 — plan-first per the batch law (created BEFORE any corpus edit, 2026-12-07); verdict YES B− (Research 479, verdict gate session `1a0ce2bb-761c-46bb-b7b6-077cc691c338` AGREE round 2); executed as **Batch 469** (entries_137, rust_perf 558 → 559 — the lead BENCHABLE ParetoDominant 4/0/0 two-run + the streaming-sum RIDER FACE on entries_01). Yield delivered: 1 rule + 1 rider face.
 **Lease closed:** zed-f3558ff7@m3, 1796668527, expires 2026-12-09T18:35:27Z (claim record: zed-f3558ff7@m3, epoch 1796668527, was expires 2026-12-09T18:35:27+00:00)
 
 ## Why
 
-nicoburniske/blit @ `ac403cfde73fbcfedb279151d74ebdbdcedb7b9b` (MIT) — a UI framework whose CPU SIMD rasterizer carries the corpus's first UI-render/simd-raster family candidates. Full verdict + dedup record + prior-art map: Research 479. The seal-side adoption track (sprint#376) is independent and does not gate this batch.
+nicoburniske/blit @ `ac403cfde73fbcfedb279151d74ebdbdcedb7b9b` (MIT) — a UI framework whose CPU SIMD rasterizer carries the corpus's first UI-render/simd-raster family candidates. Full verdict + dedup record + prior-art map: Research 479. The downstream adoption track (sprint#376) is independent and does not gate this batch.
 
 ## Tasks
 
@@ -24,5 +24,5 @@ nicoburniske/blit @ `ac403cfde73fbcfedb279151d74ebdbdcedb7b9b` (MIT) — a UI fr
 ## Provenance
 
 - Source pin + caveats: Research 479 (0.1.0 single-maintainer — re-verify every quote at the batch T0).
-- Related: seal-remake Research 003 + seal-sprints sprint#376 (the adoption track — independent).
+- Related: mmorpg-remake Research 003 + mmorpg-sprints sprint#376 (the adoption track — independent).
 - Verdict gate session `1a0ce2bb-761c-46bb-b7b6-077cc691c338` (REVISE → AGREE → closing confirm, 3 rounds).

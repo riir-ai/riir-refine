@@ -1,5 +1,4 @@
 # 572 — coldwave engine transcription batch (shader_perf + rust_perf + sec)
-
 **Status:** CLOSED — LANDED Batch 558 (2026-12-19, zed-57652081@amo; the queue snapshot's LANDING row + Research 578's LANDED row are the records).
 **Lease closed:** zed-57652081@amo, epoch=1797695943, was expires=2026-12-21T15:59:03+00:00 — scope DISCHARGED same session (T0–T7 all executed; the landing commit is the record).
 
@@ -60,8 +59,8 @@ shape change).
 - [x] T6 — landing: dual_allocation pre-push; commit + push on develop; teardown
       `rm -rf .raw/coldwave` in the landing commit. DONE (dual_allocation 0/0/0; teardown at
       the landing).
-- [x] T7 — lane-intel follow-through: the seal-render discard+mipmapped-sample hazard census —
-      recorded in the research note, NOT filed by this batch; the optimize-game or seal-render
+- [x] T7 — lane-intel follow-through: the mmorpg-render discard+mipmapped-sample hazard census —
+      recorded in the research note, NOT filed by this batch; the optimize-game or mmorpg-render
       lane files it when it runs (the verdict names file+content only). DONE (the census found
       ONE live instance — the ink-cutout fragment's textureSample+discard beside the full mip
       chains; the watch row lives in Research 578).

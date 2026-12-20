@@ -1,5 +1,4 @@
 # Plan 373 — Batch 362: the ThreeRT wgpu-RT mining batch (Research 406)
-
 **Status:** LANDED — T0–T8 done (the landing commits carry the full record: fixtures 25/25 + 6/6 standalone with 5 arm defects + the literal-newline raw-string class caught; the census repaired through 157; the count web one-landing; the T5 cell PARETO-DOMINANT two-run stable 3/3 both runs; the vacuous-G1 class exposed and the heap layout synced everywhere; retrieval floors HELD 29/0; clippy -D x3 postures clean; fmt PASS; pins_manifest bare AGREE on the committed snapshot; dual_allocation at push)
 **Lease closed:** zed-m3-b362-threert/m3, 1794643107, expired 2026-11-16T07:58:27Z (closed early at landing 2026-11-14 — the batch landed, the lease discharged; landing commits 31f5ad56 + a9298b00)
 
@@ -22,7 +21,7 @@
 
 ## Deferred (not this batch's work)
 
-- [-] The seal-* adoption surfaces (picking / blocks-shots keep-analytic / riir-engine LOS / capture-diff ΔE / browser pacing): NOT corpus work — they ride the seal-sprints filing recommendation recorded in Research 406's lane-intel; the seal lane files it.
+- [-] The game adoption surfaces (picking / blocks-shots keep-analytic / riir-engine LOS / capture-diff ΔE / browser pacing): NOT corpus work — they ride the mmorpg-sprints filing recommendation recorded in Research 406's lane-intel; the game team files it.
 - [-] The voxel sub-engine and the QuickJS/runtime layer: own verdicts if wanted (not queued).
 
 ## Verification

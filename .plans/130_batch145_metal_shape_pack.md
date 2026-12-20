@@ -1,5 +1,4 @@
 # Plan 130 — Batch 145: the Metal-shape pack (EFQ + MTPLX split-K + mincore routing)
-
 **Status:** COMPLETE — 2026-09-16 (Batch 145 landed; all gates green)
 
 ## Source
@@ -101,7 +100,7 @@ Authoring discipline: `.docs/02_corpus/authoring_discipline.md` (Issue 102 T5).
       `.docs/11_domains/kernel_opt.md` (row + ledger paragraph),
       `.docs/11_domains/rust_perf.md` (corpus header + 70-of-127 + split-time
       note), `.docs/11_domains/README.md` (127). DONE.
-- [x] T7 — (quiet window arrived mid-cycle: the seal-game-editor sibling test
+- [x] T7 — (quiet window arrived mid-cycle: the mmorpg-editor sibling test
       exited, load 10.7→4.0) GOAT: G1 batch gates 4/4 (two phrase-pin casing
       corrections: "SAME (code, scale) operand" + "no-empty-split clamp"); G2
       kernel_opt lib 1877/0 + default 1531/0; retrieval-precision floors HELD
@@ -130,7 +129,7 @@ Authoring discipline: `.docs/02_corpus/authoring_discipline.md` (Issue 102 T5).
 
 ## Hold/unblock
 
-T5–T7 build-gated on box load: the seal-game-editor sibling test saturated the box
+T5–T7 build-gated on box load: the mmorpg-editor sibling test saturated the box
 at cycle start (load 10.7–15.9); at T4 time load fell to 4.01/7.33/9.82 and the
 test binary exited — proceeding, checkpoint if load re-saturates. Use an isolated
 `CARGO_TARGET_DIR=/tmp/b145` for the gate runs (sibling katgpt-rs agents active).

@@ -1,6 +1,5 @@
 # SmartImposter Family Mining Batch — Impostor / Distance-Band / Far-Field Corpus Slice
-
-**Status:** COMPLETE — Batch 503 slices 1+2 BOTH LANDED (slice 1 shader_perf 2026-12-13; slice 2 kernel_opt+rust_perf 2026-12-15, this commit). Verdict: YES B− (WebGPU primary; desktop C+; ProcThreeTree MARGINAL C) — research note `509`, verdict-gate session `1cdcfc94-e830-4e80-ad91-96243a41d96d`. Lane intel: seal-sprints Issue 478.
+**Status:** COMPLETE — Batch 503 slices 1+2 BOTH LANDED (slice 1 shader_perf 2026-12-13; slice 2 kernel_opt+rust_perf 2026-12-15, this commit). Verdict: YES B− (WebGPU primary; desktop C+; ProcThreeTree MARGINAL C) — research note `509`, verdict-gate session `1cdcfc94-e830-4e80-ad91-96243a41d96d`. Lane intel: mmorpg-sprints Issue 478.
 **Lease closed:** zed-e2cf4a8c@amo, 1797366222, was exp 2026-12-17T20:30:22+00:00 — folded at the landing 2026-12-15 (the batch complete: slices 1+2 landed, the verdict gate run, the clones torn down; the expired-lease re-claim history: slice-1's lease lapsed 19:00Z 12-15, holder zed-05c8b544@amo absent from roster + rig status)
 
 - [x] T0 Re-clone the three sources at the pinned shas (`riir-refine/.raw/`, shallow): SmartImposter `a38419b6dbb6d33f1b720b510da7269cee072b4b`, SmartImposter-WebGPU `a7097fd7947a1d15a3873a9575be92decb92c033`, ProcThreeTree `bd05b663b90ea159860c7dd0b2b59a5e39d0b707`; re-verify every quote byte-exact at the pins before any corpus edit. (DONE 2026-12-13 zed-05c8b544@amo — all three clones HEAD == pin EXACT; slice-1 quotes re-verified in march.wgsl + RESULTS-march.md at the pin.)

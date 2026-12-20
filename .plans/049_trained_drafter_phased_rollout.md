@@ -1,5 +1,4 @@
 # Plan 049 — Trained clippy drafter: phased rollout (Proposal 009)
-
 Status: **CLOSED-STOP 2026-08-31 — Phase 0 complete, the stop rule fired.** The trained-drafter band on real code is **0.94pp (20/2,128) < the 2.0pp bar** ([Bench 061](../.benchmarks/061_trained_drafter_phase0_stop.md)): the sweep already owns its surface, 99.06% of real findings are corpus-absent (a proposer-coverage problem, not a ranking one), and decline stays the L4 default. Phase 1 was CLOSED UNBUILT (Bench 043). **Reopen pinned by test:** a new T0.1 dataset whose in-vocab band clears 2pp. Successor: the committed fired-histogram (missing_const_for_fn 723, suboptimal_flops 206, …) is the corpus-expansion roadmap in the mining queue — modelless proposer work. T0.0d (CF-70B arm) stays OWNER-GATED, independent of this verdict. See [Proposal 009 §Review verdict](../.proposals/009_trained_clippy_drafter_moka_puct.md#review-verdict--2026-08-29-adversarial-re-read-evidence-re-grepped--online-prior-art-sweep).
 Branch: `develop` (per global rule — no feature branches)
 **Proposal:** [`.proposals/009_trained_clippy_drafter_moka_puct.md`](../.proposals/009_trained_clippy_drafter_moka_puct.md)
@@ -108,7 +107,7 @@ proposers (the T3.5.4 contamination lesson) — `clippy_oracle` labels everythin
       `tests/t049_t01_dataset_integrity.rs`). **Method pivot recorded: the planned
       isolated-span labeling (chunk → temp-crate → `ClippyOracle`) MEASURED ~0 labels per
       200 compiled spans on four source sets (workspace repos, their unswept corners, and
-      the untouched sibling codebase seal-online-remaster) — most real-repo item spans do
+      the untouched sibling codebase mmorpg-remaster) — most real-repo item spans do
       not compile standalone (crate-internal references), and the self-contained fraction
       is lint-clean by construction, so the oracle's `compiles=false → no labels` contract
       excludes EXACTLY the code that needs healing. The shipped harness labels IN CONTEXT

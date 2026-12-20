@@ -1,7 +1,7 @@
 # Plan 324 — Mozilla web alignment: the four fronts answer the six criteria
+**Status:** Active — Phase 1 landed local; rethink + reflex fronts DEPLOYED 2026-11-03 (touch-deploy); refine + riir.ai fronts pending the kat-service/owner lane; T2.2 landed+deployed; T2.4 LANDED 2026-11-04 (completed through riir-dapps issue 157 `06444d6`, ticked 2026-11-05); T2.1/T2.3 open. **2026-11-18: the flow figures + refine front copy re-scoped to the v4 points plane (zero KAT on any served figure/walk; tiers out; accrual vocabulary; the GitHub icon joins the refine header) — riir-refine `d81f804a9` (canonical) + riir-dapps `571395a9` (mirrors + front_page/family/legal + the umbrella doc's dead-status fix that had killed every render_flows --check since 11-04); kat-service 636/0 + clippy -D + `--check` green end to end; deploy still the gen2 leg (owner lane, issue 190 T6's ⛔)**
 
 **Date:** 2026-10-31
-**Status:** Active — Phase 1 landed local; rethink + reflex fronts DEPLOYED 2026-11-03 (touch-deploy); refine + riir.ai fronts pending the kat-service/owner lane; T2.2 landed+deployed; T2.4 LANDED 2026-11-04 (completed through riir-dapps issue 157 `06444d6`, ticked 2026-11-05); T2.1/T2.3 open. **2026-11-18: the flow figures + refine front copy re-scoped to the v4 points plane (zero KAT on any served figure/walk; tiers out; accrual vocabulary; the GitHub icon joins the refine header) — riir-refine `d81f804a9` (canonical) + riir-dapps `571395a9` (mirrors + front_page/family/legal + the umbrella doc's dead-status fix that had killed every render_flows --check since 11-04); kat-service 636/0 + clippy -D + `--check` green end to end; deploy still the gen2 leg (owner lane, issue 190 T6's ⛔)**
 **Lease closed:** zed-m3-webfamily, 1796256304, expired 2026-11-19T00:00:00+00:00 unlanded — the remaining fronts (refine + riir.ai) are owner-deploy-gated (the kat-service/owner lane); re-claim rides that ceremony.
 (prior claim zed-9e5cd646-continuation expired 2026-11-05T00:00; the lease line stays parseable — prose rides its own lines)
 **Research:** [katgpt-rs Research 642](../../katgpt-rs/.research/642_Mozilla_Human_Scale_AI_Grant.md) (public program digest)
@@ -18,7 +18,7 @@ Owner pivot v4 (issue 192) supplies the narrative:
 - **Refine** = real-life use in the coding domain — open source, closed beta for the contribution network, corpus stacking, other coding domains (Python/Go) planned. **Public good.**
 - **Rethink** = ongoing PoC — generic decision lanes, beating every decision lane we can — **no pricing anywhere**; commercial later only after trust (post-grant decision, not site copy).
 - **The credit plane is gone from the story**: contribution points (TUNA, non-transferable, expiring) replace KAT/payment; no more mainnet for refine.
-- **Moat line for the sites**: the family is open; the game business (seal-*, separate brand) is out of scope and unmentioned.
+- **Moat line for the sites**: the family is open; the game business (a separate brand) is out of scope and unmentioned.
 
 ## Phase 1 — Strip the contradictions (BLOCKING, before the consult email)
 
@@ -52,12 +52,12 @@ Owner pivot v4 (issue 192) supplies the narrative:
 ## Constraints
 
 - **Sequencing gates (verdict r1 — the Nov 20 risk made explicit):**
-  - **G-A (RESOLVED 2026-10-31, owner — issue 192 GAP 9):** seal-*/riir-ai MUST STAY PRIVATE — Phase 1 copy is UNBLOCKED with the standing constraint: zero game-business content on any front (the seal business is a separate brand, never mentioned).
+  - **G-A (RESOLVED 2026-10-31, owner — issue 192 GAP 9):** the game repositories and riir-ai MUST STAY PRIVATE — Phase 1 copy is UNBLOCKED with the standing constraint: zero game-business content on any front (the game business is a separate brand, never mentioned).
   - **G-B (copy law):** the points plane is described as **roadmap (W0), never live**, on all fronts until W0 ships; no leaderboard/beta copy before the T14 sweep re-scope lands.
   - **G-C (build law):** the T14 sweep re-scope (issue 192 GAP 2) lands BEFORE any network code joins the public build — the charitable-sweep evidence must never go stale.
 - **G-D (sequencing, verdict r1 2026-11-01):** T1.7 lands BEFORE the consult email (~Nov 7). T1.1–T1.3's structural work is NOT required for the consult (the email already discloses the de-tokenization as in-flight) but IS required before T3.1's owner review for the Nov 17 application.
 - **Vocabulary law (issue 192 GAP 10):** never "mining/mine/miner" on any front — "contribute / contribution / contributor / contribution points" only.
 - Web-family design system holds (family bar, tokens); no token/brand forks.
-- No game-business content anywhere (seal-* is a separate brand and out of scope).
+- No game-business content anywhere (the game is a separate brand and out of scope).
 - Every claim on-page must be true on the date it ships (the grant lane's no-fabrication law).
 - Site sync mirrors (rethink `05_resources`) stay concept-level — no strategy content.

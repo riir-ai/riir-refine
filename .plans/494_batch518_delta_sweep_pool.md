@@ -1,5 +1,4 @@
 # Plan 494 — Batch 518: the 12-13d delta-sweep staged pool (kernel_opt R1–R3 + rust_perf R4–R7 + sec R8–R9 + faces/intel)
-
 **Status:** LANDED 2026-12-14 as Batch 518 (zed-b518@m3; T0–T8 all done; verdict gate session `8ec00243-6fee-485d-a2b1-e931debd2799` r1 AGREE — conditions folded). kernel_opt 1220→1223 · rust_perf 656→662 · sec 152→154 + 9 count-neutral faces + 2 thin records.
 **Lease closed:** zed-b518@m3, 1797201288, was expires 2026-12-15T22:34:48Z — discharged by the landing.
 
@@ -34,5 +33,5 @@ Faces (count-neutral): capability-omission on the discovery family (tensorfold `
 
 - Numbering re-derived at claim: plans ≤493 landed; 494 free. Batches ≤517 landed; 518 free. Research numbers independent — no research note owed (the staging session's snapshot rows carry provenance; a research note is only owed if a NEW source enters, and none does — all five sources already in the queue's visited set).
 - Corpus-only suggestion delta: score-bench/freeze/release-binary NOT owed (the B368/B508/B517 class); the maintained-binary rebuild rides the next source-touching lane.
-- m3 box state at claim: one sibling lane's seal gate running (seal-lane-1, `cargo check --profile gate`); the heavy multi-posture gates at T4 run when it drains — the box-slot discipline applies (this lane takes its own isolated CARGO_TARGET_DIR).
+- m3 box state at claim: one sibling lane's game gate running (game lane 1, `cargo check --profile gate`); the heavy multi-posture gates at T4 run when it drains — the box-slot discipline applies (this lane takes its own isolated CARGO_TARGET_DIR).
 - The next batch lane claims staged rows from THIS plan row + the snapshot's staged rows, never re-derives from header prose alone.
