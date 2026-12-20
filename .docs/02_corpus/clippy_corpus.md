@@ -8,6 +8,8 @@ A diagnostic alone does not establish a safe edit. [Batch 533](../../.research/5
 
 [Plan 567](../../.plans/567_clippy_byte_and_char_access.md) (claim `aacf2b89`) excluded bytes_nth and chars_next_cmp. Both replacements compiled and changed results through local traits. See [the dispatch fixture](../../.research/571_clippy_byte_and_char_access.md).
 
+[Plan 582](../../.plans/582_clippy_filter_extract.md) (claim `85b8a8c9`) closed with both `iter_filter_is_some` and `iter_filter_is_ok` review-only. [Research 588](../../.research/588_clippy_filter_extract.md) shows a compiling dispatch change from 4 to 204 after collection.
+
 [Plan 581](../../.plans/581_clippy_slice_receivers.md) (claim `f238f1a5`) excluded `iter_next_slice` and `iter_cloned_collect`. A competing trait can change either the original iterator or the replacement. See [the executable cases](../../.research/587_clippy_slice_receivers.md).
 
 [Plan 580](../../.plans/580_clippy_iterator_receivers.md) excluded `iter_count` and `iter_nth`. Both compiler edits changed method dispatch in [the receiver fixture](../../.research/586_clippy_iterator_receivers.md).

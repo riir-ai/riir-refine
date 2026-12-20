@@ -1,3 +1,5 @@
+> [Plan 582](../.plans/582_clippy_filter_extract.md) (claim `85b8a8c9`) closed with both `iter_filter_is_some` and `iter_filter_is_ok` review-only. [Research 588](../.research/588_clippy_filter_extract.md) shows a compiling dispatch change from 4 to 204 after collection.
+
 > [Plan 581](../.plans/581_clippy_slice_receivers.md) closed 2026-12-20. Keep iter_next_slice and iter_cloned_collect review-only. [Research 587](../.research/587_clippy_slice_receivers.md) shows why both method lookups matter.
 
 > [Plan 580](../.plans/580_clippy_iterator_receivers.md) closed 2026-12-20. Keep iter_count and iter_nth review-only pending method resolution evidence. [Research 586](../.research/586_clippy_iterator_receivers.md) records both counterexamples.
