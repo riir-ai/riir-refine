@@ -1,5 +1,5 @@
 # Issue 299: a `cargo refine --fix` run on riir-train left three wrong heals in the sibling katgpt-rs tree — out-of-scope writes, two non-compiling, none reverted
-**Status:** OPEN · scope and rule guards landed in 823222824, cross-package rollback verified, installed on amo, parent cfg verification landed in 4c5347c0f, amo upgrade pending, two live edits unowned — filed 2026-12-20 (claude-amo session, amo) from a live observation; report only, the dirty edits were deliberately NOT reverted by the filer (another lane's same-day uncommitted state — the owning run/lane decides).
+**Status:** OPEN · Amo runs `4c5347c0f8df` with the scope, rollback and parent feature guards. T5 awaits the originating lane’s review of two uncommitted edits.
 **Claimed:** codex-315fca73c257@m3, 1797739759, expires 2026-12-22T04:09:19+00:00
 
 ## Observation (amo, 2026-12-20 ~03:05Z / 10:06 local)
@@ -127,7 +127,11 @@ Read-only job `5df984b9` compared all three paths with HEAD.
 `roaring_membership.rs` matched. The incompatible array argument at
 `editable_constraint.rs:304` and the extra `gaps.shrink_to_fit()` in
 `ropd_rubric/types.rs` were still present. No new attribution evidence.
-The installed build was `8232228240f1`. The fetch step of `9c0eb0ff`
-confirmed `4c5347c0f` is available on amo before the unrelated Windows
-tool lookup failed. Job `e9568cb4` runs the regression matrix and stages
-the release. Staging alone leaves the installed build unchanged.
+At 17:09 the installed build was `8232228240f1`. Job `e9568cb4` passed
+the failure matrix and staged the locked release. At 17:55 Bangkok,
+job `e0cfda1a` verified the old and staged checksums, saved a verified copy
+at `~/.agent-mail/i299-parent.nzs2l1N1/previous.ivMjk7Cb`, and replaced
+the executable. The installed `~/.cargo/bin/cargo-refine` reported build
+`4c5347c0f8df` with the complete release feature set. Its SHA-256 was
+`e158be5a77e2a0fa28194aa84a59b6abef11cc4122ccaaf4a23439b2f1523471`.
+The final diff still listed both files. Installation did not change them.
