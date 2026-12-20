@@ -55,7 +55,9 @@
 
 use super::domain_router::DomainId;
 use super::retrieval_eval::{DomainMetrics, canonical_rank};
-use super::withheld_pair_ood::{Binding, RUST_KEYWORDS};
+#[cfg(feature = "clippy_lints")]
+use super::withheld_pair_ood::Binding;
+use super::withheld_pair_ood::RUST_KEYWORDS;
 
 /// How deep the per-domain ranked list is probed — the house probe depth
 /// ([`super::retrieval_eval`] uses the same 8).
@@ -330,6 +332,12 @@ pub fn run_synth_floor() -> SynthReport {
 /// (both default-on domains compiled out — the thin-feature posture).
 #[must_use]
 pub fn run_synth_floor_on(matcher: &mut super::latent_matcher::LatentMatcher) -> SynthReport {
+    // Mutated only by the domain-gated arms below (issue 292: a thin posture
+    // with neither domain compiles them out).
+    #[cfg_attr(
+        not(any(feature = "clippy_lints", feature = "rust_perf")),
+        allow(unused_mut)
+    )]
     let mut spans: Vec<(DomainId, SynthSpan)> = Vec::new();
     #[cfg(feature = "clippy_lints")]
     spans.extend(
@@ -483,6 +491,7 @@ mod tests {
         assert_ne!(out, code);
     }
 
+    #[cfg(feature = "clippy_lints")]
     #[test]
     fn retrieval_synth_gold_is_structural_membership() {
         // The STAIR property: every synth span's gold rule is the rule whose
@@ -516,6 +525,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "clippy_lints")]
     #[test]
     fn retrieval_synth_population_grows_cells() {
         // The withheld-pair feeding property: corpus + variants puts every
@@ -535,6 +545,7 @@ mod tests {
         assert_eq!(texts.len(), pop.len(), "all texts distinct (dedup-safe)");
     }
 
+    #[cfg(feature = "clippy_lints")]
     #[test]
     #[ignore = "priced: the full withheld-pair protocol over the synth population (an index build per eligible cell) — run at landings: --ignored --nocapture"]
     fn retrieval_synth_withheld_pair_protocol_reads() {

@@ -146,7 +146,10 @@ mod tests {
             [app.join("lib.rs")]
         );
         for link in ["dep", "alias.rs"] {
-            assert!(collect_source_files_sorted(&app.join(link), ".rs").is_empty());
+            assert_eq!(
+                collect_source_files_sorted(&app.join(link), ".rs"),
+                [] as [std::path::PathBuf; 0]
+            );
         }
         std::fs::remove_dir_all(root).unwrap();
     }

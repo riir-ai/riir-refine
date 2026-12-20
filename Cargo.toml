@@ -2641,13 +2641,19 @@ required-features = ["cf_workers_ai", "score_bench", "escalation_manifest"]
 # posture and red on the missing module (E0432) — the reader-protection law.
 [[example]]
 name = "band_ood_eval"
-required-features = ["latent_retrieval"]
+# Issue 292: the population builders it calls are domain-gated — the row names
+# every gate (kernel_opt is NOT default-on, so the latent_retrieval-only row
+# compiled the example to E0425 in every posture lacking it).
+required-features = ["latent_retrieval", "clippy_lints", "rustc_errors", "kernel_opt", "rust_perf"]
 
 # Issue 217 T0 — the cost probe that pinned the BACKGROUND_CAP (build-cost
 # superlinearity measured; the full record lives in the issue).
 [[example]]
 name = "band_ood_cost"
-required-features = ["latent_retrieval"]
+# Issue 292: the population builders it calls are domain-gated — the row names
+# every gate (kernel_opt is NOT default-on, so the latent_retrieval-only row
+# compiled the example to E0425 in every posture lacking it).
+required-features = ["latent_retrieval", "clippy_lints", "rustc_errors", "kernel_opt", "rust_perf"]
 
 # Issue 250 T1 — the retrieval-similarity floor census (REPORT-ONLY, exit 0;
 # --self-test pins the floor arithmetic). Reads .refine/edit_events.jsonl

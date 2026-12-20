@@ -2627,7 +2627,9 @@ mod ane_pregate_tests {
 // Issue 213: the per-span allow set — the Issue-145 path contract applied
 // BEFORE retrieval. Parity is pinned against the ungated fan-out
 // (`suggest_span`, `DomainMask::ALL`) on the same chunk text.
-#[cfg(all(test, feature = "latent_retrieval"))]
+// Issue 292: the fixtures need a compiled `.rs` domain — a thin posture with
+// none fails `from_enabled_domains()` before any gate is read.
+#[cfg(all(test, feature = "latent_retrieval", feature = "clippy_lints"))]
 mod path_gate_tests {
     use super::*;
 

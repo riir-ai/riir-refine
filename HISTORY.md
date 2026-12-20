@@ -53,6 +53,13 @@ commit + `.docs/11_domains/*.md` batch rows + the AGENTS.md §Role chains):
   UTF-8/string-dispatch admission families; code fix `266a8d37` (typed Clippy evidence for
   automatic deref edits) closing Issue 293 (`5efc1065`); `74836ac2` (SKILL.md slimmed under the
   main-prompt injection limit).
+- **2026-12-20 · Issue 292 closed** — the posture-2 (`--no-default-features --features
+  latent_retrieval,points`) compile reds: `band_ood_{eval,cost}` required-features rows widened
+  to every domain gate they call (`kernel_opt` is not default-on — they were red in default too),
+  `eval_synth` domain-gated imports/tests, `latent_matcher::path_gate_tests` gated on a compiled
+  `.rs` domain, one `assert_is_empty` (rust 1.99) via `cargo refine fix`. Clippy ×3 (default /
+  posture 2 / `sec`) `-D warnings` green; posture-2 lib 1233 + default lib 4243 pass. Full
+  file life: `git log --follow -- .issues/292_posture2_no_default_compile_reds.md`.
 
 ## 2026-12-17b — Batches 548–551 landed — compact doc-sync row
 
