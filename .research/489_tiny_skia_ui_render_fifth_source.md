@@ -8,7 +8,7 @@
 
 ## Verdict
 
-**YES B− corpus** (fold-to-C+ pre-registered if the R1 GOAT cell fails at batch time), route **rust_perf** — NEVER kernel_opt (zero GPU content), never shader_perf (CPU rasterizer, no WGSL). **Lane-intel NONE** (grep `raster|pixman|blitter|skia|tiny-skia` over riir-ai/.issues = 0; the league is LLM-inference; seal-* renders GPU-side via seal-render/wgpu — no workspace lane maps). **Product-coverage YES** — resvg's backbone, famous-lib class; the family (blit entries_137 → vello entries_138 → Slint entries_139 → epaint R484-staged) gains its first full **SCAN-CONVERTER tier** (RLE supersampled coverage in alpha_runs.rs, fixed-point hairline AA, conical-gradient case analysis) the four prior sources lacked. Family follow-up pool continues: rxi cached-software-rendering. **Procedure NO** (a library).
+**YES B− corpus** (fold-to-C+ pre-registered if the R1 GOAT cell fails at batch time), route **rust_perf** — NEVER kernel_opt (zero GPU content), never shader_perf (CPU rasterizer, no WGSL). **Lane-intel NONE** (grep `raster|pixman|blitter|skia|tiny-skia` over riir-ai/.issues = 0; the league is LLM-inference; the game client renders GPU-side via mmorpg-render/wgpu — no workspace lane maps). **Product-coverage YES** — resvg's backbone, famous-lib class; the family (blit entries_137 → vello entries_138 → Slint entries_139 → epaint R484-staged) gains its first full **SCAN-CONVERTER tier** (RLE supersampled coverage in alpha_runs.rs, fixed-point hairline AA, conical-gradient case analysis) the four prior sources lacked. Family follow-up pool continues: rxi cached-software-rendering. **Procedure NO** (a library).
 
 ## Gate conditions (all folded)
 

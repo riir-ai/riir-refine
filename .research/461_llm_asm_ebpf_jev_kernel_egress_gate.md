@@ -77,7 +77,7 @@ The INT8×INT8 dot with i32 accumulators is textbook quantization — no rule (t
 | RINGBUF events → `align.py` teacher loop | refine traj store + `--misses` intake + `adoption_gate` demote/readmit | The loop shape is ours already (observe → label → re-decide → bounded swap); the mapping is wiring, not new machinery |
 | `h[32]` per-process recurrence | katgpt-sense `evolve_belief` per-NPC belief kernels | Same math family; the enforcement plane is a new consumer of bounded recurrent latent state |
 | LSM hooks as the enforcement surface | refine `code_egress` consent (process-level), the sec agent-egress-guard family | The kernel arm the family lacked: our egress guards are in-process consent gates today; LSM is the OS-level arm |
-| The KVM red-team arena + offline egress netns with canary counting | our seal e2e lanes (bots + verdict greps) | Reusable eval methodology: red-team agents against a monitored guest with canary-counted sinks |
+| The KVM red-team arena + offline egress netns with canary counting | our game e2e lanes (bots + verdict greps) | Reusable eval methodology: red-team agents against a monitored guest with canary-counted sinks |
 
 ### The Lean-lane tie (added 2026-11-30c — owner-supplied reference)
 

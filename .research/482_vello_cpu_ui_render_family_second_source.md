@@ -13,7 +13,7 @@
 **YES B− corpus · route `rust_perf` arithmetic/layout · lane-intel NONE · product-coverage YES (family continuation) · procedure NO.**
 
 - **Corpus** — 2 rules expected to land (the SIMD-scoped lead + the reciprocal LUT) + 1 conditional (the opacity flag: a rule only if the all-in bench shows a net win, else a face), plus 3 faces. ~11 candidates inspected, 5 drops (ambient/intrinsic-specific/thin).
-- **Lane-intel NONE** — no workspace lane maps: the league is LLM inference; grep of `riir-ai/.issues`, `riir-shader` docs, `seal-sprints/optimize-game` found no vello/software-rasterizer reference beyond binary build artifacts. The seal-side UI track (sprint#376-class) is editor-side and independent, never this lane's gate.
+- **Lane-intel NONE** — no workspace lane maps: the league is LLM inference; grep of `riir-ai/.issues`, `riir-shader` docs, the `optimize-game` notes in mmorpg-sprints found no vello/software-rasterizer reference beyond binary build artifacts. The game UI track (sprint#376-class) is editor-side and independent, never this lane's gate.
 - **Product-coverage YES** — vello is the linebender/wgpu ecosystem's 2D renderer; B469 seeded the family, this is its second source; the corpus's UI-render family now has a first-class continuation lane with the pool above.
 - **Procedure NO** — library source; no agent-executable procedure to transcribe.
 

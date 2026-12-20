@@ -9,7 +9,7 @@
 
 ## Verdict
 
-**YES B− corpus / no league-lane mapping / product-coverage: generic scatter+hash infrastructure (fires at home: riir-neuron-db LocalKv WAL + Bm25Index, riir-infer quant tables, seal-editor dbs).** Domain routing: `rust_perf` — NOT kernel_opt (CPU-side data-structure work; the AVX-512 intrinsics are CPU SIMD and the rust_perf simd/caching/io taxonomy owns them; the tempting wrong domain is kernel_opt because the code smells like GPU-adjacent table building — it is a 48-core CPU build path).
+**YES B− corpus / no league-lane mapping / product-coverage: generic scatter+hash infrastructure (fires at home: riir-neuron-db LocalKv WAL + Bm25Index, riir-infer quant tables, editor databases).** Domain routing: `rust_perf` — NOT kernel_opt (CPU-side data-structure work; the AVX-512 intrinsics are CPU SIMD and the rust_perf simd/caching/io taxonomy owns them; the tempting wrong domain is kernel_opt because the code smells like GPU-adjacent table building — it is a 48-core CPU build path).
 
 ## The source in one paragraph
 

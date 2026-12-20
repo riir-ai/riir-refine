@@ -42,12 +42,12 @@ The policy engine (`docs/checks.md`, fully read) is a declarative generalization
 - `delta` = CI-gateable per-change verdict (`verdict REFUSE` + refusal naming the exact line) — the shape every repo's `ci_feature_guard.sh` hand-rolls.
 - `moved` = the multi-agent shared-worktree review tool ("what did this sibling actually change": 1,186 exact / 10 changed vs the text diff's hundreds of lines) — pairs with `staged_set_audit.py` and the shared-worktree commit discipline.
 
-**Recommendation (named-not-filed; filing decided by a Claude verdict when a guard lane picks it up):** a sprint filing in `../seal-sprints` proposing an atlas-policy pilot for the sge two invariants + the seal-remake run_lane law, and/or `moved` beside the merge-gate review flow. This verdict files nothing in sibling repos.
+**Recommendation (named-not-filed; filing decided by a Claude verdict when a guard lane picks it up):** a sprint filing in the mmorpg-sprints repository proposing an atlas-policy pilot for the sge two invariants + the mmorpg-remake run_lane law, and/or `moved` beside the merge-gate review flow. This verdict files nothing in sibling repos.
 
 ## Yield, caveats, bottom line
 
 - **Yield:** 3–4 rules + 2 faces after ~50% falsification (R1/R2/R3 near-certain; R4 drop-or-keep; R5 annotation unless a failing-then-passing fixture is stated).
 - **Caveats:** young + fast-moving (tip moved the day before the verdict — re-clone + re-pin at T0, quote re-verification per row); 16 stars = low consumer base but crates.io-published with strict CI; UNREAD residue listed above → re-read rows in Plan 389 T0; `--config /dev/null` POSIX-shaped (R1 regime condition); no benches in-tree; zero training content — no Path 0, adversarial panel not fired (nothing routes to riir-train; reason recorded).
-- **Bottom line:** mine as one transcription batch (nominal **Batch 373**, Plan 389), lead with R1+R2 (the sec pair: one new family, one corpus-NAMED gap filled); R3 the io/concurrency rule; record the sge/seal-remake tool-lane map as the note's adoption section. Queue line + this note + Plan 389 land in one commit; `.raw/atlas` removed at close.
+- **Bottom line:** mine as one transcription batch (nominal **Batch 373**, Plan 389), lead with R1+R2 (the sec pair: one new family, one corpus-NAMED gap filled); R3 the io/concurrency rule; record the sge/mmorpg-remake tool-lane map as the note's adoption section. Queue line + this note + Plan 389 land in one commit; `.raw/atlas` removed at close.
 
 NOTHING INVENTED — every quote read at the pinned clone this session; every corpus/internal claim a live grep this session; anchors re-derived by `grep -n` after verdict round 1.

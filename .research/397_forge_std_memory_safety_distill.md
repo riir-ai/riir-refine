@@ -44,7 +44,7 @@ Criterion 1 fails for a **DOMAIN reason**: soundness classes have no perf valida
 
 ## Product-coverage axis — fires, STRONGLY
 
-Rust std is the ultimate famous lib: every unsafe-consuming repo on earth carries this surface. Census this session: `PanicSafety` family = 1 member (`nan-unsafe-sort-comparator`); the trusted-user-impl class = 0 members; FFI containment = 3 members + 2 boundary rules; `unsafe-impl-send-sync-unsound-field` is the only impl-trust rule (marker axis). This source seeds the panic-safety/invariant family AND the trusted-user-impl family. **The rules fire at home too** (the dial9 lesson — issue-ledger zero ≠ surface zero): our workspace runs heavy unsafe (riir-infer GPU kernels, katgpt-core ternary SIMD, riir-viewbridge FFI, seal-node), and `cargo refine` ships publicly.
+Rust std is the ultimate famous lib: every unsafe-consuming repo on earth carries this surface. Census this session: `PanicSafety` family = 1 member (`nan-unsafe-sort-comparator`); the trusted-user-impl class = 0 members; FFI containment = 3 members + 2 boundary rules; `unsafe-impl-send-sync-unsound-field` is the only impl-trust rule (marker axis). This source seeds the panic-safety/invariant family AND the trusted-user-impl family. **The rules fire at home too** (the dial9 lesson — issue-ledger zero ≠ surface zero): our workspace runs heavy unsafe (riir-infer GPU kernels, katgpt-core ternary SIMD, riir-viewbridge FFI, the game node), and `cargo refine` ships publicly.
 
 **Follow-up source pool** (the family's canonical upstreams, accumulation clause applies — pool sources read before the batch window fold into the same batch):
 - The Rustonomicon, exception-safety chapter (the class's canonical text).

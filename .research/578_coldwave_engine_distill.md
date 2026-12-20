@@ -120,10 +120,10 @@ Dedup-at-mining binds (re-greps at the batch lane's T1).
 - **mmorpg-render hazard check (named, not filed):** the ambient sprite lane draws with "opaque +
   alpha discard + ordered dither fade" on mipmapped atlases (mmorpg-render AGENTS ambient rules).
   R1's Apple-GPU finding makes any drawn module carrying discard + mipmapped samples a concrete
-  flicker hazard on Apple GPUs — the check is: census seal-render/riir-shader WGSL for
+  flicker hazard on Apple GPUs — the check is: census mmorpg-render/riir-shader WGSL for
   discard-capable fragment entries sampling mipmapped textures; if found, the split (or a
   never-discard variant, or lod-0 sampling) is the mitigation. Recommendation rides the queue
-  line; a future optimize-game/seal-render lane files it.
+  line; a future optimize-game/mmorpg-render lane files it.
 - Order-preserving GPU compaction (R4) = reference intel for any instance-culling lane.
 - No scored league row moves — a game engine, not inference; every absolute number
   (draw-call budgets, M4 Max cells) provenance never bars.

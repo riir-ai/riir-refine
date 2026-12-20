@@ -94,7 +94,7 @@ it carries the full artifact trio, and the lane intel rides along):
   lexical-friendly probe; misses were Thai paraphrases). `encoders` moves the COST axis
   ~100× but the Bench-010 kill was quality-vs-FTS on a probe where FTS has no headroom —
   the verdict stands; a reopen would need the paraphrase-heavy probe their plan already
-  names, and is a seal-lane call, not this verdict's.
+  names, and is a decision for the game team, not this verdict's.
 
 ## 6. Product-coverage axis — seeds the static-embedding family
 

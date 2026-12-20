@@ -66,7 +66,7 @@ The user's "direct hit our riir-neuron-db" is precise. The mechanism map + borro
 2. **Trimmed-segment-must-rotate-away** — the offset-reuse corruption vector for any GC that discards tails under a live cursor (row 10) — maps 1:1 onto R2Wal sealed-segment GC.
 3. **Gap = reload, retarget-if-covered, recycle filters cursors** (`wal.rs:693-731, 868-877`) — the follower-semantics triple for our standby's gap refusal path.
 4. **Durability-mode vocabulary + sticky failure** (`everysecond` = ack-before-barrier with a sticky poisoned latch, ADR-0077) — the honest completion of our CommitLevel/CommitBatch ladder; their "barrier cost, not batch size, is the embedded lever" verdict matches our single-writer tick lane.
-5. **Jepsen negative-control discipline** — "a green lane certifies only if the same fault fails a known-bad configuration"; Memory-VFS control lost 206/206, snapshot-mode power-off control 275/275 (`docs/testing/jepsen.md:52-60`) — directly portable to our seal e2e lanes.
+5. **Jepsen negative-control discipline** — "a green lane certifies only if the same fault fails a known-bad configuration"; Memory-VFS control lost 206/206, snapshot-mode power-off control 275/275 (`docs/testing/jepsen.md:52-60`) — directly portable to our game e2e lanes.
 6. **Checkpoint coalescing + anti-oscillation bound** (ADR-0183) — the day-one requirement for any shard/vessel GC we add.
 7. **NOT transferable**: their WAL records are `serde_json` (we ship framed encrypted records with keyed MACs — strictly stronger; their taxonomy still maps: MAC-fail ≡ CRC-fail, MAC-valid-but-undecodable = fatal-everywhere); no network tier in their follower; Parquet codec (Pod/BLAKE3 law is ours).
 

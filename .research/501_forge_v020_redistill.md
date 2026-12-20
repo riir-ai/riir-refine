@@ -18,7 +18,7 @@
 
 The prior verdict's blocker was the toolchain gate (prebuilt backends served only 1.100.1 + nightly; fleet pins 1.99.0/1.98.1). The re-distill found the gate MOVED and the question ANSWERED before availability could matter:
 
-- **sprint!363 (the pre-registered pilot) RAN and CLOSED-NEGATIVE 2026-12-07** (seal-sprints `4e2e545`, close `440de41a`, issue file removed, `seal-sprints/HISTORY.md` L2383 the record):
+- **sprint!363 (the pre-registered pilot) RAN and CLOSED-NEGATIVE 2026-12-07** (mmorpg-sprints `4e2e545`, close `440de41a`, issue file removed, recorded in mmorpg-sprints at `HISTORY.md` L2383):
   - A2 second-directory **PASS 14.1489×** (bar 2.0) — the store axis, kache's turf.
   - A3 dev-loop **FAIL 0.9944×** median over 5 artifact-verified pairs (bar 1.3) — forge is at PARITY on the warm edit→test-green loop; the ~550 ms single-leaf loop is frontend+test-dominated, codegen barely matters.
   - G1 GREEN → **ADOPT-RUNG NO** per the conjunctive bars.

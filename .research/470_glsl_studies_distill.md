@@ -52,7 +52,7 @@
 
 ## Lane mapping
 
-League: NONE (no inference surface). SEAL LANE (home firing, the domain's standing purpose): shader_perf findings fire on seal-render's canvas WGSL (grass/fog/snow/rain/ice shaders) + riir-shader gamefx — no open issue moves; the corpus exists to fire at home. Product-coverage: shader_perf 8→~13 target; new families Numerics + Raymarch.
+League: NONE (no inference surface). GAME LANE (home firing, the domain's standing purpose): shader_perf findings fire on mmorpg-render's canvas WGSL (grass/fog/snow/rain/ice shaders) + riir-shader gamefx — no open issue moves; the corpus exists to fire at home. Product-coverage: shader_perf 8→~13 target; new families Numerics + Raymarch.
 
 ## Queue slot
 

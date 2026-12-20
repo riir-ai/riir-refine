@@ -13,7 +13,7 @@ The design doc (`docs/design.md`) is the gold: **every design decision carries i
 
 ## Verdict
 
-**YES B− corpus** (rust_perf transcription batch — nominal Batch 432, **Plan 428**, this note) / **lane-intel NONE** (grep `sandbox-pool|agent-rl-rollout|slurm` over `riir-ai/.issues` + `seal-sprints/.issues` = 0; the league's failing rows are GPU LLM inference cells and this is CPU sandbox-orchestration control plane) / **product-coverage NONE-major** (deepens the concurrency/dispatch/io families; no famous-lib family seeded).
+**YES B− corpus** (rust_perf transcription batch — nominal Batch 432, **Plan 428**, this note) / **lane-intel NONE** (grep `sandbox-pool|agent-rl-rollout|slurm` over `riir-ai/.issues` + the `.issues` directory in mmorpg-sprints = 0; the league's failing rows are GPU LLM inference cells and this is CPU sandbox-orchestration control plane) / **product-coverage NONE-major** (deepens the concurrency/dispatch/io families; no famous-lib family seeded).
 
 Live counts re-derived at verdict (pins_manifest): rust_perf 439, kernel_opt 1154, sec 113, ane 22.
 
