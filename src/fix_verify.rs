@@ -431,20 +431,27 @@ pub fn cfg_gate_escalation_packages(files: &[FileEditSet]) -> std::collections::
             let text = std::fs::read_to_string(pkg.join("Cargo.toml")).unwrap_or_default();
             feature_set_from_args(&text, None)
         });
-        if source_has_unsat_cfg_regions(&f.fixed, set) {
+        if source_has_unsat_cfg_regions(&f.fixed, set) || parent_has_unsat_cfg(f, set) {
             out.insert(pkg);
         }
     }
     out
 }
 
-/// Does this source carry ANY cfg region the feature set does not
-/// provably enable — file-level inner `#![cfg]` attrs as whole-file
-/// regions plus [`item_cfg_regions`]'s own walk (nested mods, impls and
-/// statements included)? The arming predicate for
-/// [`cfg_gate_escalation_packages`]; the module-decl gate (Issue 182) is
-/// NOT resolved here (no parent sources) — a mod-decl-gated file keeps
-/// its post-verify audit mark without arming the escalation.
+/// Check the same one-hop declaration gates as the post-verify audit.
+fn parent_has_unsat_cfg(file: &FileEditSet, set: &FeatureSet) -> bool {
+    let mut regions = Vec::new();
+    push_module_decl_regions(
+        file,
+        &read_parent_module_sources(&file.path),
+        set,
+        &mut regions,
+    );
+    // Only declarations with no enabled alternative contribute regions.
+    !regions.is_empty()
+}
+
+/// Check file-level and nested cfg regions within the edited source.
 fn source_has_unsat_cfg_regions(source: &str, set: &FeatureSet) -> bool {
     let Ok(parsed) = syn::parse_file(source) else {
         // The verifier refuses unparseable output anyway; nothing to arm.
@@ -1657,6 +1664,22 @@ pub fn parent_module_decl_candidates(file: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// Load readable immediate parent candidates in module resolution order.
+/// Missing or unreadable parents cannot establish a declaration.
+#[must_use]
+pub fn read_parent_module_sources(file: &Path) -> Vec<ParentSource> {
+    parent_module_decl_candidates(file)
+        .into_iter()
+        .filter_map(|path| {
+            if !path.is_file() {
+                return None;
+            }
+            let content = std::fs::read_to_string(&path).ok()?;
+            Some(ParentSource { path, content })
+        })
+        .collect()
+}
+
 /// outcome of scanning one parent source for `mod <name>;` declarations.
 enum DeclScan {
     /// No file-child declaration of this module in this source — the
@@ -2339,15 +2362,12 @@ pub fn cfg_unverified_edits(files: &[FileEditSet], set: &FeatureSet) -> Vec<CfgU
 /// module binds; twin declarations take OR semantics (any satisfied gate
 /// covers the file); an ungated declaration or no declaring candidate at
 /// all pushes nothing.
-fn push_module_decl_regions<S: std::hash::BuildHasher>(
+fn push_module_decl_regions(
     f: &FileEditSet,
-    parents: &std::collections::HashMap<PathBuf, Vec<ParentSource>, S>,
+    cands: &[ParentSource],
     set: &FeatureSet,
     regions: &mut Vec<CfgRegion>,
 ) {
-    let Some(cands) = parents.get(&f.path) else {
-        return;
-    };
     let Some(name) = module_name_of(&f.path) else {
         return;
     };
@@ -2397,7 +2417,9 @@ pub fn cfg_unverified_edits_with_parents<S: std::hash::BuildHasher>(
         // Issue 182: resolve the module-decl gate BEFORE the inline scan —
         // a whole-file gate covers every line, so it rides the same
         // region/`region_gap` machinery as an inline cfg.
-        push_module_decl_regions(f, parents, set, &mut regions);
+        if let Some(candidates) = parents.get(&f.path) {
+            push_module_decl_regions(f, candidates, set, &mut regions);
+        }
         for item in &parsed.items {
             item_cfg_regions(item, &mut regions);
         }

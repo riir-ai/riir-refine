@@ -622,3 +622,47 @@ fn sibling_test_only_failure_reverts_without_losing_consumer_edit() {
     assert_eq!(dependency.lib_on_disk(), dependency.original);
     assert_eq!(consumer.lib_on_disk(), consumer.fixed());
 }
+
+#[test]
+fn parent_feature_gate_reverts_test_only_vec_substitution() {
+    use riir_refine::fix_verify::cfg_gate_escalation_packages;
+
+    let fixture = Fixture::new("parent299");
+    let manifest = fixture.dir.join("Cargo.toml");
+    let package = std::fs::read_to_string(&manifest).unwrap();
+    std::fs::write(
+        &manifest,
+        format!("{package}\n[features]\ncoexplain_pruner = []\n"),
+    )
+    .unwrap();
+    let child = fixture.lib.with_file_name("editable_constraint.rs");
+    let original = concat!(
+        "#[cfg(test)]\n",
+        "fn encode<T>(_: &T) {}\n",
+        "#[test]\n",
+        "fn empty() { encode::<Vec<u8>>(&vec![]); }\n"
+    );
+    std::fs::write(&child, original).unwrap();
+    let files = [FileEditSet {
+        path: child.clone(),
+        original: original.to_owned(),
+        fixed: original.replace("&vec![]", "&[]"),
+        edits: vec![edit("useless_vec", 4, "&[]", "&vec![]")],
+    }];
+    std::fs::write(&fixture.lib, "mod editable_constraint;\n").unwrap();
+    assert!(cfg_gate_escalation_packages(&files).is_empty());
+    std::fs::write(
+        &fixture.lib,
+        "#[cfg(feature = \"coexplain_pruner\")]\nmod editable_constraint;\n",
+    )
+    .unwrap();
+    let packages = cfg_gate_escalation_packages(&files);
+    assert_eq!(packages.len(), 1);
+    let report = FixVerifier::new()
+        .with_escalated_pkgs(packages)
+        .verify(&files);
+    assert!(report.baseline_clean && report.ended_clean, "{report:?}");
+    assert_eq!(report.escalated_pkgs.len(), 1, "{report:?}");
+    assert_eq!(report.reverted.len(), 1, "{report:?}");
+    assert_eq!(std::fs::read_to_string(child).unwrap(), original);
+}

@@ -19845,19 +19845,9 @@ fn main() {
                         riir_refine::fix_verify::feature_set_from_args(&text, fs_args),
                     );
                 }
-                if !parents.contains_key(&b.path) {
-                    let mut sources: Vec<riir_refine::fix_verify::ParentSource> = Vec::new();
-                    for cand in riir_refine::fix_verify::parent_module_decl_candidates(&b.path) {
-                        let Ok(text) = std::fs::read_to_string(&cand) else {
-                            continue;
-                        };
-                        sources.push(riir_refine::fix_verify::ParentSource {
-                            path: cand,
-                            content: text,
-                        });
-                    }
-                    parents.insert(b.path.clone(), sources);
-                }
+                parents.entry(b.path.clone()).or_insert_with(|| {
+                    riir_refine::fix_verify::read_parent_module_sources(&b.path)
+                });
                 let Some(set) = sets.get(&pkg) else {
                     continue;
                 };

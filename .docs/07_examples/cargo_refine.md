@@ -128,16 +128,23 @@ katgpt-rs `212ed7942`).
 
 ### The cfg-gate escalation (i250, 2026-11-23)
 
-The loop's posture is whatever `--verify-args` spells — by default the
-crate's default features, which compile cfg-gated modules to NOTHING, so
-a kept edit inside one read "verified" uncompiled (the defect classes
-the 2026-11-24 fleet census mined all landed through that hole). The
-AUTO posture now escalates: with no `--verify-args`, any edited file
-carrying a cfg region the posture cannot provably compile (`#[cfg]`
-gated items, nested mods/impls/statements, file-level `#![cfg]` attrs;
-`cfg(test)` does NOT arm — the `--all-targets` baseline compiles it)
-arms its owning package, whose checks (baseline + rounds) then run with
-`--all-features`. The escalated baseline runs INSTEAD of the default
+Without `--verify-args`, verification starts from the package’s default
+features. If an edited file contains a cfg gate that those features
+cannot provably enable, verification uses `--all-features` for that
+package’s baseline and subsequent checks. This includes file attributes,
+nested items and the immediate parent’s `mod child;` declaration.
+For example, `--all-targets` covers `#[cfg(test)]` only if Cargo also
+compiles the enclosing module. A parent declaration guarded by
+`#[cfg(feature = "coexplain_pruner")]` can trigger escalation even
+when the child contains only test code.
+
+Parent discovery checks conventional Rust file layouts one level up.
+For deeper gates, redirected modules or incompatible feature combinations,
+pass the intended flags explicitly, for example
+`--verify-args "--features coexplain_pruner"`. Explicit arguments disable
+automatic escalation.
+
+The escalated baseline runs INSTEAD of the default
 one, so the clean path costs no extra check; a package whose escalated
 baseline does not compile (pre-existing all-features breakage) falls
 back to the default posture mid-verify — disclosed on the run, never a
