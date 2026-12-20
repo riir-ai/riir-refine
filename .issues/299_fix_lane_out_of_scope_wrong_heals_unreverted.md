@@ -1,5 +1,5 @@
 # Issue 299: a `cargo refine --fix` run on riir-train left three wrong heals in the sibling katgpt-rs tree — out-of-scope writes, two non-compiling, none reverted
-**Status:** OPEN · investigating write scope — filed 2026-12-20 (claude-amo session, amo) from a live observation; report only, the dirty edits were deliberately NOT reverted by the filer (another lane's same-day uncommitted state — the owning run/lane decides).
+**Status:** OPEN · two compiler failures reproduced, integration checks pending — filed 2026-12-20 (claude-amo session, amo) from a live observation; report only, the dirty edits were deliberately NOT reverted by the filer (another lane's same-day uncommitted state — the owning run/lane decides).
 **Claimed:** codex-315fca73c257@m3, 1797739759, expires 2026-12-22T04:09:19+00:00
 
 ## Observation (amo, 2026-12-20 ~03:05Z / 10:06 local)
@@ -28,3 +28,29 @@
 - [ ] T3 Gate coverage: the compile gate must include every crate whose files were touched, and a `--tests` leg when a touched hunk is under `cfg(test)`; revert on failure, including out-of-tree files.
 - [ ] T4 Rule bounds: `redundant_closure` skips closures whose argument type differs from the callee's parameter type by a deref coercion; `useless_vec` skips when the expected type is pinned to `Vec<_>`. Add both specimens as negative fixtures.
 - [ ] T5 Whoever owns the run: revert the three hunks in katgpt-rs (or confirm they were reverted) and note it here.
+
+
+## Verification record · 2026-12-20 Bangkok
+
+Amo read-only job `c856a3a4` found exactly the three reported diffs. The
+Issue 298 sweep agent confirmed that its job never started. Leave these
+same-day edits to the originating lane. The PID and matching diff alone
+do not identify the writer.
+
+On m3, `rustc --test --emit=metadata` accepted both minimal originals.
+Removing the closure around a slice-taking associated function produced
+E0631. Passing `&[]` to a function instantiated with `Vec<u8>` produced
+E0308. The third edit is a separate performance concern.
+
+The scanner followed links and rustfmt could format child modules. Both
+paths merit containment. Neither finding explains the historical edits on
+its own. With `fix_verify` enabled, the verifier already groups touched
+files by owning package and uses `cargo check --all-targets`. A consumer
+check alone cannot exercise its dependency's unit tests. The two-package
+regression therefore pairs a valid consumer edit with a test-only error in
+its dependency and checks the surviving bytes in both packages.
+
+The first job stopped before compilation due to a missing mirror declaration.
+Pinned amo jobs `6e04ff5c` and `9fde3fb5` cover the scoped checks and
+failure matrix respectively. Keep the Issue 298 sweep paused pending results
+and verification of the installed executable.
