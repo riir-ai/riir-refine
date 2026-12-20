@@ -45,7 +45,13 @@ Time the actual entries_195 scalar splitter separately for the rule verdict.
 Amo integration job `8a9f6c83` stopped before testing because the wrapper
 copied a file into a missing target directory. Replacement `fd362bbc`
 creates the directory first and includes the domain documentation in the
-pin check. Timing job `8b2b0fe0` stopped when the fixer edited the R2b
+pin check. It stopped before integration when the fixer normalized raw
+string delimiters. After applying the eight delimiter changes and two
+documentation edits, all 66,820 comparisons passed again. Both generated
+programs compiled with warnings denied and survived another fixer pass
+unchanged. Integration retry `cfe2f484` is registered.
+
+Timing job `8b2b0fe0` stopped when the fixer edited the R2b
 fixture. The fixture now includes that edit. The generated driver also
 removes duplicate allocator imports. Both optimized programs compiled
 with warnings denied and a second refine pass left them unchanged.
