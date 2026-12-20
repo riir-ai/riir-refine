@@ -59,7 +59,7 @@ EMPTY — criterion 1 fails by MODEL, not by domain: every win metric (productio
 
 ## Lane-intel (mandatory output)
 
-NONE for the league — the failing league rows are GPU inference cells; no inference lane moves. Honest fires-at-home note: the fleet's tokio services (seal-remake authority/relay fan-out, the serve edges, seal-edge-worker) cross threads constantly (AVTD frames, mirror rows); NO workspace issue names allocator contention today, and no measured incident exists at home — per the finding-severity law this is a hardening note, not a filing. The rule gives those services their named check; nothing filed.
+NONE for the league — the failing league rows are GPU inference cells; no inference lane moves. Honest fires-at-home note: the fleet's tokio services (mmorpg-remake authority/relay fan-out, the serve edges, game-edge-worker) cross threads constantly (AVTD frames, mirror rows); NO workspace issue names allocator contention today, and no measured incident exists at home — per the finding-severity law this is a hardening note, not a filing. The rule gives those services their named check; nothing filed.
 
 ## Product-coverage (mandatory output)
 

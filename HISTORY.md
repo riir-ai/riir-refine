@@ -401,7 +401,7 @@ PR #2977 (the CACHEDIR.TAG goodwill PR) merged 2026-11-07 12:31:11Z by sylvestre
 
 ## 2026-11-07 — Issue 214 CLOSED + removed: the kernel pregate's `@compute` needle fires (fold fix), KEPT after G5 PASS (Bench 143)
 
-T1 `8e781fce0` (ASCII-letter-only fold; `@` rides in `NEEDLE_FIRST_BYTES` as itself; pins `at_compute_needle_signals_alone` red-before/green-after + `lone_backtick_never_signals`), T2 census `examples/kernel_pregate_census.rs` (registered walk 0 file flips / 72 span-seat self-matches; riir-shader/seal-render 0/0; riir-gpu UNSEEN on m3/amo/4090), T3 G5 on bmo via the amo jump — OLD vs NEW fold, 3 interleaved rounds, added p50 ≤ 0.025 / p95 ≤ 0.403 ms/file, all PASS ⇒ `@compute` stays in `SIGNAL_NEEDLES`. Instrument: `g5_cost_math.py --code-axis` (the feature-delta guard INVERTS for a source A/B — stamps must be identical). Bench 131 annotated (appended) with the corrected effective set. Session: katgpt-rs-f5.
+T1 `8e781fce0` (ASCII-letter-only fold; `@` rides in `NEEDLE_FIRST_BYTES` as itself; pins `at_compute_needle_signals_alone` red-before/green-after + `lone_backtick_never_signals`), T2 census `examples/kernel_pregate_census.rs` (registered walk 0 file flips / 72 span-seat self-matches; riir-shader/mmorpg-render 0/0; riir-gpu UNSEEN on m3/amo/4090), T3 G5 on bmo via the amo jump — OLD vs NEW fold, 3 interleaved rounds, added p50 ≤ 0.025 / p95 ≤ 0.403 ms/file, all PASS ⇒ `@compute` stays in `SIGNAL_NEEDLES`. Instrument: `g5_cost_math.py --code-axis` (the feature-delta guard INVERTS for a source A/B — stamps must be identical). Bench 131 annotated (appended) with the corrected effective set. Session: katgpt-rs-f5.
 
 ## 2026-11-07 — Issue 213 CLOSED + removed: `shader_perf` PROMOTED to default + the shipped release set (DomainMask path gate; Bench 143 G2 + G3 PASS)
 
@@ -437,7 +437,7 @@ T1 `5f985649` (generic `scripts/g5_domain_cost.sh` + shared `g5_cost_math.py`, `
 
 ## 2026-11-06 — Issue 210 CLOSED + removed: the `fix`-verb docs sweep is workspace-complete; `--fix` stays a quiet alias (no hard removal)
 
-The last rows landed: seal-remake `8fec50de` (was blocked on sibling WIP — landed from a clean develop worktree, the sibling branch untouched) + three repos the original list missed, found by the closing workspace grep: riir-ledger `f4f5bfa`, riir-llm `b1ccdb3`, riir-mmorpg-examples `d0631a2`. Re-grep: zero AGENTS.md rows teach `cargo refine --fix` (only `*-i172` scratch worktrees + dated records). The deferred `--fix` hard-removal (owner-gated #OwnerGate 1) is DECLINED, not deferred: the removal buys nothing (the flag is already untaught, the parser alias costs one arm) and breaks every pinned script/muscle memory — `--fix` stays a permanent quiet alias. Session: katgpt-rs-18.
+The last rows landed: mmorpg-remake `8fec50de` (was blocked on sibling WIP — landed from a clean develop worktree, the sibling branch untouched) + three repos the original list missed, found by the closing workspace grep: riir-ledger `f4f5bfa`, riir-llm `b1ccdb3`, riir-mmorpg-examples `d0631a2`. Re-grep: zero AGENTS.md rows teach `cargo refine --fix` (only `*-i172` scratch worktrees + dated records). The deferred `--fix` hard-removal (owner-gated #OwnerGate 1) is DECLINED, not deferred: the removal buys nothing (the flag is already untaught, the parser alias costs one arm) and breaks every pinned script/muscle memory — `--fix` stays a permanent quiet alias. Session: katgpt-rs-18.
 
 ## 2026-11-06 — Issue 191 CLOSED + removed: the kernel_opt GOAT gate is fully passed and the domain is default-on (via kernel_pregate)
 
@@ -1060,7 +1060,7 @@ Root cause: the 3 applying arms ran `--fix` without `--no-verify` — red only u
 
 ## The 2026-09-14 Protocol B sweep — 10 repos screened, mmorpg-editor healed oracle-fed (the queue-3 unit; first large multi-crate `--clippy-json --fix --write --verify` run) (2026-09-14)
 
-Dev-sweep network discipline: `RIIR_HEAL_KAT_METER=0 RIIR_HEAL_KAT_GATE=0 RIIR_HEAL_KAT_SERVICE_URL=http://127.0.0.1:9` neutralizes the lease context. Screen: 4 CLEAN, seal-game-editor healed (`e2112bce`, 61→49), 4 blocked with named re-arm conditions, riir-shader recorded-not-touched.
+Dev-sweep network discipline: `RIIR_HEAL_KAT_METER=0 RIIR_HEAL_KAT_GATE=0 RIIR_HEAL_KAT_SERVICE_URL=http://127.0.0.1:9` neutralizes the lease context. Screen: 4 CLEAN, mmorpg-editor healed (`e2112bce`, 61→49), 4 blocked with named re-arm conditions, riir-shader recorded-not-touched.
 
 ## P13 post-mining intake — the `chunks_exact_to_as_chunks` CHAIN-ROOT extension lands (the sweep's own product consumed same-day) (2026-09-14)
 
@@ -1741,7 +1741,7 @@ end-to-end over the flipped remotes; and A1 (the Actions PAT/secret rescoping)
 is recorded DONE by the later 221 session (issue 221 P4's deprecation
 sequencing: "issue 219's A1 PAT rescope already done"). The drift-ledger
 observations (amo's 2026-11-10 remote flip, the ENOSPC misdiagnosis lesson,
-the 308 redirect confirmation, the seal `.git` lock sweep) live on in git
+the 308 redirect confirmation, the game `.git` lock sweep) live on in git
 history (`git log -- .issues/219_gist_rs_org_migration_owner_residue.md`);
 the cross-repo landing records stay in dapps bench 018 (`c0fa14f`). Removed
 at HEAD `22666bfa8` lineage; the `.highwater` (223) is untouched — numbers

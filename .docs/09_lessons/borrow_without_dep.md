@@ -9,7 +9,7 @@ chain ≠ storage).
 
 ### 1. Drafter + pruner + corpus (from `riir-games-quest/quest_grammar`)
 
-**Pattern**: `TernaryDraftModel` + `SealQuestCorpus` + `ConstraintPruner`
+**Pattern**: `TernaryDraftModel` + `quest corpus` + `ConstraintPruner`
 
 **Borrowed as**: `ClippyTernaryDrafter` + `ClippyCorpus` + `RustAnalyzerPruner`
 
@@ -78,7 +78,7 @@ not just the boundary rule.
 ## Canonical precedent
 
 **(2026-08-10):** the clippy-fix pipeline (Proposal 034) borrows the
-`TernaryDraftModel` + `SealQuestCorpus` + `ConstraintPruner` pattern from
+`TernaryDraftModel` + `quest corpus` + `ConstraintPruner` pattern from
 `quest_grammar` but has zero game-domain coupling. It ships in
 `/git/riir-refine` (new repo), NOT in `crates/riir-games-quest/src/clippy_healing/`.
 

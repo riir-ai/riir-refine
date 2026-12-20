@@ -1,6 +1,6 @@
 # Proposal 026 — `riir-ledger` v1: the contribution-points plane (wire, schedules, leaderboard rules)
-
 **Status:** Proposed — T16.2 of issue 192; the model canon is [Proposal 025 §"The points plane in full"](025_mozilla_human_scale_ai_incubator.md) (units, three binding laws, ledger shape); implementation plan is [Plan 325](../.plans/325_public_goods_cli_surface.md); the privacy law is [`points_privacy_id_design.md`](../.docs/01_orientation/points_privacy_id_design.md) (T16.1). This proposal is the HOW: wire shapes, schedules, rank rules, substrate reuse, gates.
+
 **Lease closed:** zed-m3-p2, 1793562411, claimed 2026-11-02, expired 2026-11-04T19:46:51+00:00 — P2 executed within the window (riir-dapps `1258bf1`+`b72b937`, Plan 061).
 
 ## TL;DR
@@ -21,7 +21,7 @@ client-UUID privacy law.
 - **Name:** `riir-ledger` — the wire/leaf crate name (issue 192 GAP 6 recommendation,
   approved by the owner's 2026-11-01 execution approval of Proposal 025).
 - **Anchoring tier:** service DB (riir-dapps) + `anchor_root` epoch anchoring;
-  **chaind deferred to seal-***; no Refine chain consumer (decision 6); a
+  **chaind deferred to game repositories**; no Refine chain consumer (decision 6); a
   chain-anchored variant needs an explicit new owner amendment and only if anchoring
   proves insufficient. No ssh-key custody plane.
 - **No new storage** (Proposal 025 perf/sec posture): the dapps `kat_ledger` TUNA

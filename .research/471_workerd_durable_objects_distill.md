@@ -33,7 +33,7 @@ EMPTY by construction — every candidate is atomicity/liveness/cost class (crit
 ## Lane intel (mandatory output — EXECUTED this session)
 
 1. **riir-ai Proposal 065** (filed this session): the drain-stall deadline law (G1, feature `drain_deadline`), the stall census line (G1b), wake-free keepalive guard (G3), naming/migration runbook rows (G4), skew-window + META-coherence docs (G5/G6), and the honest no-change audit (bounded fan-out, drop-newest, slow-evict, relay-wide guard, drain census, in-process uplink, mirror coalescing, toWire, idle clock, SIGKILL stop, stale-port revive — all already correct against the DO lawbook).
-2. **`game_state_sync_flow.md` staleness fixes** (same commit): the client-first framing superseded by the authority-replica doctrine; Plan-211 deploy items marked design-record-not-landed (grep-empty) with the shipped surface (riir-deployer ladder + seal-land + CF deferral); ShardIndex/NeuronShard paths re-pointed to riir-neuron-db (the seal-online-remaster path is RETIRED); reconnection + a new DO-posture section.
+2. **`game_state_sync_flow.md` staleness fixes** (same commit): the client-first framing superseded by the authority-replica doctrine; Plan-211 deploy items marked design-record-not-landed (grep-empty) with the shipped surface (riir-deployer ladder + game-land + CF deferral); ShardIndex/NeuronShard paths re-pointed to riir-neuron-db (the mmorpg-remaster path is RETIRED); reconnection + a new DO-posture section.
 3. Not transferable (closes): workerd-local semantics (namespace-key naming, no jurisdiction, no local hibernation) — localnet smokes disclose, never claim parity; the 30 s CPU / 1k req/s numbers are PLATFORM facts, not our cells.
 
 ## Caveats

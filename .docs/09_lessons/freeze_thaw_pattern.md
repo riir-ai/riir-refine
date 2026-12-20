@@ -51,7 +51,7 @@ without revealing the rest). The corpus doesn't need that.
 
 ## Pattern source
 
-Mirrors the `SealQuestCorpus` pattern from
+Mirrors the `quest corpus` pattern from
 `riir-games-quest/quest_grammar` + the `NeuronShard` freeze/thaw pattern
 from `riir-neuron-db`. Both use BLAKE3 for tamper-evidence.
 

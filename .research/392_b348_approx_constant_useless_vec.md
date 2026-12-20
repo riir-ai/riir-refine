@@ -10,8 +10,7 @@
   the time (`std::f64::consts::GOLDEN_RATIO`, to_bits-identical) for want of a
   rule. P94 (2026-10-28) had already probed the lint's shape; this batch
   re-verified the probe at the current driver.
-- **P112** (2026-11-01, the mmorpg-render clippy sweep, session
-  zed-seal-continuation): `crates/seal-scene/src/mip.rs:121,125` — test-fixture
+- **P112** (2026-11-01, the mmorpg-render clippy sweep): `crates/game-scene/src/mip.rs:121,125` — test-fixture
   `&vec![7_u8; N]` → `&[u8; N]`; fixed manually with `const` arrays. The row
   itself ordered the triage: "probe whether P21's verbatim-oracle lane already
   covers it before authoring" — the P120 half-stale lesson applied.

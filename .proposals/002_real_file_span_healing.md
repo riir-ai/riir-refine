@@ -1,6 +1,6 @@
 # Proposal 002 — Real-file span-level healing for `rust_perf` + `kernel_opt` (the `quest_grammar` fusion)
-
 **Status:** proposed (awaiting user go-ahead to execute via Plan 005)
+
 **Date:** 2026-08-14
 **Supersedes (partially):** Proposal 001 §"Product vision: `cargo heal` CLI (design sketch)" — this proposal makes the sketch concrete + scopes the first real milestone.
 **Related:** [Plan 001](../.plans/001_multi_domain_framework_refactor.md) (framework DONE), [Plan 005](../.plans/005_real_file_span_healing.md) (execution).
@@ -617,7 +617,7 @@ This is the `cargo riir-clippy --fix` end state the user asked about — scoped,
 
 This proposal is a **composition of four existing substrates**, not a new invention:
 
-1. **`quest_grammar`** (riir-games-quest) — drafter + pruner + corpus pattern. The `TernaryDraftModel` + `SealQuestCorpus` + `ConstraintPruner` shape. Borrowed into clippy_lints already; this extends it to perf + kernel.
+1. **`quest_grammar`** (riir-games-quest) — drafter + pruner + corpus pattern. The `TernaryDraftModel` + `quest corpus` + `ConstraintPruner` shape. Borrowed into clippy_lints already; this extends it to perf + kernel.
 2. **`clippy_lints` Stage 2 proposers** (riir-clippy) — real `syn` AST rewrites (`fn rewrite(&mut syn::File) -> bool`). The proof that the pattern works on real Rust code.
 3. **`katgpt-core` ternary matvec** — the shallow-reasoning embedder. `TernaryDrafter` is already generic over `E: HealEntry`; the matcher reuses it on code spans.
 4. **`kernel_opt` MoE router** — `pick_domain` (Plan 558) category narrowing. Already shipped; composes with the matcher.

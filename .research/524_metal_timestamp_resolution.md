@@ -6,7 +6,7 @@
 
 In [wgpu issue 9414](https://github.com/gfx-rs/wgpu/issues/9414), ShaneBreazeale reported on 2026-11-23 that an M4 with wgpu 30.0.2 returned positive ordered timestamp pairs in 27/100 trials with inline resolution, 99/100 with an immediate second submission and 100/100 after waiting for the producing submission before resolving. This tests order and positivity only. A repeated pair could pass both checks.
 
-At seal-render `9c8782a`, `crates/seal-render/src/bevy_canvas_gpu_timer.rs` rejects Metal after zero and repeated pairs on M5 Ultra with wgpu 29.0.4. Its resolve precedes the readback wait. Waiting for the readback cannot undo a stale resolve. Keep the existing refusal in place.
+At mmorpg-render `9c8782a`, `crates/mmorpg-render/src/bevy_canvas_gpu_timer.rs` rejects Metal after zero and repeated pairs on M5 Ultra with wgpu 29.0.4. Its resolve precedes the readback wait. Waiting for the readback cannot undo a stale resolve. Keep the existing refusal in place.
 
 ## Corpus decision
 

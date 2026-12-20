@@ -67,7 +67,7 @@ add here).
   `bench_preflight.sh`) **REFUSED** at every checkpoint:
   `PROVENANCE: power=AC Power load=9.01 swap=56157.19M canary=skipped powermode=0(auto)` (start
   19:34), `load=12.27 swap=55840.81M` (between features 19:44), `load=11.21 swap=57198.25M`
-  (end 19:53). Contenders at start: sr1098 `seal-viewer-treat` 162% + `seal-viewer-ctrl`
+  (end 19:53). Contenders at start: sr1098 `game-viewer-treat` 162% + `game-viewer-ctrl`
   157% + 92% CPU, Zed 35%, `probe_realctx_i1179` 19%. 30 cores, so the single-threaded harness
   had idle cores, but the load numbers above are what they are; the interleaved rounds + the A/A
   floor are the mitigation, not a substitute for a quiet rig.

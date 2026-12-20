@@ -1,9 +1,11 @@
 # Plan 290 — Secrets rotation, one-name CF token, and mainnet CI-only lockdown
+**Status:** IN PROGRESS — Phase 0+1 COMPLETE, Phase 2 ~70% (deferrals named), Phases 3–5 open. **12-09 re-verify (amo idle lane zed-12c3d570@amo): the owner gap posture HOLDS UNCHANGED —** every named .env still missing (mmorpg-remake/deployer/dapps/reflex/reflexer/rethink), `kat-service/.env` still absent, wrangler OAuth config still GONE (token-only posture achieved), jup-tool/.env gone (repo retired); the only live local rows are riir-train's HF_TOKEN (owner-kept, Phase-2 keep list) and riir-refine/.env (0 bytes). Phases 2–5 stay owner (dashboards/CF console) — no agent-side action possible until the owner re-homes or confirms the sweep. Plan 290 remains the credential-home decision record.
 
-**Status:** IN PROGRESS — Phase 0+1 COMPLETE, Phase 2 ~70% (deferrals named), Phases 3–5 open. **12-09 re-verify (amo idle lane zed-12c3d570@amo): the owner gap posture HOLDS UNCHANGED —** every named .env still missing (seal-remake/deployer/dapps/reflex/reflexer/rethink), `kat-service/.env` still absent, wrangler OAuth config still GONE (token-only posture achieved), jup-tool/.env gone (repo retired); the only live local rows are riir-train's HF_TOKEN (owner-kept, Phase-2 keep list) and riir-refine/.env (0 bytes). Phases 2–5 stay owner (dashboards/CF console) — no agent-side action possible until the owner re-homes or confirms the sweep. Plan 290 remains the credential-home decision record.
+Game-specific names here are aliases. Resolve paths, binary names and configuration keys in the private workspace before using these records.
+
 **Lease closed:** agent-residue legs landed 2026-10-27 (session zed-amo-msllane-gate) — HF reconcile MEASURED (fine-grained gist-rs-artifacts-write-m3, the narrow-write M3 token), AccountKey lineage vacuous-clean (no account.json anywhere on this box), TEST_WALLET_KEYPAIR moot-verified (riir-dapps/.env still absent); CF/GitHub halves stay owner (the credential-home decision below)
 
-**⚠ Credential-home sweep measured 2026-10-26T22:3xZ (riir-refine-idle-amo, Protocol H + Helius-cleanup attempt):** the local credential picture changed since the 10-25/26 baselines — `seal-remake/.env` (the CF deploy+account pair's home, the guard --live source) MISSING; `riir-deployer/.env`, `riir-dapps/.env`, `riir-reflex/.env` MISSING; `riir-refine/.env` present but 0 lines (held READ_TOKEN/DASHBOARD_TOKEN/GROQ/INFRON/HF-read per Phase 2); `~/Library/Preferences/.wrangler/config/default.toml` (the OAuth session, seen 10-26 ~15:0xZ in the 169 baseline with a refresh token) GONE. Values never read; names only. Consequences: NO Cloudflare credential of any scope is currently reachable from this box — the Helius `HELIUS_WEBHOOK_SECRET_PREVIOUS` cleanup (due: cutover was 10-25, the ≥24 h retry horizon has passed) is BLOCKED on re-homing a credential, and every CF-surface op (guard --live, secret pushes, deploys) fails at auth. Cause unknown (deliberate rotation-lane move vs third-actor wipe); queried the active overflow lane — ANSWERED 2026-10-27 (the caps lane `a1b83d60`, no actor named, three sharpenings adopted): (a) TRUE ABSENCE — all four .env paths stat missing under the REAL user (`whoami`=katopz, HOME=/Users/katopz, no uid-502 alternate home exists), so the uid-502-home hypothesis is ruled out for THESE files; (b) the 22:32Z "zed agent probing the broken posture" lead is CLOSED — it was THIS session's own `wrangler secret list` attempts (the Helius-cleanup try recorded above; a witness, never the deleter); (c) the deletion window is 10-26 15:0xZ→22:32Z — exactly the window the owner's 169 directive was active, and the directive itself tasks this shape (item 5: the OAuth drop is "the preferred posture"; items 2–4: the CF token mints/retires) — deliberate-169-execution by owner-or-a-lane is consistent with every observation, as is an over-broad cleanup; no record names the actor, none guessed here. No landing names a new credential home anywhere (checked by both lanes) — the gap posture stands. Owner decision needed: re-home the CF deploy+account pair (and the OAuth posture — token-only per issue 169 item 5 remains the preferred end state) OR confirm the sweep was deliberate and point the lanes at the new home.
+**⚠ Credential-home sweep measured 2026-10-26T22:3xZ (riir-refine-idle-amo, Protocol H + Helius-cleanup attempt):** the local credential picture changed since the 10-25/26 baselines — `mmorpg-remake/.env` (the CF deploy+account pair's home, the guard --live source) MISSING; `riir-deployer/.env`, `riir-dapps/.env`, `riir-reflex/.env` MISSING; `riir-refine/.env` present but 0 lines (held READ_TOKEN/DASHBOARD_TOKEN/GROQ/INFRON/HF-read per Phase 2); `~/Library/Preferences/.wrangler/config/default.toml` (the OAuth session, seen 10-26 ~15:0xZ in the 169 baseline with a refresh token) GONE. Values never read; names only. Consequences: NO Cloudflare credential of any scope is currently reachable from this box — the Helius `HELIUS_WEBHOOK_SECRET_PREVIOUS` cleanup (due: cutover was 10-25, the ≥24 h retry horizon has passed) is BLOCKED on re-homing a credential, and every CF-surface op (guard --live, secret pushes, deploys) fails at auth. Cause unknown (deliberate rotation-lane move vs third-actor wipe); queried the active overflow lane — ANSWERED 2026-10-27 (the caps lane `a1b83d60`, no actor named, three sharpenings adopted): (a) TRUE ABSENCE — all four .env paths stat missing under the REAL user (`whoami`=katopz, HOME=/Users/katopz, no uid-502 alternate home exists), so the uid-502-home hypothesis is ruled out for THESE files; (b) the 22:32Z "zed agent probing the broken posture" lead is CLOSED — it was THIS session's own `wrangler secret list` attempts (the Helius-cleanup try recorded above; a witness, never the deleter); (c) the deletion window is 10-26 15:0xZ→22:32Z — exactly the window the owner's 169 directive was active, and the directive itself tasks this shape (item 5: the OAuth drop is "the preferred posture"; items 2–4: the CF token mints/retires) — deliberate-169-execution by owner-or-a-lane is consistent with every observation, as is an over-broad cleanup; no record names the actor, none guessed here. No landing names a new credential home anywhere (checked by both lanes) — the gap posture stands. Owner decision needed: re-home the CF deploy+account pair (and the OAuth posture — token-only per issue 169 item 5 remains the preferred end state) OR confirm the sweep was deliberate and point the lanes at the new home.
 
 ## Context (the audit, 2026-10-25)
 
@@ -27,8 +29,8 @@ token and security-critical TOKEN. Rules set by the owner:
 
 | Credential on disk | Where | Verdict |
 |---|---|---|
-| `CLOUDFLARE_OPS_API_TOKEN` | seal-remake/.env | **DEAD** (verify → error 1000) — line removed |
-| `CLOUDFLARE_API_TOKEN` | seal-remake/.env | **DEAD** — line removed |
+| `CLOUDFLARE_OPS_API_TOKEN` | mmorpg-remake/.env | **DEAD** (verify → error 1000) — line removed |
+| `CLOUDFLARE_API_TOKEN` | mmorpg-remake/.env | **DEAD** — line removed |
 | `CLOUDFLARE_OPS_API_TOKEN` | riir-reflex/.env | **DEAD** — line removed |
 | `CLOUDFLARE_API_TOKEN` | riir-reflex/.env | **DEAD** — line removed |
 | `CLOUDFLARE_API_TOKEN` | riir-reflexer/.env | **DEAD** — line removed |
@@ -36,7 +38,7 @@ token and security-critical TOKEN. Rules set by the owner:
 | `GH_RAW_TOKEN` | riir-dapps/.env | **LIVE as `katopz`** — owner must revoke + re-mint |
 | `GROQ_API_KEY` / `INFRON_API_KEY` / `HF_TOKEN` | riir-refine/.env, riir-train/.env | NEW per owner — keep |
 | `HF_READ_API_KEY` | riir-ai/.env | **consumerless** (no tracked reader) — remove after HF-side check |
-| `GLM_API_KEY` | seal-game-editor/.env | roll (not tested — zhipu endpoint) |
+| `GLM_API_KEY` | mmorpg-editor/.env | roll (not tested — zhipu endpoint) |
 | `HELIUS_API_KEY` / `WEBHOOK_TOKEN` / `TEMP_PRI_KEY_1/2` / `TEMP_BURNER_KEY` | jup-tool/.env | roll / delete (rescue keys are exposed by definition) |
 | `KAT_CRANK_TOKEN`, `KAT_MINT_TOKEN`, `HELIUS_WEBHOOK_SECRET`, `KAT_WAL_PASSPHRASE`, `KAT_WALLET_SESSION_SECRET`, `KAT_WALLET_OAUTH_CLIENT_SECRET` | riir-dapps/.env, kat-service/.env | roll (self-minted ones re-mint 64-hex; OAuth secret rotates at provider) |
 | `KAT_ANCHOR_SEED_HEX`, `CEGEL_DEPOSIT_PAYEE_KEYFILE` | kat-service/.env | **private keys on disk** — Phase 3 |
@@ -44,7 +46,7 @@ token and security-critical TOKEN. Rules set by the owner:
 | `DECISION_TOKEN` | riir-rethink/.env | roll |
 | `READ_TOKEN`, `DASHBOARD_TOKEN` | riir-refine/.env | roll (self-minted) |
 | `WALLET_SSH_KEY`, `WALLET_SSH_KEY_2` | riir-chain edge-wallet worker secrets **and container env vars** | worst class: private keys readable from container deployment config — Phase 3 |
-| `SEAL_META_SEED` | seal-remake authority worker secret | generated locally via `node -e` then pushed — seed transits the machine — Phase 3 |
+| `authority signing seed` | mmorpg-remake authority worker secret | generated locally via `node -e` then pushed — seed transits the machine — Phase 3 |
 | `SIBLING_REPOS_TOKEN`, `GH_PAT`, `RELEASE_PAT`, `CF_DEPLOY_API_TOKEN` | GitHub repo/org secrets | roll — fine-grained, ~90 d expiry, loud-fail pattern stays |
 
 GitHub Actions-side note: `ops_dashboard.yml` repo secret `CF_API_TOKEN`
@@ -55,7 +57,7 @@ same-name secret — the owner deletes the old repo secret and creates
 ## Phase 0 — confirm revocation ✅ (this audit)
 
 - [x] All 6 CF tokens found on local disk verified DEAD (tokens/verify → error 1000)
-- [x] DEAD token lines removed from seal-remake/.env, riir-reflex/.env,
+- [x] DEAD token lines removed from mmorpg-remake/.env, riir-reflex/.env,
       riir-reflexer/.env, jup-tool/.env (gitignored local files)
 - [x] `riir-refine/.env` already carries no CF tokens (consistent with the revoke)
 - [ ] Owner: CF dashboard → API Tokens → confirm the token LIST shows zero
@@ -87,8 +89,8 @@ same-name secret — the owner deletes the old repo secret and creates
 - [x] **GH_RAW_TOKEN (LIVE)** — owner regenerated 2026-10-25 (1) as
       `riir-kat-service-score-read` (fine-grained score-history read); wired
       into BOTH kat-service CF envs (devnet + apex) + riir-dapps/.env
-- [x] GLM_API_KEY (seal-game-editor) — owner rolled it at the provider;
-      new value in seal-game-editor/.env (2026-10-25 (3)). Sole consumer is
+- [x] GLM_API_KEY (mmorpg-editor) — owner rolled it at the provider;
+      new value in mmorpg-editor/.env (2026-10-25 (3)). Sole consumer is
       that local .env — no worker secret, no further wiring
 - [x] HELIUS_API_KEY — DONE 2026-10-25 (4). The live consumer was never
       jup-tool (archived; empty .env, zero code refs) — it is the kat-service
@@ -116,7 +118,7 @@ same-name secret — the owner deletes the old repo secret and creates
       dashboard workers; new READ_TOKEN verified 200 on `/hours`; dashboard
       gate is DORMANT — `AUTH_MODE=public` — so no consumer breaks),
       AUDIT_DRAIN_TOKEN (riir-chain-audit-drain worker; NO client configured
-      anywhere on this box — verified deployer/dapps/seal-remake/sdk clean),
+      anywhere on this box — verified deployer/dapps/mmorpg-remake/sdk clean),
       DECISION_TOKEN (riir-rethink/.env only — `wrangler containers list` is
       EMPTY: no live stage exists, the next stage deploy carries the fresh
       `wrangler secret put` per deploy.yaml's own comment). OWNER VERDICT
@@ -164,11 +166,11 @@ same-name secret — the owner deletes the old repo secret and creates
       into DO storage on first boot (worker-side keygen, RFC 8032 via
       WebCrypto or the wasm), publishes ONLY NODE_PUBKEY_HEX; the SSH-key
       transport + container env passthrough are removed
-- [ ] **seal-remake SEAL_META_SEED**: today generated locally (`node -e
+- [ ] **mmorpg-remake authority signing seed**: today generated locally (`node -e
       crypto.getRandomValues`) then `wrangler secret put` — the seed transits
       the owner's shell. Fix: directory worker generates its Ed25519 keypair
       on first boot (WebCrypto, PKCS8 → DO storage), serves/publishes the
-      public half for the SEAL_META_PUBKEY pin; `signer_key_id` bumps
+      public half for the authority public key pin; `signer_key_id` bumps
       (dir-v1 → dir-v2) so clients re-pin once; README recipe for local
       generation is deleted
 - [ ] **kat-service KAT_ANCHOR_SEED_HEX**: same worker-side keygen pattern for
@@ -203,7 +205,7 @@ same-name secret — the owner deletes the old repo secret and creates
 
 - [ ] GitHub Environment `mainnet` per deploy repo (required reviewer = owner,
       restricted to the protected default branch): riir-dapps (kat-service
-      apex), seal-remake (authority-container), riir-reflexer
+      apex), mmorpg-remake (authority-container), riir-reflexer
       (reflexer-worker), riir-refine (housekeeping + dashboard workers)
 - [ ] Prod deploy token exists ONLY as that environment's secret; deploy jobs
       declare `environment: mainnet` and run on protected-branch push or
@@ -211,7 +213,7 @@ same-name secret — the owner deletes the old repo secret and creates
 - [ ] Local machines hold ZERO mainnet-capable tokens (already true — the only
       deploy tokens on disk were the revoked ones); if local dev deploys are
       still wanted, mint a DEVNET-scoped token only
-- [ ] seal-remake authority_deploy.sh: devnet keeps local deploy on a
+- [ ] mmorpg-remake authority_deploy.sh: devnet keeps local deploy on a
       devnet-scoped token; the mainnet path requires CI provenance (or owner
       + the existing multi-gate refusal chain)
 - [ ] Known tension: Actions-minutes budget (the standing spending-limit

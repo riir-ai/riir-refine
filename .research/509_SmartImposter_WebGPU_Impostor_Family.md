@@ -10,7 +10,7 @@
 | SamG-Coder/SmartImposter-WebGPU (wgpu/WASM port — PRIMARY transcription source) | `a7097fd7947a1d15a3873a9575be92decb92c033` | MIT | YES B− |
 | SamG-Coder/ProcThreeTree (Three.js procedural vegetation editor + impostor bake) | `bd05b663b90ea159860c7dd0b2b59a5e39d0b707` | MIT | MARGINAL C (bake = editor reference design, not rules) |
 
-Owner ask (2026-12-12): "maybe good addition for riir-refab and also optimization for our riir mmorpg which consumer is seal-*". Verdict on the routing half: **NOT refab** (motion/retargeting charter; nothing here does motion; procedural vegetation is content, and seal content is authored Seal M art). The techniques are renderer-and-press concerns → seal-render (mid-band impostor + census run) and seal-game-editor (impostor press, IF adopted), routed via seal-sprints Issue 478.
+Owner ask (2026-12-12): "maybe good addition for riir-refab and also optimization for our riir mmorpg which consumer is game repositories". Verdict on the routing half: **NOT refab** (motion/retargeting charter; nothing here does motion; procedural vegetation is content, and the game uses authored art). The techniques are renderer-and-press concerns → mmorpg-render (mid-band impostor + census run) and mmorpg-editor (impostor press, IF adopted), routed via mmorpg-sprints Issue 478.
 
 ## The techniques (what was read, at the pins)
 
@@ -47,17 +47,17 @@ Drops: lawn 192-view ground layer (forest-specific), canopy geometric-optical mo
 
 ## Dedup gate evidence
 
-- `octahedral` across seal-render/seal-remake/seal-game-editor/riir-refine src: **zero hits** (grep 2026-12-12).
+- `octahedral` across mmorpg-render/mmorpg-remake/mmorpg-editor/riir-refine src: **zero hits** (grep 2026-12-12).
 - `impostor` in game-stack src: only mmorpg-remake presence/party — a **cull class** (capsule/not-drawn), not a visual impostor. Corpus hits are false-friends: entries_88/144 "bool-impostor" (serde coercion face), entries_153 cites the grep vocabulary in adjudications only.
 - shader_perf rule-name grep: 7 rules, no impostor/LOD-band/far-field family. kernel_opt/rust_perf: no rendering-impostor owners. Zero-coverage instrument proven live both directions (real strings hit: presence.rs impostor rows, entries_88 bool-impostor).
 
-## Lane intel — seal-* (the owner's actual question; full reference design in seal-sprints Issue 478)
+## Lane intel — game repositories (the owner's actual question; full reference design in mmorpg-sprints Issue 478)
 
-- sprint!344 live state: shared-billboard shader landed for AMBIENT quads only; KTX2 press+transcode landed; body LOD landed with presence impostors = capsule/not-drawn. **No distance-band visual impostor lane exists** for scenery/monsters in seal-render/seal-remake.
-- Precedent that bounds the claim: seal-render Research 001 / Issue 003 meshlet REFUTED ("every cell refuted", optimize-game standing negative) and the same-box webgpu-virtual-mesh verdict (2026-12-12, session `fb2a7428`) recorded the bounded negative. Impostors attack DRAW-CALL COUNT for scattered repeated props (not triangle count) — but adoption is unproven until the sprint!343 census instrument (`SEAL_DRAW_CENSUS`, landed seal-render `492ac631`) measures a real zone. **Census-first is the precondition.**
+- sprint!344 live state: shared-billboard shader landed for AMBIENT quads only; KTX2 press+transcode landed; body LOD landed with presence impostors = capsule/not-drawn. **No distance-band visual impostor lane exists** for scenery/monsters in mmorpg-render/mmorpg-remake.
+- Precedent that bounds the claim: mmorpg-render Research 001 / Issue 003 meshlet REFUTED ("every cell refuted", optimize-game standing negative) and the same-box webgpu-virtual-mesh verdict (2026-12-12, session `fb2a7428`) recorded the bounded negative. Impostors attack DRAW-CALL COUNT for scattered repeated props (not triangle count) — but adoption is unproven until the sprint!343 census instrument (`draw census switch`, landed mmorpg-render `492ac631`) measures a real zone. **Census-first is the precondition.**
 - Plan 412 boundary (decided via verdict r2/r3, recorded in 478): `strip_body_stand_ins` (viewer.rs:3065-3067) + `attach_monster_meshes` (viewer.rs:2983-2988) govern EVERY body — nothing stands in for absent art. A press-baked impostor from the SAME vessel art, displayed only where that art is present, is a cheaper rendering of the real picture, not a stand-in — admitted under census-first + per-family pre-registered fidelity gates + gameplay-signal channels preserved (monsters) + picking/targeting resolves to the same entity; players/NPCs/named/boss/quest monsters excluded; re-open triggers recorded.
 - KTX2 caveat (data textures ONLY; sprint!344's landed albedo lane is NOT reopened): brotli of field-split BC blocks = 17% of raw, byte-identical captures; KTX2/Basis loses march-relevant depth precision; UASTC no smaller than brotli'd BC.
-- Far-field point rasteriser + 2.5D shadow grid: LOW relevance at seal's zone scale (study only).
+- Far-field point rasteriser + 2.5D shadow grid: LOW relevance at the game's zone scale (study only).
 
 ## Procedure axis
 

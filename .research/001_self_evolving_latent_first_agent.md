@@ -188,7 +188,7 @@ pattern-borrowing path:
 > in a new repo, not as a new module in riir-ai."
 
 **Canonical precedent:** riir-clippy itself — it already borrows the
-`TernaryDraftModel` + `SealQuestCorpus` + `ConstraintPruner` pattern from
+`TernaryDraftModel` + `quest corpus` + `ConstraintPruner` pattern from
 `quest_grammar` without a code-level dep.
 
 **What riir-clippy borrows (pattern, not code):**

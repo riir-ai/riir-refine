@@ -8,7 +8,7 @@
 ## The answer
 
 The clippy rulewright borrows an **architectural pattern** from
-`riir-games-quest/quest_grammar` (TernaryDraftModel + SealQuestCorpus +
+`riir-games-quest/quest_grammar` (TernaryDraftModel + quest corpus +
 ConstraintPruner) but has **zero game-domain coupling**. If the pattern
 can be reimplemented in ~200 LOC and the project has no other game-domain
 coupling, it belongs in a **new repo**, not as a new module in riir-ai.
@@ -43,7 +43,7 @@ with any game crate.
 ## Canonical precedent
 
 **(2026-08-10):** the clippy-fix pipeline (Proposal 034) borrows the
-`TernaryDraftModel` + `SealQuestCorpus` + `ConstraintPruner` pattern from
+`TernaryDraftModel` + `quest corpus` + `ConstraintPruner` pattern from
 `quest_grammar` but has zero game-domain coupling. It ships in
 `/git/riir-refine` (new repo), NOT in `crates/riir-games-quest/src/clippy_healing/`.
 The prior draft of Proposal 034 that proposed

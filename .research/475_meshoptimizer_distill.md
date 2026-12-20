@@ -1,10 +1,10 @@
 # Research 475 — meshoptimizer distill
 
-**Status:** LANDED (Batch 458, 2026-12-06 — entries_126, the five rules R1–R5 landed exactly as graded; the pre-registered two-metric fixture executed 7/7 standalone debug AND -O with the reversed-order falsifier arm green — ACMR ties 0.2689==0.2689 across the two pipeline orders while the overfetch axis regresses 59%; the VALIDATOR FALLBACK clause fired as pre-registered — the rust_perf_bench template prices ns/iter+allocs only, a two-metric conjunction on modeled renderer behavior is inexpressible, so R1 landed suggestion-only bench_spec None with the fixture the executed evidence; lane intel T7 recorded-not-filed: the seal body-LOD quadric-upgrade issue rides the landing row verbatim, the adopting lane files it)
+**Status:** LANDED (Batch 458, 2026-12-06 — entries_126, the five rules R1–R5 landed exactly as graded; the pre-registered two-metric fixture executed 7/7 standalone debug AND -O with the reversed-order falsifier arm green — ACMR ties 0.2689==0.2689 across the two pipeline orders while the overfetch axis regresses 59%; the VALIDATOR FALLBACK clause fired as pre-registered — the rust_perf_bench template prices ns/iter+allocs only, a two-metric conjunction on modeled renderer behavior is inexpressible, so R1 landed suggestion-only bench_spec None with the fixture the executed evidence; lane intel T7 recorded-not-filed: the game body-LOD quadric-upgrade issue rides the landing row verbatim, the adopting lane files it)
 
 **Source:** github.com/zeux/meshoptimizer @ `a225a5772c29aef9fc8c182791dcaba048817cf9` — MIT © 2016-2026 Arseny Kapoulkine, v1.3-era tip (merge of PR #1116 `simdtune`); shallow clone `.raw/meshoptimizer` read 2026-12-06 on m3 (user-directed @distill: "may be new goat for our LOD"), removed at the verdict commit. ~8.5k lines across 21 `src/*.cpp` + `meshoptimizer.h` (89 `MESHOPTIMIZER_API` declarations), plus two in-tree companions: `gltf/` (gltfpack) and `demo/clusterlod.h` (continuous cluster LOD, same author, MIT).
 
-**Verdict (the queue row): YES B− corpus / LANE INTEL HIGH — the seal body-LOD lane / PRODUCT COVERAGE YES — seeds the mesh-processing family (0 corpus owners).**
+**Verdict (the queue row): YES B− corpus / LANE INTEL HIGH — the game body-LOD lane / PRODUCT COVERAGE YES — seeds the mesh-processing family (0 corpus owners).**
 
 ## Domain routing
 
@@ -41,9 +41,9 @@ Drops (transparency): meshlets/`meshletutils.cpp` + `clusterizer.cpp` + `cluster
 
 R1 is the single benchable-shaped candidate via the MODELED-METRIC route — rewired per verdict round 1 to the TWO-METRIC pair (ACMR non-regression + fetch-overfetch improvement; the reversed-order arm is the falsifier — the original single-ACMR axis was order-blind and would have crowned the WRONG order; the B440 model-FS op-count precedent), with the pre-registered fallback to suggestion-only if the validator refuses the modeled axis. Criteria 2–4 hold (exact semantics: integer miss counts; magnitude story: naive order ≈ near-1.0 ACMR vs the tuned ≈ 0.6–0.7 class at cache 16; deterministic). R2–R5 are NotBenchable-by-domain (GPU render metrics / mesh quality — the validator prices host wall/allocs) — the Batch-136/dial9 annotation class, suggestion-only decision content, never a demotion. Expected after ~50% falsification: **3–4 rules + 0–2 faces**.
 
-## Lane-intel — the seal body-LOD lane (HIGH)
+## Lane-intel — the game body-LOD lane (HIGH)
 
-Mapped lane: **the seal body-LOD lane** — producer `riir-game-sdk/crates/riir-vessel/src/lod.rs` (pack-time `_lod1` twins, sdk issue 047), consumer tier selection seal-remake `.plans/060_limelight_lod_render_half.md` + seal-render `.proposals/001` (render half: `LodPolicy` full/twin hysteresis + `LruArtCache` byte-budgeted decode cache), lane record confirmed live in `seal-sprints/.issues/344` ("Body LOD + presence budget — LOD ladder + bounded decode cache (sge plan 060); impostors past SEAL_PRESENCE_FULL_BODIES. Landed.").
+Mapped lane: **the game body-LOD lane** — producer `riir-game-sdk/crates/riir-vessel/src/lod.rs` (pack-time `_lod1` twins, sdk issue 047), consumer tier selection mmorpg-remake `.plans/060_limelight_lod_render_half.md` + mmorpg-render `.proposals/001` (render half: `LodPolicy` full/twin hysteresis + `LruArtCache` byte-budgeted decode cache), lane record confirmed live in `mmorpg-sprints/.issues/344` ("Body LOD + presence budget — LOD ladder + bounded decode cache (sge plan 060); impostors past the full-body presence limit. Landed.").
 
 The delta (verified in-source both sides):
 

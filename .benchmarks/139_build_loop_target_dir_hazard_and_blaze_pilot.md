@@ -96,7 +96,7 @@ Pre-registered protocol (fixed before install):
   provenance line beside the numbers.
 - **Loop:** mmorpg-editor (bevy/egui tree) in a `/tmp` worktree of
   amo's clone (siblings symlinked read-only); target `-p feat-item --lib`
-  (egui + editor-core/widgets/data/release + seal-anim, 83 tests).
+  (egui + editor-core/widgets/data/release + game-anim, 83 tests).
 - **Edit:** rewrite one appended probe fn body in `crates/feat-item/src/lib.rs`
   (`pub fn blaze_probe() -> u32 { <i> }`, i changes per iteration — a real
   codegen change, not a comment touch).

@@ -1,6 +1,6 @@
 # Plan 439 — Rivet Actors corpus batch (nominal Batch 452; Research 472)
-
 **Status:** STAGED → CLAIMED 2026-12-04T12:15Z (zed-sprint329-cont@m3) — T0b/T1 DONE, T2 authored + fixtures GREEN standalone; T3 (GOAT cell) + T4 (gates) routed to a quiet rig (m3 saturated); claim row in the queue snapshot.
+
 **Lease closed:** zed-sprint329-cont@m3, 1796378500, was expires 2026-12-06T12:15Z — B452 (rivet) LANDED 2026-12-04 (T2 authored under this lease; landed by zed-3054d07a@amo with the slice renumbered 121→122), all boxes closed; landed-batch fold by the 12-05 hygiene sweep (zed-d5ee3230@m3).
 (Claim slot — the placeholder text below is historical: the gate grammar reads any `**Claimed:**`-prefixed line as claim-shaped, so a placeholder must not carry the prefix — reshape to `**Claimed:** <session>, <epoch>, expires <ISO-UTC>` at T0, nothing after the expiry token.)
 
@@ -17,6 +17,6 @@
 
 ## Notes
 
-- The hosting-infrastructure half is OUT OF SCOPE here — seal-sprints Proposal 004 owns it (its own gates + verdict).
+- The hosting-infrastructure half is OUT OF SCOPE here — mmorpg-sprints Proposal 004 owns it (its own gates + verdict).
 - SlateDB (the vendored fork) is a SEPARATE distill candidate — do not fold it into this batch.
 - Yield forecast: 3 rules + 2–3 faces after ~50% falsification (Research 472); 5 is the ceiling.

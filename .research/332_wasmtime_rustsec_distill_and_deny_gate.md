@@ -1,5 +1,7 @@
 # Research 332 — wasmtime RUSTSEC-2026-0379/0380 distill + the cargo-deny supply-chain gate
 
+Game-specific names here are aliases. Resolve paths, binary names and configuration keys in the private workspace before using these records.
+
 **Status:** RECORD — the pilot gate LANDED green in riir-refine (deny.toml + scripts/deny_gate.sh); the corpus batch (T1) LANDED 2026-10-27 (sec 26 → 28, Plan 298 / claim `3dc941e9`); the T2.4 fan-out landed 19 repos + the M3-box completion (4 more, §T2.4 M3-box completion); T2.5/T2.6 landed (auditable + --deep); the riir-ai wasmtime adjudication (T2.1) and T2.7 (CI lane) remain OWNER-gated; the remaining remediation lanes are the owning lanes' edits (recorded below).
 
 ## Source
@@ -30,7 +32,7 @@ NotBenchable-by-domain (no perf validator in sec — the dial9/B258 annotation c
 | Repo | Advisories | The causes (grouped) |
 |---|---|---|
 | riir-ai | 57 | **21 wasmtime** (0379+0380 the question's pair; 0095/0096 CVSS 9.0 sandbox escapes; 0269/0352-class FS escapes; WASI/fuel/panic classes — ALL affecting the pinned 28.0.1) · quinn-proto family (0185, 0338, 0339, 0340, 0342 — remote panic/OOM) · rustls (0285, 0346, 0348, 0349) + emSign (0381, 0382) · zstd (0344, 0391, 0398, 0403, 0410-wasm32) · memmap2 0186 · anyhow 0190 · crossbeam-epoch 0204 · ctutils 0385 · crypto-bigint 0387 · tokio AsyncFd 0386 · quick-xml 0194/0195 · h2 0258 · webbrowser 0257 · unmaintained (2023-0089, 0436, 0449, 0119, 0134, 0141, 0192, 0370–0372) |
-| seal-online-remaster | 27 | zip privilege-escalation trio (0367/0368/0369) · rustls family (0285, 0346, 0347, 0348, 0349) + emSign (0381, 0382, 0383) · zstd family incl. 0410 · tokio 0386 · steamworks 0121 · unmaintained set · deprecated repo — lowest priority |
+| mmorpg-remaster | 27 | zip privilege-escalation trio (0367/0368/0369) · rustls family (0285, 0346, 0347, 0348, 0349) + emSign (0381, 0382, 0383) · zstd family incl. 0410 · tokio 0386 · steamworks 0121 · unmaintained set · deprecated repo — lowest priority |
 | riir-mmorpg-examples | 21 | quinn family (0185, 0338–0342) · rustls (0285, 0346, 0348, 0349) + emSign · quick-xml · ruzstd 0344 · webbrowser · unmaintained set |
 | riir-game-sdk | 20 | same families as mmorpg-examples (minus 0192) |
 | mmorpg-remake | 14 | quinn family (0338, 0340, 0343 sender panic) · rustls + emSign · ruzstd · unmaintained set |
@@ -44,7 +46,7 @@ NotBenchable-by-domain (no perf validator in sec — the dial9/B258 annotation c
 | riir-auth, riir-dao, riir-dapps, riir-instinct, riir-kat, riir-reflex, riir-reflexer, riir-rethink | 1 each | atomic-polyfill (transitive via katgpt-core → postcard → heapless 0.7) |
 | CLEAN | — | katgpt-web, riir-llm, riir-refab, **riir-refine (post-pin)**, riir-shader, riir-viewbridge, mmorpg-std |
 
-Out-of-contract, scanned by location: `zed` 67 findings (incl. the same wasmtime pair), `zed-mcp-server-zai-*` clean. Nested lockfiles (seal-game-editor/tools/neuron-publish, tools/seal-e2e) are outside the scan loop — a known fan-out gap.
+Out-of-contract, scanned by location: `zed` 67 findings (incl. the same wasmtime pair), `zed-mcp-server-zai-*` clean. Nested lockfiles (mmorpg-editor/tools/neuron-publish, tools/game-e2e) are outside the scan loop — a known fan-out gap.
 
 ## The riir-ai wasmtime posture (the user's actual question)
 
@@ -56,7 +58,7 @@ Out-of-contract, scanned by location: `zed` 67 findings (incl. the same wasmtime
 ## The remediation lanes (named to owners — NOT this lane's edits)
 
 1. **quinn-proto ≥ 0.11.18** (remote panic + OOM classes 0185/0338–0343) — the riir-net/webtransport lane (riir-ai, game-sdk, mmorpg-examples, mmorpg-remake). The game network is the workspace's most exposed real surface.
-2. **zstd stack**: ruzstd ≥ 0.9.1, zstd ≥ 0.14.3, zstd-safe ≥ 8.2.0, zstd-sys ≥ 2.1.2 (incl. **0410, wasm32-only allocator corruption — the web-bundle posture** in seal-game-editor/seal-online-remaster/riir-ai) — the vessel/texture compression lane.
+2. **zstd stack**: ruzstd ≥ 0.9.1, zstd ≥ 0.14.3, zstd-safe ≥ 8.2.0, zstd-sys ≥ 2.1.2 (incl. **0410, wasm32-only allocator corruption — the web-bundle posture** in mmorpg-editor/mmorpg-remaster/riir-ai) — the vessel/texture compression lane.
 3. **rustls ≥ 0.23.46 + webpki-roots ≥ 1.0.10 + rustls-webpki ≥ 0.103.16** (TLS 1.3 level confusion, Debug-secret leak, brotli pre-auth alloc, PQ downgrade, the emSign distrusted intermediates CVE-2026-111943 with well-known private keys) — every TLS-bearing repo.
 4. **tokio ≥ 1.54.1 in mmorpg-render** (0384 — the yanked 1.54.0 pin; trivial bump).
 5. **Small real bumps**: anyhow ≥ 1.0.103 (0190 unsound downcast_mut), crossbeam-epoch ≥ 0.9.20 (0204), quick-xml ≥ 0.41.0 (0194/0195 DoS), memmap2 ≥ 0.9.11 (0186 — **check the NeuronShard zero-copy mmap lane's pinned version first**), webbrowser ≥ 1.2.2 (0257), h2 ≥ 0.4.16 (0258), ctutils ≥ 0.4.4 + crypto-bigint ≥ 0.7.6 (0385/0387 constant-time — relevant to any wallet/signing consumer).
@@ -102,7 +104,7 @@ Fan-out notes:
 - **Box deltas vs this file's first scan:** katgpt-web / riir-refab / riir-viewbridge are NOT checked out on amo — their adoption waits for a box that carries them. riir-deployer likewise absent here (7 findings, stays for its lane). riir-mmorpg-examples scan ERRORed (stale-lock class — needs a re-lock read, its lane's call).
 - **Portability fix rode first:** the pilot's `--scan` hardcoded `/Users/kat/git/*/`; `be23c8dd` derives the farm root from the script location.
 - **Two push races recovered per the shared-worktree recipe:** dapps + infer had siblings push between commit and push (my success-grep false-POSITIVED on the rejection text — the grep matched "develop" in `! [rejected]`); both landed via the temp-worktree cherry-pick path (`915b39e`, `1f99c7e`), local checkouts realigned by update-ref + mixed reset, sibling WIP untouched throughout. Lesson: a push-success check must grep for the ref-update arrow, never the branch name.
-- NOT in this slice: riir-ai (T2.1 owner-gated adjudication + contended lane), riir-train (routing restriction; trainers live), the big sets (game-sdk 20 / seal-remake 14 / seal-game-editor 12 / mmorpg-examples 21 / deployer 7 / seal-online-remaster 27-deprecated) — a follow-up slice under the same claim until expiry, else re-claim.
+- NOT in this slice: riir-ai (T2.1 owner-gated adjudication + contended lane), riir-train (routing restriction; trainers live), the big sets (game-sdk 20 / mmorpg-remake 14 / mmorpg-editor 12 / mmorpg-examples 21 / deployer 7 / mmorpg-remaster 27-deprecated) — a follow-up slice under the same claim until expiry, else re-claim.
 
 ## T2.4 big-set slice — LANDED same cycle (the second unit, 2026-10-27 ~03:5x +07)
 
@@ -114,7 +116,7 @@ The three remaining on-box big sets adopted with FULL per-finding pins (titles +
 | riir-game-sdk | 20 rows: the mmorpg-remake set + quinn 0185/0339/0341/0342 + quick-xml 0194/0195 + webbrowser 0257 | `54c137a` |
 | mmorpg-editor | 12 rows: ttf-parser 0192 · unsafe-libyaml 0449 · quick-xml 0194/0195 · webbrowser 0257 · zbus/zvariant 0370/0371/0372 (Linux-desktop transitive, editor runs on macOS) · zstd 0391/0398/0403/0410 (0410 = the wasm32 allocator shim, browser-bundle posture) | `d636452c5` |
 
-New unmaintained IDs classified this pass: 2025-0134 rustls-pemfile (superseded by rustls-pki-types), 2025-0141 Bincode, 2026-0370/0371/0372 the zbus/zvariant family. seal-online-remaster (27 rows, deprecated) stays scan-only; riir-mmorpg-examples scan ERROR (stale-lock class) needs its lane's re-lock before adoption; the not-on-amo repos (riir-ai / katgpt-web / riir-refab / riir-viewbridge / riir-deployer) + riir-train stay with their lanes as recorded above.
+New unmaintained IDs classified this pass: 2025-0134 rustls-pemfile (superseded by rustls-pki-types), 2025-0141 Bincode, 2026-0370/0371/0372 the zbus/zvariant family. mmorpg-remaster (27 rows, deprecated) stays scan-only; riir-mmorpg-examples scan ERROR (stale-lock class) needs its lane's re-lock before adoption; the not-on-amo repos (riir-ai / katgpt-web / riir-refab / riir-viewbridge / riir-deployer) + riir-train stay with their lanes as recorded above.
 
 ## T2.4 M3-box completion — LANDED 2026-10-27 ~07:1x +07 (zed-m3-t24-residue, M3; cargo-deny 0.20.2)
 
@@ -131,7 +133,7 @@ riir-deployer was the one FINDINGS carrier: its six rustls-family advisories wer
 
 riir-neuron-db: the M3 box's local lock was stale at anyhow 1.0.102 / crossbeam-epoch 0.9.18 (the T2.3-discharge commit `3fd7050` recorded 1.0.104/0.9.21 floors as already-met on its box); `cargo update -p anyhow -p crossbeam-epoch` aligned this box's (gitignored, untracked) lock to the recorded floors and the local gate re-reads GREEN. No commit owed — ndb does not track its lockfile; the findings were a property of the local lock, never the repo surface.
 
-Full-farm re-scan from the pilot (35 roots): every landed ledger's root row CLEAN; remaining unpinned FINDINGS rows unchanged from the recorded state (riir-ai owner-gated T2.1, riir-train routing-restricted, seal-online-remaster deprecated scan-only, zed + jup-tool + mmorpg-examples outside the contract set / off-box / stale-lock).
+Full-farm re-scan from the pilot (35 roots): every landed ledger's root row CLEAN; remaining unpinned FINDINGS rows unchanged from the recorded state (riir-ai owner-gated T2.1, riir-train routing-restricted, mmorpg-remaster deprecated scan-only, zed + jup-tool + mmorpg-examples outside the contract set / off-box / stale-lock).
 
 ## T2.5 + T2.6 — LANDED 2026-10-27 (zed-amo-b294-t25t26, amo)
 
@@ -153,9 +155,9 @@ First deep pass, 13 nested locks across the farm (root-scan rows unchanged from 
 | riir-mmorpg-examples/cloudflare/warm-tier-do | FINDINGS 2023-0089 | atomic-polyfill class — T2.3 lane |
 | riir-mmorpg-examples/wasm | FINDINGS 0089 · 2024-0449 | atomic-polyfill + unsafe-libyaml (serde_yaml dev class) — T2.3 lane |
 | riir-train/poc/mdl_collapse_probe | FINDINGS 2023-0089 | poc scratch, atomic-polyfill class — T2.3 lane (routing-restricted) |
-| seal-game-editor/tools/neuron-publish | FINDINGS 14: 0089 · 0192 · 0194 · 0195 · 0257 · 0370 · 0371 · 0372 · 0381 · 0382 · 0391 · 0398 · 0403 · 0410 | the editor's ROOT ledger (12 rows) does NOT cover its tools/* trees — they pull their own dep set incl. zbus/zvariant + zstd; the editor lane re-locks/pins per-tool when it next touches them |
-| seal-game-editor/tools/seal-e2e | FINDINGS 14: 0089 · 0192 · 0194 · 0195 · 0257 · 0346 · 0347 · 0348 · 0349 · 0370 · 0371 · 0372 · 0381 · 0382 | same class as neuron-publish (+ quinn 0346/0347) — editor lane |
-| seal-game-editor/tools/legacy-import | ERROR (stale lock) | manifest moved, lock not re-generated — the editor lane's re-lock, never a silent pass |
+| mmorpg-editor/tools/neuron-publish | FINDINGS 14: 0089 · 0192 · 0194 · 0195 · 0257 · 0370 · 0371 · 0372 · 0381 · 0382 · 0391 · 0398 · 0403 · 0410 | the editor's ROOT ledger (12 rows) does NOT cover its tools/* trees — they pull their own dep set incl. zbus/zvariant + zstd; the editor lane re-locks/pins per-tool when it next touches them |
+| mmorpg-editor/tools/game-e2e | FINDINGS 14: 0089 · 0192 · 0194 · 0195 · 0257 · 0346 · 0347 · 0348 · 0349 · 0370 · 0371 · 0372 · 0381 · 0382 | same class as neuron-publish (+ quinn 0346/0347) — editor lane |
+| mmorpg-editor/tools/legacy-import | ERROR (stale lock) | manifest moved, lock not re-generated — the editor lane's re-lock, never a silent pass |
 
 New ID this pass: 2026-0347 (quinn). Scope note: T2.6 delivers the INSTRUMENT; adjudicating the nested FINDINGS rows belongs to the owning lanes per the T2.2 discipline — this lane records, never bumps.
 
@@ -188,7 +190,7 @@ Gates: sec module 215/0; sec lib 2964/0; default lib 2749/0; clippy −D ×4 pos
 The four not-on-amo repos + the two named lanes landed; the workspace
 `--scan` now reads CLEAN everywhere except the three deliberate skips
 (riir-ai = T2.1 owner-gated, riir-train = routing-restricted,
-seal-online-remaster = deprecated) + zed (dev-fork upstream, not a
+mmorpg-remaster = deprecated) + zed (dev-fork upstream, not a
 contract repo):
 
 | lane | landing | note |
@@ -198,15 +200,15 @@ contract repo):
 | riir-mmorpg-examples | `abec128` + `66eecb3` + `f1b159f` | the stale-lock gap ADOPTED: deny.toml + gate + 10-row ledger, first scan PASS zero warnings; the same scoped bumps rode in (its lock was refreshed at 1739e67); webbrowser discharged after |
 | jup-tool | `cb55582` + `1484202` | ADOPTED with an EMPTY ledger: rustls 0.23.46 / rustls-webpki 0.103.16 / webpki-roots 1.0.11 scoped (the emSign family bumped away); AGENTS.md seeded |
 | riir-dapps (nested) | `d6e70ed` | the kat-service worker re-lock: the six 0285/0346/0348/0349/0381/0382 findings from the first --deep run discharged |
-| seal-game-editor (tools) | `a55992aa9` | the three nested locks take the rustls/emSign set: neuron-publish 0381/0382 + seal-e2e 0346–0349 discharged; legacy-import 0089 discharged upstream |
-| seal-online-remaster | `fae7c0d` | the ROOT CAUSE fix for the lingering 0089 class: riir-neuron-db's workspace-scoped [patch] does not travel through path deps, so this workspace resolved the pre-T2.3 katgpt-core@main — the patch table (8 rows, the riir-auth precedent) + the two postcard default-features=false declarations + the 1.99.0 toolchain pin landed; heapless 0.7 + atomic-polyfill leave every lock resolving this graph |
+| mmorpg-editor (tools) | `a55992aa9` | the three nested locks take the rustls/emSign set: neuron-publish 0381/0382 + game-e2e 0346–0349 discharged; legacy-import 0089 discharged upstream |
+| mmorpg-remaster | `fae7c0d` | the ROOT CAUSE fix for the lingering 0089 class: riir-neuron-db's workspace-scoped [patch] does not travel through path deps, so this workspace resolved the pre-T2.3 katgpt-core@main — the patch table (8 rows, the riir-auth precedent) + the two postcard default-features=false declarations + the 1.99.0 toolchain pin landed; heapless 0.7 + atomic-polyfill leave every lock resolving this graph |
 
 Lesson recorded (the [patch]-does-not-travel class): a consumer workspace
 resolving a path-dep's GIT deps resolves the pinned GIT source unless IT
 owns the patch table — the advisory surface then freezes at the pinned
 branch's vintage (main@37bb9cbf predates the T2.3 fix by months). Every
 workspace that path-deps riir-neuron-db and lacks its own [patch] table
-carries the same ghost; the seal-online-remaster fix is the template.
+carries the same ghost; the mmorpg-remaster fix is the template.
 
 Nothing in this addendum re-pins a ledger row — every discharge names the
 bump that made the advisory stop matching, and the remaining FINDINGS

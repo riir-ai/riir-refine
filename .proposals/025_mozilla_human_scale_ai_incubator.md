@@ -1,6 +1,6 @@
 # Proposal 025 — Mozilla Human-Scale AI Incubator application: cargo refine, the modelless code healer
-
 Status: **draft v4** — owner pivot 2026-10-31 (issue 192): **Refine open-src DECIDED (G1 resolved)**; posture becomes **public-goods points** (TUNA contribution points replace KAT/payment — no purchase, no token value; drain only as fair-use balance on hosted lanes); **Rethink = PoC research sibling** (sites drop pricing; commercial only post-trust); Refine = closed-beta for the contribution network + corpus stacking + Python/Go domains planned; **no more mainnet for refine** (proposal 023 DEFERRED-FROZEN, issue 175 removed → HISTORY). Websites: [Plan 324](../.plans/324_mozilla_web_alignment.md). Still gated on the consult + the T14/T14a/T14b artifact gates; nothing submits before 2026-11-12 · 2026-11-06: draft answers filed (§Draft application answers) · **2026-11-07: `TUNA_WEIGHTS_V1` armed** (accrual weights + weekly epoch, §points plane; node-misbehavior ladder in Plan 335 P2.0(c)) · **2026-11-07: `TUNA_ANTISPAM_V1` armed** (rate limit + identity floor + refundable 1 TUNA deposit + node bond; `claim` re-enabled as the 100 TUNA starter allowance under the two-source rule)
+
 Branch: `develop` (per global rule — no feature branches)
 Owner: unassigned (grant submitter = owner)
 Deadline: **2026-11-20 11:59 PM PST** · Info session: **2026-11-12 17:00 UTC** · Consult email: draft in [`../.docs/01_orientation/mozilla_grant_readiness.md`](../.docs/01_orientation/mozilla_grant_readiness.md) (v2 — credit-plane question added)
@@ -44,7 +44,7 @@ The private serving-research lane that matured these patterns **opens with the f
 
 **Posture A — EVENT ARTIFACT (ships first; CONTINGENT).** All KAT/credit/payment functionality is **feature-gated OFF in the public artifact** — installers ship the charitable feature set (no `kat_service`/`kat_transport`) **only after T14a + T14b land and the T14 sweep passes** (T14b landed `a96a293f`; T14a min half `e7cf72ea`; strict half owner-gated). Internal dev builds unchanged (builds enabling `kat_service` keep the full flows). The application makes **no payment/token claims** — and under the v4 pivot the points plane (below) ships as grant work, disclosed as design. Until the sweep passes, no charitable installer ships and Posture A's sentences are targets, not claims.
 
-**Posture C — PUBLIC-GOODS POINTS (v4 end state; ships as W0/Q1 grant work — issue 192).** Contribution earns **TUNA points**: non-transferable, expiring reputation — never purchase, never token value, never speculation; **the KAT requirement is ripped out**. Points draw down on hosted/expert lanes as a fair-use balance (never blocking local `fix`, never negative-locked). Leaderboard rank requires GitHub-joined identity (anti-Sybil — anonymous users get local stats only). Ledger v1 = points service + Merkle epoch anchoring (`anchor_root` substrate); **chaind deferred to seal-***; full chain only if anchoring proves insufficient. **Privacy law (binding):** a locally generated random client UUID (user-resettable) identifies installs; unsalted hardware/hostname hashing is REFUSED (reversible fingerprinting — issue 192 GAP 1); any anti-abuse hardware signal is server-salted and disclosed in plain words. The new CLI surface (`join`/`leave`/`rank`/`info`/`corpus`) ships with the plane (issue 192's table); the T14 sweep re-scopes to payment/token terms when it lands (GAP 2).
+**Posture C — PUBLIC-GOODS POINTS (v4 end state; ships as W0/Q1 grant work — issue 192).** Contribution earns **TUNA points**: non-transferable, expiring reputation — never purchase, never token value, never speculation; **the KAT requirement is ripped out**. Points draw down on hosted/expert lanes as a fair-use balance (never blocking local `fix`, never negative-locked). Leaderboard rank requires GitHub-joined identity (anti-Sybil — anonymous users get local stats only). Ledger v1 = points service + Merkle epoch anchoring (`anchor_root` substrate); **chaind deferred to game repositories**; full chain only if anchoring proves insufficient. **Privacy law (binding):** a locally generated random client UUID (user-resettable) identifies installs; unsalted hardware/hostname hashing is REFUSED (reversible fingerprinting — issue 192 GAP 1); any anti-abuse hardware signal is server-salted and disclosed in plain words. The new CLI surface (`join`/`leave`/`rank`/`info`/`corpus`) ships with the plane (issue 192's table); the T14 sweep re-scopes to payment/token terms when it lands (GAP 2).
 
 The application makes **no payment/token claims** — the points model is disclosed as reputation design (the Intentional principle made concrete), never as value. Payee/staking/transferability questions (T13) stay dead: points are non-transferable and expiring by construction. Sustainability is the **open-source** story below, with Rethink as the commercial research sibling post-trust (pricing removed from all sites — [Plan 324](../.plans/324_mozilla_web_alignment.md)).
 
@@ -60,7 +60,7 @@ points semantics (riir-dapps [Proposal 006](../../riir-dapps/.proposals/006_tuna
 **KAT is ripped out of the user story** — "no purchase, no KAT for users" — and the KAT lanes
 are FROZEN, not deleted: proposal 023 DEFERRED-FROZEN, KAT billing/orientation docs get a
 "frozen lane" banner on next touch, no Refine chain consumer, chaind promotion continues for
-seal-* only. The points tier mints at the TUNA operator batch's fast shape — no 2/3 quorum wait.
+game repositories only. The points tier mints at the TUNA operator batch's fast shape — no 2/3 quorum wait.
 
 **The user flow (the new CLI surface — verb-first; reconciled against the
 shipped binary 2026-11-03, owner v5):**
@@ -88,7 +88,7 @@ shipped binary 2026-11-03, owner v5):**
 corpus-lease refresh — the public `corpus` verb is its points-free face).
 Refine is MAINNET-ONLY: there is no devnet lane and nobody — including us —
 uses one (owner directive 2026-11-03). The mainnet/devnet WORD belongs to
-chain (seal-*) and Rethink, not Refine. The chaind option stays open behind
+chain (game repositories) and Rethink, not Refine. The chaind option stays open behind
 the grant: the USDC-pour rail is already tested (the pay lane), and if
 Mozilla passes, the frozen KAT/chaind plan (Proposal 023 DEFERRED-FROZEN)
 is the re-promotion path.
@@ -130,7 +130,7 @@ Anti-farming: ≤ 200 base points (row 1) per identity per epoch; the same rule 
 
 **The ledger.** `riir-ledger` v1 = points service + optional anchoring, NOT a chain:
 balances in the riir-dapps service DB; Merkle-anchored epochs via the existing `anchor_root`
-substrate for tamper-evidence; chaind deferred to seal-*; a full chain/ssh-custody revisit
+substrate for tamper-evidence; chaind deferred to game repositories; a full chain/ssh-custody revisit
 needs a new proposal only if anchoring proves insufficient.
 
 **Existing accounts.** Live KAT accounts: marketing frozen (the posture), internal devnet
@@ -177,7 +177,7 @@ scope; the two lanes never share a write path.
 
 ---
 
-**Posture B — CREDIT POSTURE (ALTERNATE; only if Mozilla's consult answer invites a credit mechanism).** Kept for completeness — the previous design. A metering plane for the hosted tier: free for open-source repositories; contribution-earned credits or post-grant cost-recovery payment (a post-grant product lane, outside the funded scope); operational bonds with **no reward attached in the funded scope**; expiring pilot vouchers; offline-first accounting. **Scope boundary — what the funded scope EXCLUDES:** our codebase today also ships a mainnet settlement lane (kat_solana), staking-reward lanes, a KAT↔SEAL swap, and payment rails (KAT_PAYEE currently = owner's personal wallet) — none of these are the funded project; this posture requires them to be **disclosed to the fundler up front** (one plain sentence in the consult email), never concealed. All claims in this posture are gated by verify-before-claim pinning (T12/T13) with a drop-not-hedge rule.
+**Posture B — CREDIT POSTURE (ALTERNATE; only if Mozilla's consult answer invites a credit mechanism).** Kept for completeness — the previous design. A metering plane for the hosted tier: free for open-source repositories; contribution-earned credits or post-grant cost-recovery payment (a post-grant product lane, outside the funded scope); operational bonds with **no reward attached in the funded scope**; expiring pilot vouchers; offline-first accounting. **Scope boundary — what the funded scope EXCLUDES:** our codebase today also ships a mainnet settlement lane (kat_solana), staking-reward lanes, a KAT↔game token swap, and payment rails (KAT_PAYEE currently = owner's personal wallet) — none of these are the funded project; this posture requires them to be **disclosed to the fundler up front** (one plain sentence in the consult email), never concealed. All claims in this posture are gated by verify-before-claim pinning (T12/T13) with a drop-not-hedge rule.
 
 **Decision rule:** Posture A ships unless Mozilla's consult answer explicitly welcomes the credit mechanism; switching to Posture B is an owner gate after the answer, never a default.
 
