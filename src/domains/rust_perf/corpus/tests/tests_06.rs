@@ -7779,3 +7779,91 @@ fn batch564_pseudocode_parses() {
         assert!(rule.bench_spec.is_none());
     }
 }
+
+#[test]
+fn batch580_pseudocode_parses() {
+    let corpus = build_perf_seed_corpus();
+    for (id, category, benchable) in [
+        ("penalty-history-clone-per-decode-row", "allocation", true),
+        ("pp1-pre-retirement-hook", "concurrency", false),
+    ] {
+        let mut matches = corpus.entries.iter().filter(|r| r.rule_id == id);
+        let rule = matches.next().expect("missing Plan 579 rule");
+        assert!(matches.next().is_none(), "duplicate {id}");
+        assert_eq!(rule.category, category);
+        assert!(rule.context_notes.is_some());
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+        #[cfg(feature = "rust_perf_bench")]
+        {
+            if benchable {
+                assert!(rule.bench_spec.is_some(), "{id} carries the GOAT cell");
+            } else {
+                assert!(rule.bench_spec.is_none(), "{id} is decision-content");
+            }
+        }
+        #[cfg(not(feature = "rust_perf_bench"))]
+        let _ = benchable;
+    }
+}
+
+/// Batch 580 — the count-neutral faces land on their OWNERS (one grep per
+/// host: the face token, the source pin, and the host's own name never move).
+#[test]
+fn batch580_faces_land_on_owners() {
+    let corpus = build_perf_seed_corpus();
+    for (host, needle) in [
+        (
+            "serialize-once-byte-buffer-store",
+            "FACE (Batch 580, Plan 579 / Research 585",
+        ),
+        (
+            "reserve-then-commit-capacity-accounting",
+            "FACE (Batch 580, Plan 579 / Research 585",
+        ),
+        (
+            "batch-mixed-length-pads-to-longest-group-by-length",
+            "FACE (Batch 580, Plan 579 / Research 585",
+        ),
+        (
+            "stalled-transfer-faults-peer-releases-nothing",
+            "FACE (Batch 580, Plan 579 / Research 585",
+        ),
+        (
+            "budgeted-queue-drain-min-one-floor",
+            "FACE (Batch 580, Plan 579 / Research 585",
+        ),
+    ] {
+        let notes_owner = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == host)
+            .unwrap_or_else(|| panic!("face host `{host}` left the corpus"));
+        let notes = notes_owner.context_notes.as_deref().unwrap_or_default();
+        assert!(
+            notes.contains(needle),
+            "batch-580 face must ride {host}'s notes"
+        );
+    }
+}
+
+/// Batch 580 — the two entries_58 faces both landed (the scratch-budget
+/// + oversized-clamp pair on one host).
+#[test]
+fn batch580_entries58_carries_both_faces() {
+    let corpus = build_perf_seed_corpus();
+    let host = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "reserve-then-commit-capacity-accounting")
+        .expect("host present");
+    let notes = host.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("cache-proportional-scratch"),
+        "scratch-budget face"
+    );
+    assert!(
+        notes.contains("pages.min(self.capacity)"),
+        "oversized-clamp face"
+    );
+}

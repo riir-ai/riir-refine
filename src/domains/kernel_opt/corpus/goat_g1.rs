@@ -162,8 +162,10 @@ pub fn expected_corpus_files() -> Vec<String> {
     // LANDING (the coldwave engine transcription kernel half — the
     // discipline holding). Batch 561 (Plan 576 / Research 583):
     // entries_gpu_219 joins (the 12-17 sweep kernel remainder — the
-    // discipline holding).
-    for n in 1..=219 {
+    // discipline holding). Batch 580 (Plan 579 / Research 585):
+    // entries_gpu_220 joins (the infire kernel half — the discipline
+    // holding); the range bumps with the module.
+    for n in 1..=220 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -542,6 +544,10 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         // LANDING (the 12-17 sweep kernel remainder — the indirect-exec
         // priming rule; the discipline holding).
         entries_gpu_219,
+        // Batch 580 (Plan 579 / Research 585): entries_gpu_220 joins AT
+        // LANDING (the infire kernel half — the engine-assignment law +
+        // the equal-cost flattened grid; the discipline holding).
+        entries_gpu_220,
         entries_gpu_217,
         entries_gpu_37,
         entries_gpu_36,
@@ -1468,7 +1474,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 220); // Numbered modules plus popcorn (219 numbered + popcorn; entries_gpu_219 at Batch 561 — the discipline holding).
+        assert_eq!(names.len(), 221); // Numbered modules plus popcorn (220 numbered + popcorn; entries_gpu_220 at Batch 580 — the discipline holding).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));

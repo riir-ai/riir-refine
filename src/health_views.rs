@@ -925,8 +925,8 @@ mod tests {
     fn corpus_line_carries_the_pinned_counts() {
         let line = corpus_counts_line();
         assert!(line.contains("clippy 123"), "{line}"); // solo lane III 2026-12-17: +1 (bool_assert_comparison — the i073 no-corpus-rule miss, FIXABLE, style, warn-by-default sweep-head; the solo lane II 2026-12-12: needless_raw_string_hashes — the sec entries_04 measured gap, FIXABLE, pedantic; the solo lane 2026-12-05: needless_option_as_deref — the riir-deployer measured gap, FIXABLE, pedantic)
-        assert!(line.contains("perf 730"), "{line}"); // Batch 564 adds two rust_perf rules.
-        assert!(line.contains("kernel 1267"), "{line}"); // Batch 561: +1 (entries_gpu_219 — indirect-encoder-primed-per-pipeline-threadgroup-pair, Plan 576 / Research 583 — cubecl d03b432 the indirect-exec priming rule); prior Batch 558: +1 (entries_gpu_218, Plan 572 / Research 578 — the coldwave order-preserving compaction rule) + the PIN-DRIFT ABSORPTION: B557's entries_gpu_217 landed with the corpus but never reached the manifest (the +1 the 1264 pin carried unrecorded; the B310-era pin-drift class, disclosed); prior Batch 553: +3 (entries_gpu_216, Research 556 — the 12-17 delta sweep pool head); prior Batch 534: +1 (entries_gpu_215, Plan 530 / Research 530)
+        assert!(line.contains("perf 732"), "{line}"); // Batch 580 adds two rust_perf rules (entries_197 — the infire mining batch, Plan 579 / Research 585).
+        assert!(line.contains("kernel 1269"), "{line}"); // Batch 580: +2 (entries_gpu_220 — the infire kernel half: memset-as-compute-graph-node + equal-cost-tile-flattened-schedule, Plan 579 / Research 585); prior Batch 561: +1 (entries_gpu_219 — indirect-encoder-primed-per-pipeline-threadgroup-pair, Plan 576 / Research 583 — cubecl d03b432 the indirect-exec priming rule); prior Batch 558: +1 (entries_gpu_218, Plan 572 / Research 578 — the coldwave order-preserving compaction rule) + the PIN-DRIFT ABSORPTION: B557's entries_gpu_217 landed with the corpus but never reached the manifest (the +1 the 1264 pin carried unrecorded; the B310-era pin-drift class, disclosed); prior Batch 553: +3 (entries_gpu_216, Research 556 — the 12-17 delta sweep pool head); prior Batch 534: +1 (entries_gpu_215, Plan 530 / Research 530)
         assert!(line.contains("sec 175"), "{line}"); // Batch 558: +2 (entries_18 — the coldwave FFI pair: flat-number-ffi-surface + opaque-provenance-ffi-tile, Coldwave-Engine/coldwave @ 3b7ef0aeff2dcfa2c81be47e9258709f6439642f, Plan 572 / Research 578); prior Batch 556: +3 (entries_17 — the tensorfold agent-policy cluster: compound-package-install-network-override + credential-read-approval-position-independent + approval-scope-key-input-completeness + 2 faces on entries_03 hosts); prior Batch 555 adds the P114 intake-conversion rule (entries_16, the healer's-own-usage class, mozilla/sccache @ 97bd4af); prior Batch 552 adds four metal-virtio rules (entries_15, Plan 535 / Research 535); prior Batch 549 added one redirect rule.
         assert!(line.contains("docker 31"), "{line}");
         assert!(line.contains("dist 8"), "{line}");
@@ -956,7 +956,7 @@ mod tests {
                 "kernel", "perf", "sec", "clippy", "ane", "docker", "shader", "dist"
             ]
         ); // Batch 459: sec 121->123 PASSES clippy 121 (the biggest-first sort resumes) ← solo lane 2026-12-05: clippy 120->121 TIES sec 121 — the stable tie keeps the first-seen (clippy, the source order) ← Batch 454: sec 121 passed clippy 120 (the biggest-first sort) ← Batch 450 slice: shader 8->9 ties dist (9 == 9) and the stable tie keeps the FIRST-seen before the later — the sort order follows the measured rows
-        assert_eq!(rows[0].total, 2400); // Batch 564 adds two rust_perf rules.
+        assert_eq!(rows[0].total, 2404); // Batch 580 adds two rust_perf + two kernel rules (the infire mining batch).
     }
 
     #[test]
