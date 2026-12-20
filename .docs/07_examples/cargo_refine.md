@@ -87,7 +87,26 @@ caveat; the dry run is the safety net). In a fix run the dep gate
 is automatic: the owning crate's `Cargo.toml` is text-scanned for
 `rustc-hash` and the rule hard-skips when absent (no cargo run needed).
 
+## File scope for local fixes
+
+Starting at `823222824`, the source walker skips symbolic links, including
+links supplied as scan roots. Pass the real path to scan a linked tree.
+On Unix the write path refuses a collected Rust, WGSL or Dockerfile input
+with multiple hard links before applying fixes. Rustfmt checks and formats
+each selected Rust file with child traversal disabled. Selecting a module
+root alone does not authorize formatting its children.
+
+These checks constrain the scanner and formatter. Cargo can still build
+path dependencies and execute build scripts. Use an isolated checkout for
+untrusted projects. For example, to review only one crate, pass its real
+directory to `cargo refine` and then use the same path with `cargo refine fix`.
+
 ## Verify mode (Issue 015)
+
+On builds with `fix_verify`, `fix` enables verification unless explicitly
+disabled with `--no-verify`. The verifier groups changed files by owning
+package and invokes `cargo check --all-targets` for each. This compiles
+unit tests but does not run them or enable every optional feature.
 
 The fix lane's compile gate is verification as tooling — the
 `rust_perf_verify`/`clippy_verify` pattern applied to the edit path

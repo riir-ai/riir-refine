@@ -1,5 +1,5 @@
 # Issue 299: a `cargo refine --fix` run on riir-train left three wrong heals in the sibling katgpt-rs tree — out-of-scope writes, two non-compiling, none reverted
-**Status:** OPEN · two compiler failures reproduced, integration checks pending — filed 2026-12-20 (claude-amo session, amo) from a live observation; report only, the dirty edits were deliberately NOT reverted by the filer (another lane's same-day uncommitted state — the owning run/lane decides).
+**Status:** OPEN · scope and rule guards landed in 823222824, cross-package verification and live restoration pending — filed 2026-12-20 (claude-amo session, amo) from a live observation; report only, the dirty edits were deliberately NOT reverted by the filer (another lane's same-day uncommitted state — the owning run/lane decides).
 **Claimed:** codex-315fca73c257@m3, 1797739759, expires 2026-12-22T04:09:19+00:00
 
 ## Observation (amo, 2026-12-20 ~03:05Z / 10:06 local)
@@ -26,7 +26,7 @@
 - [ ] T1 Reproduce from the three hunks above (they are in katgpt-rs's working tree as of filing; `git -C ../katgpt-rs diff crates/katgpt-pruners` — if already reverted, the table is the specimen).
 - [ ] T2 Scope guard: refuse writes outside the given paths (or outside the invoking repo); test with a path dep in a sibling.
 - [ ] T3 Gate coverage: the compile gate must include every crate whose files were touched, and a `--tests` leg when a touched hunk is under `cfg(test)`; revert on failure, including out-of-tree files.
-- [ ] T4 Rule bounds: `redundant_closure` skips closures whose argument type differs from the callee's parameter type by a deref coercion; `useless_vec` skips when the expected type is pinned to `Vec<_>`. Add both specimens as negative fixtures.
+- [x] T4 Rule bounds: `redundant_closure` skips closures whose argument type differs from the callee's parameter type by a deref coercion; `useless_vec` skips when the expected type is pinned to `Vec<_>`. Add both specimens as negative fixtures.
 - [ ] T5 Whoever owns the run: revert the three hunks in katgpt-rs (or confirm they were reverted) and note it here.
 
 
@@ -54,3 +54,13 @@ The first job stopped before compilation due to a missing mirror declaration.
 Pinned amo jobs `6e04ff5c` and `9fde3fb5` cover the scoped checks and
 failure matrix respectively. Keep the Issue 298 sweep paused pending results
 and verification of the installed executable.
+
+### Guard verification
+
+Commit `823222824` passed the scoped Clippy invocation, 49 focused tests
+and the explicitly invoked Cargo rollback fixture on amo (`6e04ff5c`).
+The fixture now includes a test-only failure. Qualified calls retain the
+closure when the same-file signature census finds a reference parameter.
+Explicit Vec type arguments and typed bindings protect the array rewrite.
+These are syntactic safeguards. Unknown signatures still need verification.
+The staged cross-package test and installed-binary check remain separate.
