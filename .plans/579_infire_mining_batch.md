@@ -1,6 +1,7 @@
 # 579 — Mining batch: cloudflareresearch/infire (kernel_opt + rust_perf + sec)
 
-**Status:** OPEN — staged distill verdict 585 (gate session `a309deb6-6cad-49ac-a1aa-0165e5fff3b2`, round 1 AGREE); claim per the lease law before the first corpus edit.
+**Status:** IN PROGRESS — claimed zed-bcece996@m3; staged distill verdict 585 (gate session `a309deb6-6cad-49ac-a1aa-0165e5fff3b2`, round 1 AGREE).
+**Claimed:** zed-bcece996@m3, 1797777931, expires 2026-12-22T14:45:31Z
 
 Source: `cloudflareresearch/infire` @ `eab00796fc483c44d02a6d22a938896f872643e2` (Apache-2.0, single squashed commit ⇒ every lead PRESENT-at-pin = decision content, never a PR). Research note: `.research/585`. Full candidate table + dedup evidence + caveats live THERE (born-complete); this plan carries only the executable work.
 
