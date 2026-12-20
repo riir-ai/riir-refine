@@ -9,7 +9,10 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 724 entries across 15 categories as of Batch 561 (Plan 576, Research
+//! 728 entries across 15 categories as of Batch 562 (Plan 575, Research
+//! 581, `entries_195`). Four tokenizers patterns cover blockwise class
+//! masks, exact whole-word folds, rank-safe BPE sweeps and scratch reuse.
+//! Prior Batch 561 (Plan 576, Research
 //! 583: the 12-17 delta sweep remainder `rust_perf` half, `entries_194`
 //! ×1 + six count-neutral faces on their owners). R
 //! `phase-keyed-inclusive-interval-scratch-plan` [allocation, suggestion-only
@@ -1264,6 +1267,7 @@ mod entries_191;
 mod entries_192;
 mod entries_193;
 mod entries_194;
+mod entries_195;
 mod entries_20;
 mod entries_21;
 mod entries_22;
@@ -1843,6 +1847,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_192::entries());
     entries.extend(entries_193::entries());
     entries.extend(entries_194::entries());
+    entries.extend(entries_195::entries());
     Corpus::new(entries)
 }
 

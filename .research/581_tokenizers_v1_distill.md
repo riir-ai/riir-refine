@@ -1,5 +1,5 @@
 # Research 581 — huggingface/tokenizers v1.0 distill (the tokenizer/encode family seed)
-**Status:** IN PROGRESS — Plan 575, Batch 562. Source review complete at `a2b5980`. Performance and integration checks pending.
+**Status:** LANDED — Batch 562, [Plan 575](../.plans/575_tokenizers_v1_transcription_batch.md#integration-and-timing). R1 took 5.1–15.7% less time in the fixed ASCII splitter. No end-to-end speedup claim.
 
 ## Source
 
