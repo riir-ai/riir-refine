@@ -6,7 +6,7 @@
 # (default + fix_verify + update_check) built from the REGISTRY only.
 #
 # The dev workspace is never touched: everything happens in a stage dir
-# (/tmp/refine-cratesio-<name>-<version>). The surgery is deterministic text
+# (a fresh private directory under TMPDIR). The surgery is deterministic text
 # rewriting — same ref + same args -> byte-identical manifest.
 #
 # The surgery, item by item (issue 221 Findings B + the P2a world):
@@ -66,6 +66,7 @@
 #
 # Usage:
 #   scripts/cratesio_publish.sh                       # full gate, registry mode
+#   scripts/cratesio_publish.sh --stage-only --keep-stage  # inspect manifest offline
 #   scripts/cratesio_publish.sh --kc-source sibling   # pre-P1 surgery gate
 #   scripts/cratesio_publish.sh --ref v0.4.8 --name riir-refine \
 #       --version 0.4.8 --kc-version 0.4.2
@@ -80,7 +81,8 @@ set -eu
 # cargo-refine forever — renaming it would break the `cargo refine` verb.
 NAME=riir-refine
 BIN=cargo-refine
-VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+VERSION=
+STAGE_ONLY=0
 KC_VERSION=0.5.0   # the P1 cascade version cargo-refine 0.5.0/0.5.1 shipped against
 KC_SOURCE=registry
 REF=HEAD
@@ -93,6 +95,7 @@ while [ $# -gt 0 ]; do
         --kc-version) KC_VERSION=$2; shift 2 ;;
         --kc-source) KC_SOURCE=$2; shift 2 ;;
         --ref) REF=$2; shift 2 ;;
+        --stage-only) STAGE_ONLY=1; shift ;;
         --keep-stage) KEEP_STAGE=1; shift ;;
         *) echo "unknown arg: $1" >&2; exit 2 ;;
     esac
@@ -101,23 +104,40 @@ done
 [ "$KC_SOURCE" = registry ] || [ "$KC_SOURCE" = sibling ] || {
     echo "--kc-source must be registry|sibling" >&2; exit 2; }
 
-STAGE="/tmp/refine-cratesio-$NAME-$VERSION"
+if [ "$STAGE_ONLY" = 1 ] && [ "${CARGO_REFINE_PUBLISH_CONFIRM:-}" = yes ]; then
+    echo "FAIL: --stage-only cannot publish" >&2
+    exit 2
+fi
 REPO=$(git rev-parse --show-toplevel)
 KC_PATH=$(cd "$REPO" && realpath "../katgpt-rs/crates/katgpt-core" 2>/dev/null || echo "")
 if [ "$KC_SOURCE" = sibling ] && [ ! -d "$KC_PATH" ]; then
     echo "FAIL: --kc-source sibling needs the katgpt-rs checkout beside the repo" >&2; exit 2
 fi
 
-echo "== cratesio_publish: name=$NAME version=$VERSION kc=$KC_VERSION@$KC_SOURCE ref=$REF"
-
-# ── 1. stage the ref tree ────────────────────────────────────────────────────
-rm -rf "$STAGE"
-mkdir -p "$STAGE"
-git -C "$REPO" archive "$REF" | tar -x -C "$STAGE"
-# Issue 225: the crates.io lane marker — the ref's commit, resolved NOW
-# (the registry build has no git to ask).
-REF_COMMIT=$(git -C "$REPO" rev-parse --short=12 "$REF^{commit}") \
-  || { echo "FAIL: --ref $REF does not resolve to a commit" >&2; exit 2; }
+# Resolve once, before staging. A branch can move between archive and stamp.
+REV=$(git -C "$REPO" rev-parse --verify --end-of-options "$REF^{commit}") \
+  || { echo "FAIL: --ref must identify a commit" >&2; exit 2; }
+REF_COMMIT=$(git -C "$REPO" rev-parse --short=12 "$REV")
+# Keep the tar outside the extracted tree and check both commands under POSIX sh.
+PARENT=$(CDPATH= cd "${TMPDIR:-/tmp}" && pwd -P)
+WORK=$(mktemp -d "$PARENT/refine-cratesio.XXXXXXXX")
+if [ "$STAGE_ONLY" = 1 ] && [ "$KEEP_STAGE" = 0 ]; then
+    trap 'rm -rf "$WORK"' EXIT
+fi
+STAGE="$WORK/source"
+echo "   staging directory: $STAGE"
+mkdir "$STAGE"
+git -C "$REPO" archive --format=tar --output="$WORK/ref.tar" "$REV"
+tar -x -f "$WORK/ref.tar" -C "$STAGE"
+rm "$WORK/ref.tar"
+[ -f "$STAGE/Cargo.toml" ] && [ ! -L "$STAGE/Cargo.toml" ] \
+  || { echo "FAIL: missing regular package manifest" >&2; exit 1; }
+if [ -z "$VERSION" ]; then
+    VERSION=$(sed -n '/^\[package\]$/,/^\[/s/^version = "\(.*\)"$/\1/p' "$STAGE/Cargo.toml")
+    [ -n "$VERSION" ] || { echo "FAIL: missing package version" >&2; exit 1; }
+fi
+echo "== cratesio_publish: name=$NAME version=$VERSION kc=$KC_VERSION@$KC_SOURCE ref=$REV"
+rm -f "$STAGE/cratesio_lane.stamp"
 printf '%s\n' "$REF_COMMIT" > "$STAGE/cratesio_lane.stamp"
 echo "   lane marker: cratesio_lane.stamp = $REF_COMMIT"
 # Nested workspaces / non-packaged dirs the stage must not carry (their
@@ -510,9 +530,6 @@ for kept in elo_k_eff gw_corpus coverage_gap_event seat_rerank l4_lora kernel_op
   fi
 done
 
-cd "$STAGE"
-export CARGO_TARGET_DIR="$STAGE/target"
-
 # The surgery changes the dep set, so the staged lock is stale by
 # construction — drop it here and let metadata/build regenerate a lock that
 # matches the GENERATED manifest (verdict round-2 fix 3: publish rides
@@ -520,12 +537,20 @@ export CARGO_TARGET_DIR="$STAGE/target"
 # both).
 rm -f "$STAGE/Cargo.lock"
 
+if [ "$STAGE_ONLY" = 1 ]; then
+    echo "   manifest checks only; dependency resolution, build and publication skipped"
+    exit 0
+fi
+
+cd "$STAGE"
+export CARGO_TARGET_DIR="$STAGE/target"
+
 # ── 3. metadata resolve + the ZERO path-dep assertion (registry mode) ───────
-cargo metadata --format-version 1 > "$STAGE/metadata.json" 2>/dev/null \
-  || { echo "FAIL: cargo metadata could not resolve the generated manifest" >&2; exit 1; }
+cargo metadata --format-version 1 > "$STAGE/metadata.json" 2>"$WORK/metadata.log" \
+  || { echo "FAIL: cargo metadata could not resolve the generated manifest (see $WORK/metadata.log)" >&2; exit 1; }
 PATH_DEPS=$(python3 -c '
 import json
-md = json.load(open("'"$STAGE"'/metadata.json"))
+md = json.load(open("metadata.json", encoding="utf-8"))
 paths = sorted({d["name"] for p in md["packages"] for d in p["dependencies"] if d.get("path")})
 print(",".join(paths))')
 if [ "$KC_SOURCE" = registry ]; then
@@ -613,8 +638,9 @@ else
     echo "   publish REFUSED (owner-gated P3): set CARGO_REFINE_PUBLISH_CONFIRM=yes to run"
 fi
 
-if [ "$KEEP_STAGE" = 0 ] && [ -n "${CARGO_TARGET_DIR:-}" ]; then
-    rm -rf "$CARGO_TARGET_DIR"
+if [ "$KEEP_STAGE" = 0 ]; then
+    cd "$REPO"
+    rm -rf "$WORK"
 fi
 if [ "$KC_SOURCE" = registry ]; then
     echo "== VERDICT: green"
