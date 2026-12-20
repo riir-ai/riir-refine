@@ -39,7 +39,7 @@ Every repo in the order above has a same-day fix commit (or a filed residue issu
 
 ## Progress
 
-- [ ] riir-infer — dry + fix + residue
+- [ ] riir-infer — dry + fix + residue — queued as amo rig job `01a29180-7406` (Shared 8c, worktree `../riir-infer-sweep298` @ `862a5e81`, logs `~/.local/state/sweep298/`) — the rig queue IS the quiet-box gate
 - [ ] riir-train — dry + fix + residue
 - [ ] riir-ai — dry + fix + residue
 - [ ] riir-rethink — dry + fix + residue
