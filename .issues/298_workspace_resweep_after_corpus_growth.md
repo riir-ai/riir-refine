@@ -39,7 +39,7 @@ Every repo in the order above has a same-day fix commit (or a filed residue issu
 
 ## Progress
 
-- [ ] riir-infer — dry + fix + residue — queued as amo rig job `01a29180-7406` (Shared 8c, worktree `../riir-infer-sweep298` @ `862a5e81`, logs `~/.local/state/sweep298/`) — the rig queue IS the quiet-box gate
+- [ ] riir-infer — dry + fix + residue — job `01a29180-7406` CANCELLED before start (2026-12-20 ~04:20Z): **sweep GATED on Issue 299 T2+T3** — the fix lane writes into path-dep siblings (`../katgpt-rs` live) and its compile gate did not revert them; re-queue only after the scope guard lands + cargo-refine reinstalled, and still run under `--mirror katgpt-rs@<sha>` as belt-and-braces
 - [ ] riir-train — dry + fix + residue
 - [ ] riir-ai — dry + fix + residue
 - [ ] riir-rethink — dry + fix + residue
