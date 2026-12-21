@@ -1,6 +1,8 @@
 # Plan 588: NeuralSplice mining batch (plan-first; queued from Research 594)
 
-**Status:** QUEUED — claim before any corpus edit; batch number allocates at claim time
+**Status:** CLAIMED (in flight) — Batch 565 allocated at claim
+
+**Claimed:** zed-m3-b565-neuralsplice@m3, 1797868202, expires 2026-12-23T15:50:02Z
 
 **Date:** 2026-12-21
 **Source:** github.com/joshuaswarren/neuralsplice @ `149dc4d12baaf737a668f14c3f8d82ac52e8380a` (Apache-2.0); Research 594 is the verdict of record
