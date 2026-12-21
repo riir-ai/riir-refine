@@ -192,6 +192,13 @@ fn find_loop_capacity(stmts: &[Stmt], ident: &syn::Ident) -> Option<Cap> {
         if let Some(cap) = loop_capacity(stmt, ident) {
             return Some(cap);
         }
+        // A declined repetition that still pushes (inner-loop/closure push,
+        // `while`, unknown iterator) must stop the scan: descending into its
+        // body would size from an inner header the outer loop multiplies
+        // (Issue 301 class A).
+        if repetition_pushes(stmt, ident) {
+            return None;
+        }
         for nested in super::stmt_nested_blocks(stmt) {
             if let Some(cap) = find_loop_capacity(&nested.stmts, ident) {
                 return Some(cap);
@@ -213,12 +220,7 @@ fn array_iter_push_loop<'a>(
     let Expr::Array(_) = &*fl.expr else {
         return None;
     };
-    let mut scan = PushScan {
-        ident,
-        found: false,
-    };
-    scan.visit_block(&fl.body);
-    if !scan.found {
+    if !pushes_bounded_by_loop(&fl.body, ident) {
         return None;
     }
     Some((fl, &fl.expr))
@@ -396,12 +398,7 @@ fn loop_capacity(stmt: &Stmt, ident: &syn::Ident) -> Option<Cap> {
     let Stmt::Expr(Expr::ForLoop(fl), _) = stmt else {
         return None;
     };
-    let mut scan = PushScan {
-        ident,
-        found: false,
-    };
-    scan.visit_block(&fl.body);
-    if !scan.found {
+    if !pushes_bounded_by_loop(&fl.body, ident) {
         return None;
     }
     capacity_from_iter(&fl.expr)
@@ -684,16 +681,65 @@ impl<'ast> Visit<'ast> for LaterLetScan<'_> {
     }
 }
 
+/// True iff `stmt` is a repetition (`for`/`while`/`loop`) whose body pushes
+/// to `ident` anywhere.
+fn repetition_pushes(stmt: &Stmt, ident: &syn::Ident) -> bool {
+    let Stmt::Expr(expr, _) = stmt else {
+        return false;
+    };
+    let body = match expr {
+        Expr::ForLoop(e) => &e.body,
+        Expr::While(e) => &e.body,
+        Expr::Loop(e) => &e.body,
+        _ => return false,
+    };
+    PushScan::of(body, ident).found
+}
+
+/// True iff the loop body pushes to `ident` and every such push runs at most
+/// once per outer iteration — a push inside an inner loop/closure runs a
+/// multiple of the outer trip count, so the header under-counts (Issue 301
+/// class A).
+fn pushes_bounded_by_loop(body: &syn::Block, ident: &syn::Ident) -> bool {
+    let scan = PushScan::of(body, ident);
+    scan.found && !scan.multiplied
+}
+
 /// Immutable scan: is there a `<ident>.push(_)` method call anywhere in the
-/// loop body (including nested ifs + closures)?
+/// loop body (including nested ifs), and does any such push sit inside an
+/// inner repetition (`for`/`while`/`loop`/closure) — where the outer header
+/// no longer bounds the push count?
 struct PushScan<'a> {
     ident: &'a syn::Ident,
     found: bool,
+    /// Inner-repetition nesting depth below the scanned loop body.
+    depth: u32,
+    /// A push was seen at `depth > 0` (the outer trip count under-counts).
+    multiplied: bool,
+}
+
+impl<'a> PushScan<'a> {
+    fn of(body: &syn::Block, ident: &'a syn::Ident) -> Self {
+        let mut scan = PushScan {
+            ident,
+            found: false,
+            depth: 0,
+            multiplied: false,
+        };
+        scan.visit_block(body);
+        scan
+    }
+
+    fn nested<F: FnOnce(&mut Self)>(&mut self, f: F) {
+        self.depth += 1;
+        f(self);
+        self.depth -= 1;
+    }
 }
 
 impl<'ast> Visit<'ast> for PushScan<'_> {
     fn visit_expr_method_call(&mut self, e: &'ast syn::ExprMethodCall) {
-        if self.found {
+        if self.multiplied {
             return;
         }
         if e.method == "push"
@@ -701,9 +747,28 @@ impl<'ast> Visit<'ast> for PushScan<'_> {
             && matches!(&*e.receiver, Expr::Path(p) if p.path.is_ident(self.ident))
         {
             self.found = true;
+            if self.depth > 0 {
+                self.multiplied = true;
+            }
             return;
         }
         syn::visit::visit_expr_method_call(self, e);
+    }
+
+    fn visit_expr_for_loop(&mut self, e: &'ast syn::ExprForLoop) {
+        self.nested(|s| syn::visit::visit_expr_for_loop(s, e));
+    }
+
+    fn visit_expr_while(&mut self, e: &'ast syn::ExprWhile) {
+        self.nested(|s| syn::visit::visit_expr_while(s, e));
+    }
+
+    fn visit_expr_loop(&mut self, e: &'ast syn::ExprLoop) {
+        self.nested(|s| syn::visit::visit_expr_loop(s, e));
+    }
+
+    fn visit_expr_closure(&mut self, e: &'ast syn::ExprClosure) {
+        self.nested(|s| syn::visit::visit_expr_closure(s, e));
     }
 }
 
@@ -961,6 +1026,58 @@ mod tests {
             .is_none(),
             "while loops have no capacity source"
         );
+    }
+
+    /// Issue 301 class A — the katgpt-rs `graft.rs` specimen: three nested
+    /// loops push 12 times; the outer header says 2.
+    #[test]
+    fn push_in_inner_loop_skipped() {
+        assert!(
+            propose_fix(
+                "vec-with-capacity",
+                "fn f() -> Vec<u16> {\n    let mut v = Vec::new();\n    for a in 0..2u16 {\n        \
+                 for b in 0..3u16 { v.push(a + b); }\n    }\n    v\n}"
+            )
+            .is_none(),
+            "a push inside an inner for-loop is not bounded by the outer trip count"
+        );
+        assert!(
+            propose_fix(
+                "vec-with-capacity",
+                "fn f(n: usize) -> Vec<usize> {\n    let mut v = Vec::new();\n    for i in 0..n {\n        \
+                 let mut k = 0;\n        while k < i { v.push(k); k += 1; }\n    }\n    v\n}"
+            )
+            .is_none(),
+            "a push inside an inner while-loop is not bounded by the outer trip count"
+        );
+    }
+
+    /// Issue 301 class A — a closure in the body may run any number of times.
+    #[test]
+    fn push_in_closure_skipped() {
+        assert!(
+            propose_fix(
+                "vec-with-capacity",
+                "fn f(rows: &[Vec<u32>]) -> Vec<u32> {\n    let mut v = Vec::new();\n    \
+                 for r in rows.iter() { r.iter().for_each(|x| v.push(*x)); }\n    v\n}"
+            )
+            .is_none(),
+            "a push inside a closure is not bounded by the outer trip count"
+        );
+    }
+
+    /// Issue 301 class A guard: a same-level push beside an inner loop that
+    /// does NOT push still gets the outer capacity.
+    #[test]
+    fn inner_loop_without_push_keeps_capacity() {
+        let out = propose_fix(
+            "vec-with-capacity",
+            "fn f(items: &[u32]) -> Vec<u32> {\n    let mut v = Vec::new();\n    \
+             for x in items.iter() {\n        let mut s = 0;\n        for y in 0..3u32 { s += y; }\n        \
+             v.push(*x + s);\n    }\n    v\n}",
+        )
+        .expect("same-level push keeps the rewrite");
+        assert!(out.contains("Vec::with_capacity(items.len())"), "{out}");
     }
 
     #[test]
