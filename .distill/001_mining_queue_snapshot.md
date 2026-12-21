@@ -1,3 +1,5 @@
+> [Plan 585](../.plans/585_clippy_drain.md) screened drain_collect and extend_with_drain. [Research 591](../.research/591_clippy_drain.md) records both review-only decisions.
+
 > [Plan 584](../.plans/584_clippy_map_dispatch.md) keeps flat_map_identity and unnecessary_map_on_constructor review-only. [Research 590](../.research/590_clippy_map_dispatch.md) shows two silent output changes and a borrow error.
 
 > [Plan 583](../.plans/583_clippy_owned_receivers.md) screened implicit_clone and unnecessary_to_owned. Both remain review-only because compiling edits changed method dispatch or clone order. [Research 589](../.research/589_clippy_owned_receivers.md) includes the executable control and counterexamples.

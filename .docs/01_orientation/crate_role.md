@@ -4,6 +4,16 @@
 `cargo clippy` warnings. It is NOT a game concern, NOT a training repo,
 NOT a chain repo.
 
+## Workspace tiers
+
+The root package provides the shared rule engine. The
+[`riir-refine-fixer`](../../crates/riir-refine-fixer/src/lib.rs) crate
+includes `fixer_regate`, which compares prompting and local pre-processing.
+[`riir-refine-trainer`](../../crates/riir-refine-trainer/src/lib.rs)
+includes `kat_drain`, which prepares queued misses for the trainer window
+and checks redaction before export. Select either package explicitly with
+Cargo’s `-p` option.
+
 ## The domain test
 
 > Does this code serve a **developer tooling** concern (clippy lint

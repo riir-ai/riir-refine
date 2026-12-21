@@ -129,3 +129,7 @@ strings. A trait taking `&self` can intercept either replacement.
 a successful build can lose appended text or change a suffix check.
 
 [Plan 571](../../.plans/571_clippy_method_pairs.md) (claim `2d498f24`) excluded generic find_map and as_deref rewrites. [Research 577](../../.research/577_clippy_method_pairs.md) reproduces the callback count and receiver dispatch differences.
+
+[Plan 585](../../.plans/585_clippy_drain.md) keeps `drain_collect` and
+`extend_with_drain` review-only. [Research 591](../../.research/591_clippy_drain.md)
+records source capacity changes and the mutable-reference control.
