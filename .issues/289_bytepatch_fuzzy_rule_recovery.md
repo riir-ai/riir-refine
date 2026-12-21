@@ -1,6 +1,6 @@
 # 289 — Can BytePatch recover missed Rust rule matches?
-**Status:** OPEN · deterministic hex fix shipped in 0.6.1 · research results recorded in katgpt-rs `743aadc04` · insufficient independent support for training · no ranking promotion
-**Claimed:** codex-byte289@m3, 1797670342, expires 2026-12-21T08:52:22+00:00
+**Status:** TRIGGER-GATED (status synced 2026-12-21 to the holder's 2026-12-20 record) — T1 reopens only on independent projects with actionable misses beyond the updated proposer at ranks 1 and 5; T2–T4 gated on that evidence; T5 interim write-back done (katgpt-rs `743aadc04`) · deterministic hex fix shipped in 0.6.1 · research results recorded in katgpt-rs `743aadc04` · insufficient independent support for training · no ranking promotion
+**Lease closed:** codex-byte289@m3, 1797670342, was expires 2026-12-21T08:52:22+00:00 — folded 2026-12-21 ~12:5xZ by the riir-ai housekeeping sweep (claude@amo): lease expired with no 289 activity since `f541291e` (34 h); the holder's own 2026-12-20 row discharged T5's interim write-back (katgpt-rs `743aadc04`) and gated T1 reopening on independent-project evidence, so nothing under the lease was pending.
 
 Adapt the conditional classifier idea from [riir-rethink Issue 073](../../riir-rethink/.issues/073_bytepatch_esc_veto.md) to [Research 710](../../katgpt-rs/.research/710_Pixel_RGB_Chained_Head_Fusion.md). Can raw bytes identify applicable clippy_lints and rust_perf rules beyond the existing matcher at a fixed review budget? The verb checkpoint and RGB kernel timings provide no evidence of code recall or speed.
 
