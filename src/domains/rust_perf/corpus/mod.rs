@@ -9,6 +9,22 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
+//! 732 entries across 15 categories as of Batch 580 (Plan 579, Research
+//! 585, `entries_197`). The infire suggestions cover the penalty-history
+//! per-row clone and the PP1 pre-retirement hook. Batch 565 (Plan 588,
+//! Research 594, `entries_198`): the `NeuralSplice` rules —
+//! `staged-batch-send-capacity-adapts-to-socket-split` [io, suggestion-tier
+//! decision content: one send call per staged batch, a split send halves the
+//! batch's byte capacity toward the 64 KiB floor, a clean send doubles back,
+//! the stall flush releases the partial batch — joshuaswarren/neuralsplice @
+//! `149dc4d12` Apache-2.0] + `asymmetric-cost-ema-one-sided-interference-evidence`
+//! [measurement-honesty, the cleanest new atom: interference only ever adds
+//! wall time, so a faster round is stronger evidence than a slower one —
+//! DOWN 0.5 / UP 0.2] + TWO count-neutral faces on their owners (the
+//! two-probe catch-up law on `entries_145`'s reprobe-backoff rule; the
+//! exact-rational bandit + WHT detection face on `regime-epoch`, same
+//! file) + the advisory-liveness face on `entries_53`'s seqlock rule + the
+//! pool-seeded-priors face on `gpu_161`'s measured-round-cost rule. Prior
 //! 730 entries across 15 categories as of Batch 564 (Plan 578, Research
 //! 581, `entries_196`). The new suggestions cover rank-based pair grids
 //! and post-prefix length buckets. Prior Batch 562 (Plan 575, Research
@@ -1272,6 +1288,7 @@ mod entries_194;
 mod entries_195;
 mod entries_196;
 mod entries_197;
+mod entries_198;
 mod entries_20;
 mod entries_21;
 mod entries_22;
@@ -1854,6 +1871,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_195::entries());
     entries.extend(entries_196::entries());
     entries.extend(entries_197::entries());
+    entries.extend(entries_198::entries());
     Corpus::new(entries)
 }
 

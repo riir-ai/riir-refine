@@ -2029,6 +2029,7 @@ mod entries_gpu_218;
 mod entries_gpu_219;
 mod entries_gpu_22;
 mod entries_gpu_220;
+mod entries_gpu_221;
 mod entries_gpu_23;
 mod entries_gpu_24;
 mod entries_gpu_25;
@@ -2305,6 +2306,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_218::entries());
     entries.extend(entries_gpu_219::entries());
     entries.extend(entries_gpu_220::entries());
+    entries.extend(entries_gpu_221::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -3754,6 +3756,11 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             // equal-cost flattened grid.
             "memset-as-compute-graph-node",
             "equal-cost-tile-flattened-schedule",
+            // Batch 565 +1 (Plan 588 / Research 594, the NeuralSplice kernel
+            // half): the engine-level capability-delegation refusal — probe
+            // the engine's live native-speculation status, delegate, never
+            // stack two drafters (R4).
+            "engine-native-speculation-capability-delegation-refuses-double-speculation",
             // Batch 256 +1 (the TensorFold +988 campaign, Plan 260 / Research
             // 291): the NAMED lead — the selected-prefix relocation before
             // eviction, the overlap-safe move order, the one counted restore

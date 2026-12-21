@@ -2766,3 +2766,23 @@ fn bearer_redirect_policy_is_suggest_only_and_matches_the_decision_fixture() {
     assert!(fixture.contains(policy));
     assert!(rule.buggy_code.contains("initial.1 == next.1"));
 }
+
+/// Batch 565 — the F2 face lands on the wire-decode rule's owner
+/// (Plan 588 / Research 594, the `NeuralSplice` sec half).
+#[test]
+fn batch565_face_lands_on_wire_decode_owner() {
+    let all = entries();
+    let r = all
+        .iter()
+        .find(|r| r.rule_id == "wire-decode-bounded-fieldwise-never-caller-pointer")
+        .expect("wire-decode owner present");
+    assert!(
+        r.sec_concept
+            .contains("FACE (Batch 565, Plan 588 / Research 594"),
+        "the XKV receiver second-instance face must be present"
+    );
+    assert!(
+        r.sec_concept.contains("149dc4d12"),
+        "the face must cite the NeuralSplice pin"
+    );
+}

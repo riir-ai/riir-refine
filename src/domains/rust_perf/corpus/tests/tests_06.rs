@@ -7847,7 +7847,7 @@ fn batch580_faces_land_on_owners() {
     }
 }
 
-/// Batch 580 — the two entries_58 faces both landed (the scratch-budget
+/// Batch 580 — the two `entries_58` faces both landed (the scratch-budget
 /// + oversized-clamp pair on one host).
 #[test]
 fn batch580_entries58_carries_both_faces() {
@@ -7866,4 +7866,60 @@ fn batch580_entries58_carries_both_faces() {
         notes.contains("pages.min(self.capacity)"),
         "oversized-clamp face"
     );
+}
+
+/// Batch 565 — the two new rules parse, carry notes, and hold their
+/// categories (Plan 588 / Research 594, the `NeuralSplice` batch).
+#[test]
+fn batch565_pseudocode_parses() {
+    let corpus = build_perf_seed_corpus();
+    for (id, category) in [
+        ("staged-batch-send-capacity-adapts-to-socket-split", "io"),
+        (
+            "asymmetric-cost-ema-one-sided-interference-evidence",
+            "measurement-honesty",
+        ),
+    ] {
+        let mut matches = corpus.entries.iter().filter(|r| r.rule_id == id);
+        let rule = matches.next().expect("missing Batch 565 rule");
+        assert!(matches.next().is_none(), "duplicate {id}");
+        assert_eq!(rule.category, category);
+        assert!(rule.context_notes.is_some());
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(rule.bench_spec.is_none(), "{id} is decision-content");
+    }
+}
+
+/// Batch 565 — the count-neutral faces land on their OWNERS (one grep per
+/// host: the face token, the source pin, and the host's own name never move).
+#[test]
+fn batch565_faces_land_on_owners() {
+    let corpus = build_perf_seed_corpus();
+    for (host, needle) in [
+        (
+            "silent-measurement-expiry-reprobe-backoff",
+            "FACE (Batch 565, Plan 588 / Research 594 — the TWO-PROBE CATCH-UP instance",
+        ),
+        (
+            "regime-epoch-invalidates-learned-prices",
+            "FACE (Batch 565, Plan 588 / Research 594 — the WHT-DETECTION",
+        ),
+        (
+            "seqlock-copy-read-unlatched",
+            "FACE (Batch 565, Plan 588 / Research 594 — the ADVISORY-PUBLISHER LIVENESS instance",
+        ),
+    ] {
+        let host_entry = corpus
+            .entries
+            .iter()
+            .find(|e| e.rule_id == host)
+            .unwrap_or_else(|| panic!("host {host} present"));
+        let notes = host_entry.context_notes.as_deref().unwrap_or_default();
+        assert!(
+            notes.contains(needle),
+            "host {host} carries the Batch 565 face"
+        );
+    }
 }
