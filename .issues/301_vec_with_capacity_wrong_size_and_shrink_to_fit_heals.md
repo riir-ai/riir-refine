@@ -1,5 +1,6 @@
 # Issue 301: fix-lane wrote ~50 wrong-sized `Vec::with_capacity` heals + 24 unrequested `shrink_to_fit` into katgpt-rs (2026-12-21 08:36 +07)
 **Status:** OPEN — filed 2026-12-21 (claude leftover-sweep lane @amo); specimen preserved at katgpt-rs `refs/backup/dirty-20261221` (worktree healed to HEAD `52b91cfe2`, nothing lost). Unclaimed. Sibling of Issue 299 (same katgpt-rs dirt carried 299's two T5 hunks — see §Relation).
+**Claimed:** katgpt-rs-3c@amo, 1797829387, expires 2026-12-23T06:00:00+00:00
 
 ## Observation
 
