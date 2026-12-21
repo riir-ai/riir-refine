@@ -4,7 +4,7 @@
 
 > **Source:** github.com/joshuaswarren/neuralsplice @ `149dc4d12baaf737a668f14c3f8d82ac52e8380a` (Apache-2.0, v1.0.0 2026-12-20, tree read 2026-12-21); blog joshuawarren.com/blog/neuralsplice-1-0/ + release v1.0.0 notes (the pitch: "an AI inside an AI", cross-engine KV sharing (OECP-1/xkv-bridge), 0.4 µs CPU "Neural Reflex", ANE "Neural Conductor", 2.28x/83.3x headline claims)
 > **Date:** 2026-12-21
-> **Verdict gate:** session `bfb63af5-e345-471b-801d-544c9899f118` r1 REVISE (dedup corrections folded below; all reviewer owner-claims coordinator-verified by grep at HEAD) → r2 pending
+> **Verdict gate:** session `bfb63af5-e345-471b-801d-544c9899f118` r1 REVISE (dedup corrections folded below; all reviewer owner-claims coordinator-verified by grep at HEAD) → r2 AGREE (same session, 2026-12-21; the folding-commit condition — Plan 588's R2 line `exposure`→`expiry` — discharged in the recording commit; the verdict of record stands in the Verdict Gate section below)
 > **Related:** riir-refine corpus specdec-control family (B398, B474-T2, B525, B526, gpu_29, gpu_91, entries_145, entries_gpu_10); league lanes riir-ai `.docs/09_performance/`
 
 ---
