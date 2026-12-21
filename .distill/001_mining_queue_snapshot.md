@@ -1,3 +1,5 @@
+> [Plan 583](../.plans/583_clippy_owned_receivers.md) screened implicit_clone and unnecessary_to_owned. Both remain review-only because compiling edits changed method dispatch or clone order. [Research 589](../.research/589_clippy_owned_receivers.md) includes the executable control and counterexamples.
+
 > [Plan 582](../.plans/582_clippy_filter_extract.md) (claim `85b8a8c9`) closed with both `iter_filter_is_some` and `iter_filter_is_ok` review-only. [Research 588](../.research/588_clippy_filter_extract.md) shows a compiling dispatch change from 4 to 204 after collection.
 
 > [Plan 581](../.plans/581_clippy_slice_receivers.md) closed 2026-12-20. Keep iter_next_slice and iter_cloned_collect review-only. [Research 587](../.research/587_clippy_slice_receivers.md) shows why both method lookups matter.
