@@ -1,5 +1,5 @@
 # Issue 301: fix-lane wrote ~50 wrong-sized `Vec::with_capacity` heals + 24 unrequested `shrink_to_fit` into katgpt-rs (2026-12-21 08:36 +07)
-**Status:** OPEN — filed 2026-12-21 (claude leftover-sweep lane @amo); specimen preserved at katgpt-rs `refs/backup/dirty-20261221` (worktree healed to HEAD `52b91cfe2`, nothing lost). Unclaimed. Sibling of Issue 299 (same katgpt-rs dirt carried 299's two T5 hunks — see §Relation).
+**Status:** OPEN — T2 LANDED `5992a5e1` (class A fixed: pushes inside inner loops/closures decline). B/C reclassified BY-DESIGN, pinned by existing tests. D is a deliberate rewrite, now also covered by the class-A guard. Remaining: T1/T5 (writer + scope provenance) and T4 (the `shrink_to_fit` posture decision). Specimen at katgpt-rs `refs/backup/dirty-20261221` (amo-local; worktree healed to HEAD `52b91cfe2`). Sibling of Issue 299 (see §Relation).
 **Claimed:** katgpt-rs-3c@amo, 1797829387, expires 2026-12-23T06:00:00+00:00
 
 ## Observation
@@ -23,10 +23,12 @@ None of A–E is a lint katgpt-rs's clippy config reports (no pedantic/nursery) 
 ## Tasks
 
 - [ ] T1 Identify the rule(s) that emitted A–E (grep the rule table for `with_capacity` / `shrink_to_fit` rewrites) and the run that wrote at 08:36 (fix-lane run record / trajectory `ev:` rows of that minute, if captured).
-- [ ] T2 Capacity inference: emit `with_capacity` ONLY when the push count is a single unconditional loop over a statically-known trip count (product of nested trip counts when all are static and unconditional); otherwise skip. Negative fixtures: specimens A, B, D.
-- [ ] T3 Render the capacity as an integer expression without the range-bound's type suffix (specimen C fixture).
+- [x] T2 Capacity inference — **LANDED `5992a5e1`**: `PushScan` tracks repetition depth (for/while/loop/closure); a push at depth > 0 declines; a declined repetition that still pushes stops the nested-block descent (which otherwise sized from the INNER header). Fixtures `push_in_inner_loop_skipped`, `push_in_closure_skipped`, `inner_loop_without_push_keeps_capacity`. Original wording: emit `with_capacity` ONLY when the push count is a single unconditional loop over a statically-known trip count (product of nested trip counts when all are static and unconditional); otherwise skip. Negative fixtures: specimens A, B, D.
+- [x] T3 BY-DESIGN, no change: `usize_suffix_bound_kept` pins `0..4usize` → `with_capacity(4usize)` on purpose (the suffix is the usize proof), and `suffixed_int_bound_gets_suffix_stripped` handles non-usize suffixes. Class B is also by design: `push_in_nested_if_counts` pins an upper-bound reserve for conditional pushes. Original wording: Render the capacity as an integer expression without the range-bound's type suffix (specimen C fixture).
 - [ ] T4 `shrink_to_fit` insertion: gate off unless the invoking repo's clippy reports the lint that motivates it; negative fixture = `ropd_rubric/types.rs:163`.
 - [ ] T5 Scope: confirm whether this run was given katgpt-rs (in-scope → T2–T4 only) or a sibling path (→ Issue 299's scope guard regressed on `4c5347c0f8df`+).
+
+**Reclassification (2026-12-21, after reading the proposer):** A = real defect (fixed). B, C = deliberate and test-pinned (an over-reserve upper bound never reallocates). D = the deliberate array temp-binding rewrite (`array_iter_push_loop`/`temp_binding_edits`), now behind the same class-A guard. E = the deliberate `shrink_to_fit_after_build` rust_perf proposer. Open question (T4): should the `rust_perf` domain run at all on a repo whose clippy config does not report these lints?
 
 ## Relation
 
