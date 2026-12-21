@@ -1148,7 +1148,7 @@ auto-apply.
 
 | Rule | Rewrite | Notes |
 |---|---|---|
-| `vec-with-capacity` | `Vec::new()`/`vec![]` + push loop → `Vec::with_capacity(<cap>)` | capacity only from unambiguous sources (`0..n`, `0..=n`, `&path`, `path.iter()`); bare-path iterables skipped (could be `.len()`-less iterators) |
+| `vec-with-capacity` | `Vec::new()`/`vec![]` + push loop → `Vec::with_capacity(<cap>)` | capacity only from unambiguous sources (`0..n`, `0..=n`, `&path`, `path.iter()`); bare-path iterables skipped (could be `.len()`-less iterators); a push inside an inner `for`/`while`/`loop`/closure declines, and a declined repetition that still pushes stops the nested-block descent (the outer header under-counts; Issue 301, fixed `5694aa61`) |
 | `entry-vs-contains-insert` | `if !m.contains_key(&k) { m.insert(k, v); }` → `m.entry(k).or_insert(v);` | statement-level rewrite (preserves `()` type); walks all stmts file-wide |
 | `static-str` | `-> String { "lit".to_string() }` → `-> &'static str { "lit" }` | signature-visible (return type); `.to_owned()` + `String::from` forms too |
 | `bool-to-bitpack` | `flags: &[bool]` count → `flags: &[u64]` + `count_ones().sum()` | signature-visible (param type); param name preserved (no rename hazards) |
