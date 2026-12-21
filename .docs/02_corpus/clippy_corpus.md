@@ -8,6 +8,8 @@ A diagnostic alone does not establish a safe edit. [Batch 533](../../.research/5
 
 [Plan 567](../../.plans/567_clippy_byte_and_char_access.md) (claim `aacf2b89`) excluded bytes_nth and chars_next_cmp. Both replacements compiled and changed results through local traits. See [the dispatch fixture](../../.research/571_clippy_byte_and_char_access.md).
 
+[Plan 584](../../.plans/584_clippy_map_dispatch.md) keeps flat_map_identity and unnecessary_map_on_constructor review-only. [Research 590](../../.research/590_clippy_map_dispatch.md) shows two silent output changes and a borrow error.
+
 [Plan 583](../../.plans/583_clippy_owned_receivers.md) screened implicit_clone and unnecessary_to_owned. Both remain review-only because compiling edits changed method dispatch or clone order. [Research 589](../../.research/589_clippy_owned_receivers.md) includes the executable control and counterexamples.
 
 [Plan 582](../../.plans/582_clippy_filter_extract.md) (claim `85b8a8c9`) closed with both `iter_filter_is_some` and `iter_filter_is_ok` review-only. [Research 588](../../.research/588_clippy_filter_extract.md) shows a compiling dispatch change from 4 to 204 after collection.
