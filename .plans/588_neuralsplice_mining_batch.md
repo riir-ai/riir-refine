@@ -2,7 +2,7 @@
 
 **Status:** LANDED — Batch 565 (see the landing commit; every task below `[x]`; the R2/R5/R6/R7 face-or-rule adjudications recorded in the entries)
 
-**Claimed:** zed-m3-b565-neuralsplice@m3, 1797868202, expires 2026-12-23T15:50:02Z
+**Lease closed:** zed-m3-b565-neuralsplice@m3, epoch 1797868202 (claimed 2026-12-21T15:50Z, expired n/a — closed by the landing; the LANDED commit carries the work)
 
 **Date:** 2026-12-21
 **Source:** github.com/joshuaswarren/neuralsplice @ `149dc4d12baaf737a668f14c3f8d82ac52e8380a` (Apache-2.0); Research 594 is the verdict of record
