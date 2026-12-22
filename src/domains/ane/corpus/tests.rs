@@ -42,13 +42,18 @@ fn seed_corpus_has_expected_entry_count() {
     // Research 539 — 3 rules @ re-pin 8d5850662: the fenced-submit
     // two-regime, the host-LUT chain NaN narrowing, the envelope rung
     // pick — + 4 count-neutral faces on their owners).
+    // + Batch 598: the anemll qwen4-35B wave (Plan 592 / Research 598 —
+    // 2 rules @ 3a819580: the boot-scoped warmup guard, the pure-kernel
+    // probe + proactive backend switch — + the vision chunk-chain face
+    // on two owners + the compile-mode kin note on the split-share
+    // rule).
     // Hard-pinned
     // the flat-key way (the dist_gates precedent — the manifest key is
     // FLAT, `ane_rules: N`, so there is no nested count() read):
     // `scripts/pins_manifest.py` reconcile-checks this count against the
     // committed manifest at every posture, so a drift reds the gate —
     // never a silent count change.
-    assert_eq!(corpus.entries.len(), 38);
+    assert_eq!(corpus.entries.len(), 40);
 }
 
 #[test]

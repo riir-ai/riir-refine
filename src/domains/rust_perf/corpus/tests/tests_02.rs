@@ -171,8 +171,8 @@ fn forty_three_annotated_rules_carry_context_notes() {
         .collect();
     assert_eq!(
         annotated.len(),
-        690, // Batch 580 adds two annotated rules in entries_197; Batch 564's two (entries_196) landed before them.
-        "expected 690 annotated rules after Batch 565 (entries_198 — the two NeuralSplice rules carry context_notes; Batch 580 entries_197 before them)"
+        692, // Batch 598 adds two annotated rules in entries_199 (Plan 592 / Research 598, the anemll batch); Batch 565's two NeuralSplice rules (entries_198), Batch 580's two (entries_197) and Batch 564's two (entries_196) landed before them.
+        "expected 692 annotated rules after Batch 598 (entries_199 — the two anemll rules carry context_notes; Batch 565 entries_198 before them)"
     );
     assert!(annotated.contains(&"neon-tbl-replicate-2bit-codec-sdot-block-rescale")); // Batch 204 -- the NotBenchable-on-x86_64 note + the staged M3 GOAT + the B62 bench-design law
     assert!(annotated.contains(&"dataflow-fixpoint-convergence-traversal-order")); // Batch 202 -- the NotBenchable decision-content note (the pin B202's landing missed)
@@ -290,7 +290,7 @@ fn context_notes_backward_compatible_serde() {
     let annotated = back.iter().filter(|e| e.context_notes.is_some()).count();
     assert_eq!(
         annotated,
-        690 // Batch 580 adds two annotated rules in entries_197; Batch 564's two (entries_196) landed before them.
+        692 // Batch 598 adds two annotated rules in entries_199 (Plan 592 / Research 598); Batch 565's two (entries_198), Batch 580's two (entries_197) and Batch 564's two (entries_196) landed before them.
     );
     // Simulate a pre-field snapshot: strip `context_notes` from JSON.
     // (A real old snapshot simply omits the key; serde(default) → None.)
@@ -334,8 +334,8 @@ fn drafter_propagates_context_notes_from_perf_corpus() {
         .collect();
     assert_eq!(
         annotated.len(),
-        690, // Batch 580 adds two annotated rules in entries_197; Batch 564's two (entries_196) landed before them.
-        "expected 690 annotated rules after Batch 565 (entries_198 — the two NeuralSplice rules carry context_notes; Batch 580 entries_197 before them)"
+        692, // Batch 598 adds two annotated rules in entries_199 (Plan 592 / Research 598, the anemll batch); Batch 565's two NeuralSplice rules (entries_198), Batch 580's two (entries_197) and Batch 564's two (entries_196) landed before them.
+        "expected 692 annotated rules after Batch 598 (entries_199 — the two anemll rules carry context_notes; Batch 565 entries_198 before them)"
     );
     assert!(
         annotated

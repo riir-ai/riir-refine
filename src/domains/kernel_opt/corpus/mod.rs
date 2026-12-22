@@ -2030,6 +2030,7 @@ mod entries_gpu_219;
 mod entries_gpu_22;
 mod entries_gpu_220;
 mod entries_gpu_221;
+mod entries_gpu_222;
 mod entries_gpu_23;
 mod entries_gpu_24;
 mod entries_gpu_25;
@@ -2307,6 +2308,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_219::entries());
     entries.extend(entries_gpu_220::entries());
     entries.extend(entries_gpu_221::entries());
+    entries.extend(entries_gpu_222::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -2421,8 +2423,19 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
     // buffer + the 16x8 register-transpose writeback)
     (
         KernelCategory::MemoryAccess,
-        "A: memory access",
+        "A: memory access patterns",
+        // Batch 598 (Plan 592 / Research 598, the anemll qwen4-35B batch):
+        // va-boundary-guard-band-buffer-placement — the 2 GiB VA-boundary
+        // guard-band law: Apple7 MPSMatrixMultiplication silently corrupts
+        // (NaNs) when any input/output MTLBuffer crosses or nears a 2 GiB
+        // GPU VA boundary; the guard tests (a0>>31)!=(a1>>31) (crossing
+        // span), masks 0x7fffffff, refuses hi > 0x80000000 − kGuard with
+        // kGuard = 32 MiB, applies ONLY to buffers len < 512 MiB (larger
+        // spans disclosed unguarded), the !TARGET_OS_IPHONE realloc loop
+        // capped at 16 tries; silent-wrong class, NotBenchable (correctness
+        // at vendor-driver VA layout), fixture = placement-refusal G1.
         &[
+            "va-boundary-guard-band-buffer-placement",
             // Batch 558 (Plan 572 / Research 578): the coldwave engine
             // transcription — order-preserving compaction (the prefix-scan
             // + stable-select law; the atomic-append pole gpu_12 the
@@ -2924,6 +2937,16 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::Compute,
         "B: compute",
         &[
+            // Batch 598 (Plan 592 / Research 598):
+            // threadgroup-scratch-phase-reuse-war-race — the interphase
+            // WAR law: a threadgroup scratch array reused across internal
+            // phases without a barrier between the last phase's write and
+            // the next phase's read is a WAR race manifesting as
+            // run-to-run NON-DETERMINISM, not a crash; the split-scratch
+            // fix is 0 speed cost; the two-regime pair with gpu_108's
+            // loop BACK-EDGE WAR trailing barrier (compose both
+            // directions); fixture = adversarial-scheduler determinism G1.
+            "threadgroup-scratch-phase-reuse-war-race",
             // EN-RANGE REPAIR (Batch 558, Plan 572's landing): B557 shipped
             // entries_gpu_217's rule WITHOUT joining its category slice (the
             // exhaustive-categories census caught it — the B379/B402 class,
@@ -3413,7 +3436,18 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
     (
         KernelCategory::Dispatch,
         "D: dispatch",
+        // Batch 598 (Plan 592 / Research 598):
+        // indirect-dispatch-gate-stops-draft-chain-device-side — the
+        // device-side draft-chain gate: all MTP draft steps in ONE command
+        // buffer via indirect threadgroup counts; q4_mtp_gate compares the
+        // step-k logit margin vs a two-stage threshold (hi applies after
+        // step >= 3) and zeros step k+1's indirect dispatch table ON GPU —
+        // the chain early-exits device-side, no host round-trip per step;
+        // the contrast kin: gpu_161's specdec-gate family is HOST-side
+        // thresholds, gpu_184 owns the FIXED-chain-length pricing — R5
+        // owns gate-adaptive device-side truncation (compose).
         &[
+            "indirect-dispatch-gate-stops-draft-chain-device-side",
             "indirect-encoder-primed-per-pipeline-threadgroup-pair",
             "chunk-cut-invariant-kernel-choice-opt-in",
             "static-table-ceiling-falls-back-before-lookup",
