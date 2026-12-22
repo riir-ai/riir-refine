@@ -89,6 +89,8 @@ is automatic: the owning crate's `Cargo.toml` is text-scanned for
 
 ## File scope for local fixes
 
+Issue 299 closed on 2026-12-22. Regression `f530e515` exercises rollback across sibling packages. Fix `4c5347c0` checks immediate parent feature gates. Amo job `e9568cb4` verified the failure matrix. All three affected katgpt-pruners files now match HEAD on amo. The original edits are preserved at amo-local `refs/backup/dirty-20261221`.
+
 Starting at `823222824`, the source walker skips symbolic links, including
 links supplied as scan roots. Pass the real path to scan a linked tree.
 On Unix the write path refuses a collected Rust, WGSL or Dockerfile input
