@@ -1,4 +1,4 @@
-//! Batch 416 rust_perf fixture preflight — the uutils/coreutils 0.13.0
+//! Batch 416 `rust_perf` fixture preflight — the uutils/coreutils 0.13.0
 //! transcription batch (Plan 405 / Research 440). Original plain-Rust
 //! syntheses — the mechanisms' LAWS transcribed, never upstream code (the
 //! corpus convention). Pin 0.13.0 = 07b76df463390fd56856725201ae52df5df0a063
@@ -50,7 +50,7 @@ impl Xs {
         x ^= x << 25;
         x ^= x >> 27;
         self.0 = x;
-        x.wrapping_mul(0x2545F4914F6CDD1D)
+        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
     }
 }
 
@@ -148,7 +148,7 @@ fn word_has_match(w: u64, spread: u64) -> bool {
     let v = w ^ spread;
     // classic any-zero-byte detector (detection is exact in both directions
     // for `any`; only COUNTING would need the borrow-free form)
-    (v.wrapping_sub(0x0101010101010101) & !v & 0x8080808080808080) != 0
+    (v.wrapping_sub(0x0101_0101_0101_0101) & !v & 0x8080_8080_8080_8080) != 0
 }
 
 fn filter_tiered(table: &[bool; 256], input: &[u8], out: &mut Vec<u8>) {
@@ -515,7 +515,7 @@ struct Range {
     high: u64,
 }
 
-/// the buggy arm: absorb overlapping successors with Vec::remove (each call
+/// the buggy arm: absorb overlapping successors with `Vec::remove` (each call
 /// shifts the whole tail)
 fn merge_with_remove(mut rs: Vec<Range>) -> Vec<Range> {
     let mut tail_shifts = 0u64;
@@ -555,6 +555,7 @@ fn merge_by_fold(mut rs: Vec<Range>) -> Vec<Range> {
         }
         folded.push(cur);
     }
+    folded.shrink_to_fit();
     folded
 }
 
@@ -566,7 +567,7 @@ enum Adjacency {
 
 fn make_ranges(n: usize, adjacency: Adjacency, seed: u64) -> Vec<Range> {
     let mut xs = Xs(seed | 1);
-    let mut v = Vec::new();
+    let mut v = Vec::with_capacity(n);
     let mut low = 0u64;
     for _ in 0..n {
         let len = match adjacency {
@@ -708,7 +709,7 @@ fn fixture_r8() {
         stat_calls: Cell::new(0),
     };
     // buggy: is_dir() (follows) + metadata() (follows) = 2+ calls per path
-    let mut classified = Vec::new();
+    let mut classified = Vec::with_capacity(3);
     for i in 0..3 {
         let d = fs.follow_metadata(i, &[2]).is_dir;
         let m = fs.follow_metadata(i, &[2]);

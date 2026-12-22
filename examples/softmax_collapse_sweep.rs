@@ -118,7 +118,7 @@ fn main() {
 
     let mut totals = [0usize; 3];
     let mut total_allowed = 0usize;
-    let mut table = Vec::new();
+    let mut table = Vec::with_capacity(repos.len());
     for name in &repos {
         let repo = ws.join(name);
         let Some(files) = tracked_rs(&repo) else {

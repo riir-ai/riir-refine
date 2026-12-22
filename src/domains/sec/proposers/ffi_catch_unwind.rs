@@ -40,10 +40,8 @@ fn walk_fns(items: &[syn::Item], source: &str, edits: &mut Vec<SourceEdit>) {
     for item in items {
         match item {
             syn::Item::Fn(f) => visit_fn(&f.sig, &f.block, source, edits),
-            syn::Item::Mod(m) => {
-                if let Some((_, inner)) = &m.content {
-                    walk_fns(inner, source, edits);
-                }
+            syn::Item::Mod(m) if let Some((_, inner)) = &m.content => {
+                walk_fns(inner, source, edits);
             }
             syn::Item::Impl(imp) => {
                 for ii in &imp.items {

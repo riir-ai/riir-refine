@@ -215,7 +215,7 @@ impl Ring {
     }
 }
 "#.to_string(),
-            fixed_code: r#"// FIXED: push failure PARKS the entry in an overflow lane
+            fixed_code: r"// FIXED: push failure PARKS the entry in an overflow lane
 // (back = normal order, front = urgent pre-emption), the lane
 // drains BEFORE the next push, and pending_ops counts only
 // entries that re-entered the ring — a parked entry is not in
@@ -269,7 +269,7 @@ impl Ring {
         self.pending_ops = self.pending_ops.saturating_sub(1);
     }
 }
-"#.to_string(),
+".to_string(),
             context_notes: Some("SUGGESTION-ONLY NotBenchable-by-platform (io_uring is Linux; the fleet validators run macOS/aarch64-darwin — the B425 annotation class; the win metric is burst-drop behavior a non-Linux validator cannot host, not a latency bar). SOURCE, verbatim at the pin (tursodatabase/turso @ 453b59dcc6e3e78c4904c221abbd9579a8b7738b, MIT, tip == pin at the batch T0): core/io/io_uring.rs:119-137 `SubmissionQueue::submit_entry` — `self.flush_overflow(ring);` BEFORE the push, `sq.push(entry).is_ok()` decides, `if pushed { self.pending_ops += 1 } else { self.overflow.push_back(entry.clone()); }` — the parked copy is NOT counted in flight; the urgent twin `submit_cancel_urgent` (:139-155) parks at the FRONT (`push_front`) on failure while the normal arm parks at the BACK; `flush_overflow` (:104-115) re-pushes front-to-back and stops at the first full ring (`push_front` + `break` — the parked-before-fresh order is preserved, never rewritten). THE LAW, three conjuncts, all load-bearing: (1) park-not-drop-or-spin (a dropped entry's completion never arrives — work loss; a spin burns the submit thread the completions need to drain); (2) drain-BEFORE-next-push (an overflow entry that waited for the ring to empty must not then wait behind entries submitted after it — FIFO across the boundary); (3) count-in-flight-from-ring-pushes-only (a parked copy counted as pending drifts the completion accounting high forever — the caller waits on a completion that will never fire). REGIME: any bounded hardware/doorbell submission ring with a completion-driven drain (io_uring SQ, NIC tx rings, GPU command queues driven app-side), bursty producers over a drained consumer. ANTI-REGIME: unbounded channels (std mpsc never refuses a push — the lane IS the queue); rings with kernel-side overflow (io_uring's provided-buffer groups park IN the kernel — the entries_06 kernel-twin annotation's surface, compose not compete); single-producer in-process queues where the producer can block safely (a blocking push is simpler and correct there). ADJUDICATION: `bounded-batch-buffer-pool` (entries_06) owns the buffer RECYCLE cap (objects returned and reused — a different lane: buffers, not work entries; compose on a producer that pools its entry objects); `bounded-channel-backpressure`-class rules own the PUSH-side block/backpressure decision (this ring cannot block — the thread is the drain pump); `write-vectored-capability-flag` (entries_06) is the same io_uring file's capability axis. The clone in `entry.clone()` is the parked copy's materialization — bounded by the ring capacity, never unbounded growth (the lane's length is capped by the burst the consumer drains). Fixture: fixtures/b446_perf_fixtures.rs f446_r2a-r2b (drop-loses-work + count-drift arms, the drain-before-push order arm). Plan 435 / Research 468. Batch 446.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -279,7 +279,7 @@ impl Ring {
             rule_id: "mvcc-group-commit-coordinator-batches-concurrent-committers".to_string(),
             name: "concurrent committers of one durable log batch through a COORDINATOR instead of serializing on a per-commit lock: each committer enqueues its record and receives a TICKET, then awaits the coordinator's durable-through watermark (past its ticket = the whole batch's sync is done, one fsync amortized across the group); a retry ticket re-checks the watermark BEFORE rebuilding any work (the batch may have covered it while it was parked); exclusive transactions keep the un-batched direct path (the group is the CONCURRENT-writer arm, never the single-writer one)".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"//! ANTI-PATTERN: every committer takes the log lock, syncs, and
+            buggy_code: r"//! ANTI-PATTERN: every committer takes the log lock, syncs, and
 //! releases — N concurrent commits = N serialized fsyncs, the
 //! latency adds instead of amortizing.
 
@@ -302,8 +302,8 @@ impl Log {
         ts
     }
 }
-"#.to_string(),
-            fixed_code: r#"// FIXED: committers ENQUEUE + take a ticket; the coordinator
+".to_string(),
+            fixed_code: r"// FIXED: committers ENQUEUE + take a ticket; the coordinator
 // batches the queue into one group sync and advances the
 // durable-through watermark; each committer awaits the watermark
 // PAST ITS TICKET — one sync amortized across the group. The
@@ -349,7 +349,7 @@ impl Log {
         self.synced_through.load(std::sync::atomic::Ordering::Acquire) >= ticket
     }
 }
-"#.to_string(),
+".to_string(),
             context_notes: Some("SUGGESTION-ONLY NotBenchable-by-domain (the win metric is a CONTENTION shape — N-writer commit latency amortization under a real storage stack's fsync; a microbench validator hosts neither the durability primitive nor the contention floor honestly — the dial9 metric-class annotation, never the pattern-weak class). SOURCE, verbatim at the pin (tursodatabase/turso @ 453b59dcc6e3e78c4904c221abbd9579a8b7738b, MIT, tip == pin at the batch T0): core/mvcc/database/mod.rs:70-71 `mod group_commit; pub(crate) use group_commit::{CommitCoordinator, GroupBatch, GroupWork};` + mod.rs:2213 `fn step_await_group_commit(...)` — `if self.commit_coordinator.durable_through() >= ticket { self.state = CommitState::EndCommitLogicalLog { end_ts }; return Ok(TransitionResult::Continue); } if self.commit_coordinator.take_retry(ticket) { self.rebuild_log_record(mvcc_store, end_ts)?; ... }` — the watermark re-check BEFORE the rebuild is the load-bearing order (work the group already synced is never rebuilt); mod.rs:3591-3630 the enqueue arm — `if !is_exclusive && self.commit_coordinator.group_commit_enabled() { let ticket = self.commit_coordinator.enqueue(self.tx_id, log_record, self.sync_mode); self.state = CommitState::AwaitGroupCommit { end_ts, ticket }; }` — the EXCLUSIVE transaction keeps the direct un-batched path (the group is the concurrent-writer arm). THE AXIS: cross-THREAD committer BATCHING — entries_08's `deferred-command-flush-hoist-out-of-batch-loop` owns single-writer loop-hoisting (one writer, flush amortized across a loop), entries_101's `group-flush-barrier-latch-skip-synced-segment-barrier` owns redundant-barrier ELIMINATION within one flush group (both directions named: neither owns the multi-writer coordination this rule adds — they compose on a log that does both); group-commit's classical form (PostgreSQL/SQLite WAL) is the provenance family, the Rust spelling with the ticket/watermark state machine is the decision content. REGIME: multi-writer durable logs (MVCC stores, WAL engines, embedded databases with concurrent committers), any commit path whose per-commit sync serializes N writers. ANTI-REGIME: single-writer logs (the direct path IS optimal — the coordinator adds a park for nobody); in-memory logs with no sync primitive to amortize; committers that cannot tolerate a park (the exclusive arm exists for a reason). Falsifier (pre-registered): the ticket order must never rewrite commit visibility (watermark-past-ticket ⇒ durable, in ticket order); a watermark jump past an un-synced ticket = the rule's fixture fails. Fixture: fixtures/b446_perf_fixtures.rs f446_r4a-r4b (watermark-recheck-before-rebuild + exclusive-direct-path arms). Plan 435 / Research 468. Batch 446.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -369,7 +369,7 @@ impl Log {
 fn hot_per_call_return_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![1_000, 10_000, 100_000],
-        harness: r#"
+        harness: r"
 pub struct Insn {
     pub op: u8,
     pub a: u16,
@@ -472,7 +472,7 @@ pub fn run_fixed(input: &[Insn]) {
     }
     std::hint::black_box(taken);
 }
-"#
+"
         .to_string(),
     }
 }

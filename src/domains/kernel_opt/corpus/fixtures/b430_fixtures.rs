@@ -28,9 +28,9 @@
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Barrier {
-    /// full ALL_COMMANDS/MEMORY both-ways dependency
+    /// full `ALL_COMMANDS/MEMORY` both-ways dependency
     Full,
-    /// narrow COMPUTE_SHADER -> COMPUTE_SHADER, SHADER_WRITE -> READ|WRITE
+    /// narrow `COMPUTE_SHADER` -> `COMPUTE_SHADER`, `SHADER_WRITE` -> READ|WRITE
     ComputeToCompute,
 }
 
@@ -49,7 +49,7 @@ enum Node {
     Transfer,
 }
 
-/// the encoder's hazard state (encoder.cpp fields + compute_barrier()).
+/// the encoder's hazard state (encoder.cpp fields + `compute_barrier()`).
 struct Encoder {
     device: DeviceKind,
     /// past the batch head? the first node of a fresh command buffer is not
@@ -66,18 +66,16 @@ struct Encoder {
 }
 
 impl Encoder {
-    /// select_compute_barrier: default on for DISCRETE GPUs only, env
-    /// override 1/0 in both directions (device_local_activations.h).
+    /// `select_compute_barrier`: default on for DISCRETE GPUs only, env
+    /// override 1/0 in both directions (`device_local_activations.h`).
     fn compute_barrier_enabled(&self) -> bool {
-        match self.compute_barrier_env {
-            Some(v) => v,
-            None => self.device == DeviceKind::DiscreteGpu,
-        }
+        self.compute_barrier_env
+            .unwrap_or(self.device == DeviceKind::DiscreteGpu)
     }
 
     /// the barrier a hazard-owed node takes (encoder.cpp
-    /// record_dispatch_barrier):
-    /// if (!compute_barrier() || !head_synced_ || transfer_since_barrier_)
+    /// `record_dispatch_barrier)`:
+    /// if (!`compute_barrier()` || !`head_synced`_ || `transfer_since_barrier`_)
     ///     -> FULL   else -> NARROW.
     fn barrier_for(&self, node: Node) -> Barrier {
         if !self.hazard_owed {
@@ -102,8 +100,8 @@ impl Encoder {
 
     /// state update after the barrier records. The source's own state
     /// machine: EVERY barrier — narrow or full — restarts the batch-head
-    /// sync (head_synced_ = true in both record paths); only the FULL
-    /// barrier clears transfer_since_barrier_. A transfer NODE sets the
+    /// sync (`head_synced`_ = true in both record paths); only the FULL
+    /// barrier clears `transfer_since_barrier`_. A transfer NODE sets the
     /// flag when it records, and its own barrier is always full.
     fn commit(&mut self, node: Node, took: Barrier) {
         if took == Barrier::Full {

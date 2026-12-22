@@ -1,6 +1,6 @@
-//! Batch 505 rust_perf fixture preflight — the pdiffley tokio-vs-std-mutex
+//! Batch 505 `rust_perf` fixture preflight — the pdiffley tokio-vs-std-mutex
 //! distill (Plan 483 / Research 511). Source: pdiffley.dev/blog/
-//! rust_tokio_vs_std_mutex ("Rust Tokio Mutex vs Std Mutex: It's not about
+//! `rust_tokio_vs_std_mutex` ("Rust Tokio Mutex vs Std Mutex: It's not about
 //! performance", Peter Diffley, 2026-12-10) — POST-ONLY, the URL is the
 //! pin, no license on the page: ORIGINAL MODELS ONLY (the transcription
 //! law — original reproductions of the DECISION, zero blog text pasted).
@@ -11,7 +11,7 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f505_r1a  the R1 DETECTOR decision table over embedded source
+//! - `f505_r1a`  the R1 DETECTOR decision table over embedded source
 //!   snippets (the detector is parse-only TEXTUAL by design, verdict
 //!   condition 4 — the fixture models exactly that predicate): a scoped
 //!   guard whose block holds no `.await` textually reads SWAP-SAFE; a
@@ -20,14 +20,14 @@
 //!   clean); THE COALESCING FALSIFIER — the refresh-id shape where the
 //!   guard MUST span the await reads REQUIRED-SPAN and the rule REFUSES
 //!   the swap (the correctness gate: the rule refusing the wrong fix).
-//! - f505_r1b  the R1 ENFORCEMENT MATRIX as data (verdict condition 5):
-//!   the lint-coverage table {std: covered, parking_lot: covered, tokio:
+//! - `f505_r1b`  the R1 ENFORCEMENT MATRIX as data (verdict condition 5):
+//!   the lint-coverage table {std: covered, `parking_lot`: covered, tokio:
 //!   NOT covered} — the blind spot the default posture closes; the
-//!   call-shape table {tokio: lock().await, std: lock().unwrap() +
-//!   poisoning, parking_lot: lock() infallible} — the verdict's
-//!   condition-1 fix-space; the Send-net table {tokio::spawn: refuses,
+//!   call-shape table {tokio: lock().await, std: `lock().unwrap()` +
+//!   poisoning, `parking_lot`: `lock()` infallible} — the verdict's
+//!   condition-1 fix-space; the Send-net table {`tokio::spawn`: refuses,
 //!   join!: compiles → deadlock, actix handler: compiles → deadlock} —
-//!   the incidental net, never the guarantee; the explicit-drop()
+//!   the incidental net, never the guarantee; the `explicit-drop()`
 //!   false-positive class (clippy #6446) vs block-scoping — the
 //!   recommended spelling.
 
@@ -55,7 +55,7 @@ fn report(name: &str, ok: bool, why: &str) {
 /// What the detector says about a guard binding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Verdict {
-    /// Scoped guard, no `.await` in scope: std/parking_lot default is
+    /// Scoped guard, no `.await` in scope: `std/parking_lot` default is
     /// correct — the swap is SAFE and closes the silent-serializer class.
     SwapSafe,
     /// Scoped guard, `.await` inside the guard's scope: FLAG — either
@@ -97,31 +97,31 @@ mod r1a {
     // block, so its .await is not in the scanned scope):
     //   let upstream = fetch_config().await;
     //   {
-    const GUARD_SCOPE_NO_AWAIT: &str = r#"
+    const GUARD_SCOPE_NO_AWAIT: &str = r"
         let mut cfg = state.config.lock().unwrap();
         cfg.apply(upstream);                   // guard drops at block end
-    "#;
+    ";
 
     // The full statement for context:
     //   {
-    const GUARD_SCOPE_WITH_AWAIT: &str = r#"
+    const GUARD_SCOPE_WITH_AWAIT: &str = r"
         let mut cfg = state.config.lock().unwrap();
         let upstream = fetch_config().await;   // .await INSIDE the scope
         cfg.apply(upstream);
-    "#;
+    ";
 
-    const ESCAPED_INTO_STRUCT: &str = r#"
+    const ESCAPED_INTO_STRUCT: &str = r"
         let cfg = state.config.lock().unwrap();
         holder.guard = cfg;                    // stored — lifetime unseen
-    "#;
+    ";
 
-    const RETURNED_GUARD: &str = r#"
+    const RETURNED_GUARD: &str = r"
         fn lend(state: &AppState) -> std::sync::MutexGuard<'_, Config> {
             state.config.lock().unwrap()       // returned — escapes
         }
-    "#;
+    ";
 
-    const COALESCING_REQUIRED_SPAN: &str = r#"
+    const COALESCING_REQUIRED_SPAN: &str = r"
         // refresh coalescing: the async mutex is CORRECT here — the
         // fetch spans the await BY DESIGN so N callers share one fetch.
         let mut fresh = state.refresh.lock().await;      // tokio Mutex
@@ -131,7 +131,7 @@ mod r1a {
         let upstream = fetch_config().await;             // REQUIRED span
         *fresh = Fresh::new(upstream);
         fresh.generation += 1;
-    "#;
+    ";
 
     pub fn f505_r1a() {
         // (1) scoped, no await in the guard's OWN scope → SWAP-SAFE (the
@@ -213,7 +213,7 @@ mod r1b {
         TokioAsync,
     }
 
-    /// Verdict condition 5: the lint covers std + parking_lot sync
+    /// Verdict condition 5: the lint covers std + `parking_lot` sync
     /// guards ONLY (clippy docs verified 2026-12-13); async-aware locks
     /// are outside it — the blind spot the default posture closes.
     fn lint_covers(kind: LockKind) -> bool {
@@ -253,21 +253,21 @@ mod r1b {
     // The recommended spelling: block-scope the guard so it ends
     // lexically before the await (the explicit-drop() pattern is the
     // known false-positive class, clippy #6446).
-    const BLOCK_SCOPED: &str = r#"
+    const BLOCK_SCOPED: &str = r"
         let upstream = fetch_config().await;
         {
             let mut cfg = state.config.lock().unwrap();
             cfg.apply(upstream);
         }                                       // guard ends lexically
         schedule_save().await;                  // no guard in scope
-    "#;
+    ";
 
-    const EXPLICIT_DROP: &str = r#"
+    const EXPLICIT_DROP: &str = r"
         let mut cfg = state.config.lock().unwrap();
         cfg.apply(upstream);
         drop(cfg);                              // lint FP class (#6446):
         schedule_save().await;                  // reads held-to-the-end
-    "#;
+    ";
 
     pub fn f505_r1b() {
         // (1) the lint-coverage table.

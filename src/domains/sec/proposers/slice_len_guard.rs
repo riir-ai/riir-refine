@@ -51,10 +51,8 @@ impl Walker<'_> {
         for item in items {
             match item {
                 syn::Item::Fn(f) => self.visit_block(&f.block),
-                syn::Item::Mod(m) => {
-                    if let Some((_, inner)) = &m.content {
-                        self.visit_items(inner);
-                    }
+                syn::Item::Mod(m) if let Some((_, inner)) = &m.content => {
+                    self.visit_items(inner);
                 }
                 syn::Item::Impl(imp) => {
                     for ii in &imp.items {
@@ -71,10 +69,8 @@ impl Walker<'_> {
     fn visit_block(&mut self, block: &syn::Block) {
         for stmt in &block.stmts {
             match stmt {
-                syn::Stmt::Local(l) => {
-                    if let Some(init) = &l.init {
-                        self.visit_expr(&init.expr);
-                    }
+                syn::Stmt::Local(l) if let Some(init) = &l.init => {
+                    self.visit_expr(&init.expr);
                 }
                 syn::Stmt::Expr(e, _) => self.visit_expr(e),
                 _ => {}
@@ -97,10 +93,8 @@ impl Walker<'_> {
                 }
             }
             Expr::MethodCall(m) => self.visit_expr(&m.receiver),
-            Expr::Return(r) => {
-                if let Some(e) = &r.expr {
-                    self.visit_expr(e);
-                }
+            Expr::Return(r) if let Some(e) = &r.expr => {
+                self.visit_expr(e);
             }
             Expr::Match(m) => {
                 self.visit_expr(&m.expr);

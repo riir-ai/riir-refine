@@ -1,8 +1,8 @@
-//! Batch 518 kernel_opt fixture preflight — the 12-13d delta-sweep staged
+//! Batch 518 `kernel_opt` fixture preflight — the 12-13d delta-sweep staged
 //! pool's kernel half (Plan 494). Sources: ashhart/tensorfold @
 //! `cf947754…` + `0631267f…` + `800c0745…` (Apache-2.0, R1 the EXL3 byte-parity
 //! admission) + ggml-org/llama.cpp @ `499cfcc…` (#34597, MIT, R2 the FA
-//! mask broadcast scan) + @ `5e2a182…` (#34518, MIT, R3 the OpenCL GLU
+//! mask broadcast scan) + @ `5e2a182…` (#34518, MIT, R3 the `OpenCL` GLU
 //! allow-list). T0 clone `.raw/leads1213e` 2026-12-13 — every pin exists
 //! in the clone, every quote in the entries byte-verified via
 //! `git show`/grep at its pin.
@@ -57,7 +57,7 @@ struct Reg {
 /// The 16-bit words of `got` that differ from `want`; unequal, odd or
 /// empty buffers have nothing to compare.
 fn words_equal(got: &[u8], want: &[u8]) -> Result<(), String> {
-    if got.len() != want.len() || got.len() % 2 != 0 {
+    if got.len() != want.len() || !got.len().is_multiple_of(2) {
         return Err(format!(
             "nothing to compare: {} vs {} bytes (odd or unequal)",
             got.len(),
@@ -106,8 +106,7 @@ fn sums_bound(accum_terms: usize, mantissa_bits: u32) -> f64 {
 /// startup by name (never treated as unset).
 fn parse_flag(env: Option<&str>) -> Result<bool, String> {
     match env {
-        None => Ok(false),
-        Some("0") => Ok(false),
+        None | Some("0") => Ok(false),
         Some("1") => Ok(true),
         Some(other) => Err(format!(
             "FLAG={other:?}: blank or malformed refused at startup"
@@ -232,13 +231,13 @@ fn count_attended(row: &[f32]) -> usize {
 }
 
 /// The kernel reader's rule: (seq % ne33) * s33 — the operand's extent.
-fn kernel_row<'a>(buf: &'a [f32], seq: usize) -> &'a [f32] {
+fn kernel_row(buf: &[f32], seq: usize) -> &[f32] {
     let start = (seq % MASK_EXTENT) * MASK_COLS;
     &buf[start..start + MASK_COLS]
 }
 
 /// The WRONG host scan: full stride by the batch's sequence count.
-fn wrong_row<'a>(buf: &'a [f32], seq: usize) -> &'a [f32] {
+fn wrong_row(buf: &[f32], seq: usize) -> &[f32] {
     let start = seq * MASK_COLS; // sequence * nb[3] — no broadcast rule
     let end = (start + MASK_COLS).min(buf.len());
     &buf[start..end]
@@ -334,7 +333,7 @@ fn can_fuse(op: GluOp) -> bool {
 }
 
 /// The DENY list — the finding: refuses only the member someone once
-/// noticed; the complement (SwigluClamp) is admitted BY OMISSION.
+/// noticed; the complement (`SwigluClamp`) is admitted BY OMISSION.
 fn can_fuse_deny(op: GluOp) -> bool {
     op != GluOp::SwigluOai
 }

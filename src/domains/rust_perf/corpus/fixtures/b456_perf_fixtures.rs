@@ -1,4 +1,4 @@
-//! Batch 456 rust_perf fixture preflight — the stateright transcription
+//! Batch 456 `rust_perf` fixture preflight — the stateright transcription
 //! (Plan 440 / Research 473, stateright/stateright @
 //! `ab8c8be9341505e0f71edbe5dd88ed275bd976a4`, MIT, v0.31.0). Original
 //! plain-Rust syntheses — the mechanisms re-authored as neutral
@@ -9,20 +9,20 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f456_r2a R2 the block law: shared termination flag read ONCE per
+//! - `f456_r2a` R2 the block law: shared termination flag read ONCE per
 //!   block (trip counter), drain bounded by the constant.
-//! - f456_r2b R2 the empty-drain arm: an empty block still fires the
+//! - `f456_r2b` R2 the empty-drain arm: an empty block still fires the
 //!   check (the loud-zero defence — the check is the LOOP's exit, not
 //!   the drain's).
-//! - f456_r2c R2 tamper: per-item checking reads the flag N times —
+//! - `f456_r2c` R2 tamper: per-item checking reads the flag N times —
 //!   the mechanism (read count == blocks, not items) is load-bearing.
-//! - f456_m2a M2 the no-op refusal: identical delivery refuses (no
+//! - `f456_m2a` M2 the no-op refusal: identical delivery refuses (no
 //!   publish) under an event-blind invariant contract.
-//! - f456_m2b M2 the contract clause: an invariant that COUNTS EVENTS
+//! - `f456_m2b` M2 the contract clause: an invariant that COUNTS EVENTS
 //!   forces the materialization (the refusal must not fire there).
-//! - f456_m2c M2 the Cow sharing arm: untouched actors keep Arc
+//! - `f456_m2c` M2 the Cow sharing arm: untouched actors keep Arc
 //!   identity, only the mutated actor republishes.
-//! - f456_m2d M2 the canonical-order pin: same actions, two generation
+//! - `f456_m2d` M2 the canonical-order pin: same actions, two generation
 //!   orders -> identical index-encoded path (the sort is the seam).
 
 use std::cell::RefCell;
@@ -57,7 +57,7 @@ impl Termination {
 
 const OVERSHOOT_BLOCK: usize = 8;
 
-/// The block-bounded drain: pops up to OVERSHOOT_BLOCK items between
+/// The block-bounded drain: pops up to `OVERSHOOT_BLOCK` items between
 /// shared checks; an empty block falls through to the check.
 fn drain_worker(queue: &mut VecDeque<u64>, term: &Termination, out: &mut Vec<u64>) {
     loop {
@@ -186,7 +186,7 @@ fn deliver(
         Action::Credit { amount } => {
             let owned = state.to_mut();
             owned.balance += amount;
-            out.events.push(format!("credit {}", amount));
+            out.events.push(format!("credit {amount}"));
         }
         Action::Noop => {}
     }
@@ -284,7 +284,7 @@ fn variant_order(a: &ModelAction) -> u8 {
     }
 }
 fn canonical_sort(actions: &mut [ModelAction]) {
-    actions.sort_by(|a, b| variant_order(a).cmp(&variant_order(b)));
+    actions.sort_by_key(|a| variant_order(a));
 }
 
 #[test]

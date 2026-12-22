@@ -8,11 +8,11 @@
 //!
 //! Arms:
 //! - F1 `external-helper-config-pinned-invocation`: a helper spawned
-//!   with an INHERITED environment — the invoking shell's GIT_DIR steals
-//!   the repository selection and GIT_CONFIG_* injects config the helper
+//!   with an INHERITED environment — the invoking shell's `GIT_DIR` steals
+//!   the repository selection and `GIT_CONFIG`_* injects config the helper
 //!   never asked for; the pin strips the whole GIT_* prefix family and
 //!   sets the locks knob before spawn; the tampered arm proves a partial
-//!   strip (GIT_DIR alone, the famous name) still leaks the config
+//!   strip (`GIT_DIR` alone, the famous name) still leaks the config
 //!   family; the clean-env arm pins the agreement (pinning is a no-op
 //!   where no user state exists).
 //! - F2 `subprocess-argument-injection-pinned-flags`: a caller-controlled
@@ -83,8 +83,8 @@ fn spawn_helper_pinned(parent_env: &[(String, String)]) -> ChildEnv {
     env
 }
 
-/// TAMPERED (the partial pin): strips the famous name only — GIT_DIR —
-/// and leaves the config-injection family (GIT_CONFIG_*) inherited.
+/// TAMPERED (the partial pin): strips the famous name only — `GIT_DIR` —
+/// and leaves the config-injection family (`GIT_CONFIG`_*) inherited.
 /// Looks pinned on the one variable everyone knows; the injection lives.
 fn spawn_helper_partial(parent_env: &[(String, String)]) -> ChildEnv {
     let mut env = ChildEnv {
@@ -99,7 +99,7 @@ fn spawn_helper_partial(parent_env: &[(String, String)]) -> ChildEnv {
     env
 }
 
-/// The helper's repository-selection read: whatever GIT_DIR survives in
+/// The helper's repository-selection read: whatever `GIT_DIR` survives in
 /// its environment WINS over the root the caller passed — the selection
 /// theft the pin exists to prevent.
 fn resolve_repository(env: &ChildEnv, requested_root: &str) -> String {
@@ -109,7 +109,7 @@ fn resolve_repository(env: &ChildEnv, requested_root: &str) -> String {
     }
 }
 
-/// The config-injection surface: GIT_CONFIG_COUNT/KEY_n/VALUE_n build an
+/// The config-injection surface: `GIT_CONFIG_COUNT/KEY_n/VALUE_n` build an
 /// extra config the helper did not ask for (the stand-in reads the
 /// count exactly as git's own mechanism does).
 fn injected_config(env: &ChildEnv) -> Vec<(String, String)> {

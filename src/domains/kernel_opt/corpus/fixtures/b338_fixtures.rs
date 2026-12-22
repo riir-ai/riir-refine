@@ -1,4 +1,4 @@
-//! Batch 338 fixtures — the TileQuant laws as ONE standalone file.
+//! Batch 338 fixtures — the `TileQuant` laws as ONE standalone file.
 //!
 //! Compiled AND executed BEFORE entry: `rustc --edition 2021 --test
 //! b338_fixtures.rs` (the B336 discipline). Each rule's ref/opt arms in
@@ -18,7 +18,7 @@
 // f(loop position), zero lookups in the loop).
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// A packed tile: which (row_tile, col_tile) it carries + its payload bytes.
+/// A packed tile: which (`row_tile`, `col_tile`) it carries + its payload bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Tile {
     row_tile: usize,
@@ -28,8 +28,8 @@ struct Tile {
     payload: u32,
 }
 
-/// The row-traversal plan: output-row tile r owns tiles [row_ptr[r],
-/// row_ptr[r+1]) in ascending input-column order.
+/// The row-traversal plan: output-row tile r owns tiles [`row_ptr[r`],
+/// `row_ptr[r+1`]) in ascending input-column order.
 fn row_ptr_of(tiles: &[Tile], row_tiles: usize) -> Vec<usize> {
     let mut ptr = vec![0usize; row_tiles + 1];
     for t in tiles {
@@ -254,7 +254,7 @@ fn f2_ref_per_consumer_recompute() {
     let cols = 96usize; // 2 tiles of 64+32
     let mut x: Vec<f32> = (0..rows * cols)
         .map(|i| {
-            let bits = (i.wrapping_mul(2654435761)) & 0xFF;
+            let bits = (i.wrapping_mul(2_654_435_761)) & 0xFF;
             ((bits as f32 / 255.0) * 4.0) - 2.0
         })
         .collect();
@@ -289,7 +289,7 @@ fn f2_batch_wide_scale_pass_matches_reference() {
     let cols = 128usize; // two full 64-wide tiles
     let x: Vec<f32> = (0..rows * cols)
         .map(|i| {
-            let bits = (i.wrapping_mul(2654435761) ^ i.wrapping_mul(40503)) & 0xFFF;
+            let bits = (i.wrapping_mul(2_654_435_761) ^ i.wrapping_mul(40503)) & 0xFFF;
             ((bits as f32 / 4095.0) * 6.0) - 3.0
         })
         .collect();
@@ -396,7 +396,7 @@ fn run(handle: &CompiledHandle, n: usize) -> usize {
             }
         }
         HandleKind::IntDiv16 => {
-            if n % 16 == 0 {
+            if n.is_multiple_of(16) {
                 n * 7
             } else {
                 n * 7 + 200 /* WRONG: misaligned path */

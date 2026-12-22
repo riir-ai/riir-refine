@@ -195,10 +195,8 @@ const CRYPTO_VERBS: &[&str] = &[
 fn scan_block_paths(block: &syn::Block, source: &str, findings: &mut Vec<PqFinding>) {
     for stmt in &block.stmts {
         match stmt {
-            syn::Stmt::Local(l) => {
-                if let Some(init) = &l.init {
-                    scan_expr_paths(&init.expr, source, findings);
-                }
+            syn::Stmt::Local(l) if let Some(init) = &l.init => {
+                scan_expr_paths(&init.expr, source, findings);
             }
             syn::Stmt::Expr(e, _) => scan_expr_paths(e, source, findings),
             _ => {}

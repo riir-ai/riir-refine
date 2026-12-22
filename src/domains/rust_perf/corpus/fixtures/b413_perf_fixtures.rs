@@ -1,4 +1,4 @@
-//! Batch 413 rust_perf fixture preflight — the memory-backpressure blog
+//! Batch 413 `rust_perf` fixture preflight — the memory-backpressure blog
 //! distill (Plan 412 / Research 446, totodore.github.io/memory-backpressure/,
 //! POST-ONLY — the URL the pin, published 2026-11-22) as ONE standalone file
 //! (6 rules, the four-arm discipline).
@@ -52,9 +52,9 @@
 
 mod f1_allocator_census {
     /// The Rust-side census: a counting wrapper over the process allocator.
-    /// (The blog's CountingAlloc class, re-modeled; the DROP row in Research
+    /// (The blog's `CountingAlloc` class, re-modeled; the DROP row in Research
     /// 446 keeps the wrapper OUT of the corpus — it is this file's
-    /// instrumentation, as entries_39's precedent.)
+    /// instrumentation, as `entries_39`'s precedent.)
     #[derive(Default)]
     pub struct RustCensus {
         pub live_bytes: u64,
@@ -238,7 +238,7 @@ mod f2_thp_resident {
         }
     }
 
-    /// MALLOC_CONF=thp:never — the allocator madvises its own mappings; its
+    /// `MALLOC_CONF=thp:never` — the allocator madvises its own mappings; its
     /// model and the OS view re-align.
     pub fn demote(alloc: &mut AllocatorResident) {
         alloc.hugepages_demoted = true;
@@ -355,6 +355,12 @@ mod f3_sample_window {
             let min = self.take(&self.min, u64::MAX);
             let max = self.take(&self.max, 0);
             (self.last.load(Ordering::Relaxed), min, max)
+        }
+    }
+
+    impl Default for SampleWindow {
+        fn default() -> Self {
+            Self::new()
         }
     }
 
@@ -586,7 +592,7 @@ mod f5_narenas {
         4 * host.quota_cpus.unwrap_or(host.affinity_count())
     }
 
-    /// epoch::advance() walks every arena — the census's own cost.
+    /// `epoch::advance()` walks every arena — the census's own cost.
     pub fn epoch_advance_cost_units(table: &ArenaTable) -> u64 {
         u64::from(table.narenas)
     }
@@ -642,7 +648,7 @@ mod f6_body_limit_order {
     pub const COMPRESSION_RATIO: u64 = 10;
 
     /// The inner default limit that SHADOWS the explicit layer unless it is
-    /// disabled (axum's DefaultBodyLimit class).
+    /// disabled (axum's `DefaultBodyLimit` class).
     #[derive(Clone, Copy)]
     pub struct InnerDefaultLimit {
         pub cap_bytes: u64,

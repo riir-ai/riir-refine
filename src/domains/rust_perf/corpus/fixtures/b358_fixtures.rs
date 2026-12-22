@@ -3,17 +3,17 @@
 //!
 //! Compiled AND executed BEFORE entry: `rustc --edition 2021 --test
 //! b358_fixtures.rs` (the B336→B357 discipline). Each rule's ref/opt arms in
-//! `entries_74.rs` (rust_perf) embed the same executed code. ORIGINAL Rust
+//! `entries_74.rs` (`rust_perf`) embed the same executed code. ORIGINAL Rust
 //! throughout (the source is Apache-2.0 C++/Metal + docs prose; the fixtures
 //! are original syntheses of the LAWS — an accelerator service is mocked as
 //! a plain struct with a compile ledger; the fixture never links Core ML,
 //! Metal, or any ANE runtime).
 //!
-//! K1 = one-program-many-functions-accelerator-service-memory (rust_perf, layout)
-//! K2 = ane-split-calibration-fit-bandwidth-interference-term (rust_perf, measurement)
-//! K3 = accelerator-lost-breaker-forgets-calibration (rust_perf, caching)
-//! K4 = writeclass-share-partition-inflight-writes (rust_perf, concurrency)
-//! K5 = spin-keep-awake-checked-capability-degrade-loud (rust_perf, thermal)
+//! K1 = one-program-many-functions-accelerator-service-memory (`rust_perf`, layout)
+//! K2 = ane-split-calibration-fit-bandwidth-interference-term (`rust_perf`, measurement)
+//! K3 = accelerator-lost-breaker-forgets-calibration (`rust_perf`, caching)
+//! K4 = writeclass-share-partition-inflight-writes (`rust_perf`, concurrency)
+//! K5 = spin-keep-awake-checked-capability-degrade-loud (`rust_perf`, thermal)
 //!
 //! Source: incoai/splash @ `cabbad27` (Apache-2.0; cloned at T0, removed at
 //! close). Batch 358 / Plan 369 / Research 345 (lane B).
@@ -30,10 +30,10 @@
 /// FNV-1a over bytes — the source-hash form (the names' key in the source is
 /// FNV-1a of the program source).
 fn fnv1a(bytes: &[u8]) -> u64 {
-    let mut hash: u64 = 0xcbf29ce484222325;
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for b in bytes {
         hash ^= u64::from(*b);
-        hash = hash.wrapping_mul(0x100000001b3);
+        hash = hash.wrapping_mul(0x100_0000_01b3);
     }
     hash
 }
@@ -169,7 +169,7 @@ impl Model {
     }
 }
 
-/// fit() — the source's shape: the GPU line through the two alone points,
+/// `fit()` — the source's shape: the GPU line through the two alone points,
 /// the ANE line flat at the high share's reading, u clamped where defined.
 fn fit(low: Timing, high: Timing) -> Model {
     assert!(low.share < high.share, "needs a low and a high share");
@@ -189,7 +189,7 @@ fn fit(low: Timing, high: Timing) -> Model {
     model
 }
 
-/// choose() — argmin of T over ±1 unit around the measured point, with the
+/// `choose()` — argmin of T over ±1 unit around the measured point, with the
 /// 5% gain floor against the GPU alone; no candidate clears the floor ⇒ None
 /// (the split is refused, never a default).
 fn choose(
@@ -240,7 +240,7 @@ fn k2_calibration_fit_carries_interference_and_floor_refuses() {
 
     // a GPU alone that loses to the split at some unit ⇒ a choice exists
     let slow_gpu = |u: usize| match u {
-        4 | 5 | 6 => 60.0,
+        4..=6 => 60.0,
         _ => 30.0,
     };
     let pick = choose(&model, 5, 10, slow_gpu);
@@ -259,7 +259,7 @@ fn k2_calibration_fit_carries_interference_and_floor_refuses() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// The breaker (the fixture's law): accumulate, judge at the window,
-/// reset, and on trip fire forget(). The accumulator is read BEFORE the
+/// reset, and on trip fire `forget()`. The accumulator is read BEFORE the
 /// reset — a reset-then-judge shape would trip on nothing, ever.
 struct RealBreaker<F: Fn(u32) -> f64> {
     gpu_alone: F,
@@ -302,8 +302,7 @@ impl<F: Fn(u32) -> f64> RealBreaker<F> {
         if trip {
             forget(); // calibration amnesia: the next start re-derives
             return Some(format!(
-                "losing to the GPU alone ({:.1}x the baseline over the window)",
-                ratio
+                "losing to the GPU alone ({ratio:.1}x the baseline over the window)"
             ));
         }
         None

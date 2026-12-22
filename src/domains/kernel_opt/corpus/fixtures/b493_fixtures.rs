@@ -1,8 +1,8 @@
-//! Batch 493 kernel_opt fixture preflight — the top-k cluster slice A
+//! Batch 493 `kernel_opt` fixture preflight — the top-k cluster slice A
 //! of the 11-13 delta-sweep pool (Plan 463 / Research 499). Sources:
 //! ggml-org/llama.cpp @ `57d04820` (#31084, MIT) + ashhart/tensorfold
 //! @ `6a62797e` (Apache-2.0); the uzu `f271cdf` lead row lands as a
-//! count-neutral rider on entries_gpu_20 (T1 adjudication — the
+//! count-neutral rider on `entries_gpu_20` (T1 adjudication — the
 //! mechanism owned by the B115/B427 riders, never re-owned here).
 //! T0 fresh clones `.raw/b484/` 2026-12-10; every staged quote
 //! byte-verified at its pin; clones removed at the landing commit.
@@ -25,29 +25,29 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R2 `deterministic-scan-tie-rank-replaces-atomic-compaction`):
-//! - f493_r2a THE SCHEDULING PROOF: the atomic twin's output tracks
+//! - `f493_r2a` THE SCHEDULING PROOF: the atomic twin's output tracks
 //!   the visit order; the scan-rank twin's does not — both arms fed
 //!   EVERY visit permutation of a tie-heavy row, byte compare.
-//! - f493_r2b THE TIE SUBSET: with ties > remaining slots the kept
+//! - `f493_r2b` THE TIE SUBSET: with ties > remaining slots the kept
 //!   ties are exactly the lowest columns (stable-sort semantics).
-//! - f493_r2c WRITE-ONCE: every output slot written at most once;
+//! - `f493_r2c` WRITE-ONCE: every output slot written at most once;
 //!   no duplicate survivor indices across the two segments.
-//! - f493_r2d THE ORDER CONTRACT: strict-above segment ascending by
+//! - `f493_r2d` THE ORDER CONTRACT: strict-above segment ascending by
 //!   column, tie segment ascending by column (the pico/uzu oracle
 //!   contract: desc score, asc index).
 //!
 //! Arms (R3 `block-bounded-topk-prune-max-vs-kth-vector-compare`):
-//! - f493_r3a THE EQUIVALENCE: blocked-skip == scalar walk over 400
+//! - `f493_r3a` THE EQUIVALENCE: blocked-skip == scalar walk over 400
 //!   seeded rows incl. ties, both zeros, masks, ragged tails, NaN.
-//! - f493_r3b THE SKIPPED-BLOCK REFUSAL: a -Inf planted in a block
+//! - `f493_r3b` THE SKIPPED-BLOCK REFUSAL: a -Inf planted in a block
 //!   whose max cannot beat the k-th is still refused (the source's
 //!   own planted test, mirrored).
-//! - f493_r3c THE KNIFE EDGE: narrow-value rows where block maxima
+//! - `f493_r3c` THE KNIFE EDGE: narrow-value rows where block maxima
 //!   and the k-th differ by one — the skip predicate stays exact.
-//! - f493_r3d THE PLANTED CONTROLS: finiteness checked AFTER the
+//! - `f493_r3d` THE PLANTED CONTROLS: finiteness checked AFTER the
 //!   skip reds (the source's planted control, mirrored); the
 //!   not-full gate (filled < k) never prunes.
-//! - f493_r3e THE TAIL: a ragged tail block walks scalar and the
+//! - `f493_r3e` THE TAIL: a ragged tail block walks scalar and the
 //!   selection still equals the walk.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -277,7 +277,7 @@ fn permutations(n: usize, visit: &mut [usize], out: &mut Vec<Vec<usize>>) {
     }
     for i in 0..n {
         permutations(n - 1, visit, out);
-        let swap = if n % 2 == 0 { i } else { 0 };
+        let swap = if n.is_multiple_of(2) { i } else { 0 };
         visit.swap(swap, n - 1);
     }
     out.push(visit.to_vec());
@@ -305,7 +305,7 @@ fn f493_r2a_scheduling_proof() {
     permutations(tied.len(), &mut visit, &mut perms);
     assert!(perms.len() >= 24);
 
-    let mut atomic_out = Vec::new();
+    let mut atomic_out = Vec::with_capacity(perms.len());
     let mut scan_out: Option<Vec<Option<usize>>> = None;
     for p in &perms {
         let mut full_visit: Vec<usize> = Vec::new();
@@ -452,7 +452,7 @@ fn f493_r3a_equivalence_over_400_rows() {
         }
         if case % 3 == 0 {
             // big values late in the row: early blocks full, later skipped
-            for _ in 0..n / 64 + 1 {
+            for _ in 0..=n / 64 {
                 let idx = n - 1 - rng.below(n.min(64));
                 words[idx] = 0x4700;
             }

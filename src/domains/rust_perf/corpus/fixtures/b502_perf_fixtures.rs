@@ -1,10 +1,10 @@
-//! Batch 502 rust_perf fixture preflight — the foil bitmap-morphology
+//! Batch 502 `rust_perf` fixture preflight — the foil bitmap-morphology
 //! transcription (Plan 480 / Research 508). Source: github.com/codepawl/
 //! foil @ `0ab1d816331d7870a829746404ef6e0852ccd86e` (MIT; LICENSE
 //! verified in-tree; T0 clone HEAD == pin EXACT 2026-12-12; T0b full-body
 //! reads done — parameterize.rs, segment.rs, mesh.rs, lib.rs, pack.rs,
-//! bvh.rs, visibility.rs, fast_hash.rs, foil-cli/main.rs, foil-wasm/
-//! src/lib.rs, tests/core_tests.rs; ORIGINAL MODELS ONLY — the
+//! bvh.rs, visibility.rs, `fast_hash.rs`, foil-cli/main.rs, foil-wasm/
+//! src/lib.rs, `tests/core_tests.rs`; ORIGINAL MODELS ONLY — the
 //! transcription law: original reproductions of the DECISION, zero
 //! source pasted).
 //!
@@ -13,45 +13,45 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f502_r1a  the R1 exhaustive-equivalence gate (the Batch-59
+//! - `f502_r1a`  the R1 exhaustive-equivalence gate (the Batch-59
 //!   numeric-port law): word-carry dilation vs the per-bit
-//!   8-neighbourhood reference, bit-identical over rem_bits in
+//!   8-neighbourhood reference, bit-identical over `rem_bits` in
 //!   {0, 1, 7, 33, 63} last-word masks x heights 1..=17 x radius 1..=8
 //!   x the adversarial mask set (word-edge carry/borrow chains, sparse
 //!   single-bit at word edges, dense, checkerboard, full rows, LCG
 //!   random at three densities).
-//! - f502_r1b  the R1 work + alloc axis: per-bit touches population x 8
+//! - `f502_r1b`  the R1 work + alloc axis: per-bit touches population x 8
 //!   cells per step, the word pass touches 2 x words x rows; both arms
 //!   alloc-free in the hot loop (counting global allocator, delta == 0
 //!   across the call); the coarse time tripwire is informational — the
 //!   Pareto record belongs to the bench validator.
-//! - f502_r2a  the R2 placement identity: slide-by-one control vs the
+//! - `f502_r2a`  the R2 placement identity: slide-by-one control vs the
 //!   collision-jump scan place identically on dense + sparse boards;
 //!   cells-tested — jump strictly below the control on dense, never
-//!   above anywhere; the planted wrong-jump falsifier MISplaces.
-//! - f502_r2b  the R2 atom soundness: the coarse 16x16 early reject
+//!   above anywhere; the planted wrong-jump falsifier `MISplaces`.
+//! - `f502_r2b`  the R2 atom soundness: the coarse 16x16 early reject
 //!   never refuses a fitting position (exhaustive over a small board);
-//!   the densest-row-first non_zero_words order never changes the
+//!   the densest-row-first `non_zero_words` order never changes the
 //!   verdict (planted orderings all agree).
-//! - f502_r3a  the R3 typed arms: a modelled fixed-point solver at a
+//! - `f502_r3a`  the R3 typed arms: a modelled fixed-point solver at a
 //!   generous budget keeps downstream near-tie decisions stable across
 //!   +/-1-ulp perturbations; the cut budget's residual STILL passes its
 //!   own gate while the boolean decision flips — the falsified cut.
-//! - f502_r3b  the R3 row-order contrast: the row-order-preserving
+//! - `f502_r3b`  the R3 row-order contrast: the row-order-preserving
 //!   fused mat-vec is bit-identical to the separated form; a
 //!   re-associated summation differs on the crafted cancellation input.
-//! - f502_r4a  the R4 scale-invariance gate: a modelled visibility pass
+//! - `f502_r4a`  the R4 scale-invariance gate: a modelled visibility pass
 //!   with absolute 1e-4/4.0 constants — raw geometry at scales 1.0 /
 //!   1e-3 / 1e3 yields different hit decisions, the normalized posture
 //!   yields identical decisions at every scale; the degenerate-extent
 //!   guard holds; caller positions ride the output unchanged; the weld
 //!   key reads RAW bits against the f32-cast collision pair.
-//! - f502_r5a  the R5 typed arms: per-normal repeats weld to one index
+//! - `f502_r5a`  the R5 typed arms: per-normal repeats weld to one index
 //!   and the pair table heals; the +0.0 key folds -0.0 while raw
-//!   to_bits differ; the collapse guard keeps a degenerate face's
+//!   `to_bits` differ; the collapse guard keeps a degenerate face's
 //!   private vertices; the opt-out preserves repeats; the f32-cast
 //!   collision pair stays distinct through the f64 key.
-//! - f502_r6a  the R6 mini-BVH: record posture vs gather posture return
+//! - `f502_r6a`  the R6 mini-BVH: record posture vs gather posture return
 //!   identical hit verdicts over a deterministic ray batch; the work
 //!   census pins the gather posture's +6 subs +3 loads per test and the
 //!   36-byte record; NO wall-clock bar (NotBenchable-by-domain).
@@ -72,7 +72,7 @@ unsafe impl std::alloc::GlobalAlloc for CountingAlloc {
         std::alloc::System.alloc(layout)
     }
     unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
-        std::alloc::System.dealloc(ptr, layout)
+        std::alloc::System.dealloc(ptr, layout);
     }
     unsafe fn realloc(&self, ptr: *mut u8, layout: std::alloc::Layout, new_size: usize) -> *mut u8 {
         ALLOC_CALLS.fetch_add(1, Ordering::Relaxed);
@@ -282,8 +282,8 @@ mod r1 {
         let mut words = vec![0u64; stride * height];
         for cell in words.iter_mut() {
             state = state
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             // ~37.5% density: pairs of bits from the state
             *cell = (state ^ (state >> 29)) & 0x6666_6666_6666_6666;
         }
@@ -387,12 +387,10 @@ mod r1 {
 
         // alloc-free hot loop: both arms over caller buffers, delta == 0
         let mut word_work = base.clone();
-        let mut word_scratch: Vec<u64> = Vec::new();
+        let mut word_scratch: Vec<u64> = vec![0; total];
         let mut bit_work = base.clone();
-        let mut bit_scratch: Vec<u64> = Vec::new();
+        let mut bit_scratch: Vec<u64> = vec![0; total];
         // warm the scratch allocation outside the measured window
-        word_scratch.resize(total, 0);
-        bit_scratch.resize(total, 0);
         ALLOC_CALLS.store(0, Ordering::Relaxed);
         dilate_radius_word(&mut word_work, &mut word_scratch, stride, height, 0, 4);
         let word_allocs = ALLOC_CALLS.load(Ordering::Relaxed);
@@ -601,8 +599,8 @@ mod r2 {
             let off = row * words_per_row;
             for col in 0..words_per_row {
                 state = state
-                    .wrapping_mul(6364136223846793005)
-                    .wrapping_add(1442695040888963407);
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1_442_695_040_888_963_407);
                 let word = if dense {
                     // long runs: ~48-set / ~16-clear alternation
                     let run = (state >> 40) % 64;
@@ -824,15 +822,12 @@ mod r2 {
                                 fine_hit = true;
                                 break;
                             }
-                        } else {
-                            if board.rows[board_row + ws + col] & (word << bs) != 0
-                                || (board_col_ok(&board, board_row + ws + col + 1)
-                                    && board.rows[board_row + ws + col + 1] & (word >> (64 - bs))
-                                        != 0)
-                            {
-                                fine_hit = true;
-                                break;
-                            }
+                        } else if board.rows[board_row + ws + col] & (word << bs) != 0
+                            || (board_col_ok(&board, board_row + ws + col + 1)
+                                && board.rows[board_row + ws + col + 1] & (word >> (64 - bs)) != 0)
+                        {
+                            fine_hit = true;
+                            break;
                         }
                     }
                     if !fine_hit {
@@ -865,7 +860,7 @@ mod r2 {
         let board = make_board(false);
         for gy in 0..8usize {
             for gx in (0..(512 - mask.width_cells)).step_by(7) {
-                let mut fits = Vec::new();
+                let mut fits = Vec::with_capacity(orderings.len());
                 for ord in &orderings {
                     let m = Mask {
                         width_cells: mask.width_cells,
@@ -896,7 +891,7 @@ mod r2 {
 
     fn board_col_ok(board: &Board, idx: usize) -> bool {
         idx < board.rows.len() && (idx % board.words_per_row) != board.words_per_row - 1
-            || idx % board.words_per_row != 0
+            || !idx.is_multiple_of(board.words_per_row)
     }
 }
 
@@ -906,7 +901,7 @@ mod r2 {
 mod r3 {
     use super::report;
 
-    /// A modelled fixed-point solver: x_{k+1} = (x_k + target) / 2
+    /// A modelled fixed-point solver: `x_{k+1`} = (`x_k` + target) / 2
     /// contracted toward a fixed point that sits ONE ULP above a
     /// decision threshold t. The budget (cap) decides which iterate
     /// the caller sees; the residual gate passes at every budget.
@@ -1840,8 +1835,8 @@ mod r6 {
         for i in 0..count {
             let mut next = || {
                 state = state
-                    .wrapping_mul(6364136223846793005)
-                    .wrapping_add(1442695040888963407);
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1_442_695_040_888_963_407);
                 ((state >> 24) % 4096) as f32 / 4096.0
             };
             let a = [next(), next(), next()];
@@ -1872,8 +1867,8 @@ mod r6 {
             let origin = positions[origin_idx * 3];
             for _ in 0..24 {
                 rstate = rstate
-                    .wrapping_mul(6364136223846793005)
-                    .wrapping_add(1442695040888963407);
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1_442_695_040_888_963_407);
                 let mut d = [
                     ((rstate >> 16) % 2048) as f32 / 1024.0 - 1.0,
                     ((rstate >> 32) % 2048) as f32 / 1024.0 - 1.0,

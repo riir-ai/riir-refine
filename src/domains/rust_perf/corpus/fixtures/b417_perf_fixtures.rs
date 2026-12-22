@@ -1,4 +1,4 @@
-//! Batch 417 rust_perf fixture preflight — the NVIDIA/cuda-rust distill
+//! Batch 417 `rust_perf` fixture preflight — the NVIDIA/cuda-rust distill
 //! batch (Plan 413 / Research 448, NVIDIA/cuda-rust @
 //! f35d6ccc2e03a54e73e3796f415f11313e439d50, Apache-2.0). Original
 //! plain-Rust syntheses — the mechanisms' LAWS transcribed, never upstream
@@ -21,7 +21,7 @@
 //! - F3 (the host-move hazard + the cache-once shape): the hardcoded
 //!   table survives a box move silently (it prints the same wrong ratio
 //!   on any "host"); the live baseline's refusal is loud instead. The
-//!   OnceLock shape caches the DECISION (refusal included) — a second
+//!   `OnceLock` shape caches the DECISION (refusal included) — a second
 //!   access after a failed load does not re-invoke (the OnceLock<Option>
 //!   holds None, not a retry).
 //! - F4 (the anti-regime): a baseline measured IN THE SAME RUN on the

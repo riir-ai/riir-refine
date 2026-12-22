@@ -1,11 +1,11 @@
-//! Batch 376 rust_perf fixture preflight — the anemll-forge branch-delta
-//! rust_perf half (Plan 387 / Research 421): `Anemll/anemll-forge` @
+//! Batch 376 `rust_perf` fixture preflight — the anemll-forge branch-delta
+//! `rust_perf` half (Plan 387 / Research 421): `Anemll/anemll-forge` @
 //! `fe8de185d7ff45e5663a21f2ecfd3d9e1f2ffe40` (branch `v8-gpu-ane-prefill`,
 //! MIT; re-pinned at the batch T0 past the verdict pin `912925f7` — the tip
 //! moved 2026-11-19; every quote in the corpus notes byte-verified at the
 //! NEW pin). ORIGINAL plain-Rust reproductions — zero repo source pasted
 //! (the MECHANISMS are re-authored with our own constants and model
-//! harnesses; the source quotes stay in the corpus context_notes). Compiled
+//! harnesses; the source quotes stay in the corpus `context_notes`). Compiled
 //! AND executed BEFORE entry (the b363..b375 pre-entry discipline):
 //! `rustc --edition 2021 --test b376_fixtures.rs && ./b376_fixtures`
 //!
@@ -24,7 +24,7 @@
 //!   an INVALID kept snapshot falls to the consistency rule's cold path;
 //!   the copy is freed at restore (the lease, not a leak); the byte
 //!   pricing (33 KB/token) is pinned arithmetic.
-//! - F3 the A5/F3 faces' shared fixture (count-neutral, in entries_74):
+//! - F3 the A5/F3 faces' shared fixture (count-neutral, in `entries_74)`:
 //!   the per-runtime residency split (a second function's wired delta on
 //!   a sharing runtime vs a duplicating runtime) + the DRAM-class
 //!   interference table (the same INT8 work at three stream rates) —
@@ -57,10 +57,10 @@ enum Restore {
 
 fn digest_prefix(rows: &[u64]) -> u64 {
     // stand-in FNV-1a over the row tokens (the fixture's own identity fn)
-    let mut h: u64 = 0xcbf29ce484222325;
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for r in rows {
         h ^= r;
-        h = h.wrapping_mul(0x100000001b3);
+        h = h.wrapping_mul(0x100_0000_01b3);
     }
     h
 }

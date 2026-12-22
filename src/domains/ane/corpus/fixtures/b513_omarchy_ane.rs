@@ -12,25 +12,25 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (the four-arm discipline):
-//! - f513_r1_two_part_witness  the alias exposed by the window isolation
+//! - `f513_r1_two_part_witness`  the alias exposed by the window isolation
 //!   (shared windows wall at the aliased counts; disjoint windows move the
 //!   wall to the measured ceiling) AND the next slot refusing clean and
 //!   typed, deterministically — BOTH halves of the admission witness.
-//! - f513_r1_one_arm_is_not_the_rule  the falsifier arm: a wall that moves
+//! - `f513_r1_one_arm_is_not_the_rule`  the falsifier arm: a wall that moves
 //!   under isolation WITHOUT the typed next-slot refusal does NOT satisfy
 //!   the witness predicate (the unproven-ceiling typed refusal fires).
-//! - f513_r1_tamper_caught     the tampered arm: a slot table that silently
+//! - `f513_r1_tamper_caught`     the tampered arm: a slot table that silently
 //!   succeeds past the ceiling (wrap or permissive retain) is caught by the
 //!   witness's typed-refusal check.
-//! - f513_r2_fused_join_price  the priced falsifier: the host half-join
+//! - `f513_r2_fused_join_price`  the priced falsifier: the host half-join
 //!   (one add + slices, µs-class) vs the dispatch saving (two per-layer
 //!   calls each riding the doorbell floor, µs×1000-class) — join << saving
 //!   at the measured operating point, the fused form wins; the per-layer
 //!   totals reproduce the measured 6-call -> 4-call improvement band.
-//! - f513_r2_join_ge_saving_demotes  the demotion predicate arm: a path
+//! - `f513_r2_join_ge_saving_demotes`  the demotion predicate arm: a path
 //!   whose join pays a per-call readback (join >= dispatch saving at
 //!   batch-1) does NOT admit the rule — the predicate fires.
-//! - f513_r2_partial_sum_parity  the join is the FULL sum of both engine
+//! - `f513_r2_partial_sum_parity`  the join is the FULL sum of both engine
 //!   partials — dropping one half (a tampered join) fails the parity check
 //!   against the reference full sum.
 

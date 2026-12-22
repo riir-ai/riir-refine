@@ -38,7 +38,7 @@ pub fn b436_rules() -> Vec<PerfRule> {
             rule_id: "sigmoid-lut-integer-domain-no-float-env".to_string(),
             name: "where FLOATING POINT IS ILLEGAL OR ABSENT, the sigmoid is a 256-entry u8 LOOKUP TABLE indexed by the clamped int8 logit — clamp, add 128, mask 255 — never a hand-rolled soft-float exp; the clamp IS the range proof (the mask is a no-op by construction and the backstop if the clamp is ever removed); the table is calibrated ONCE off the hot path (one shared temperature grid-searched on a held-out split) and the result is APPROXIMATE by construction (256 input bins × 256 output levels) — where a float reference exists and parity is the contract, this rule does not apply".to_string(),
             category: "arithmetic".to_string(),
-            buggy_code: r#"// A target with no floating point (an eBPF object, a no_std
+            buggy_code: r"// A target with no floating point (an eBPF object, a no_std
 // MCU): the sigmoid hand-rolled as a soft-float exp — a
 // range-reduced fixed-point Taylor series evaluated on
 // EVERY call. Legal, slow, and easy to get subtly wrong
@@ -80,7 +80,7 @@ fn sigmoid_softfloat(logit: i32) -> u8 {
 fn gate(logit: i32) -> u8 {
     sigmoid_softfloat(logit)
 }
-"#.to_string(),
+".to_string(),
             fixed_code: r#"// FIXED: the sigmoid is a table. The logit is clamped to the
 // int8 domain FIRST — that clamp is the whole range proof — then
 // biased and masked into 256 entries the offline calibrator emitted

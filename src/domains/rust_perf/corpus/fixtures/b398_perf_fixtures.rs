@@ -1,4 +1,4 @@
-//! Batch 398 rust_perf fixture preflight — the prefix-cache commit law
+//! Batch 398 `rust_perf` fixture preflight — the prefix-cache commit law
 //! (Plan 398 / Research 432, ddalcu/mlx-serve @ 96311b26 MIT) as ONE
 //! standalone file (1 rule, 4 arms).
 //!
@@ -14,7 +14,7 @@
 //!   caller logs "committed N/M" for a commit that never happened.
 //! - F13b the fixed arm: the COMMIT-time worthiness floor skips the
 //!   expensive capture below 256 tokens; the outcome is TYPED (Ok /
-//!   DiskOnly / KeptResident / Declined) and Ok carries the post-trim
+//!   `DiskOnly` / `KeptResident` / Declined) and Ok carries the post-trim
 //!   EFFECTIVE length, never the candidate's forwarded length.
 //! - F13c the all-safe arm: a caller that logs the typed truth never
 //!   misreports a decline.
@@ -43,7 +43,7 @@ struct Entry {
 struct Cache {
     entries: Vec<Entry>,
     budget: usize,
-    /// counts capture_snapshot calls — the expensive side
+    /// counts `capture_snapshot` calls — the expensive side
     captures: usize,
 }
 

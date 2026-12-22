@@ -1,4 +1,4 @@
-//! Batch 514 rust_perf fixture preflight — the subrosa slice-2 pool
+//! Batch 514 `rust_perf` fixture preflight — the subrosa slice-2 pool
 //! (Plan 490 / Research 516 residue). Source:
 //! github.com/rebasedinc/subrosa @ `02146cb950750e4c58e775708b0b5304ec02d020`
 //! (v0.2.0, Apache-2.0; quotes byte-verified at the pin by the batch lane;
@@ -12,26 +12,26 @@
 //! (both exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's report name starts f514):
-//! - f514_r1a  the GC take-back arm — a name opened between batch-write
+//! - `f514_r1a`  the GC take-back arm — a name opened between batch-write
 //!   and removal is extracted from the pending batch under the lock and
 //!   never removed; the removal gate waits for the listed operations.
-//! - f514_r1b  the cap arm — past BATCHED the batch is bounded; the
+//! - `f514_r1b`  the cap arm — past BATCHED the batch is bounded; the
 //!   own-process carve keeps a taken name out of the batch.
-//! - f514_r2a  the sealed-stat share gate — gate 1 places nothing on a
+//! - `f514_r2a`  the sealed-stat share gate — gate 1 places nothing on a
 //!   moved stat; an unchanged source places whole (the mid-copy arm is
-//!   the gate-2 shape modeled in the corpus fixed_code; this arm pins
+//!   the gate-2 shape modeled in the corpus `fixed_code`; this arm pins
 //!   the gate ORDER — the placeable/refuse decision at each gate).
-//! - f514_r3a  the two-pass durability — the sorted-file walk syncs each
+//! - `f514_r3a`  the two-pass durability — the sorted-file walk syncs each
 //!   dir once, the wait pass counts files + dirs, and the completion
 //!   mark lands only after the wait pass.
-//! - f514_r4a  the OOM two-regime — beside-others kill → one isolation
+//! - `f514_r4a`  the OOM two-regime — beside-others kill → one isolation
 //!   rerun deciding; alone kill → typed capacity failure naming the
 //!   peak; the reservation arithmetic (unit-round ×5/4, the no-record
 //!   share, ≥1).
-//! - f514_r5a  the shard balance — unknowns impute at the known mean
+//! - `f514_r5a`  the shard balance — unknowns impute at the known mean
 //!   (no zero survives), the assignment is deterministic across runs,
 //!   the count derives from the imputed total.
-//! - f514_r6a  the provisional one-strike — a mismatched final resets
+//! - `f514_r6a`  the provisional one-strike — a mismatched final resets
 //!   the consumer and the latch holds (the retry gets nothing); an
 //!   agreeing final keeps the chain.
 

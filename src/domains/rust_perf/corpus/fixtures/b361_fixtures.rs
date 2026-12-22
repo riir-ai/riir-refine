@@ -15,7 +15,7 @@
 //!   stays); tampered = the buffer reclaimed WITHOUT the conversion loop —
 //!   the bit-garbage divergence, caught.
 //! - R6 `thread-local-codec-context-reuse`: per-call handle construction vs
-//!   thread_local reuse with a SIZE ADMISSION; G1 = outputs identical across
+//!   `thread_local` reuse with a SIZE ADMISSION; G1 = outputs identical across
 //!   a level ladder incl. the reuse path; all-safe = the oversize posture
 //!   (temp handle, never stored); tampered = the admission removed — an
 //!   oversize config persists, caught.
@@ -295,7 +295,7 @@ impl ProbeTable {
         (hash as usize) & (self.buckets.len() - 1)
     }
     /// The prefetch hook: on x86 this lowers to `_mm_prefetch`; on this
-    /// aarch64 box it is the decision-content stub (the entries_17 posture) —
+    /// aarch64 box it is the decision-content stub (the `entries_17` posture) —
     /// the STRUCTURE and the REGIME GATE are what the fixture proves.
     #[inline]
     fn prefetch(&self, _addr: usize) {}
@@ -368,8 +368,8 @@ fn key_stream(n: usize, seed: u64) -> Vec<u64> {
     (0..n)
         .map(|_| {
             s = s
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             (s >> 33) % 4096
         })
         .collect()
@@ -541,8 +541,8 @@ fn skew_stream(n: usize, seed: u64) -> Vec<u64> {
     (0..n)
         .map(|_| {
             s = s
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             let r = ((s >> 33) as f64) / ((u64::MAX >> 33) as f64);
             ((1.0 / (1.0 - r * 0.99)) as u64) % 64
         })
@@ -552,7 +552,7 @@ fn skew_stream(n: usize, seed: u64) -> Vec<u64> {
 #[test]
 fn r8_g1_streams_identical_and_bound_holds() {
     for (name, stream) in [
-        ("skew", skew_stream(4096, 0xC0FFEE)),
+        ("skew", skew_stream(4096, 0xC0_FFEE)),
         ("uniform", key_stream(4096, 0x42)),
     ] {
         let truth = count_single(&stream);
@@ -575,7 +575,7 @@ fn r8_g1_streams_identical_and_bound_holds() {
 
 #[test]
 fn r8_tampered_count_loss_caught() {
-    let stream = skew_stream(1024, 0xC0FFEE);
+    let stream = skew_stream(1024, 0xC0_FFEE);
     let truth = count_single(&stream);
     let mut lossy = TwoTierLossy::new();
     for &k in &stream {

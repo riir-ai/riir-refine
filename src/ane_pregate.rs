@@ -171,6 +171,7 @@ pub fn signal_lines(src: &str) -> Vec<u32> {
         }
         i += 1;
     }
+    lines.shrink_to_fit();
     lines
 }
 

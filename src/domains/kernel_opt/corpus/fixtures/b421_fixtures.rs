@@ -37,7 +37,7 @@
 //!   reported to late consumers (the loud-leak arm: an unrecordable event
 //!   leaks the value through the report funnel, never a silent release).
 //! - R5 (graph-capture-bans-allocating-ops-replay-readdresses): the
-//!   capture recorder admits only AddressStable ops (the marker-bound
+//!   capture recorder admits only `AddressStable` ops (the marker-bound
 //!   refusal is REAL — the generic bound refuses the allocating op);
 //!   replay replays BAKED capture-time addresses verbatim (a replayed
 //!   allocation's fresh address is never written into the baked node —
@@ -47,14 +47,14 @@
 //! - R6 (arg-arena-interior-pointers-materialized-at-consume-only): the
 //!   pointer array is materialized only inside the consume closure, so an
 //!   arena growth between push and consume cannot invalidate a launch
-//!   (the naive stored-pointer arm reds on growth); the MaybeUninit
+//!   (the naive stored-pointer arm reds on growth); the `MaybeUninit`
 //!   staging never presents an unwritten slot (a null-fill anti-arm shows
 //!   a real-but-wrong pointer value); free rides the launcher drop after
 //!   submission.
 //! - R7 (once-executor-unwind-settles-failed-waiters-released): the first
 //!   caller runs, waiters block and are released Done; an Err settles
 //!   Failed + releases every waiter with the SAME error; a PANIC inside
-//!   run settles Failed through the drop guard (catch_unwind in the
+//!   run settles Failed through the drop guard (`catch_unwind` in the
 //!   fixture — the unwind arm the source pins source-side only); a
 //!   same-thread re-entry is a typed error, never a deadlock; Failed is
 //!   terminal for late clones.
@@ -80,7 +80,7 @@ enum Term {
 /// each confusable quantity is its OWN variant — the law under test.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Atom {
-    /// the CTA-slab count: div_ceil(root_shape, slab_shape)
+    /// the CTA-slab count: `div_ceil(root_shape`, `slab_shape`)
     NumTileBlocks(u64),
     /// a NAME the host evaluates — no relationship to any Dim is known
     TileCount { name: u32, tile: u64 },
@@ -548,7 +548,7 @@ impl AddressStable for ScaleOp {
     }
 }
 
-/// an allocating op — NEVER a GraphNode (the zeros/ones/randn family).
+/// an allocating op — NEVER a `GraphNode` (the zeros/ones/randn family).
 /// Carried unconstructed to name the refused family beside the classifier.
 #[allow(dead_code)]
 struct AllocatingOp;
@@ -668,7 +668,7 @@ impl ArgArena {
     /// the consume site: the pointer array is materialized ONLY inside the
     /// closure, from the arena's CURRENT address, never stored across growth
     fn with_param_ptrs(&self, f: impl FnOnce(&[*const u128]) -> u64) -> u64 {
-        let ptrs: Vec<*const u128> = self.slots.iter().map(|s| std::ptr::from_ref(s)).collect();
+        let ptrs: Vec<*const u128> = self.slots.iter().map(std::ptr::from_ref).collect();
         f(&ptrs)
     }
 }
@@ -830,7 +830,7 @@ impl<V: Clone + Send + 'static> ExecuteOnce<V> {
     }
 
     /// the modeled unwind settle: the drop guard's body, invoked by the
-    /// fixture under catch_unwind (the source pins this arm source-side)
+    /// fixture under `catch_unwind` (the source pins this arm source-side)
     fn settle_failed_on_unwind(&self) {
         let mut state = self.lock.lock().unwrap();
         *state = OnceState::Failed("execute-once operation panicked while executing".into());

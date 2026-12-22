@@ -30,7 +30,7 @@ pub fn entries() -> Vec<crate::domains::rust_perf::PerfRule> {
             rule_id: "co-lifecycle-rows-pack-one-entry-strided-views".to_string(),
             name: "row groups with IDENTICAL lifetimes but heterogeneous shapes pay N allocations, N frees and N move-copies as parallel buffers — pack ONE entry, stride the views".to_string(),
             category: "layout".to_string(),
-            buggy_code: r#"// THE BUGGY ARM: one buffer per row-group. The groups' lifetimes are
+            buggy_code: r"// THE BUGGY ARM: one buffer per row-group. The groups' lifetimes are
 // identical (every token's rows live and die together) but their shapes
 // differ (rows x row_len per group), so each gets its own Vec — N
 // allocations, N frees, and a move or growth pays N copies.
@@ -45,8 +45,8 @@ fn move_all(bufs: &mut [Vec<u8>]) {
         // one copy per group, N dispatches
         *b = std::mem::take(b);
     }
-}"#.to_string(),
-            fixed_code: r#"// THE REMEDY: ONE packed entry — every group back-to-back (word-aligned
+}".to_string(),
+            fixed_code: r"// THE REMEDY: ONE packed entry — every group back-to-back (word-aligned
 // between groups) in a single allocation; a per-group view is
 // (offset, rows, row_len) striding over the entry, so every consumer
 // keeps its exact (rows, row_len) shape. One alloc, one free, one
@@ -84,7 +84,7 @@ impl PackedEntry {
         let v = &self.views[g];
         (&self.data[v.offset..v.offset + v.rows * v.row_len], v.rows, v.row_len)
     }
-}"#.to_string(),
+}".to_string(),
             context_notes: Some("MEASURED ParetoDominant-on-allocs (rust_perf_bench validator, amo, 2026-11-13): alloc axis 2N->1 EXACT at every size (the parallel arm allocates one buffer per group, the packed arm exactly one; allocs 5->2 incl. the harness at N=4, 9->2 at N=8, 17->2 at N=16), time ~neutral (sub-us at every size, within noise). UPSTREAM: present at pin (sgl-project/sglang @ daa171846f — their landed unified-memory feature; decision content only). Blog: 'Each token's KV rows across all layers are packed into a single entry, allowing them to be allocated, freed, and moved together. Rows of different shapes and dtypes can share an entry, so speculative draft KV can use the same allocation and lifecycle as target KV even when their dtypes differ' + 'a layer's view strides over the entries'. Code shapes at the pin: python/sglang/srt/mem_cache/kv/memory/arena.py:1-9 ('One uint8 region holds every sub-pool of a plan as a band of whole entries ... A band is moved and reset by unit') + move_units (:215) = ONE bulk move per band; plan.py:1-5 ('Parts with the same lifetime and allocation unit share a sub-pool') = the co-lifecycle shape gate in their words; kv/memory/views.py (KVLayoutView/MHAKVView/MLAKVView) = the strided views preserving consumer shapes. MANDATORY ADJUDICATION BOTH DIRECTIONS vs kernel_opt split-decay-outputs-eliminate-readback: THAT rule owns the case where packing is a PESSIMIZATION — consumers reading different shapes off a packed buffer force a device->host->device readback; THIS rule REQUIRES the views to preserve every consumer's shape (the pack is shape-transparent) and wins on LIFECYCLE ops (one alloc/free/move), never on read avoidance — when packing would force a readback or break a consumer shape, split-decay wins and that is THIS rule's anti-regime. Distinct-from combined-kv-buffer-keys-then-values (two same-shape halves behind one binding — the descriptor-pressure axis; THIS is N heterogeneous groups, lifecycle-amortization), from carry-dual-layout-dead-slot (one producer parameterized to the consumer's layout — the layout-adoption axis, not packing), from partial-reset-watermark-pool (pool reset-COST axis, no packing), and from launch-cost-scales-with-allocation-count-pack-one-arena (entries_36 — the DISPATCH-COUNT axis: N launches vs one; THIS is the ALLOCATION/lifecycle axis: N allocs/frees/moves vs one; both are 'pack one arena' laws over different per-unit costs, compose in a serving loop). Instances recorded, never separate rules: the DSA-indexer + MLA-KV fused entry; the draft-KV/target-entry lane (speculative draft KV rides the target entry across dtypes). BENCHABLE: the alloc axis is exact and deterministic (2N->1); the fixture proves byte-identical view indexing including empty groups and odd (unaligned) group lengths. Batch 355 / Plan 365 / Research 399.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(pack_one_entry_bench_spec()),
@@ -95,7 +95,7 @@ impl PackedEntry {
             rule_id: "logical-free-immediate-physical-reuse-waits-settle".to_string(),
             name: "an overlapped-execution arena frees pages an in-flight reader may still read — logical free is immediate, physical reuse waits for the settle; a move with an old reader copies + remaps (only SOURCE reuse waits)".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"// THE BUGGY ARM: freeing a slot makes it immediately reusable. Under
+            buggy_code: r"// THE BUGGY ARM: freeing a slot makes it immediately reusable. Under
 // overlapped execution (schedule stream + compute stream, graph replay,
 // an async pipeline) an in-flight reader may still hold the old bytes —
 // the new occupant and the old reader share one slot and the read is
@@ -111,8 +111,8 @@ impl NaiveArena {
     fn alloc(&mut self) -> Option<usize> {
         self.free.pop()
     }
-}"#.to_string(),
-            fixed_code: r#"// THE REMEDY: a pending set drained by a settle. Logical free is
+}".to_string(),
+            fixed_code: r"// THE REMEDY: a pending set drained by a settle. Logical free is
 // IMMEDIATE — capacity counts the freed slot at once (the admission
 // math stays honest) — but the slot joins PENDING; physical reuse picks
 // only SETTLED slots (the alloc gate refuses pending). A MOVE with an
@@ -157,7 +157,7 @@ impl Arena {
         self.state[s] = SlotState::Live;
         Some(s)
     }
-}"#.to_string(),
+}".to_string(),
             context_notes: Some("NotBenchable-by-domain (the capacity-under-overlap metric lives in a serving runtime no validator hosts — the dial9/Batch-136 annotation, not a demotion). UPSTREAM: present at pin (sgl-project/sglang @ daa171846f — decision content only). Blog: 'logical free is immediate; physical reuse waits' + the three-case table (free-with-old-reader; move-with-old-reader = copy + remap, no wait, only source REUSE waits; move-with-old-writer = ordered BEFORE the copy) + the pending/vacated/fenced states. Code shapes at the pin: python/sglang/srt/mem_cache/kv/alloc/page_usage.py (the PageUse ledger: pending_pages set :260/:425, the settle drain difference_update :506, hazards() 'What a fence (a vacated byte range) still guards against' :510) + kv/alloc/band.py:273 settle_pending_for_recovery ('Each band with pending pages settles all of them') + kv/memory/host_backing.py:308 _logical_free_page_count ('sum(end - start for start, end in side.free_logical_extents)') + :352 _can_fit_packed reading logical free. FAMILY SEED: the deferred-reuse/epoch-lifecycle concurrency family — 0 corpus owners before this rule (the greps: epoch/logical-free/pending-settle/deferred-reuse/in-flight-reader hits are papaya cost annotations, barrier batching and holdback, never the law); the famous-lib pool is crossbeam-epoch, and our own house map (papaya) is epoch-based, so the law fires at home conceptually. Distinct-from vanished-entry-tolerant-eviction-panic-else (peer-eviction tolerance, not deferred reuse), from slow-consumer-latest-value-single-slot (coalescing), from deferred-command-flush-hoist-out-of-batch-loop (barrier batching), from partial-reset-watermark-pool (the pool reset-COST axis — and THIS rule's anti-regime: a single-threaded immediate-reuse arena is partial-reset's world, the pending machinery is pure overhead there). Lane feed: riir-infer 742 T4's CUDA-graph-safe cache ops are the graph-replay instance — a page move under replay is exactly 'move with an old reader'. Batch 355 / Plan 365 / Research 399.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -168,7 +168,7 @@ impl Arena {
             rule_id: "joint-demand-admission-single-pool-free-bytes-logs-only".to_string(),
             name: "multi-pool runtimes with COUPLED demands (one token count, page-rounded per pool) must admit on the joint question — a per-pool free-byte read on a decision path admits demands the rounded joint refuses".to_string(),
             category: "measurement".to_string(),
-            buggy_code: r#"// THE BUGGY ARM: the admission path reads per-pool free-BYTE counts.
+            buggy_code: r"// THE BUGGY ARM: the admission path reads per-pool free-BYTE counts.
 // Page granularity makes the byte reads lie: a 70-token demand needs
 // ceil(70/64) = 2 pages = 128 bytes from pool A, but 96 free BYTES
 // 'cover' 70 tokens in an unrounded comparison — the read admits, the
@@ -183,7 +183,7 @@ impl Pools {
         // per-pool byte reads on the DECISION path
         self.free_bytes_a >= tokens && self.free_bytes_b >= tokens
     }
-}"#.to_string(),
+}".to_string(),
             fixed_code: r#"// THE REMEDY: one joint question over the COUPLED, page-ROUNDED demand —
 // every pool must fit its rounded page count (page rounding is what
 // couples the pools: the same token count rounds per pool). Per-pool
@@ -222,7 +222,7 @@ impl Pools {
             rule_id: "fixed-ratio-pool-partition-strands-demand".to_string(),
             name: "a fixed-ratio partition over coupled pools strands capacity when the demand mix shifts — the ratio is a boot SIZING target, never a run-time wall; run-time capacity stays fungible".to_string(),
             category: "caching".to_string(),
-            buggy_code: r#"// THE BUGGY ARM: the boot guess (demand mix 4:1) hard-partitions the
+            buggy_code: r"// THE BUGGY ARM: the boot guess (demand mix 4:1) hard-partitions the
 // arena — and the partition becomes a run-time WALL. When the mix
 // shifts, one pool refuses while the other strands bytes behind it.
 struct Partitioned {
@@ -235,8 +235,8 @@ impl Partitioned {
         // the partition is the refusal boundary
         need_a <= self.pool_a && need_b <= self.pool_b
     }
-}"#.to_string(),
-            fixed_code: r#"// THE REMEDY: one fungible arena — run-time capacity is the TOTAL, not
+}".to_string(),
+            fixed_code: r"// THE REMEDY: one fungible arena — run-time capacity is the TOTAL, not
 // the boot split; the boot ratio sets the initial WATERMARKS (sizing
 // targets), never a refusal. A shifted mix admits as long as the joint
 // demand fits the whole.
@@ -250,7 +250,7 @@ impl Fungible {
     fn admits(&self, need_a: usize, need_b: usize) -> bool {
         need_a + need_b <= self.total // the joint question; no walls
     }
-}"#.to_string(),
+}".to_string(),
             context_notes: Some("NotBenchable-by-domain (throughput-under-shifted-mix lives in a serving runtime — the dial9/Batch-136 annotation). UPSTREAM: present at pin (sgl-project/sglang @ daa171846f — decision content only). Blog evidence: wrong ratios cost 12%/14% throughput, cap concurrency 24 vs 51, and strand bytes behind a startup guess ('unified memory ran about 1,000 requests at once where separate pools at the default ratio ran 618'); the ratio flags 'remain only as boot-sizing targets, not walls at run time'. Code shapes at the pin: python/sglang/srt/model_executor/pool_configurator.py — the SWA pool sized from --swa-full-tokens-ratio (:746/:921/:959) vs SWARequestCapPoolConfigurator (:1050 'sized from the explicit max_running_requests worst case instead of swa_full_tokens_ratio; the rest goes to the full pool') = the ratio-as-target posture landing as an explicit configurator; kv/memory/arena.py:1-9 the ONE region holding every sub-pool as bands; kv/plan.py:1-5 the sub-pool chain ordered by lifetime rank. Distinct-from unified-memory-page-cache-is-device-allocatable (B207 — host page cache vs device alloc ACROSS MEMORIES, the Apple-hardware axis; THIS is within-device pool partitioning) and from prefault-admission-keyed-to-ram-headroom (B139 — headroom admission). ANTI-REGIME: genuinely independent resources where the partition is exact (a stable mix at the boot guess never strands — the wall never binds); single-resource runtimes. SUGGESTION-ONLY (the arena redesign is architecture-adjacent — the bounded decision a reviewer applies is 'the boot ratio informs watermarks, never a refusal'). Batch 355 / Plan 365 / Research 399.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -263,7 +263,7 @@ impl Fungible {
 fn pack_one_entry_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![4, 8, 16],
-        harness: r#"
+        harness: r"
 pub struct Input {
     geo: Vec<(usize, usize)>,
     expected_bytes: usize,
@@ -322,7 +322,7 @@ pub fn run_fixed(input: &Input) -> usize {
 pub fn expected(input: &Input) -> usize {
     input.expected_bytes
 }
-"#
+"
         .to_string(),
     }
 }

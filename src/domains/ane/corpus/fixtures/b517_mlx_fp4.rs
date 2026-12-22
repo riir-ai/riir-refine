@@ -12,15 +12,15 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f517_r6_all_codes_probe        the copied read agrees with the
+//! - `f517_r6_all_codes_probe`        the copied read agrees with the
 //!   reference read bit-for-bit on ALL 256 codes of BOTH formats, and the
 //!   x1.0 dequant product agrees too (the read arm + the product arm).
-//! - f517_r6_spec_derived_tamper    the spec-derived second reader
+//! - `f517_r6_spec_derived_tamper`    the spec-derived second reader
 //!   mis-decodes the corner codes (mxfp4 code 0 → NaN instead of the
 //!   subnormal; the top code likewise) and the probe CATCHES it.
-//! - f517_r6_subnormal_flush        the mxfp4 code-0 product flushes to
+//! - `f517_r6_subnormal_flush`        the mxfp4 code-0 product flushes to
 //!   0 on BOTH sides (the corner the source's own test discloses).
-//! - f517_r6_nan_code_agrees        the NaN code reads as NaN on both
+//! - `f517_r6_nan_code_agrees`        the NaN code reads as NaN on both
 //!   sides — compared by BITS (NaN != NaN numerically), the probe's
 //!   same-bits discipline.
 
@@ -186,7 +186,7 @@ fn f517_r6_subnormal_flush() {
     // The mxfp4 code-0 product flushes to 0 on BOTH sides — the corner
     // the source's own test asserts (`o[256] == 0` for mxfp4).
     let ours = dequant_x1(Fmt::Mxfp4, 0, |c| scale_of(Fmt::Mxfp4, c));
-    let theirs = dequant_x1(Fmt::Mxfp4, 0, |c| mxfp4_scale_ref(c));
+    let theirs = dequant_x1(Fmt::Mxfp4, 0, mxfp4_scale_ref);
     assert_eq!(ours, 0.0, "the flushed product must read exactly 0");
     assert_eq!(ours, theirs, "both sides flush identically");
 }

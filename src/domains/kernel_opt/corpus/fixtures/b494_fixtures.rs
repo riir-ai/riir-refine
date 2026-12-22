@@ -1,4 +1,4 @@
-//! Batch 494 kernel_opt fixture preflight — the 11-13 kernel remainder
+//! Batch 494 `kernel_opt` fixture preflight — the 11-13 kernel remainder
 //! slice's rule half (Plan 472). Sources: tracel-ai/cubecl `17c297434`
 //! #2140 + `2968bb885` #2070 + `572df66ce` #2143 (Apache-2.0),
 //! vllm-project/vllm `c2a6042014` #65791 (Apache-2.0). ORIGINAL MODELS
@@ -11,33 +11,33 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f494_r1a  the vector-serves-consecutive-steps identity: the
+//! - `f494_r1a`  the vector-serves-consecutive-steps identity: the
 //!   vectorized gather returns the scalar leaf's values from width-N
 //!   reads.
-//! - f494_r1b  the misfit battery: every unserved layout is REFUSED BY
-//!   NAME (AxisNotServed / SpansColumns / RowsNotWholeVectors), the
+//! - `f494_r1b`  the misfit battery: every unserved layout is REFUSED BY
+//!   NAME (`AxisNotServed` / `SpansColumns` / `RowsNotWholeVectors`), the
 //!   serveable placements resolve in the in-source order, a one-wide
 //!   vector reads as contracted.
-//! - f494_r1c  the anchor lattice: forward+advanceable anchors; a
-//!   backward window never anchors (stays Checked); PerCell when the
+//! - `f494_r1c`  the anchor lattice: forward+advanceable anchors; a
+//!   backward window never anchors (stays Checked); `PerCell` when the
 //!   operand spans columns.
-//! - f494_r2a  the shuffle-width contract: the group max never folds
+//! - `f494_r2a`  the shuffle-width contract: the group max never folds
 //!   lanes beyond klanes (a narrower group does not read its
 //!   neighbors).
-//! - f494_r2b  zero-fill participation: invalid lanes join the
+//! - `f494_r2b`  zero-fill participation: invalid lanes join the
 //!   collective with zero vectors and never store; the barrier count
 //!   never moves.
-//! - f494_r2c  the measured floor: 3072 groups arm the vectorized
+//! - `f494_r2c`  the measured floor: 3072 groups arm the vectorized
 //!   kernel, 3071 do not; other widths and unaligned rows keep the
 //!   scalar kernel.
-//! - f494_r3a  the variance predicate: a counter or carried index
+//! - `f494_r3a`  the variance predicate: a counter or carried index
 //!   varies per turn (hint); constant / from-load / outside-fed do not
 //!   (cost model).
-//! - f494_r3b  the nested-counter correction: an inner counter varies
+//! - `f494_r3b`  the nested-counter correction: an inner counter varies
 //!   for its own loop only — the carried-sum outer loop is NOT hinted.
-//! - f494_r4a  the cap semantics: min over the natural count (a loose
+//! - `f494_r4a`  the cap semantics: min over the natural count (a loose
 //!   cap is a no-op), the one-axis precondition refuses loud.
-//! - f494_r4b  the grid-stride walk: plane p walks p, p+cubes, ... and
+//! - `f494_r4b`  the grid-stride walk: plane p walks p, p+cubes, ... and
 //!   STOPS at the last tile; every tile is walked exactly once across
 //!   the capped launch (the coverage law).
 
@@ -67,7 +67,7 @@ mod r1 {
         Refused(VectorMisfit),
     }
 
-    /// The in-source admission lattice (LhsVectorAxis::of): a one-wide
+    /// The in-source admission lattice (`LhsVectorAxis::of)`: a one-wide
     /// vector has no direction; the axis must be the fastest contracted
     /// axis, the accumulator's row axis, or its columns; rows-vectorized
     /// must not span columns; the width must divide the row extent.
@@ -94,7 +94,7 @@ mod r1 {
         if spans_columns {
             return Placement::Refused(VectorMisfit::SpansColumns);
         }
-        if row_extent % width != 0 {
+        if !row_extent.is_multiple_of(width) {
             return Placement::Refused(VectorMisfit::RowsNotWholeVectors);
         }
         Placement::Served(VectorAxis::Rows)
@@ -124,7 +124,7 @@ mod r1 {
         Anchored,
     }
 
-    /// The in-source RowReads lattice: PerCell when the operand spans
+    /// The in-source `RowReads` lattice: `PerCell` when the operand spans
     /// columns; Checked when not advanceable or the run walks backward;
     /// Anchored only for a forward, advanceable, column-free run.
     pub fn row_reads(forward: bool, advanceable: bool, spans_columns: bool) -> RowReads {
@@ -329,7 +329,7 @@ mod r3 {
         Constant,
     }
 
-    /// The in-source varies_per_turn shape: a counter or carried value
+    /// The in-source `varies_per_turn` shape: a counter or carried value
     /// varies per turn; a load terminates the search; an outside-fed
     /// index is loop-invariant (the cost model's); a constant does not.
     pub fn varies(source: IndexSource, nested_counter: bool) -> bool {
@@ -416,6 +416,7 @@ mod r4 {
                 out.push(t);
                 t += self.grid_cubes();
             }
+            out.shrink_to_fit();
             out
         }
     }

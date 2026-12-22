@@ -1,4 +1,4 @@
-//! Batch 515 rust_perf fixture preflight — the mlx-serve v26.12.3 T9
+//! Batch 515 `rust_perf` fixture preflight — the mlx-serve v26.12.3 T9
 //! staged pool (Plan 491 / Research 515). Source: ddalcu/mlx-serve @
 //! 00687aaa2703aab2ca285a3a7a0182584ada8dbb (tag v26.12.3, MIT; T0
 //! re-clone HEAD == pin EXACT; quotes byte-verified by the batch lane;
@@ -14,38 +14,38 @@
 //!
 //! Arms (every arm's report name starts f515; each asserts the law +
 //! at least one anti-regime):
-//! - f515_r7a  the R7 admission wait loop — blocked ONLY by a released
+//! - `f515_r7a`  the R7 admission wait loop — blocked ONLY by a released
 //!   in-flight unload -> wait + re-plan with live bytes read afresh ->
 //!   succeeds; an unload still draining a READER is never waited (the
 //!   carve inside the wait predicate); a hard blocker with no in-flight
 //!   unload refuses immediately (no spin).
-//! - f515_r8a  the R8 oracle choice — the split run equals the cold run
+//! - `f515_r8a`  the R8 oracle choice — the split run equals the cold run
 //!   CUT AT THE SAME ROW; the trap arm: the split run DIFFERS from the
 //!   unsplit run where the narrower chunk's kernel changes the fold;
 //!   width-invariant rows agree under both oracles (conservative).
-//! - f515_r9a  the R9 frozen tape — the frozen clock takes the SAME
+//! - `f515_r9a`  the R9 frozen tape — the frozen clock takes the SAME
 //!   policy branch at every modelled machine rate; the trap: a live
 //!   rate-scaled clock flips the branch on the slow machine; prod reads
 //!   the generator's advancing clock.
-//! - f515_r10a the R10 trunk inheritance — a quantized trunk's
+//! - `f515_r10a` the R10 trunk inheritance — a quantized trunk's
 //!   unquantized dense head requantizes to the trunk layout; a head
 //!   tensor with its own off-default scales resolves TRUE params by
 //!   INPUT WIDTH (never the pack default); a consistent tensor solves
 //!   to the config values; the GGUF sentinel carve; an unquantized
 //!   trunk leaves the head bf16 (no fabricated quantization).
-//! - f515_r11a the R11 non-finite chokepoint — bare Infinity/NaN quoted
+//! - `f515_r11a` the R11 non-finite chokepoint — bare Infinity/NaN quoted
 //!   (all four spellings), string values untouched, escapes pass
 //!   through, word-boundary gate, zero-alloc fast path, already-quoted
 //!   sentinels untouched.
-//! - f515_r16a the R16 held slot — the held slot requeues ALONE and the
+//! - `f515_r16a` the R16 held slot — the held slot requeues ALONE and the
 //!   rest are still tried; the 10 s drain latch takes the rest WITH it;
 //!   the requeue is jump-ahead (ahead of what queued after it), never
 //!   the FIFO tail; the head-of-line stall is the trap.
-//! - f515_r20a the R20 parity bound — one bf16 step at top = 2.25 holds
+//! - `f515_r20a` the R20 parity bound — one bf16 step at top = 2.25 holds
 //!   while a 1e-3 absolute epsilon refuses the same pair; the floor arm:
 //!   a small-logit row the pure ratio would refuse the floored bound
 //!   holds; real divergence refuses.
-//! - f515_r24a the R24 transition ownership — work-done-before-flip
+//! - `f515_r24a` the R24 transition ownership — work-done-before-flip
 //!   stays EVICTING (no load claims, the cap-check counts it); finalize
 //!   flips + clears; the worker-flips trap lets a load claim mid-free.
 
@@ -502,9 +502,7 @@ impl Reg {
     fn state_of(&self, id: &str) -> LoadState {
         self.states
             .iter()
-            .find(|m| m.id == id)
-            .map(|m| m.state)
-            .unwrap_or(LoadState::Unloaded)
+            .find(|m| m.id == id).map_or(LoadState::Unloaded, |m| m.state)
     }
 
     fn error_of(&self, id: &str) -> Option<&'static str> {
@@ -874,7 +872,7 @@ fn main() {
     //     pair (the trap).
     let solo = [2.25f32, -1.0, 0.5, -2.0];
     let mut batched = solo;
-    batched[0] += 0.015625; // one bf16 step at 2.25
+    batched[0] += 0.015_625; // one bf16 step at 2.25
     report(
         "f515_r20a_26_one_dtype_step_holds_absolute_epsilon_refuses",
         batched_matches_solo(&batched, &solo)

@@ -1,4 +1,4 @@
-//! Batch 408 rust_perf fixture preflight — the TKCC road-blog transcription
+//! Batch 408 `rust_perf` fixture preflight — the TKCC road-blog transcription
 //! (Plan 407: together.ai/blog/road-to-together-compiler, POST-ONLY, the URL
 //! the pin) as ONE standalone file (3 rules, the four-arm discipline:
 //! buggy / fixed / all-safe / tamper).
@@ -11,34 +11,34 @@
 //! Arms:
 //! - F1 (benchmark-input-distribution-realism):
 //!   (a) the bracket arm — a gather over a table reads all-same-id FAST
-//!       (locality inflation), uniform-random SLOW (dispersion pessimism),
-//!       and the skew-real read sits BETWEEN them; the law's check asserts
-//!       the bracket holds (a real-distribution reading outside the band
-//!       means the band is mis-measured);
+//!   (locality inflation), uniform-random SLOW (dispersion pessimism),
+//!   and the skew-real read sits BETWEEN them; the law's check asserts
+//!   the bracket holds (a real-distribution reading outside the band
+//!   means the band is mis-measured);
 //!   (b) the binning-blowup arm — a histogram-binned top-k stand-in where
-//!       concentrated keys (the zeros class) trigger quadratic work the
-//!       uniform keys never pay (bounded small: the datum is 20 µs -> 62 ms,
-//!       three orders, reproduced at fixture scale as a blowup FACTOR);
+//!   concentrated keys (the zeros class) trigger quadratic work the
+//!   uniform keys never pay (bounded small: the datum is 20 µs -> 62 ms,
+//!   three orders, reproduced at fixture scale as a blowup FACTOR);
 //!   (c) the tamper arm — the single-point synthetic report presents a
-//!       confident number that is NOT the real-distribution number (the
-//!       defect the rule refuses).
+//!   confident number that is NOT the real-distribution number (the
+//!   defect the rule refuses).
 //! - F2 (isolated-bench-cache-state-vs-live):
 //!   (a) the flip arm — candidate A wins under the flushed posture, candidate
-//!       B wins warm (in-situ, after a predecessor pass warms the shared
-//!       table); the naive flushed-only selector ships the WRONG winner;
+//!   B wins warm (in-situ, after a predecessor pass warms the shared
+//!   table); the naive flushed-only selector ships the WRONG winner;
 //!   (b) the agree arm — candidates with no shared working set rank the same
-//!       under both postures (the dual measurement is a formality there);
+//!   under both postures (the dual measurement is a formality there);
 //!   (c) the disclosure arm — when the rankings disagree, the report NAMES
-//!       the flip (the law's check); the tamper arm is the silent
-//!       flushed-only report.
+//!   the flip (the law's check); the tamper arm is the silent
+//!   flushed-only report.
 //! - F3 (harness-overhead-contaminates-us-kernels):
 //!   (a) the floor arm — a no-work operation still reads a NONZERO floor
-//!       (dispatch + timer machinery); the floor is measured, never assumed;
+//!   (dispatch + timer machinery); the floor is measured, never assumed;
 //!   (b) the in-floor flip arm — two candidates whose true delta sits inside
-//!       the floor flip ordering run-to-run (a coin flip priced as a
-//!       decision), while a delta well above the floor stays stable;
+//!   the floor flip ordering run-to-run (a coin flip priced as a
+//!   decision), while a delta well above the floor stays stable;
 //!   (c) the refusal arm — the law's selector refuses in-floor deltas by
-//!       name; the tamper arm prices the in-floor delta anyway.
+//!   name; the tamper arm prices the in-floor delta anyway.
 
 // ══════════════ F1 — benchmark-input-distribution-realism ══════════════
 
@@ -209,7 +209,7 @@ fn f1_binning_concentrated_keys_trigger_quadratic_work() {
     // uniform: spread across 64 bins of ~16 candidates each
     let bins = 64u32;
     let uniform: Vec<u32> = (0..n)
-        .map(|i| ((i as u64).wrapping_mul(0x9E37_79B9) % bins as u64) as u32)
+        .map(|i| ((i as u64).wrapping_mul(0x9E37_79B9) % u64::from(bins)) as u32)
         .collect();
 
     let (_out_c, work_c) = binned_topk(&concentrated, k, 8);
@@ -280,7 +280,7 @@ impl Candidates {
             (0..4096)
                 .map(|i| {
                     let x = self.table[i] as u32;
-                    (x ^ (x >> 16)).wrapping_mul(2654435761) % 97
+                    (x ^ (x >> 16)).wrapping_mul(2_654_435_761) % 97
                 })
                 .collect(),
         );
@@ -308,20 +308,19 @@ impl Candidates {
     /// in the live pass and reveals in itself).
     #[inline(never)]
     fn cand_b(&mut self) -> u64 {
-        let idx = match &self.pred_index {
-            Some(idx) => idx.clone(),
-            None => {
-                // the build the predecessor would have done: heavier than
-                // the fold so the tax is visible at both opt levels
-                let built: Vec<u32> = (0..4096)
-                    .map(|i| {
-                        let x = self.table[i] as u32;
-                        (x ^ (x >> 16)).wrapping_mul(2654435761) % 97
-                    })
-                    .collect();
-                self.pred_index = Some(built.clone());
-                built
-            }
+        let idx = if let Some(idx) = &self.pred_index {
+            idx.clone()
+        } else {
+            // the build the predecessor would have done: heavier than
+            // the fold so the tax is visible at both opt levels
+            let built: Vec<u32> = (0..4096)
+                .map(|i| {
+                    let x = self.table[i] as u32;
+                    (x ^ (x >> 16)).wrapping_mul(2_654_435_761) % 97
+                })
+                .collect();
+            self.pred_index = Some(built.clone());
+            built
         };
         let mut acc = 0u64;
         for (i, &v) in self.table.iter().enumerate() {

@@ -170,10 +170,8 @@ fn scan_fn(source: &str, block: &syn::Block, findings: &mut Vec<JwtAlgFinding>) 
 fn scan_stmts(stmts: &[syn::Stmt], source: &str, findings: &mut Vec<JwtAlgFinding>) {
     for stmt in stmts {
         match stmt {
-            syn::Stmt::Local(l) => {
-                if let Some(init) = &l.init {
-                    scan_expr(&init.expr, source, findings);
-                }
+            syn::Stmt::Local(l) if let Some(init) = &l.init => {
+                scan_expr(&init.expr, source, findings);
             }
             syn::Stmt::Item(Item::Fn(f)) => scan_stmts(&f.block.stmts, source, findings),
             syn::Stmt::Expr(e, _) => scan_expr(e, source, findings),

@@ -1,19 +1,19 @@
-//! Batch 373 rust_perf fixture preflight — the cargo-atlas transcription
+//! Batch 373 `rust_perf` fixture preflight — the cargo-atlas transcription
 //! pair (Plan 389 / Research 423): flowerornament/atlas @
 //! `49d9ee41cca1cb8359fe28e2be13b430bba96569` (MIT OR Apache-2.0; the pin
 //! clone was re-created for this batch — HEAD == pin verified — and both
 //! mechanism files read in full: src/process.rs, src/render/pele/process.rs).
 //! ORIGINAL plain-Rust reproductions — zero repo source pasted (the
 //! MECHANISMS are re-authored with our own constants and model harnesses;
-//! the source quotes stay in the corpus context_notes). Compiled AND
+//! the source quotes stay in the corpus `context_notes`). Compiled AND
 //! executed BEFORE entry (the b340..b376 pre-entry discipline):
-//!   cd src/domains/rust_perf/corpus/fixtures
+//!   cd `src/domains/rust_perf/corpus/fixtures`
 //!   rustc --edition 2021 --test b389_fixtures.rs -o /tmp/b389_perf_fixtures
-//!   /tmp/b389_perf_fixtures
+//!   /`tmp/b389_perf_fixtures`
 //!
 //! Arms per rule (buggy / fixed / anti-regime / tamper):
 //! - F1 `child-exchange-concurrent-bounded-drain`: a SCRIPTED bounded
-//!   child over an in-process pipe model (each pipe holds PIPE_CAP
+//!   child over an in-process pipe model (each pipe holds `PIPE_CAP`
 //!   bytes; a write to a full pipe BLOCKS, a read of an empty one
 //!   blocks — the OS pipe semantics the hazard needs, nothing
 //!   spawned): the buggy serial write-then-read exchange STALLS
@@ -24,7 +24,7 @@
 //!   "stream exceeds" error at limit+1 and passes at limit; the
 //!   kill-on-first-failure arm stops a runaway child BEFORE the join
 //!   and its write counter stays bounded; the Drop guard kill+waits
-//!   on a setup-failure path that never joins; input_error rides
+//!   on a setup-failure path that never joins; `input_error` rides
 //!   beside a completed output.
 //! - F2 `serialize-under-cap-refuses-before-spawn`: a cap-checking
 //!   Write impl the (std-only, hand-rolled) JSON serializer streams

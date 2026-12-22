@@ -1,4 +1,4 @@
-//! Batch 363 fixtures — the rust_perf half (Plan 374 / Research 407):
+//! Batch 363 fixtures — the `rust_perf` half (Plan 374 / Research 407):
 //! the hotpath.rs CI-benchmarking blog distill. ORIGINAL std-only models,
 //! never pasted source (the blog's dedup SHAPE is re-authored with our own
 //! counters; its measured figures stay in the research note, never in
@@ -126,12 +126,12 @@ fn walk_pointer_chase(
 fn f1_icount_equal_while_locality_diverges() {
     let table = vec![1u64; TABLE_LEN];
     // a fixed scatter pattern (LCG), deterministic
-    let mut x = 0x9E3779B9u64;
+    let mut x = 0x9E37_79B9u64;
     let hops: Vec<usize> = (0..8192)
         .map(|_| {
             x = x
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             (x >> 33) as usize
         })
         .collect();
@@ -238,7 +238,7 @@ unsafe impl std::alloc::GlobalAlloc for CountingGlobal {
         std::alloc::System.alloc(layout)
     }
     unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
-        std::alloc::System.dealloc(ptr, layout)
+        std::alloc::System.dealloc(ptr, layout);
     }
 }
 
@@ -369,9 +369,8 @@ fn f2_composed_size_exponential_vs_linear() {
 
     ALLOCS.store(0, Ordering::SeqCst);
     let mut composed = Box::pin(twin5());
-    let composed_poll = match composed.as_mut().poll(&mut cx) {
-        Poll::Ready(v) => v,
-        Poll::Pending => panic!("leaf chain must be immediately ready"),
+    let Poll::Ready(composed_poll) = composed.as_mut().poll(&mut cx) else {
+        panic!("leaf chain must be immediately ready")
     };
     let composed_poll_allocs = ALLOCS.load(Ordering::SeqCst);
     assert_eq!(composed_poll, 42);
@@ -381,9 +380,8 @@ fn f2_composed_size_exponential_vs_linear() {
     let mut linear = Box::pin(linear_chain(linear_chain(linear_chain(linear_chain(
         leaf_f2,
     )))));
-    let linear_poll = match linear.as_mut().poll(&mut cx) {
-        Poll::Ready(v) => v,
-        Poll::Pending => panic!("linear chain must be immediately ready"),
+    let Poll::Ready(linear_poll) = linear.as_mut().poll(&mut cx) else {
+        panic!("linear chain must be immediately ready")
     };
     let linear_poll_allocs = ALLOCS.load(Ordering::SeqCst);
     assert_eq!(linear_poll, 42);
@@ -418,7 +416,7 @@ fn noop_waker() -> Waker {
 static F3_ALLOCS: AtomicUsize = AtomicUsize::new(0);
 
 /// counting allocator for F3 (thread-local style via a global counter —
-/// the fixture owns its own accounting, no #[global_allocator] so F2's
+/// the fixture owns its own accounting, no #[`global_allocator`] so F2's
 /// census stays independent).
 fn track<T>(v: T) -> T {
     F3_ALLOCS.fetch_add(1, Ordering::SeqCst);
@@ -490,9 +488,6 @@ fn f3_gate_requires_paired_read_before_calling_alloc_a_win() {
             "refused-needs-paired-axis"
         }
     }
-    let gate = AllocOnly;
-    assert_eq!(gate.verdict(0, 5), "refused-needs-paired-axis");
-
     struct Paired {
         alloc_a: usize,
         alloc_b: usize,
@@ -508,6 +503,9 @@ fn f3_gate_requires_paired_read_before_calling_alloc_a_win() {
             }
         }
     }
+
+    let gate = AllocOnly;
+    assert_eq!(gate.verdict(0, 5), "refused-needs-paired-axis");
     let paired = Paired {
         alloc_a: 0,
         alloc_b: 5,

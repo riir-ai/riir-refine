@@ -1,4 +1,4 @@
-//! Batch 432 (nominal) rust_perf fixture preflight — the everystate distill
+//! Batch 432 (nominal) `rust_perf` fixture preflight — the everystate distill
 //! (Plan 425 / Research 457, mattzcarey/everystate @
 //! 68d7036b405b72bfd71b0f4d45f7a3c41982c61b, tip == pin at T0, MIT).
 //! Original plain-Rust syntheses — the mechanisms' LAWS transcribed, never
@@ -6,7 +6,7 @@
 //! figures (1.1–4.6× vs single-worker Java TLC, their box) are PROVENANCE
 //! quoted in the entries file, never bars here — the fixtures assert the
 //! MECHANISMS (which ids are assigned, which branch fires, which counter
-//! moves) in deterministic integer arithmetic over a SplitMix64 stream
+//! moves) in deterministic integer arithmetic over a `SplitMix64` stream
 //! (no wall clock; the one threaded arm asserts byte-identity, not timing).
 //!
 //! Compiled AND executed BEFORE entry:
@@ -24,7 +24,7 @@
 //!   parents, depths vs the reference at every chunk size tried, repeated.
 //!   (c) IMPURE = states carrying an order-dependent effect: a worker that
 //!   performs the effect itself emits the log out of order (the buggy arm);
-//!   the fixed arm stops at the position (fetch_min), merges up to it, the
+//!   the fixed arm stops at the position (`fetch_min`), merges up to it, the
 //!   sequential loop resumes from EXACTLY there and finishes the level —
 //!   log + ids identical to the reference. (d) THIRD STRIKE = after three
 //!   fallback levels the search stays sequential and records a note.
@@ -32,7 +32,7 @@
 //!   by a hash over (unit, the values the unit READ). (a) SEPARATION: states
 //!   differing only outside the read set HIT and get the right successor by
 //!   applying the stored DELTA to their own parent, where a full-state-keyed
-//!   HashMap gets zero hits on the same stream. (b) CORRUPTION: a planted
+//!   `HashMap` gets zero hits on the same stream. (b) CORRUPTION: a planted
 //!   hash collision — the trust-the-hash arm returns a wrong successor, the
 //!   full re-comparison arm misses and recomputes correctly. (c) ADMISSION:
 //!   a failed evaluation stores nothing; an over-budget entry is refused.
@@ -494,11 +494,11 @@ impl Table {
 fn key_hash(unit: u32, r: [u32; 2], weak: bool) -> u64 {
     if weak {
         // a deliberately collision-prone hash (the corruption arm)
-        ((r[0] as u64 + r[1] as u64) % 8) | ((unit as u64) << 32)
+        ((r[0] as u64 + r[1] as u64) % 8) | ((u64::from(unit)) << 32)
     } else {
         // a sequential fold, one word at a time — `mix(r0, r1)` would key on
         // r0 ^ r1 alone (mix XORs its operands) and collide (1,2) with (2,1)
-        mix(mix(mix(0x5EED, unit as u64), r[0] as u64), r[1] as u64)
+        mix(mix(mix(0x5EED, u64::from(unit)), r[0] as u64), r[1] as u64)
     }
 }
 

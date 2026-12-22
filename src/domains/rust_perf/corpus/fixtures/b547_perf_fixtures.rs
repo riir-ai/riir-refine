@@ -1,4 +1,4 @@
-//! Batch 547 rust_perf fixture preflight — the oxil T2 residue R-B row
+//! Batch 547 `rust_perf` fixture preflight — the oxil T2 residue R-B row
 //! (Plan 542 T3). Source: zach0028/oxil @
 //! `6d55885b5cc81beb4a5ec89e7634f7aef266ea13` (Apache-2.0; quotes read
 //! first-hand AT THE PIN this window — the tip is +13 commits past the pin
@@ -16,18 +16,18 @@
 //! Arms (per rule, the four-arm discipline; the kin compose's
 //! distinguishing half is pinned as its own arm):
 //! R1 side-output-capture-gated-on-consumer-retention-window —
-//!   f547_r1a  the GATE arm: chunks entirely before `tap_start` skip the
+//!   `f547_r1a`  the GATE arm: chunks entirely before `tap_start` skip the
 //!             capture chain (capture count == chunks overlapping the
 //!             window; the consumer's APPENDED rows all carry post-window
 //!             positions);
-//!   f547_r1b  the STRADDLE arm: a chunk whose global END crosses
+//!   `f547_r1b`  the STRADDLE arm: a chunk whose global END crosses
 //!             `tap_start` IS captured whole (the predicate keys on the
 //!             chunk end, not the chunk start — one boundary slice at
 //!             append trims the pre-window head, never per-position work);
-//!   f547_r1c  the DEFAULT arm: no bounded consumer (`map_or(usize::MAX,..)`)
+//!   `f547_r1c`  the DEFAULT arm: no bounded consumer (`map_or(usize::MAX,..)`)
 //!             captures NOTHING — the sentinel means "nothing is retained",
 //!             never "retain everything";
-//!   f547_r1d  the DISTINCTNESS arm (the compose half): the consumer-CAPACITY
+//!   `f547_r1d`  the DISTINCTNESS arm (the compose half): the consumer-CAPACITY
 //!             gate (this law) and the consumer-SET gate (the gpu_04 loss-
 //!             support axis) compose on one stream without overlapping — a
 //!             forward can gate the tap chain by retention AND gate the head
@@ -144,6 +144,7 @@ fn prefill_gated(
         steps.push(step);
         offset = end;
     }
+    steps.shrink_to_fit();
     steps
 }
 
@@ -156,10 +157,11 @@ fn prefill_naive(producer: &mut Producer, total: usize, chunk_size: usize) -> Ve
         steps.push(producer.forward_tapped(&vec![0; end - offset], true));
         offset = end;
     }
+    steps.shrink_to_fit();
     steps
 }
 
-/// f547_r1a — the GATE arm: chunks entirely before `tap_start` skip the
+/// `f547_r1a` — the GATE arm: chunks entirely before `tap_start` skip the
 /// capture chain; only chunks overlapping the window capture; the appended
 /// positions all sit inside the retained window.
 #[test]
@@ -206,7 +208,7 @@ fn f547_r1a_gate_elides_pre_window_captures() {
     assert!(steps.last().unwrap().taps.is_some());
 }
 
-/// f547_r1b — the STRADDLE arm: a chunk whose global END crosses
+/// `f547_r1b` — the STRADDLE arm: a chunk whose global END crosses
 /// `tap_start` captures WHOLE (the predicate keys on the chunk end); the
 /// append trims the pre-window head in one boundary slice.
 #[test]
@@ -263,7 +265,7 @@ fn f547_r1b_straddling_chunk_captures_whole() {
     assert_eq!(ring.appended_at.first().copied(), Some(total - capacity));
 }
 
-/// f547_r1c — the DEFAULT arm: no bounded consumer => `usize::MAX` =>
+/// `f547_r1c` — the DEFAULT arm: no bounded consumer => `usize::MAX` =>
 /// never capture. The sentinel means "nothing is retained", the exact
 /// inverse of "retain everything".
 #[test]
@@ -280,13 +282,13 @@ fn f547_r1c_no_consumer_never_captures() {
     // And no consumer survives the pass to read anything anyway.
 }
 
-/// f547_r1d — the DISTINCTNESS arm: the consumer-CAPACITY gate (this law)
-/// and the consumer-SET gate (the gpu_04 loss-support axis) compose on one
+/// `f547_r1d` — the DISTINCTNESS arm: the consumer-CAPACITY gate (this law)
+/// and the consumer-SET gate (the `gpu_04` loss-support axis) compose on one
 /// stream without overlapping. A position can be inside the retention
 /// window but outside the loss-support set (tap captured, head skipped) or
 /// vice versa — skipping one never implies skipping the other. The skip
 /// arm also hands its span to the consumer as a position advance whose
-/// appended rows never bridge the gap (the entries_179 coupling, pinned
+/// appended rows never bridge the gap (the `entries_179` coupling, pinned
 /// from the consumer side).
 #[test]
 fn f547_r1d_capacity_and_set_gates_compose() {

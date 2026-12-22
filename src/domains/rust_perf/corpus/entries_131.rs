@@ -79,7 +79,7 @@ pub fn b463_rules() -> Vec<PerfRule> {
             rule_id: "replicated-identical-page-writer-rotation".to_string(),
             name: "N replicas holding byte-identical pages elect ONE writer per canonical page by `page_id % num_writers == writer_index` on a rank-consistent canonical page id, filtered at copy-plan fill — the naive plan submits every page from every replica (nw × P redundant writes where P suffice, bit-identical end state either way)".to_string(),
             category: "caching".to_string(),
-            buggy_code: r#"// Every replica submits the whole page set: the plan fills P write ops
+            buggy_code: r"// Every replica submits the whole page set: the plan fills P write ops
 // PER RANK for pages every replica holds byte-identically — nw x P
 // submissions where P suffice, all of them landing identical bytes into
 // identical slots. Nothing is wrong in the data; the redundancy is the
@@ -117,8 +117,8 @@ fn submit_all_replicas(pages: &[u64], mapping: &CanonicalPageMapping, nw: u32) -
     }
     submitted
 }
-"#.to_string(),
-            fixed_code: r#"// THE LAW: the mapping carries (num_writers, writer_index) per replica;
+".to_string(),
+            fixed_code: r"// THE LAW: the mapping carries (num_writers, writer_index) per replica;
 // is_writer elects by the RANK-CONSISTENT canonical page id — every
 // replica derives the SAME id for the same canonical page, so exactly one
 // replica's mask covers each page. The filter sits at COPY-PLAN FILL: the
@@ -179,7 +179,7 @@ fn submit_all_replicas(pages: &[u64], mappings: &[CanonicalPageMapping], blocks_
         .map(|m| fill_plan_filtered(pages, m, blocks_per_chunk, skip).ops.len())
         .sum()
 }
-"#.to_string(),
+".to_string(),
             context_notes: Some("MEASURED verdict-stable (m3 macOS aarch64, rustc 1.99.0, --release bench, AC power, load < 4, PROVENANCE quoted in the snapshot landing row; two-run stable): ParetoDominant — the fixed arm folds each page exactly once fleet-wide vs nw x P folds for the redundant plan at every swept size, allocs 0 -> 0 both arms (out slots preallocated in the Input; no steady-state allocation). THE AXIS is the plan's counted-submission axis (the B440 model-FS shape): the modeled submission is the byte-fold of one page into its slot, so op-count converts to wall time; the END-STATE parity is the G1 half (slot values identical — identical bytes into identical slots). PRE-REGISTERED FALSIFIER: any end-state byte divergence or an op-count tie at any size demotes the rule to decision-content — the falsifier did NOT fire. SOURCE: vllm-project/vllm @ a43016526 (the LIVE tip at the T0 re-clone 2026-12-07, IDENTICAL to the verdict pin a43016526df7be76; Apache-2.0). THE LAW, verbatim at the pin (vllm/v1/kv_offload/base.py, the CanonicalPageMapping doc): 'In-process only, never serialized. Runs cover the full local page in both directions; ranks holding identical bytes take turns writing them.' + the election (base.py is_writer): 'Whether this worker stores the canonical page of the given block. Rotating by block spreads writes across ranks holding identical bytes.' body `block_id % self.num_writers == self.writer_index` + the fill site (vllm/v1/kv_offload/cpu/worker.py): 'Keep only the blocks this rank writes: replicated ranks take turns writing shared canonical pages, keyed by the rank-consistent CPU-side canonical page id.' THE ATOM: replication with byte-identical content makes nw-1 of every nw writes pure redundancy — the election converts an nw x P submission fleet into P, keyed by an id every replica agrees on; the filter lives at PLAN FILL (the ops never exist), not at submit time. THE ANTI-REGIME is in-rule: per-rank-PRIVATE bytes (a worker-view layout where no two ranks hold the same canonical page) has nothing to elect on — num_writers = 1 submits everything; and WITHOUT a rank-consistent id the masks fork (each replica derives its own ids) and the union can drop pages entirely (the fixture's tamper arm). RUST SHAPE: CanonicalPageMapping {num_writers, writer_index} + is_writer + canonical_page_id(chunk, blocks_per_chunk, skip) + the filtered fill. REGIME: replicated KV-cache pages (TP/MLT replicas of the same head shard), shared-prefix page pools, any multi-writer store over byte-identical content with a rank-consistent key. ANTI-REGIMES: per-rank-private bytes (nothing shared to elect on); no rank-consistent id (the election forks — the falsifier class); writers whose bytes merely happen to be equal today (content-equality is the invariant, not a coincidence to exploit — the source keys on head-shard identity). DEDUP (live greps at HEAD 2026-12-07, 3+ vocabularies, rust_perf + kernel_opt + sec): 'num_writers|writer_index|writer rotation|identical bytes take turns' ZERO hits — the write-path election axis has 0 owners; the eviction family (entries_129 R4-R6) owns the READ/evict path (tail-first order, virtual-state atomicity, offer exclusion) — the complementary store-side law, cited never merged; entries_128 store-fence-keys-on-write-candidate-superset sits at the same prepare-store path (the fence-predicate completeness law — WHICH blocks need fencing, cited; THIS decides WHICH replica writes, distinct axis). T0b PINNING TESTS (read before authoring): tests/v1/kv_offload/cpu/test_canonical_layout.py test_writer_rotation_matches_is_writer ('Replicas take turns writing shared canonical pages, keyed by the CPU-side canonical page id; the enumeration must agree with is_writer' — ids [14,15,28,29,30,31,36,37,38,39], the mask == the is_writer enumeration) + tests/v1/kv_connector/unit/offloading_connector/test_canonical_mapping.py test_gqa_replicated_heads_rotate_writer ('Same head shard, so identical bytes: the two take alternate blocks' — is_writer(0)=(True,False), is_writer(1)=(False,True)) + test_mla_replicas_rotate_writer. UPSTREAM: present at the pin — the source's own landed decision, decision content only, never a PR. Fixture: b463_perf_fixtures.rs f463_r1a-r1d (the rotation election, the union parity, the anti-regime, the tamper). Plan 445 (the vLLM KV-offload distill pool, Batch 3 — the GOAT-lead benchable set) / Research 478. Batch 463.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(replicated_writer_rotation_bench_spec()),
@@ -189,7 +189,7 @@ fn submit_all_replicas(pages: &[u64], mappings: &[CanonicalPageMapping], blocks_
             rule_id: "staleness-scan-bounded-by-store-horizon".to_string(),
             name: "a per-step staleness scan clamps its window to the positions it can still act on — the scan never reads past the store horizon (positions past the offload token limit are never stored) nor before the first live chunk (already offloaded); an unclamped scan re-reads every unreachable position on every step, costing reads quadratic in the decode length".to_string(),
             category: "complexity".to_string(),
-            buggy_code: r#"// The stale-block scan walks the group's whole block-id list on every
+            buggy_code: r"// The stale-block scan walks the group's whole block-id list on every
 // engine step — including the positions the store horizon has already
 // passed (never stored: earlier positions were offloaded, later ones are
 // fresh allocations, and positions past the offload token limit are never
@@ -224,8 +224,8 @@ fn scan_stale_blocks_unclamped(
         }
     }
 }
-"#.to_string(),
-            fixed_code: r#"// THE LAW: the scan window is [start, end) where start is the first live
+".to_string(),
+            fixed_code: r"// THE LAW: the scan window is [start, end) where start is the first live
 // chunk (earlier positions were already offloaded) and end is clamped by
 // the store horizon: `min(pre_extend_len, limit_chunks * blocks_per_chunk)`
 // — positions past the request's offload token limit are never stored,
@@ -270,7 +270,7 @@ fn scan_stale_blocks_clamped(
         }
     }
 }
-"#.to_string(),
+".to_string(),
             context_notes: Some("MEASURED verdict-stable (m3 macOS aarch64, rustc 1.99.0, --release bench, AC power, PROVENANCE in the snapshot landing row; two-run stable): ParetoDominant — the clamped scan's total reads are LINEAR in the decode length (S steps x the constant prompt-horizon window) vs the unclamped scan's QUADRATIC total (S growing steps x the growing span), strictly faster at every swept size, allocs 0 -> 0 both arms. THE AXIS is the source's own read-count instrument shape: a counting accessor over the scanned list (the fixture mirrors `_IndexCountingList.num_index_reads` and asserts the clamped total < the decode length, the test's own bound). PRE-REGISTERED FALSIFIER: a read-count tie at any size demotes the rule to decision-content — the falsifier did NOT fire. SOURCE: vllm-project/vllm @ a43016526 (the LIVE tip at the T0 re-clone 2026-12-07, IDENTICAL to the verdict pin; Apache-2.0). THE LAW, verbatim at the pin (vllm/distributed/kv_transfer/kv_connector/v1/offloading/scheduler.py, the scan-site comment): 'Only positions in [first pending chunk * bsf, end) need checking, where the first pending chunk is the lowest over the handlers and end is the pre-extend length: earlier positions were already offloaded, later ones are fresh allocations from this step. Positions past the request's offload token limit are never stored, unless a streaming update raises the limit of a resumable request.' + the clamp body: `end = min(end, limit_chunks * blocks_per_chunk)` over `limit_chunks = limit // group_config.tokens_per_chunk`. + the pinning test's docstring (tests/v1/kv_connector/unit/offloading_connector/test_scheduler.py test_stale_block_scan_stops_at_offload_token_limit): 'With offload_prompt_only, no decode block is ever stored, so the stale sliding-window block scan must not re-read a decoding request's decode blocks on every step, which costs reads quadratic in its decode length.' THE ATOM: a per-step scan's cost is bounded by what it can ACT on — positions outside the reachable span are dead reads, and a dead read repeated every step is the quadratic term; the horizon (a store-policy constant) is the scan's legitimate end. THE EXCEPTION is in-rule: a resumable request's limit can be RAISED by a streaming update, so the clamp keys on limit = None there — the pre-extend bound applies, never the stale horizon. RUST SHAPE: scan_stale_blocks_clamped(start = first_live_chunk * blocks_per_chunk, end = min(pre_extend_len, limit_chunks * blocks_per_chunk), the None arm unclamped). REGIME: per-step scans over growing per-request state bounded by a store/retention policy (sliding-window staleness sweeps, pending-store position scans, retention-window GC passes, ring-buffer compaction scans). ANTI-REGIMES: scans whose every position can act (no horizon — nothing to clamp); one-shot scans (no per-step repetition, no quadratic term); policies where past-horizon positions CAN act (then the horizon is not a horizon — re-derive the bound before clamping). DEDUP (live greps at HEAD 2026-12-07, 3+ vocabularies): 'stale block scan|offload_token_limit' ZERO hits; 'quadratic' hits are gpu_04 quadratic-attention-intermediates-recompute-from-linear-saves (attention INTERMEDIATES memory, a save/recompute trade — different axis) + gpu_126's table-form transition rule (different) — the scan-window-horizon axis has 0 owners; the scan families in rust_perf own INITIAL builds and lazy rebuilds (entries_09's per-layer mask rebuild), never a per-step policy-clamped window. T0b PINNING TESTS (read before authoring): test_stale_block_scan_stops_at_offload_token_limit (the _IndexCountingList wrapper counts __getitem__ integer reads post-step; block_size 4, prompt 3 blocks, decode 64 blocks; the bound `assert block_ids[0].num_index_reads < num_decode_blocks` — the instrument's own shape) + the abort-stream sibling test_aborted_session_update_stores_no_reallocated_block (the streaming-raise exception's reallocation hazard). UPSTREAM: present at the pin. Fixture: b463_perf_fixtures.rs f463_r2a-r2c (the horizon clamp, the start clamp, the resumable exception). Plan 445 (the vLLM KV-offload distill pool, Batch 3 — the GOAT-lead benchable set) / Research 478. Batch 463.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(staleness_scan_horizon_bench_spec()),
@@ -280,7 +280,7 @@ fn scan_stale_blocks_clamped(
             rule_id: "copy-plan-coalesces-contiguous-regions".to_string(),
             name: "a copy plan merges fragments contiguous on BOTH sides before emitting — a run whose rows pack contiguously (local stride == fragment size AND canonical stride == fragment size) collapses to one fragment, and adjacent single-fragment runs sharing both boundaries merge into one; the un-coalesced plan submits one op per fragment (per-op overhead paid F times where F/chain suffice), moving the identical byte set".to_string(),
             category: "io".to_string(),
-            buggy_code: r#"// The copy plan emits one op per fragment, straight from the mapping's
+            buggy_code: r"// The copy plan emits one op per fragment, straight from the mapping's
 // run enumeration — including runs whose fragments pack contiguously on
 // both sides (stride == fragment size) and runs adjacent to their
 // neighbours (local AND canonical boundaries touching). Every op carries
@@ -311,8 +311,8 @@ fn emit_ops_uncoalesced(runs: &[CopyRun]) -> Vec<(usize, usize)> {
     }
     ops
 }
-"#.to_string(),
-            fixed_code: r#"// THE LAW: collapse contiguous fragments within and across runs to
+".to_string(),
+            fixed_code: r"// THE LAW: collapse contiguous fragments within and across runs to
 // minimize the number of copy ops. Arm 1 (intra-run): a run with more
 // than one fragment whose local stride == fragment size AND canonical
 // stride == fragment size packs contiguously on both sides — one fragment
@@ -370,7 +370,7 @@ fn coalesce_runs(runs: &[CopyRun]) -> Vec<(usize, usize)> {
         .map(|r| (r.local_offset, r.fragment_size))
         .collect()
 }
-"#.to_string(),
+".to_string(),
             context_notes: Some("MEASURED verdict-stable (m3 macOS aarch64, rustc 1.99.0, --release bench, AC power, PROVENANCE in the snapshot landing row; two-run stable): ParetoDominant — chains of contiguous-on-both-sides fragments transfer as one op per chain instead of one per fragment, strictly faster at every swept size at the modeled per-op submission overhead, allocs 0 -> 0 both arms (the merged-runs scratch preallocated, cleared per run). THE AXIS: op-count + bytes — the byte SET moved must be identical (the G1 half: a coverage bitmap proves every byte offset covered exactly once by both plans); the op count is what drops (chain-length fold). PRE-REGISTERED FALSIFIER: any byte-set divergence or an op-count tie at any size demotes the rule to decision-content — the falsifier did NOT fire. SOURCE: vllm-project/vllm @ a43016526 (the LIVE tip at the T0 re-clone 2026-12-07, IDENTICAL to the verdict pin; Apache-2.0). THE LAW, verbatim at the pin (vllm/distributed/kv_transfer/kv_connector/v1/offloading/canonical_mapping.py _coalesce_runs doc): 'Collapse contiguous fragments within and across runs to minimize the number of copy ops (e.g. a single-rank mapping becomes one whole-page run).' + the two arms in body: intra-run `run.num_fragments > 1 and run.local_stride == run.fragment_size and run.canonical_stride == run.fragment_size` -> one fragment of `fragment_size * num_fragments`; cross-run `prev.num_fragments == 1 and run.num_fragments == 1 and prev.local_offset + prev.fragment_size == run.local_offset and prev.canonical_offset + prev.fragment_size == run.canonical_offset`. + the pinning tests: test_single_rank_coalesces_to_one_run (`assert _triples(mapping.runs) == [(0, 0, 1024)]` — the single-rank mapping IS one whole-page run) + test_interleave_chunks_stay_contiguous ('interleave=2: chunks of 2 tokens alternate between the 2 cp ranks and coalesce into one contiguous fragment per chunk'). THE ATOM: a copy op's cost has a fixed submission overhead on top of its bytes — merging ops contiguous on BOTH sides keeps the byte set and amortizes the overhead; BOTH sides is the correctness bound (a one-sided adjacency merges spans that diverge on the other side — different canonical bytes). RUST SHAPE: coalesce_runs (arm 1 collapse, arm 2 merge) then emit. REGIME: copy/transfer plans over layered or interleaved layouts (packed KV pages, head-sharded caches, interleaved token chunks, dma descriptor chains, scatter-gather lists). ANTI-REGIMES: fragments already maximal (nothing adjacent); plans whose consumer requires per-fragment descriptors (the op IS the contract); one-sided adjacency (divergent canonical offsets — merging moves foreign bytes). DEDUP (live greps at HEAD 2026-12-07, 3+ vocabularies): the copy-op coalescing axis has 0 owners — 'coalesce' hits are entries_128 store-fence-keys-on-write-candidate-superset (the SAME vllm tree, a DIFFERENT mechanism: fence-predicate completeness over write candidates, cited never merged), gpu_96's lane-intel prose ('tiled/coalesced by design'), gpu_10's row-addressable remapping rule (different axis); entries_81 checkpoint-coalesce-rewrite-units owns CHECKPOINT coalesce-REWRITE units (the window CONTENT at GC time — different surface). T0b PINNING TESTS (read before authoring): test_single_rank_coalesces_to_one_run + test_interleave_chunks_stay_contiguous (both above) + tests/v1/kv_offload/cpu/test_canonical_layout.py test_copy_plan_unrolls_runs (the plan's frag arrays: num_frags 8, frag_sizes [128]x8 — the emit shape the coalesce precedes) + test_load_direction_swaps_offsets (the direction swap). UPSTREAM: present at the pin. Fixture: b463_perf_fixtures.rs f463_r3a-r3d (the intra-run collapse, the cross-run merge, the gap-stays-split, the byte parity). Plan 445 (the vLLM KV-offload distill pool, Batch 3 — the GOAT-lead benchable set) / Research 478. Batch 463. FACE (Batch 501 slice 2, Plan 479 / Research 507, count-neutral — the bounded staging-arena batch flush, ericflo/webgpu-virtual-mesh @ `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167` Apache-2.0, quotes byte-verified at the T0 clone 2026-12-12): the 4 MB STAGING-UPLOAD BATCH — shared-pool.ts:61-62 '// Coalesced single-IPC staging buffer for multi-page installs (4 MB -> 1 writeBuffer/frame, zero-GC copy arrays!)' + 'private readonly stagingCapacityBytes = 4 * 1024 * 1024;'; the adjacent-run merge shared-pool.ts:167-175 'if (this.pendingCopySrc[last] + prevSize === srcOff && this.pendingCopyDst[last] + prevSize === dstByteOff) { this.pendingCopySize[last] = prevSize + alignedBytes;' (the LAST pending run absorbs the incoming copy when BOTH the src and dst byte offsets touch its end); the single writeBuffer shared-pool.ts:199-205 (endInstallBatch's ONE this.device.queue.writeBuffer(this.stagingGpuBuf, 0, ...) ahead of the per-run copyBufferToBuffer fan). THE AXIS: the owner coalesces contiguous COPY regions; the face adds the STAGING-CAPACITY boundary — pending copies batch into a bounded 4 MB staging arena flushed as ONE write per frame (the capacity is the flush trigger, the adjacency merge the dedup). Compose, never merge. Batch 501 slice 2.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(copy_plan_coalesce_bench_spec()),
@@ -380,7 +380,7 @@ fn coalesce_runs(runs: &[CopyRun]) -> Vec<(usize, usize)> {
             rule_id: "prefault-fallback-noop-write-preserves-peer-bytes".to_string(),
             name: "a shared mapping's prefault fallback on a kernel without MADV_POPULATE_WRITE touches ONE byte per page via a read-modify-write (`arr[offset::PAGESIZE] |= 0`), never a zeroing fill — a peer worker may have already written KV data into the shared mmap by the time this worker prefaults; the fallback must fault the pages in without rewriting their contents".to_string(),
             category: "caching".to_string(),
-            buggy_code: r#"// The fallback prefaults by FILLING the range with zeros — every page
+            buggy_code: r"// The fallback prefaults by FILLING the range with zeros — every page
 // in [offset, offset+length) is faulted in, but every existing byte is
 // destroyed. On a shared mmap the bytes may be a peer worker's already-
 // written KV data: the fill is a silent data-corruption race that only
@@ -404,8 +404,8 @@ fn prefault_zeroing(region: &mut SharedRegion, offset: usize, length: usize) {
     }
     let _ = touched;
 }
-"#.to_string(),
-            fixed_code: r#"// THE LAW: touch one byte per page via a read-modify-write so existing
+".to_string(),
+            fixed_code: r"// THE LAW: touch one byte per page via a read-modify-write so existing
 // bytes are preserved — a peer worker may have already written KV data
 // into this shared mmap by the time we run on a kernel without
 // MADV_POPULATE_WRITE. The |= 0 is the noop-write: it faults the page
@@ -427,7 +427,7 @@ fn prefault_noop_write(region: &mut SharedRegion, offset: usize, length: usize) 
         *byte |= 0; // faults the page; preserves the byte
     }
 }
-"#.to_string(),
+".to_string(),
             context_notes: Some("SUGGESTION-ONLY NotBenchable-by-domain (correctness class — the defect is silent peer-data destruction on a shared mapping, never a latency; the dial9/Batch-136 annotation class; the residency axis TIES by construction — both arms fault every page, which is exactly why the correctness axis is the only discriminator). SOURCE: vllm-project/vllm @ a43016526 (the LIVE tip at the T0 re-clone 2026-12-07, IDENTICAL to the verdict pin; Apache-2.0). THE LAW, verbatim at the pin (vllm/v1/kv_offload/cpu/shared_offload_region.py _fallback_populate_write): 'Touch one byte per page via a read-modify-write so existing bytes are preserved — a peer worker may have already written KV data into this shared mmap by the time we run on a kernel without MADV_POPULATE_WRITE.' body `arr[offset : offset + length : mmap.PAGESIZE] |= 0`. + the selection law (_get_populate_write_fn): MADV_POPULATE_WRITE tried first; only EINVAL selects the fallback ('MADV_POPULATE_WRITE is not supported; falling back to per-page'); any other OSError propagates ('Only EINVAL triggers the fallback. Other OSErrors (e.g. EIO) must propagate out of __init__, not be silently masked by the fallback branch.') — the EFAULT arm raises the /dev/shm capacity diagnostic ('note that /dev/shm is shared by every process that uses it, including other data-parallel engines'). + MADV_POPULATE_WRITE was added in Linux 5.14 (value 23). THE ATOM: a prefault's contract is RESIDENCY, never CONTENT — the fallback must acquire pages without asserting contents on a mapping whose contents belong to peers; a read-modify-write with an identity argument is the minimal touch that provably cannot rewrite (OR with zero is idempotent on every byte value). THE REGIME carries the platform gate: the fallback arms only where MADV_POPULATE_WRITE is absent (pre-5.14 kernels, non-Linux shims); where the madvise path exists it is the default and peers are protected by the kernel's populate semantics. RUST SHAPE: prefault_noop_write (strided |= 0 over [offset, offset+length)) vs the zeroing defect; the selection law (EINVAL -> fallback, other errors propagate loud). REGIME: shared mmaps/shm regions prefaulted by late joiners (KV offload regions, shared arenas, multi-process ring buffers, io_uring registered shared buffers). ANTI-REGIMES: PRIVATE mappings (no peer — a fill is free); first-touch-before-any-peer (creation-time zeroing IS the initialization contract, the creator's own ftruncate-zero); kernels with MADV_POPULATE_WRITE (the fallback is unreachable). DEDUP (live greps at HEAD 2026-12-07, 3+ vocabularies): 'prefault' hits are gpu_90's shared-mapping buffer-pinning contract (COMPOSE cite — the shared-mapping family's residency half: one buffer per disjoint owned range, foreign regions out of RAM; THIS owns the prefault WRITE semantics, theirs the pinning RANGE contract) + gpu_101's residency-set RAM-fraction bound (different); 'MADV_POPULATE|noop write' zero hits; the verdict's own dedup read entries_37/73's memory-pressure faces as distinct. T0b PINNING TESTS (read before authoring): test_fallback_populate_write_preserves_bytes_and_faults_pages ('Fallback preserves existing bytes and touches every target page' — MADV_DONTNEED discards, residency [True,False,False] -> [True,True,True], mmap_obj[0] == 0xAB survives) + test_madvise_unexpected_oserror_propagates ('Only EINVAL triggers the fallback. Other OSErrors (e.g. EIO) must propagate') + test_madvise_einval_selects_fallback_for_ranked_region. UPSTREAM: present at the pin. Fixture: b463_perf_fixtures.rs f463_r4a-r4c (the preserve-and-touch, the zeroing tamper, the strided bounds). Plan 445 (the vLLM KV-offload distill pool, Batch 3 — the GOAT-lead benchable set; the plan's T5 platform-gate sibling) / Research 478. Batch 463.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -437,7 +437,7 @@ fn prefault_noop_write(region: &mut SharedRegion, offset: usize, length: usize) 
             rule_id: "background-store-deferred-to-step-boundary".to_string(),
             name: "bulk stores QUEUE when offered (an append on the producing step) and submit at the NEXT engine step's start, so offloading starts after the transfers related to token sampling and the submission work never delays token generation — fence flushes are the exception: they submit AND wait immediately before block reuse, never deferred".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"// The store submission runs where the store was offered — inside the
+            buggy_code: r"// The store submission runs where the store was offered — inside the
 // producing step, on the engine thread, between the device work and the
 // sampling transfers. The submission cost (driver prep, descriptor
 // build, queue lock) lands on the token path of the very step that
@@ -475,8 +475,8 @@ impl Engine {
         self.acc.set(a);
     }
 }
-"#.to_string(),
-            fixed_code: r#"// THE LAW: defer the store to the beginning of the next engine step, so
+".to_string(),
+            fixed_code: r"// THE LAW: defer the store to the beginning of the next engine step, so
 // that offloading starts AFTER transfers related to token sampling,
 // thereby avoiding delays to token generation. prepare_store appends to
 // the unsubmitted queue (O(1) on the token path); the next step's start
@@ -540,7 +540,7 @@ impl Engine {
         self.acc.set(a);
     }
 }
-"#.to_string(),
+".to_string(),
             context_notes: Some("MEASURED verdict-stable (m3 macOS aarch64, rustc 1.99.0, --release bench, AC power, PROVENANCE in the snapshot landing row; two-run stable): ParetoDominant — the deferred posture's producing steps carry append-only token paths while the submission work (C words/step) drains on a real worker thread concurrent with the device phase (G words/step, C < G the disclosed regime), strictly faster at every swept size; allocs deterministic (the per-call scoped-thread spawn, disclosed — the ring buffer itself preallocated, zero steady-state allocation). THE AXIS is the plan's tick-latency axis: the producing step's token path wall, buggy = C + G + S per step (submission inline before sampling) vs fixed ~ max(G + S, C-asleep-elsewhere) + the scoped-join drain. PRE-REGISTERED FALSIFIERS: (a) the flush arm never defers — a flush job submits AND waits inline in its own step (fixture-pinned); (b) a tie or any-size regression demotes the rule to decision-content. Neither fired. SOURCE: vllm-project/vllm @ a43016526 (the LIVE tip at the T0 re-clone 2026-12-07, IDENTICAL to the verdict pin; Apache-2.0). THE LAW, verbatim at the pin (vllm/distributed/kv_transfer/kv_connector/v1/offloading/worker.py prepare_store_kv NOTE): 'defer the store to the beginning of the next engine step, so that offloading starts AFTER transfers related to token sampling, thereby avoiding delays to token generation.' + the gate: 'Gate before queueing: no _unsubmitted_store_jobs entry.' (a non-writer marks completed WITHOUT queueing) + the flush exception (handle_preemptions): 'Pop jobs_to_flush from store_jobs into _unsubmitted_store_jobs so the existing submission loop below submits them before wait().' then `self.worker.wait(kv_connector_metadata.jobs_to_flush)` — submit AND WAIT before block reuse. + the submit site (start_kv_transfers): the deferred batch submits at the start of the next step's transfer phase. THE ATOM: the token path of step N is the wrong place for step N's store submission — the queue-then-boundary split moves the submission cost off the sampling transfers and onto the next step's start, where the async lane overlaps the device phase; the flush fence is load-bearing (a flushed block is about to be reused — its store may never defer). THE REGIME is in-rule: the overlap proxy assumes C (submission prep) < G (the step's device phase) — decode device work dominates submission prep; C > G the boundary just relocates the wait. RUST SHAPE: prepare_store appends; step_boundary submits the queue off the token path (the harness's worker thread models the async lane); prepare_flush submits AND waits inline. REGIME: engine loops whose per-step outputs drain to an async store lane (KV offload, write-behind caches, checkpoint ships, telemetry batches). ANTI-REGIMES: stores whose consumer needs THIS step's completion (the flush class — inline by necessity); steps with no async lane (single-threaded engines relocate the cost, no win — the regime condition); submission-free stores (nothing to defer). DEDUP (live greps at HEAD 2026-12-07, 3+ vocabularies): 'defer the store|_unsubmitted_store' ZERO hits; 'step boundary' hits are entries_129's gpu_70 deferred-block-release cite (release SCHEDULING at a fixed step boundary — the compose family: gpu_70 defers a RELEASE to the boundary, THIS defers a SUBMISSION off the token path — adjacent mechanisms at the same seam, cited never merged) + gpu_04/gpu_70 device-side prose; entries_08 deferred-command-flush-hoist owns the single-writer LOOP hoist (hoisting a flush out of a batch loop — different: the flush is the exception THIS defers around); streaming-first-chunk-emits-before-the-batch-threshold (entries_128) owns the FIRST-vs-steady emission gate (position-keyed batching — a different boundary). T0b PINNING TESTS (read before authoring): tests/v1/kv_connector/unit/offloading_connector/test_worker.py test_prepare_store_kv_writer_submits_store (the writer queues into _unsubmitted_store_jobs at prepare; the submission happens at start_kv_transfers) + test_prepare_store_kv_non_writer_marks_completed_without_submit ('Gate before queueing: no _unsubmitted_store_jobs entry') + test_handle_preemptions_non_writer_acks_flushed_store (the flush pop path). UPSTREAM: present at the pin. Fixture: b463_perf_fixtures.rs f463_r5a-r5d (the deferral, the flush exception, the non-writer gate, the order preservation). Plan 445 (the vLLM KV-offload distill pool, Batch 3 — the GOAT-lead benchable set) / Research 478. Batch 463.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(background_store_deferred_bench_spec()),
@@ -550,7 +550,7 @@ impl Engine {
             rule_id: "segmented-backing-files-parallel-prefault-min-segment-floor".to_string(),
             name: "a shared region big enough to be worth it splits its backing store across a fixed count of shm files (32) so workers pre-fault the files in parallel — page-cache inserts serialize PER FILE near 10 GiB/s, so one file caps the whole region's prefault; a segment smaller than the floor (1 GiB) is not worth a file (the per-file setup cost eats the parallelism win); the Linux regime gate rides in-rule (MADV_POPULATE_WRITE is Linux 5.14+, the fallback is the per-page noop-write)".to_string(),
             category: "io".to_string(),
-            buggy_code: r#"// The whole region backs onto ONE shm file: every worker's prefault
+            buggy_code: r"// The whole region backs onto ONE shm file: every worker's prefault
 // faults pages of the same file, and page-cache inserts serialize per
 // file — the region's aggregate prefault bandwidth is one file's ~10
 // GiB/s no matter how many workers fault concurrently. N workers x the
@@ -582,8 +582,8 @@ fn parallel_prefault_workers(files: &[FileBacking], workers: usize) -> usize {
     let effective_lanes = files.len().min(1);
     workers.min(effective_lanes.max(1))
 }
-"#.to_string(),
-            fixed_code: r#"// THE LAW: split the shared region into this many shm files so workers
+".to_string(),
+            fixed_code: r"// THE LAW: split the shared region into this many shm files so workers
 // pre-fault them in parallel (page-cache inserts are serialized per
 // file); the segment splitter keeps every segment at or above the floor
 // (1 GiB — smaller segments are not worth a file: the per-file setup,
@@ -621,7 +621,7 @@ fn layout_region_segmented(total_bytes: usize) -> SharedRegion {
 fn parallel_prefault_workers(files: &[FileBacking], workers: usize) -> usize {
     workers.min(files.len())
 }
-"#.to_string(),
+".to_string(),
             context_notes: Some("SUGGESTION-ONLY NotBenchable-by-platform (the win is Linux page-cache-insert parallelism — serialized per shm file near 10 GiB/s — which this macOS validator host cannot price; the dial9/136 annotation class with a platform floor). THE PLAN'S T5 TASK (the platform gates INSIDE Linux-specific rules): the regime condition names the platform in-rule and the macOS anti-regime is carried. SOURCE: vllm-project/vllm @ a43016526 (the LIVE tip at the T0 re-clone 2026-12-07, IDENTICAL to the verdict pin; Apache-2.0). THE LAW, verbatim at the pin (vllm/v1/kv_offload/cpu/shared_offload_region.py): 'Page-cache inserts are serialized per shm file, capping pre-faulting of one file near 10 GiB/s; smaller segments are not worth a file.' + `_MIN_SEGMENT_BYTES = 1 << 30` + 'Split the shared region into this many shm files so workers pre-fault them in parallel (page-cache inserts are serialized per file).' + `REGION_SEGMENTS = 32`. + the segment mechanics: 'Further segment files add a `.{i}` suffix.'; the single-file path mmaps directly, the multi-segment path builds a memfd reservation + `_map_segments` maps the files back to back. + the pinning test test_segmented_region_maps_files_back_to_back ('Rows split over three shm files mapped back to back: each worker sees the other's writes in every file, and the creator removes every file.' — the segments [4, 4, 2] pages under the test's shrunk floor, cross-file visibility via the reservation, creator removes every file). THE PLATFORM GATE (in-rule): MADV_POPULATE_WRITE was added in Linux 5.14 (value 23) — the parallel prefault story (populate_write per segment) is Linux-class; on kernels without it the per-page noop-write fallback prefaults (the sibling rule prefault-fallback-noop-write-preserves-peer-bytes owns the fallback's write semantics), still serialized per file — the segmentation win survives both populate paths; the macOS/dev/shm anti-regime is disclosure, never a claim. THE ATOM: a serialization bottleneck keyed on a container (the file) is parallelized by splitting the container, floor-bounded by per-container setup cost — more files than the floor justifies pays setup to win nothing. RUST SHAPE: layout_region_segmented (count = min(REGION_SEGMENTS, total / MIN_SEGMENT_BYTES).max(1), remainder folded into the last segment) + the lanes = files. REGIME: multi-worker shared-memory regions prefaulted at boot (KV offload regions, shared arenas, multiprocess ring buffers) on Linux-class page caches. ANTI-REGIMES: regions under the floor (one file — the splitter's own .max(1)); single-worker setups (no parallelism to buy); filesystems without per-file insert serialization (the bottleneck premise fails — measure before splitting). DEDUP (live greps at HEAD 2026-12-07, 3+ vocabularies): 'REGION_SEGMENTS|serialized per shm|_MIN_SEGMENT' ZERO hits; 'segment' hits are gpu_65's segmented-checkpoint-cheap-replay-backward (the CHECKPOINT segmentation axis — cited, different) + gpu_10's fixed-capacity resident cache (different); entries_127's page-cache mention is the config-shadow rule's family-dismissal note ('the page-cache mmap family — none a config-shadow law'). T0b PINNING TESTS (read before authoring): test_segmented_region_maps_files_back_to_back (above) + test_ftruncate_failure_cleans_up_creator ('A failed creator ftruncate must close and unlink before re-raising' — the per-file setup cost is real: the creator owns files it must clean) + test_region_is_left_out_of_core_dumps (num_segments [1, 3] — the segmentation is parameterized). UPSTREAM: present at the pin. Fixture: b463_perf_fixtures.rs f463_r6a-r6c (the segment split + lanes, the floor fold, the populate-selection platform gate). Plan 445 (the vLLM KV-offload distill pool, Batch 3 — the GOAT-lead benchable set; the plan's T5 Linux-rule task) / Research 478. Batch 463.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -708,7 +708,7 @@ pub fn run_fixed(input: &Input) {
 fn staleness_scan_horizon_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![256, 1_024, 4_096],
-        harness: r#"
+        harness: r"
 // The horizon-clamped staleness-scan axis (offload_prompt_only): the
 // scan re-reads the group's block-id list every engine step. The decode
 // grows with the request, so the step COUNT grows too (steps = n / 8)
@@ -781,7 +781,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(input.acc.get());
 }
-"#
+"
         .to_string(),
     }
 }
@@ -793,7 +793,7 @@ pub fn run_fixed(input: &Input) {
 fn copy_plan_coalesce_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![256, 1_024, 4_096],
-        harness: r#"
+        harness: r"
 // The copy-plan coalescing axis: F fragments chained contiguously on
 // both sides (CHAIN per chain, stride == size) transfer as one op per
 // chain (G = F / CHAIN ops) instead of F ops; every op carries a fixed
@@ -870,7 +870,7 @@ pub fn run_fixed(input: &Input) {
     }
     input.acc.set(acc);
 }
-"#
+"
         .to_string(),
     }
 }
@@ -883,7 +883,7 @@ pub fn run_fixed(input: &Input) {
 fn background_store_deferred_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![1_024, 4_096, 16_384],
-        harness: r#"
+        harness: r"
 // The step-boundary deferral axis: per step the engine does a device
 // phase (G words), sampling (S words), and owes a store submission
 // (C words). Buggy: the submission runs INLINE before the device phase —
@@ -991,7 +991,7 @@ pub fn run_fixed(input: &Input) {
     });
     input.acc.store(std::hint::black_box(acc), Ordering::Relaxed);
 }
-"#
+"
         .to_string(),
     }
 }

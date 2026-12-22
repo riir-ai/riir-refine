@@ -1,4 +1,4 @@
-//! Batch 431 (nominal; re-derives at landing HEAD) rust_perf fixture
+//! Batch 431 (nominal; re-derives at landing HEAD) `rust_perf` fixture
 //! preflight — the kumo-engine diskgraph transcription (Plan 424 /
 //! Research 456, NVIDIA/kumo-engine @
 //! `f4a29e4492ce282da300f9e02f822d440e8171b2`, pin-is-ancestor at the
@@ -31,8 +31,8 @@
 //!   flip) misorders across the sign boundary, the silent-wrong the
 //!   encoding exists to prevent.
 //! - R2 `sort-access-batch-by-storage-key` (io): buggy = per-visit
-//!   HashSet dedup + per-visit parse; fixed = one sort into adjacency
-//!   runs (stable by (storage_key, visit_index)) + parse-once-per-run +
+//!   `HashSet` dedup + per-visit parse; fixed = one sort into adjacency
+//!   runs (stable by (`storage_key`, `visit_index`)) + parse-once-per-run +
 //!   monotone shard cursor + reverse-permute restore; output multiset +
 //!   visitation order IDENTICAL (deterministic); a 0%-duplication
 //!   control arm (the falsifier guard: the fixed arm must not lose the
@@ -55,7 +55,7 @@
 
 #[cfg(test)]
 mod r1_packed_temporal_range_search_key {
-    /// The pack: (timestamp_delta order-preserving u40) << 8 | weight u8.
+    /// The pack: (`timestamp_delta` order-preserving u40) << 8 | weight u8.
     /// `bits = 40` keeps the fixture inside u64 with room for the weight
     /// bits; the arithmetic mirrors the source's `ordered_signed_to_u64`
     /// law (sign flip maps signed i(bits) -> u(bits) order-preserving).
@@ -76,7 +76,7 @@ mod r1_packed_temporal_range_search_key {
     }
 
     fn pack(ts: i64, weight: u8) -> u64 {
-        (ordered(ts) << WEIGHT_BITS) | weight as u64
+        (ordered(ts) << WEIGHT_BITS) | u64::from(weight)
     }
 
     fn unpack_ts(key: u64) -> i64 {
@@ -260,9 +260,9 @@ mod r1_packed_temporal_range_search_key {
 #[cfg(test)]
 mod r2_sort_access_batch_by_storage_key {
     /// A visit = the caller's order position + the storage key (global id).
-    /// The buggy arm: per-visit HashSet dedup + a parse per visit.
+    /// The buggy arm: per-visit `HashSet` dedup + a parse per visit.
     /// The fixed arm: one stable sort into adjacency runs keyed
-    /// (storage_key, visit_index), parse once per run, a monotone cursor,
+    /// (`storage_key`, `visit_index`), parse once per run, a monotone cursor,
     /// and the reverse permutation restoring caller order — the output
     /// multiset and visitation order are IDENTICAL by construction.
     const SHARDS: usize = 8;
@@ -273,7 +273,7 @@ mod r2_sort_access_batch_by_storage_key {
 
     /// The parse: deterministic per-(storage_key) digest.
     fn parse(storage_key: u64) -> u64 {
-        storage_key.wrapping_mul(0x9E3779B97F4A7C15) ^ (storage_key >> 17)
+        storage_key.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (storage_key >> 17)
     }
 
     fn buggy(visit_keys: &[u64]) -> Vec<u64> {
@@ -683,8 +683,8 @@ mod r4_file_backed_mmap_load_refuses_truncation {
 
 #[cfg(test)]
 mod r5_pooled_scratch_outlier_shrink_capacity_guard {
-    /// The decision arm for the FACE: pooled scratch — clear() always,
-    /// shrink_to only when an outlier ballooned capacity past the warm
+    /// The decision arm for the FACE: pooled scratch — `clear()` always,
+    /// `shrink_to` only when an outlier ballooned capacity past the warm
     /// threshold; the warm baseline survives the common case.
     const RESET_THRESHOLD: usize = 1 << 10; // fixture-scale warm line
 

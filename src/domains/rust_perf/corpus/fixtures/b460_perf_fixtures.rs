@@ -1,12 +1,12 @@
-//! Batch 460 rust_perf fixture preflight — the 12-02 delta-sweep staged
-//! pool's slice B rust_perf half (Plan 444). Sources:
+//! Batch 460 `rust_perf` fixture preflight — the 12-02 delta-sweep staged
+//! pool's slice B `rust_perf` half (Plan 444). Sources:
 //! vllm-project/vllm @ `bf60474` ("[Perf][KV Offload] Avoid unnecessary
 //! store fences during async loads" #68860, Apache-2.0 — the fence set
 //! renamed `_current_batch_allocated_block_ids` ->
 //! `_current_batch_write_candidate_block_ids`: the fence keys on every
 //! path that MAY write a block this step (the connector's load
 //! destinations, sibling-managed allocations when no local load runs,
-//! `new_block_ids_to_zero`, CoW copy destinations, and every post-prefix
+//! `new_block_ids_to_zero`, `CoW` copy destinations, and every post-prefix
 //! block-table row of a scheduled forward including MTP reservations),
 //! never on the narrower allocated subset; null slots (0) preserve
 //! transfer offsets and are excluded; a completed store needs no fence;
@@ -29,25 +29,25 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R4 `store-fence-keys-on-write-candidate-superset`):
-//! - f460_r4a THE SUPERSET FENCE: a pending store flushes when ANY write
-//!   path (load destination, zeroing id, CoW destination, forward
+//! - `f460_r4a` THE SUPERSET FENCE: a pending store flushes when ANY write
+//!   path (load destination, zeroing id, `CoW` destination, forward
 //!   block-table row) overlaps its source blocks.
-//! - f460_r4b THE ALLOCATED-SUBSET MISS (the falsifier): a fence keyed on
+//! - `f460_r4b` THE ALLOCATED-SUBSET MISS (the falsifier): a fence keyed on
 //!   own-allocations only misses a write arriving via the forward's block
 //!   table — the pending store's source is overwritten unfenced.
-//! - f460_r4c THE COMPLETED-STORE EXEMPTION: a store that finished during
+//! - `f460_r4c` THE COMPLETED-STORE EXEMPTION: a store that finished during
 //!   the load needs no fence (the flush set is empty).
-//! - f460_r4d THE NULL-SLOT EXCLUSION: block id 0 (the null slot that
+//! - `f460_r4d` THE NULL-SLOT EXCLUSION: block id 0 (the null slot that
 //!   preserves transfer offsets) never triggers a fence.
 //!
 //! Arms (R5 `streaming-first-chunk-emits-before-the-batch-threshold`):
-//! - f460_r5a THE FIRST-CHUNK IMMEDIATE: the first emission leaves at ONE
+//! - `f460_r5a` THE FIRST-CHUNK IMMEDIATE: the first emission leaves at ONE
 //!   frame; steady chunks keep the throughput batch (7).
-//! - f460_r5b THE STEADY STATE: after the first, chunks ride the
-//!   threshold (frames >= chunk_frames).
-//! - f460_r5c THE FLUSH: an explicit flush emits everything buffered
+//! - `f460_r5b` THE STEADY STATE: after the first, chunks ride the
+//!   threshold (frames >= `chunk_frames`).
+//! - `f460_r5c` THE FLUSH: an explicit flush emits everything buffered
 //!   regardless of the threshold.
-//! - f460_r5d THE TAMPER (uniform threshold): the first emission waits
+//! - `f460_r5d` THE TAMPER (uniform threshold): the first emission waits
 //!   the full batch window — first-frame latency 7x (the defect).
 
 // ======================================================= R4: fence set

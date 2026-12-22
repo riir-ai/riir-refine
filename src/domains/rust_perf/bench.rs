@@ -667,7 +667,7 @@ fn calibrate<F: Fn()>(f: F, target_ns: u64) -> u64 {
         // at module scope next to the harness's own imports — a `use` here
         // collides with any harness importing the same name (E0252 on
         // `Ordering`, caught by the mutex-to-atomic sweep in Bench 020).
-        const ALLOCATOR_BLOCK: &str = r#"
+        const ALLOCATOR_BLOCK: &str = r"
 // ── Counting allocator (deterministic alloc axis — Issue 014 T1) ────────
 // Exact integers, identical on every run; variance here is a harness bug.
 // Fully-qualified paths only — no `use` (see generate_main_rs doc above).
@@ -702,7 +702,7 @@ unsafe impl std::alloc::GlobalAlloc for CountingAlloc {
 
 #[global_allocator]
 static GLOBAL_COUNTING_ALLOCATOR: CountingAlloc = CountingAlloc;
-"#;
+";
 
         // Strip dep-marker lines from the harness source.
         let harness_clean: String = spec

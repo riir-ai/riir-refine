@@ -44,7 +44,7 @@ pub fn entries() -> Vec<crate::domains::rust_perf::PerfRule> {
             rule_id: "first-hit-flag-guards-aux-structure".to_string(),
             name: "a duplicate-heavy hit stream writes a shared side structure (bitset fetch_or RMW on a contended word) on EVERY hit → keep a one-bit flag IN the hot entry — stolen from the row-index word's top bit where the type has headroom — and touch the side structure only on the first-hit TRANSITION; repeat hits pay one load+branch, never the RMW".to_string(),
             category: "caching".to_string(),
-            buggy_code: r#"// NAIVE: every hit on a key re-marks its rows into the matched
+            buggy_code: r"// NAIVE: every hit on a key re-marks its rows into the matched
 // bitset. The join semantics produce duplicate-heavy hit streams, so
 // the shared bitset words take a read-modify-write on EVERY repeat
 // hit — the RMW dominates and the marked SET is written identically
@@ -72,8 +72,8 @@ impl JoinMatcher {
         self.matched.iter().map(|w| w.count_ones() as usize).sum()
     }
 }
-"#.to_string(),
-            fixed_code: r#"// OPT: the hot entry carries the flag. polars steals the row-index
+".to_string(),
+            fixed_code: r"// OPT: the hot entry carries the flag. polars steals the row-index
 // word's TOP BIT (IdxSize::BITS - 1) so the flag costs no extra
 // memory: the first row index of a key reads idx | MARKED once the
 // key has been marked, and mark_rows checks the flag BEFORE touching
@@ -132,7 +132,7 @@ fn flag_guard_matches_the_per_hit_bitset_exactly() {
     );
     assert_eq!(matcher_naive.matched, matcher_flag.matched);
 }
-"#.to_string(),
+".to_string(),
             context_notes: Some("MEASURED ParetoDominant 3/0/0 TWO-RUN STABLE (13.62x/52.32x/43.03x then 12.77x/50.47x/63.83x) at n=[1024, 16384, 262144] over a seeded duplicate-heavy 64-key hit stream, allocs 0→0 bytes 0→0 every size both runs (amo, M5 Ultra / Mac, release, rust_perf_bench validator, 2026-11-13 ~23:52 +07, load 1.25 quiet — the Zed rustc had just drained; CARGO_TARGET_DIR=/tmp/b360_target; the validator numbers are ours). SOURCE (pola-rs/polars @ 437948302e11e15d47fc8b2882f9edb0848e5ebc, master tip 2026-11-13T15:59:46Z, MIT; quotes verified byte-exact at the .raw/polars pin clone this batch). THE LAW (polars-expr/src/idx_table/matched_rows.rs:4-5, verbatim): '/// Set on the first row index of a key once a probe key matched it.' + 'pub const MARKED: IdxSize = 1 << (IdxSize::BITS - 1);' — THE FLAG IS STOLEN FROM THE ROW-INDEX WORD'S TOP BIT, so the hot entry carries the marker at zero memory cost. THE TRANSITION GUARD (matched_rows.rs:28-40, verbatim shape): '/// Marks the rows of a key, unless its first row has the MARKED flag.' + 'if first_idx & MARKED == 0 { first.store(first_idx | MARKED); for row in rows { self.mark(row.load() & !MARKED); } }' — the side-structure walk fires ONCE per key; repeat hits pay one load + branch and never re-enter the bitset. SECOND IN-SOURCE INSTANCE (idx_table/single_key.rs:29, verified): 'nulls_marked: RelaxedCell<bool>' guarding the null-keys bitset marking — the pattern is not a one-site trick. REGIME: duplicate-heavy hit streams (the join semantics produce exactly those — the fixture's density ladder measured the 8-active-key extreme at the same verdict); any hot path writing a shared side structure (bitset, seen-set, dedup list) per event. ANTI-REGIMES: all-distinct hits (the flag adds a load + branch and never fires — the fixture's wide-key-space arm holds the verdict anyway because the buggy arm's repeat walk is what dominates; a truly single-hit-per-key stream erases the win, disclosed); the side structure IS the answer being accumulated per hit (no transition semantics to exploit); the flag bit cannot be stolen (index word at capacity — use a side flag array, the win survives, the bit-steal face does not). G1: the marked SET is bit-identical at every density (fixture arm 1 + the in-entry test). DEDUP ADJUDICATION: bitflag-pack-when-footprint-dominates (entries_05) owns the FOOTPRINT axis (bools → bitfield byte); THIS owns the probe-avoidance axis (the flag gates a WRITE, not a byte); single-entry-last-key-lookup-cache-hash-avoidance (B334) is the sequential-streak memo (N=1 slot, locality — THIS is per-key transitions over arbitrary order); sparse-set-bit-iteration-tz-blsr (B66) is the ITERATION side of the same bitset (tzcnt walk — compose). Batch 360 / Plan 371 / Research 405 (the polars revisit #2).".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(first_hit_flag_guards_aux_structure_bench_spec()),
@@ -147,7 +147,7 @@ fn flag_guard_matches_the_per_hit_bitset_exactly() {
             rule_id: "u128-funnel-shift-combine".to_string(),
             name: "combining two loaded words across a shift boundary with (lo >> s) | (hi << (64 - s)) is UB at s=0 and three ops with a dependency chain → the u128 FUNNEL: join into one wide word and shift it once, ((hi as u128) << 64 | lo) >> (s % 64) — the % 64 makes s=0 exact AND makes the combine periodic, and the compiler emits the single SHRD".to_string(),
             category: "arithmetic".to_string(),
-            buggy_code: r#"// NAIVE: extract a window of bits that crosses a word boundary by
+            buggy_code: r"// NAIVE: extract a window of bits that crosses a word boundary by
 // shifting the two words separately and OR-ing. At s = 0 the second
 // shift is 64 — UB in Rust (panics in debug, wraps wrong in release)
 // — so every caller must remember to special-case the boundary the
@@ -167,7 +167,7 @@ impl WindowStream<'_> {
         (lo >> skip) | (hi << (64 - skip))
     }
 }
-"#.to_string(),
+".to_string(),
             fixed_code: r#"// OPT: the funnel — the two words join into ONE 128-bit wide word
 // and the window is a single shift of it. The % 64 is load-bearing
 // twice: at s == 0 it returns lo exactly (where the two-shift form is
@@ -243,7 +243,7 @@ fn first_hit_flag_guards_aux_structure_bench_spec() -> crate::domains::rust_perf
         // all-distinct posture is re-measured by the batch360 test on
         // demand via the density-0 arm of the batch test, not here)
         sizes: vec![1_024, 16_384, 262_144],
-        harness: r#"
+        harness: r"
 const MARKED: u32 = 1u32 << 31;
 const KEYS: usize = 64;
 const ROWS_PER_KEY: usize = 32;
@@ -307,7 +307,7 @@ pub fn run_fixed(input: &Input) {
     let count: usize = matched.iter().map(|w| w.count_ones() as usize).sum();
     std::hint::black_box(count);
 }
-"#
+"
         .to_string(),
     }
 }
@@ -320,7 +320,7 @@ pub fn run_fixed(input: &Input) {
 fn u128_funnel_shift_combine_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![1_024, 16_384, 262_144],
-        harness: r#"
+        harness: r"
 pub struct Input {
     words: Vec<u64>,
     skips: Vec<u32>, // one shift per window draw, all in 1..=63
@@ -363,7 +363,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(acc);
 }
-"#
+"
         .to_string(),
     }
 }

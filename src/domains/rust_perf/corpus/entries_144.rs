@@ -151,7 +151,7 @@ pub fn b478_rules() -> Vec<PerfRule> {
             rule_id: "histogram-observe-atomic-cells-cas-sum".to_string(),
             name: "a hot multi-field metric aggregate (N bucket cells + a float sum) guarded by ONE Mutex pays a lock/unlock per observation, serializing every worker thread that touches the metric — per-bucket AtomicU64 cells + the f64 sum stored AS BITS in one AtomicU64 updated by fetch_update CAS (floats cannot fetch_add) removes the lock entirely; AND derive the histogram's _count as the FOLD OF THE BUCKET CELLS, never a separate counter — a scrape that observes a bucket increment before the sum CAS lands can then never publish count ≠ the +Inf bucket (⚠ the law's LIMIT, gate condition C1: this guarantees count ↔ +Inf bucket ONLY — `_sum` vs `_count` is NOT consistent under Relaxed ordering, so sum/count average latency can briefly read LOW; claim torn-count-freedom, never torn-average-freedom)".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"// THE INCUMBENT SHAPE (prometheus_client's Histogram, transcribed as a
+            buggy_code: r"// THE INCUMBENT SHAPE (prometheus_client's Histogram, transcribed as a
 // neutral std-only model — the baseline vllm REPLACED): one Mutex guards
 // every bucket cell AND the running sum. Every observe() on a hot metric
 // (inter-token latency at tens of thousands of observations per second)
@@ -186,8 +186,8 @@ impl LockedHistogram {
     pub fn count(&self) -> u64 {
         self.counts.lock().unwrap().iter().sum()
     }
-}"#.to_string(),
-            fixed_code: r#"// THE FIX (vllm's histogram.rs, transcribed as a neutral std-only model):
+}".to_string(),
+            fixed_code: r"// THE FIX (vllm's histogram.rs, transcribed as a neutral std-only model):
 // per-bucket atomic cells; the f64 sum lives as BITS in one AtomicU64
 // updated by CAS; _count is DERIVED from the bucket cells at scrape time so
 // count ≡ +Inf bucket under any interleaving (the torn-average caveat
@@ -237,7 +237,7 @@ impl AtomicHistogram {
     pub fn sum(&self) -> f64 {
         f64::from_bits(self.sum_bits.load(Ordering::Relaxed))
     }
-}"#.to_string(),
+}".to_string(),
             context_notes: Some("THE LEAD — authored as the EXTENSION of `entries_01 mutex-to-atomic` (the SINGLE-CELL degenerate: one counter, one fetch_add; THIS is the multi-cell aggregate + the float-sum the single-cell rule cannot serve [floats cannot fetch_add — the CAS-as-bits loop is the addition] + the scrape-consistency half). GOAT cell PRE-REGISTERED (gate session 04b7dde9, conditions C1-C3 binding): the align-64 convention — sizes = THREAD counts 1/2/4/8/16, Mutex baseline vs atomic cells, expected closed-form totals per arm (the counts G1 trivially; the sum via DYADIC observation values [vllm's own test trick, histogram.rs:131-132: 0.0625/0.5/4.0/64.0 — 'Dyadic values keep the sum exact in any addition order'] so the CAS races cannot change the total and the sum arm asserts bit-equality under contention); bars: win-or-tie vs the Mutex baseline at 4+ threads verdict-stable ×3, single-thread no-regression; ⚠ C2 the ≥16-thread arm is BINDING — the single sum cell becomes the NEW contention point at high counts, and CAS-retry erosion there lands the rule TWO-REGIME (win at moderate counts; sharded or per-thread sums beyond — the remedy named in-rule) rather than unconditional; ⚠ C3 the cell queues on bmo via agent-mail rig run --exclusive, `bench_preflight` PROVENANCE recorded, a busy rig is NOT the fold — only validator-hostility fires the NotBenchable-by-model annotation class (the Batch-136 class). THE CONSISTENCY LAW IN-RULE (C1): _count derived from the bucket cells ⇒ count ≡ +Inf bucket under ANY interleaving; NOT claimed: sum↔count consistency (Relaxed ordering can observe the bucket increment before the sum CAS lands — sum/count average may briefly read LOW; the rule never claims torn-average-freedom). THE NON-FINITE ARM: the last bucket is f64::MAX so position() always finds a bound ≥ value EXCEPT inf/NaN (nothing is ≤ f64::MAX... inf fails, NaN fails) — unwrap_or(last) routes them into the +Inf bucket, the Go-client convention, pinned by their test non_finite_observations_count_in_inf_bucket; the linear walk is ≤22 bounds — never a rule (disclosed in Research 491's drops). ADJUDICATIONS: entries_01 mutex-to-atomic = the single-cell degenerate (compose in-rule, extension never second owner); entries_133 gauge-multiprocess-mostrecent-not-sum = the MERGE-operator axis across processes (cited); entries_100 sampled-gauge-extremum-between-sparse-exports = the export-WINDOW axis (cited); entries_80 latency-histogram-split-on-structural-populations = the POPULATION axis (cited); papaya-lockfree = the lock-free substrate preference (cited). F4 face carried here: buckets.rs:106-113 `let _ = self.custom.set(custom)` — a set-once config whose late second call is SILENTLY ignored ('only the first call takes effect') — the startup-ordering family's positive-instance note; F3 face carried in R2's notes. REGIME: hot metrics under multi-threaded runtimes (tokio workers observing latency histograms), any multi-field aggregate whose observation rate makes a Mutex measurable; ANTI-REGIMES: cold metrics (a scrape-time-only aggregate — the Mutex never contended, take the simple shape); single-field counters (entries_01's shape already owns them); aggregates needing RELAXED-free order guarantees on the sum (the CAS loop reorders additions — a sum crossing a sync boundary needs the Issue-940 order pin, never this rule). UPSTREAM: PRESENT at 2ef14f90 (their own landed decision — vllm replaced prometheus_client's histogram; transcribe never a PR; prometheus/client_rust's own histogram is the REPLACED baseline, the in-rule cite). Fixture: b478_perf_fixtures.rs f478_r1 (the dyadic exact-sum arm + the torn-count-freedom arm + the torn-average DISCLOSURE arm [asserted ALLOWED, the C1 shape]). Plan 457 / Research 491. Batch 478. RIDER (Batch 482 / Plan 461 / Research 495 — prometheus/client_rust @ `d363408a0bb780765e9e9f32a75bba0c3e51500a` dual Apache-2.0/MIT, count-neutral, quotes byte-verified at the pin — the SINGLE-CELL POSITIVE INSTANCE of THIS rule's f64-as-bits CAS shape, in the client this rule was mined away from: `impl Atomic<f64> for AtomicU64` (src/metrics/counter.rs:190-211) — `compare_exchange` over `f64::to_bits(old_f64 + v)` in a CAS loop, `fetch_add` impossible on float bits; client_rust carried the counter-side f64-bits-CAS shape BEFORE vllm's histogram rewrite, and this rule's text cites client_rust's HISTOGRAM Mutex as the replaced baseline — the counter twin was already atomic. The composition: THIS rule owns the multi-cell aggregate + the scrape-consistency law (the histogram); the client_rust twin is the single-counter degenerate of the same shape — the client's own evidence that the f64-bits-CAS construction is the ecosystem's standard answer to the float-fetch_add impossibility. Compose, never merge. Batch 482 rider.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(crate::domains::rust_perf::corpus::entries_144::histogram_atomic_cells_bench_spec()),
@@ -247,7 +247,7 @@ impl AtomicHistogram {
             rule_id: "untagged-variant-order-narrow-first-tolerant-sibling-preservation".to_string(),
             name: "a #[serde(untagged)] enum whose variants are ordered so a CATCH-ALL shape (a map accepting anything) precedes a TYPED payload variant silently swallows every newer payload into the catch-all — serde tries untagged variants in DECLARATION order — AND any STRICT decode inside a typed variant drops the WHOLE payload from that variant and, through an aggregator that fans out per-child, every sibling payload beside it → order variants NARROW-FIRST (every payload with its own typed variant before any variant whose shape admits the others) AND decode typed payloads TOLERANTLY (unknown fields ignored, required-field shapes carrying the variant identity) — a strict decode is not rigor: across a fast-moving wire it zeroes dashboards wholesale until the decoder catches up".to_string(),
             category: "io".to_string(),
-            buggy_code: r#"// THE INCUMBENT SHAPE (transcribed as a neutral std-only model): a
+            buggy_code: r"// THE INCUMBENT SHAPE (transcribed as a neutral std-only model): a
 // cross-language wire carries one payload per connector; a Multi payload
 // fans out to per-child families. Two defects: the catch-all variant
 // precedes a typed sibling, and the typed variant decodes STRICTLY.
@@ -278,8 +278,8 @@ pub fn record(stats: &Stats) -> usize {
         Stats::Nixl(n) => n.transfer_duration.len(),
         Stats::Multi(_) => 0, // every metric of every connector, silently
     }
-}"#.to_string(),
-            fixed_code: r#"// THE FIX (vllm's kv_connector/mod.rs, transcribed as a neutral std-only
+}".to_string(),
+            fixed_code: r"// THE FIX (vllm's kv_connector/mod.rs, transcribed as a neutral std-only
 // model): narrow-first ordering + tolerant typed decodes.
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -309,7 +309,7 @@ pub fn record(stats: &Stats) -> usize {
         Stats::Nixl(n) => n.transfer_duration.len(),
         Stats::Multi(map) => map.len(), // the catch-all still catches, LAST
     }
-}"#.to_string(),
+}".to_string(),
             context_notes: Some("B- DECISION CONTENT, suggestion-only NotBenchable-by-domain (the harm is silent dashboard zeroing across a wire boundary — a correctness/ops class, no latency axis). SOURCE: vllm-project/vllm @ 2ef14f90 rust/src/metrics/src/scheduler/kv_connector/mod.rs:70-92, verbatim: 'Variants are tried in order. `Multi` accepts any map, so every connector payload with its own variant must come before it.' + ': The typed payloads ignore unknown fields: Python adds counters to them over time, and a strict decode would drop every metric of that connector, and of its `MultiConnector` siblings, until Rust caught up. The variants stay distinct through the fields each one requires.' THE TWO HALVES (each fixture-armed): (1) ORDERING — serde untagged tries variants in declaration order, so the catch-all-first arrangement is a silent total capture; the fix is narrow-first ordering with the catch-all LAST; (2) TOLERANCE — the blast radius is the FAN-OUT: one child payload's new field failing a strict decode drops that connector's metrics AND (through the MultiConnector map) every sibling's — the pinned upstream test kv_connector_stats_ignore_unknown_fields plants a num_future_counter field in each payload and asserts the typed variants still match. THE VARIANTS-DISTINCT-THROUGH-REQUIRED-FIELDS clause is load-bearing: tolerance on unknown fields must not erase variant identity — each typed variant keeps at least one REQUIRED field the others lack (their Mooncake store payload carries the values-must-be-operation-records check for the same reason: mooncake_store.rs:25-32 'The values must still be operation records, which keeps other connectors' payloads from decoding as Mooncake'). ADJUDICATIONS: entries_88's STAGED bool-impostor Rust face = the untagged-serde COERCION typing axis (bool-as-int through untagged) — a different axis, cited adjacent, dedup-at-mining binds; sec B374 callable-naming-wire-fields-refused-not-dropped = the SECURITY axis (which unknown fields must REFUSE) — this rule owns the ORDERING + SIBLING-PRESERVATION axis for additive telemetry wires, compose never merge; the wire-decode family (B439 wire-decode-bounded-fieldwise) owns the UNTRUSTED-buffer shape — this wire is a TRUSTED co-processor's telemetry, the tolerance is deliberate. F3 face carried in this rule's family notes: engine_state.rs:179-184 `now_unix_secs().unwrap_or(0.0)` — a failed clock read renders as the epoch (1970), a measurement-honesty note at a different sink, never merged here. REGIME: cross-language additive telemetry wires, plugin/event payload unions with a fan-out aggregator, any untagged enum beside a fast-moving sender. ANTI-REGIMES: security boundaries (unknown fields at a trust boundary take the sec rules, never tolerance); frozen wires with no sender evolution (strict is fine and clearer); payloads where variant identity ALONE is required-field-borne and tolerance would erase it (keep the required fields). UPSTREAM: PRESENT at 2ef14f90 (their own landed decision). Fixture: b478_perf_fixtures.rs f478_r2 (the ordering arm: catch-all-first swallows the typed payload, narrow-first preserves it; the sibling arm: one child's new field zeroes the strict sibling family, the tolerant twin keeps all). Plan 457 / Research 491. Batch 478.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -319,7 +319,7 @@ pub fn record(stats: &Stats) -> usize {
             rule_id: "family-series-co-created-at-first-sample".to_string(),
             name: "a metrics family whose members fire at different TIMES (lifetime samples on every eviction, reuse-gap samples only when a block was reused) recorded per-series-on-demand leaves the late-firing siblings ABSENT from the exposition until their first event — dashboards graphing rate()/derivatives over the family break on the absent series (no series ≠ zero: rate() errors or draws nothing, alerts never arm) → when ANY series of a semantic family fires, CO-CREATE its siblings in the same statement so absence renders as ZERO forever after; the co-creation gate keys on the family's dominant member (create the trio when the first lifetime sample lands, even when the reuse-gap list is empty)".to_string(),
             category: "io".to_string(),
-            buggy_code: r#"// THE INCUMBENT SHAPE (transcribed as a neutral std-only model): each
+            buggy_code: r"// THE INCUMBENT SHAPE (transcribed as a neutral std-only model): each
 // histogram series is created lazily on its own first observation. The
 // lifetime series fires on every eviction; the reuse-gap series fires only
 // when an evicted block had been reused — often never, for hours.
@@ -351,8 +351,8 @@ impl ResidencyMetrics {
             self.reuse_gap.entry(engine.to_string()).or_default().extend_from_slice(reuse_gaps);
         }
     }
-}"#.to_string(),
-            fixed_code: r#"// THE FIX (vllm's hisparse.rs, transcribed as a neutral std-only model):
+}".to_string(),
+            fixed_code: r"// THE FIX (vllm's hisparse.rs, transcribed as a neutral std-only model):
 // co-create the family at the dominant member's first sample.
 use std::collections::BTreeMap;
 
@@ -376,7 +376,7 @@ impl ResidencyMetrics {
         self.idle.entry(engine.to_string()).or_default().extend_from_slice(idles);
         self.reuse_gap.entry(engine.to_string()).or_default().extend_from_slice(reuse_gaps);
     }
-}"#.to_string(),
+}".to_string(),
             context_notes: Some("B- DECISION CONTENT, suggestion-only NotBenchable-by-domain (the harm is dashboard breakage over absent series — an observability correctness class; no latency axis). SOURCE: vllm-project/vllm @ 2ef14f90 rust/src/metrics/src/scheduler/kv_connector/hisparse.rs:145-149, verbatim: 'One lifetime sample per eviction. Create the three residency series together, so reuse gaps show up (at zero) even when no evicted block was reused.' — followed by the early-return `if stats.host_block_lifetime_seconds.is_empty() { return; }`. THE LAW: absence and zero are DIFFERENT answers in a metrics exposition — `rate()` over an absent series errors (Prometheus: 'vector cannot contain metrics with the same labelset' class confusion; Grafana draws nothing; absent-series alerts never arm), rate over zero is defined and graphable; a family whose members fire at different rates must co-create at the DOMINANT member's first sample so the family's shape is complete forever after. The upstream test pins the exact shape: the reuse-gap series renders `_count 0` / `_sum 0.0` after an eviction with an empty reuse-gap list (hisparse.rs:222-234, the second decode arm). ADJUDICATIONS (T1 re-greps at landing HEAD): 'series together|co-created|siblings.*zero' zero-owner — the only 'siblings' hits are entries_63 fanout-first-error-leaves-siblings-running (CANCELLATION semantics, a different axis) and entries_88's family-seeding note (provenance prose); the metrics family's members own merge (133) / window (100) / population (80) / write-path (R1) — the SERIES-LIFECYCLE axis is new. Distinct from the mmorpg-std 'absence is an answer' wire law — THAT governs domain resolvers never filling gaps; THIS is the exposition-side dual: absence in a metrics family is a BREAKAGE, so fill it AT CREATION (one write, at the dominant member's first fire), never at read time. REGIME: metrics families with unequal member firing rates (eviction trios, per-stage gauges, per-reason counters); ANTI-REGIMES: families whose absent members are legitimately ABSENT-FOREVER (a connector that never reports a stage should not render a zero series for it — vllm's own kv_fetch_by_stage resolves ALL stages at startup because the STAGE SET is closed; an open set keeps laziness); high-cardinality label domains (co-creating across thousands of label tuples multiplies series — the co-creation is per-ENGINE, the closed small set). UPSTREAM: PRESENT at 2ef14f90 (their own landed decision). Fixture: b478_perf_fixtures.rs f478_r3 (the co-creation arm: one eviction with an empty reuse list renders all three series, reuse at exact zero; the lazy twin leaves reuse_gap absent). Plan 457 / Research 491. Batch 478.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -396,7 +396,7 @@ impl ResidencyMetrics {
 pub fn histogram_atomic_cells_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![1, 2, 4, 8, 16],
-        harness: r#"
+        harness: r"
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -529,7 +529,7 @@ pub fn run_fixed(input: &Input) {
     debug_assert_eq!(c, expected_count(input.n_threads));
     debug_assert_eq!(s, expected_sum(input.n_threads)); // bit-exact under CAS races
 }
-"#
+"
         .to_string(),
     }
 }

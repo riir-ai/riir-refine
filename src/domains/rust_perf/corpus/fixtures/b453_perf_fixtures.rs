@@ -1,4 +1,4 @@
-//! Batch 453 rust_perf fixture preflight — the workerd / Durable Objects
+//! Batch 453 `rust_perf` fixture preflight — the workerd / Durable Objects
 //! transcription (Plan 438, Research 471; cloudflare/workerd @
 //! `2358d16361402f5f378d05940fdda4a46e5e8df7`, Apache-2.0; tip == pin at the
 //! T0 re-clone 2026-12-04 — rev-list 0, NO two-pin diff owed; the DO doc
@@ -11,23 +11,23 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f453_r1a R1 one-commit identity: the await-free write span commits
+//! - `f453_r1a` R1 one-commit identity: the await-free write span commits
 //!   as ONE batch (both writes present, one commit event).
-//! - f453_r1b R1 the await forks the span: the mid-span await commits
+//! - `f453_r1b` R1 the await forks the span: the mid-span await commits
 //!   the PREFIX (the census — the committed ledger holds the debit, the
 //!   credit arm lost on failure); the fixed arm commits NOTHING on the
 //!   same failure (whole-or-neither).
-//! - f453_r1c R1 no-await anti-regime: a span with no awaits commits
+//! - `f453_r1c` R1 no-await anti-regime: a span with no awaits commits
 //!   identically under both arms (the rule buys nothing where nothing
 //!   suspends).
-//! - f453_r2a R2 the dead-population expiry: a client that only ever
+//! - `f453_r2a` R2 the dead-population expiry: a client that only ever
 //!   RECEIVES the server's outbound pushes expires under the inbound-
 //!   only clock (the outbound renewal defect arm shows the buggy clock
 //!   holding it alive forever).
-//! - f453_r2b R2 inbound still renews: a live client's inbound frames
+//! - `f453_r2b` R2 inbound still renews: a live client's inbound frames
 //!   renew the fixed clock (the anti-regime guard — the rule never
 //!   expires an actually-active client).
-//! - f453_r2c R2 the tamper arm: a clock renewed from BOTH sources
+//! - `f453_r2c` R2 the tamper arm: a clock renewed from BOTH sources
 //!   (inbound OR outbound) with the inbound check inverted is caught by
 //!   the dead-population census.
 
@@ -53,7 +53,7 @@ impl Clock {
 #[derive(Default)]
 struct CoalescingStore {
     committed: Vec<u64>,
-    /// (commit_index, values) — the census surface: how many transactions
+    /// (`commit_index`, values) — the census surface: how many transactions
     /// the store committed, and what each carried.
     commit_log: Vec<(usize, Vec<u64>)>,
     commits: usize,
@@ -111,7 +111,7 @@ fn block_on<F: Future<Output = ()>>(fut: F) {
     }
 }
 
-/// f453_r1a: the await-free span commits as ONE batch
+/// `f453_r1a`: the await-free span commits as ONE batch
 #[test]
 fn f453_r1a_await_free_span_is_one_commit() {
     let mut s = CoalescingStore::default();
@@ -123,7 +123,7 @@ fn f453_r1a_await_free_span_is_one_commit() {
     assert_eq!(s.commits, 1, "three writes, ONE implicit transaction");
 }
 
-/// f453_r1b: the await INSIDE the span forks it — the prefix commits
+/// `f453_r1b`: the await INSIDE the span forks it — the prefix commits
 /// alone, and a failure after the boundary cannot roll it back. The
 /// fixed arm hoists the await before the span and commits NOTHING on
 /// failure (whole-or-neither).
@@ -165,7 +165,7 @@ fn f453_r1b_the_await_forks_the_span() {
     );
 }
 
-/// f453_r1c: the no-await anti-regime — both arms commit identically
+/// `f453_r1c`: the no-await anti-regime — both arms commit identically
 /// when nothing suspends inside the span (the rule buys nothing there).
 #[test]
 fn f453_r1c_no_await_span_identical() {
@@ -235,7 +235,7 @@ impl IdleRegistry {
     }
 }
 
-/// f453_r2a: a client that only RECEIVES expires under the fixed clock;
+/// `f453_r2a`: a client that only RECEIVES expires under the fixed clock;
 /// the buggy clock holds it alive forever (the idle.mjs incident class).
 #[test]
 fn f453_r2a_dead_population_expires_inbound_only() {
@@ -255,8 +255,7 @@ fn f453_r2a_dead_population_expires_inbound_only() {
             assert_eq!(
                 fixed.tick,
                 fixed.expiry + 1,
-                "expires on the first tick past expiry (i={})",
-                i
+                "expires on the first tick past expiry (i={i})"
             );
             break;
         }
@@ -281,7 +280,7 @@ fn f453_r2a_dead_population_expires_inbound_only() {
     }
 }
 
-/// f453_r2b: a live client's inbound frames still renew the fixed clock
+/// `f453_r2b`: a live client's inbound frames still renew the fixed clock
 /// (the anti-regime guard — the rule never expires an active client).
 #[test]
 fn f453_r2b_inbound_still_renews() {
@@ -301,7 +300,7 @@ fn f453_r2b_inbound_still_renews() {
     assert!(r2.expired(true), "silence past expiry expires");
 }
 
-/// f453_r2c: the tamper arm — a clock whose renewal check admits the
+/// `f453_r2c`: the tamper arm — a clock whose renewal check admits the
 /// outbound source is caught by the dead-population census.
 #[test]
 fn f453_r2c_tampered_mixed_renewal_is_caught() {

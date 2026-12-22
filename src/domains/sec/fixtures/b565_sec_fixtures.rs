@@ -1,10 +1,10 @@
-//! Batch 565 sec fixtures, Plan 588 / Research 594 (the NeuralSplice batch).
+//! Batch 565 sec fixtures, Plan 588 / Research 594 (the `NeuralSplice` batch).
 //! Original std-only models of the mined laws at 149dc4d1. Run with rustc
 //! --edition 2021, with and without -O, zero warnings both postures.
 //!
 //! Arms:
 //! - `f565_f2` — FACE on sec `wire-decode-bounded-fieldwise-never-caller-pointer`
-//!   (entries_03): the xkv receiver's bounded-fieldwise refusal battery as a
+//!   (`entries_03)`: the xkv receiver's bounded-fieldwise refusal battery as a
 //!   second-instance witness — exact-size header reads, lengths asked BEFORE
 //!   payload reads, truncation refused loud, seq-named corruption, chunk
 //!   bytes into caller-sized arrays.
@@ -99,7 +99,7 @@ impl Receiver {
         // exactly — a chunk that would overrun the caller's array is a
         // BadField, never an over-read.
         if ch.total_chunks == 0
-            || layer_buf.len() % ch.total_chunks as usize != 0
+            || !layer_buf.len().is_multiple_of(ch.total_chunks as usize)
             || layer_buf.len() / ch.total_chunks as usize == 0
         {
             return Err(WireError::BadField);
@@ -181,7 +181,7 @@ fn f565_f2() {
     // (e) The happy path: a full chunk reads fieldwise into the caller's
     // array and the CRC passes.
     let mut full: Vec<u8> = good_head.to_vec();
-    full.extend(std::iter::repeat(0x11u8).take(1024));
+    full.extend(std::iter::repeat_n(0x11u8, 1024));
     let mut s4: &[u8] = &full;
     assert!(r.read_chunk(&mut s4, 1, &mut layer).is_ok());
     assert_eq!(&layer[1024..2048], &[0x11u8; 1024]);

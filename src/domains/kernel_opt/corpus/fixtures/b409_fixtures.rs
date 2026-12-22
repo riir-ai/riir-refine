@@ -9,7 +9,7 @@
 //! `rustc --edition 2021 --test b409_fixtures.rs`
 //! at debug AND -O. Each arm names the honest and the adversary half;
 //! a defect caught here is fixed HERE first, then synced into
-//! entries_gpu_165.rs in the same landing commit.
+//! `entries_gpu_165.rs` in the same landing commit.
 //!
 //! Arms:
 //! - R1 min-max-range-scale-asymmetric-block-codec: the zero-anchored
@@ -32,7 +32,7 @@
 
 const QK: usize = 128;
 
-/// one 128-value block, zero-anchored symmetric (PQ2_0's (q−1) class):
+/// one 128-value block, zero-anchored symmetric (`PQ2_0`'s (q−1) class):
 /// one scale, codes {0..3} meaning {-1,0,1, 2}−1 → q−1 ∈ {−1,0,1,2} is
 /// NOT the real codec (the real one is 2-bit {0,1,2} trit-class), so
 /// this fixture models the 2-bit 4-level zero-anchored form the source
@@ -72,7 +72,7 @@ impl SymBlock {
     }
 }
 
-/// one 128-value block, min/max range-scale (the pq2_0m class):
+/// one 128-value block, min/max range-scale (the `pq2_0m` class):
 /// d = (max−min)/3, m = min, raw codes {0..3}, dequant m + q·d.
 #[derive(Clone, Copy)]
 struct RangeBlock {
@@ -309,7 +309,7 @@ fn r2_two_dp4a_decomposition_bit_exact() {
     // exhaustive byte sweep: the two-dp4a decomposition is an INTEGER
     // identity against the materialized float dot over every code
     // byte value x a spread of activations
-    let mut seed = 0x9E3779B9u64;
+    let mut seed = 0x9E37_79B9u64;
     let mut next = move || {
         seed ^= seed << 13;
         seed ^= seed >> 7;

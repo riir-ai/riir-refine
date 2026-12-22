@@ -48,7 +48,7 @@ pub fn entries() -> Vec<crate::domains::rust_perf::PerfRule> {
             rule_id: "named-outputs-lazy-handles-partial-decode".to_string(),
             name: "a persisted computation that produces several answers together emits NAMED, independently readable outputs and returns cheap address handles — a consumer that reads one answer decodes one field on demand, and the unread fields never deserialize; handing back one whole-payload blob forces every read to decode O(total)".to_string(),
             category: "io".to_string(),
-            buggy_code: r#"// NAIVE: one query computes K answers and persists them as ONE
+            buggy_code: r"// NAIVE: one query computes K answers and persists them as ONE
 // payload blob. Every consumer gets the whole blob, so reading any
 // single answer deserializes all K fields — a small read costs
 // O(total) bytes and K decodes.
@@ -66,8 +66,8 @@ fn read_one_answer(payload: &WholePayload, slot: usize) -> u64 {
         }
     }
     answer
-}"#.to_string(),
-            fixed_code: r#"// REMEDY: emit named outputs and return ADDRESS handles. The handle
+}".to_string(),
+            fixed_code: r"// REMEDY: emit named outputs and return ADDRESS handles. The handle
 // carries only (producer, slot) — cheap to obtain, cheap to copy,
 // cheap to persist; the value decodes on demand. A read of one named
 // output touches O(field) bytes and the unread fields never
@@ -98,7 +98,7 @@ fn read_via_handle(out: &NamedOutputs, handle: OutputHandle) -> u64 {
     // decode ONE named output on demand — the unread fields never
     // deserialize
     out.fields[handle.slot][0]
-}"#.to_string(),
+}".to_string(),
             context_notes: Some("MEASURED ParetoDominant (rust_perf_bench validator, amo, 2026-11-13, the partial-read posture at sizes [8, 64, 256] fields of n words, reading the middle field — the full record in this note's tail). UPSTREAM: present at pin (rust-glancer/ajika @ 70c1e26d, v0.1.7, MIT OR Apache-2.0 — their own design; decision content only; the 2026-11-12 verdict pin is the batch pin, tip unmoved at T0). THE LAW IN-SOURCE (runtime/output.rs module doc, byte-verified at the pin): 'Some work naturally produces several answers together, but consumers do not need all of them. A query can emit named outputs and return a set of `Output` handles.' + (the struct doc) 'The handle holds an address, not the table or a particular version of it. Keeping or saving the handle does not keep the table in memory.' + the encode law 'Only the identity is encoded. T names the value to decode later and need not have any particular representation for the selector itself to round-trip.' Blog (handwritten, §Outputs): 'Handle is cheap to obtain and deserialize, and you only query the data you actually need.' The handle's snapshot-misuse law (output.rs value doc): 'A handle kept from an earlier revision asks for the new answer, not the old one' — the tampered fixture arm pins it (replacing the stored bytes is visible through the old handle). The read side counts what happened (Statistics): 'Values decoded from storage' (decoded) and 'Encoded payload bytes loaded for decoding' (bytes_read) — the partial read's decoded==1/bytes==field vs the whole read's decoded==K/bytes==total is the source's own census shape. REGIME + ANTI-REGIME above (the framing tax is honest overhead: at the read-all posture both arms decode the same volume — the fixture's all-safe arm pins value + volume identity). ADJUDICATIONS (do not double-count): kernel_opt load-time-decode-blind-transform-absorption (gpu_149) owns ABSORPTION-AT-LOAD — re-shaping the decode table once so the hot decode never sees format features (equivalence-pinned, no delta); THIS owns DECODE-ON-DEMAND — the read path itself reads less (the unread fields never deserialize; the win is volume, not format-blindness; compose: absorb at load, then read partially). launch-cost-scales-with-allocation-count-pack-one-arena (entries_36) + co-lifecycle-rows-pack-one-entry-strided-views (entries_73) own PACKING many items into ONE allocation to amortize lifecycle ops — THIS is the OPPOSITE pole on the read side: one persisted unit stays WHOLE at rest, and the partial read is served by addressing INTO it without deserializing the rest (pack when writing/lifecycle-bound; name-and-address when reading is partial). eager-pointer-collect-lazy-fetch (entries_05) owns fetch-time pointer-materialization avoidance in memory — THIS owns the durable-storage read volume. FIXTURE (b359_fixtures F1): 5/5 standalone-compiled AND executed before entry; F1 = the bench harness input (the arms, field shape 256 u64 words, and the rotate-xor checksums ARE the spec's). BENCH (partial-read posture, sizes [8,64,256] fields of n words, two-run stability: run 1 = run 2 verdict class identical): ParetoDominant 3/0/0 BOTH runs, speedups 7.48x/49.65x/158.11x (run 2: 7.18x/55.10x/161.96x), allocs 16->2 / 128->2 / 512->2, alloc bytes 1,024->128 / 65,536->1,024 / 1,048,576->4,096 (the bytes axis = K:1 at every size — the >=3x bytes-read bar cleared 8x at n=8 and 256x at n=256); the anti-regime read-all posture (same sizes, the consumer reads every field) measured Tie/Tie/Tie at all three sizes in BOTH runs (1.02x/1.02x/1.00x) — the framing tax does not regress the full consumer (batch359_goat re-runs both postures on demand). G1 bit-identical answers enforced by the validator's parity + F1's exact checksums. Cite: @ 70c1e26d — crates/ajika/src/runtime/output.rs:1-11,56-99 (module + struct + value docs), evaluate.rs:128-141 (db.output emission); the blog §Outputs. Batch 359 / Plan 370 / Research 403.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(named_outputs_lazy_handles_partial_decode_bench_spec()),
@@ -223,7 +223,7 @@ impl Store {
         deleted
     }
 }"#.to_string(),
-            fixed_code: r#"// REMEDY: the commit protocol makes orphans harmless, and the recovered
+            fixed_code: r"// REMEDY: the commit protocol makes orphans harmless, and the recovered
 // index is the only deletion authority. (1) Values append to PRIVATE
 // files with names safe to create before the checkpoint commits. (2) The
 // file SEALs (flush + directory sync) BEFORE the index names it. (3) A
@@ -268,7 +268,7 @@ impl Store {
         }
         (kept, deleted)
     }
-}"#.to_string(),
+}".to_string(),
             context_notes: Some("NotBenchable-by-domain (the failure axis is crash-recovery data integrity — committed-but-unindexed bytes surviving GC; no CPU validator hosts a crash/reopen cycle — the dial9/Batch-136 annotation, not a demotion). UPSTREAM: present at pin (rust-glancer/ajika @ 70c1e26d, MIT OR Apache-2.0 — decision content only, tip unmoved at T0). THE LAW IN-SOURCE (ajika-storage/src/pack/mod.rs module doc, byte-verified at the pin): 'Append values to private files, then seal them before publishing their locations. A unique file name is safe to create before the checkpoint commits: readers only use names in the index. Failed preparation leaves harmless orphans. Once commit has been attempted, only the recovered index can decide which files are safe to delete.' The publication authority (transaction/mod.rs module doc): 'The index is only publication authority. New frames may already exist on disk while a write is pending, but no reader can find them through the old index. Pack accounting changes in the same commit as locations, so deleting the last value can retire its entire file.' The seal (pack/mod.rs finish): 'Complete the bytes and file names before the index commit can name them' — flush + sync_all + directory sync. The GC itself (database/mod.rs reconcile_files): the keep-set = every PACKS-table name, then per-directory-entry: keep.contains -> survive, else remove_file (NotFound tolerated; OTHER failures deferred with 'pack cleanup deferred' warn + reconciliation_due stays set — the deferred-cleanup arm), never a data decision. Pack rollover at TARGET_BYTES = 64 * 1024 * 1024 (pack/mod.rs:21). REGIME + ANTI-REGIME above. ADJUDICATIONS (do not double-count): rust_perf write-verify-readback-before-publish (entries_05, B121) owns the SINGLE-ARTIFACT publish gate — write hidden, re-read through an independent reader, hash-compare, THEN atomic-rename (content verification before one file becomes visible); THIS owns a STORE's crash-safe GC over MANY blobs — no content read-back, the question is which FILES the recovered index still names after a crash (seal-before-publish + index-as-authority; compose: the read-back gate publishes one artifact, this GC reclaims around it). entries_05's artifact assembly (the .incomplete + rename idiom) is one artifact's verify+rename — THIS is many blobs + GC-after-recovery. resume-revalidates-provenance-before-reuse (entries_05) owns resume identity checks, not deletion. persistent-cache-teardown-needs-second-witness (entries_39) owns the teardown half (destroying a cache needs a second witness) — the ADJACENT-POLE: teardown refuses to delete cache data without independent confirmation; THIS deletes PRECISELY BECAUSE one authority (the recovered index) answers the question (the store's own recovery is the witness). vanished-entry-tolerant-eviction-panic-else (entries_69) owns the shared-directory eviction ERROR classification (peer NotFound vs own corruption); THIS owns WHICH files survive at all (the keep-set source), compose at the remove_file call site. FIXTURE (b359_fixtures F3): crash-after-seal (committed pack survives, orphan deleted), stale-map GC loses the committed pack (the buggy arm), all-indexed deletes nothing, the stranger-file tampered arm (the index ignores unindexed files), G1 = every indexed value byte-identical after GC. Cite: @ 70c1e26d — crates/ajika-storage/src/pack/mod.rs:1-6,21,163-186; transaction/mod.rs:1-5; database/mod.rs:520-560 (reconcile_files). Batch 359 / Plan 370 / Research 403. FACE (Batch 414, Plan 388 / Research 422 -- relatedb/relate @ 144a9c14de697aabb12dc2ab64460a4c9cab69bc, Apache-2.0, re-pinned 2026-11-25; relate-storage/src/snapshot/native/mod.rs:358-424 + docs/adr/0089-immutable-checkpoint-shard-publication.md:89-90, quotes re-verified at the NEW pin): the manifest-PROOF refinement of this law's recovery half -- deletion proves by a READABLE manifest, never by attempt order: the orphan sweep runs only after 'a complete snapshot and WAL replay have established the authoritative manifest' (mod.rs:358-360 doc verbatim) and an entry deletes only when 'the published manifest does not reference it' (mod.rs:380-382) -- the crash-window orphan is named as the class ('the object publishes before the manifest that selects it, so a crash between the two leaves exactly this state') and the sweep itself stays retryable-and-skipping ('a missing or unreadable directory skips the family, a failed delete skips the entry, and neither fails the open'). ADR-0089's own decision: 'If it fails *before* manifest publication, remove those owned, unreferenced new names on a best-effort basis; surface' (the original error). The precondition half is load-bearing: no readable manifest = NO deletion at all (sweep_orphans returns Ok(()) on read_manifest's None). Composes the recovered-index law (THIS rule) with the publication-sandwich ordering (write part, sync, close, manifest LAST).".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -311,7 +311,7 @@ fn checkpoint_values_first(
         assignments: None, // the next pass will save them (it never does)
     }
 }"#.to_string(),
-            fixed_code: r#"// REMEDY: one durable unit. (1) Assignments save TOGETHER WITH the
+            fixed_code: r"// REMEDY: one durable unit. (1) Assignments save TOGETHER WITH the
 // values that may refer to them — a checkpoint that names a record
 // names every ID that record uses. (2) IDs never recycle within a live
 // interner: the same name re-interns to the SAME id, and a new name
@@ -363,7 +363,7 @@ fn checkpoint_together(live: &Interner, records: &[StoredRecord]) -> Checkpoint 
 
 fn epoch_reset() -> Checkpoint {
     Checkpoint::default() // assignments AND referring values go together
-}"#.to_string(),
+}".to_string(),
             context_notes: Some("NotBenchable-by-domain (the failure axis is checkpoint-ORDERING integrity — dangling IDs after restore, silent aliasing after a recycle; no CPU validator hosts a durable interner — the dial9/Batch-136 annotation, not a demotion). UPSTREAM: present at pin (rust-glancer/ajika @ 70c1e26d, MIT OR Apache-2.0 — decision content only, tip unmoved at T0). THE LAW IN-SOURCE (src/interner/mod.rs, byte-verified at the pin): 'New assignments stay in memory until a durable query checkpoint saves them alongside the values that may refer to them. They are never rolled back or reused within a live database.' + 'IDs are never recycled within a live interner. Query collection and `Database::invalidate` preserve them, but a full cache reset, such as an epoch change, can discard assignments together with the query data referring to them.' + the cross-store law: 'An ID is only meaningful with its interner: another database can assign the same number to different fields.' Blog (handwritten, §Interner): 'IDs in Ajika are persisted in addition to being stored in memory, and on restart this interner state is reloaded.' The reset ladder ordering (database/mod.rs open) is the mechanism: reset(None) clears QUERY DATA and KEEPS the identity table (assignments outlive the query data that referenced them — correct, the values went with the reset); reset(Some(&[])) additionally discards assignments — the SECOND rung, only when the index itself is unreadable, and both rungs discard assignments + referring values as one unit. REGIME + ANTI-REGIME above. ADJUDICATIONS (do not double-count): skewed-payload-inline-encode-intern-overflow-tail (entries_66) owns the SIZE axis of interning (overflow tails interned deduped to shrink wire format — interning as layout); THIS owns the PERSISTENCE axis (when the ID mapping commits relative to the records that reference it). kernel_opt host-scalar-kernel-input-intern-table (gpu_123) owns a GPU input-staging intern table (device-side scalar staging); THIS owns durable-checkpoint ordering (no device in the loop). tune-cache-keyed-by-spelled-variant-names (entries_50) owns persisted-decision keys surviving renames (tune winners keyed on spelled strings — identity stability of RECORDED DECISIONS); THIS owns the identity stability of REFERENCED ENTITIES inside restored data (compose: the spelled-key law names what to key on, this law names when the mapping must commit). The drop-or-keep gate resolved KEEP: three vocabulary families (size-axis interning, GPU intern tables, keyed-decision identity) own adjacent axes; zero owners of checkpoint-ordering. FIXTURE (b359_fixtures F4): values-first checkpoint dangles after restore (the buggy arm), together-checkpoint resolves bit-identically, the recycle pin (re-intern stable, new name never gets a used id), the epoch reset discards both as one unit. Cite: @ 70c1e26d — crates/ajika/src/interner/mod.rs:1-10,15-36; database/mod.rs:120-140 (the reset ladder). Batch 359 / Plan 370 / Research 403.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -379,7 +379,7 @@ fn epoch_reset() -> Checkpoint {
             rule_id: "scope-scoped-memo-release-idle-holds-no-decoded-state".to_string(),
             name: "a working set of decoded objects exists to serve ONE operation — at the operation boundary the whole memo table releases (values, keys, metadata, locks), the idle database holds only the compact durable records, and the next operation reconstructs decoded values from records on demand; residency is bounded by the scope, never parked while idle".to_string(),
             category: "caching".to_string(),
-            buggy_code: r#"// NAIVE: decoded values live in a GLOBAL cache that survives every
+            buggy_code: r"// NAIVE: decoded values live in a GLOBAL cache that survives every
 // operation. Nothing releases at the boundary, so the idle process
 // holds every decode it ever served — plus the per-record locks the
 // cached entries keep — and residency grows with the workload's whole
@@ -418,8 +418,8 @@ impl DurableRecord {
             .map(|c| u64::from_le_bytes(c.try_into().unwrap()))
             .collect()
     }
-}"#.to_string(),
-            fixed_code: r#"// REMEDY: the memo table is OPERATION-SCOPED. Inside the scope, one
+}".to_string(),
+            fixed_code: r"// REMEDY: the memo table is OPERATION-SCOPED. Inside the scope, one
 // decode is shared by every reader (release must not cost intra-operation
 // recompute). At the boundary the WHOLE table releases — values, keys,
 // metadata, locks — unconditionally (by SCOPE, not by capacity pressure:
@@ -468,7 +468,7 @@ impl DurableRecord {
     fn compact_bytes(&self) -> usize {
         self.compact.len()
     }
-}"#.to_string(),
+}".to_string(),
             context_notes: Some("NotBenchable-by-domain (the win axis is idle-memory residency — bytes held between operations and lock counts; no CPU Pareto validator hosts an idle-residency census — the dial9/Batch-136 annotation, not a demotion). UPSTREAM: present at pin (rust-glancer/ajika @ 70c1e26d, MIT OR Apache-2.0 — decision content only, tip unmoved at T0). THE LAW IN-SOURCE (runtime/cache.rs module doc, byte-verified at the pin): 'The backend owns completed records between operations; these working objects do not keep their keys, output metadata or locks resident while the database is idle.' + (Memo doc) 'Its decoded values remain available to other callers until the operation finishes. The next operation creates a new memo and recovers the record and validity proof from the backend.' + (State doc) 'After an operation, the entire state is released. Completed records and validity live in the backend.' Blog (handwritten, §Inside Ajika): 'Record contains information like values metadata for a query and dependencies for it (note: values are stored separately!). Thus, Memos are released on the end of the run and then later can be reconstructed from Record on demand.' + the key part: 'released memos don't occupy RAM. This is the key part of Ajika! During the query execution, the values can be loaded, but if you don't run any operations, you don't have to pay for it. Outputs will just wait for you inside of the filesystem! Moreover, whenever we run queries, we only load what we need, not everything.' REGIME + ANTI-REGIME above. THE DISTINCT AXIS (the drop-or-face adjudication): eviction families (slru-probation-protected-promote-on-second-touch entries_49, cache-budget-first-sessions-take-remainder-never-reshrink entries_37, fixed-ratio-pool-partition-strands-demand entries_73, hot-slot-recycler flat tables) free by CAPACITY under PRESSURE — bookkeeping decides victims; THIS releases by SCOPE unconditionally at the operation boundary — no pressure signal exists, no victim selection, the whole table goes (compose: scope-release for the operation working set, capacity-eviction for anything that must outlive a single operation). eager-pointer-collect-lazy-fetch (entries_05) owns fetch-time pointer-materialization avoidance (don't pre-materialize an index of everything to serve a subset); THIS owns the operation-BOUNDARY release of already-decoded state with durable reconstruction (a face would bury the boundary law under a fetch law — hence LAND, and the adjudication is mandatory in-rule). kernel_opt transient-spike-pins-persistent-scratch (gpu_05) + snapshot-transient-grad-for-deferred-download (gpu_02) own GPU BUFFER lifetimes under in-flight encoders/scratch reuse — the word 'transient' collides with ajika's TRANSIENT QUERIES (computed once, retained for the operation, dropped instead of persisted — runtime/mod.rs open doc + the blog §Enter persistency), but the axes are disjoint: GPU scratch residency is measured in bytes pinned by a historical max on live device buffers; THIS is host-side decoded-state reconstruction from a DURABLE layer, no device in the loop. In-memory-only memos (mask-memo-hoist-to-owner-lifetime entries_09, range-table-page-memoization entries_29, batch-local-memoization-negative-cache-tombstone entries_06, single-entry-last-key-lookup-cache-hash-avoidance entries_66) memoize INTO an owner that outlives calls — THIS releases at the scope boundary into a durable layer that can reconstruct; the two compose (owner-lifetime memoization INSIDE the operation, scope-release AT the boundary). FIXTURE (b359_fixtures F5): one decode serves every reader in the operation (the all-safe arm), the boundary releases wholesale (idle residency = the compact record floor, constant across 9 replayed operations), the buggy global cache holds every decode + locks while idle, G1 = reconstruction is bit-identical. Cite: @ 70c1e26d — crates/ajika/src/runtime/cache.rs:1-10,26-51,84-96 (module/Memo/State/Table docs); the blog §Inside Ajika. Batch 359 / Plan 370 / Research 403.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -486,7 +486,7 @@ fn named_outputs_lazy_handles_partial_decode_bench_spec()
 -> crate::domains::rust_perf::bench::BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![8, 64, 256],
-        harness: r#"
+        harness: r"
 pub struct Input {
     fields: usize,
     words_per_field: usize,
@@ -552,7 +552,7 @@ pub fn run_fixed(input: &Input) {
 pub fn expected(input: &Input) -> u64 {
     checksum(&decode_field(&encode_field(input.slot, input.words_per_field)))
 }
-"#
+"
         .to_string(),
     }
 }

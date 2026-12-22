@@ -1,6 +1,6 @@
-//! Batch 364 fixtures — the rust_perf half (Plan 379 / Research 411):
+//! Batch 364 fixtures — the `rust_perf` half (Plan 379 / Research 411):
 //! the hydra-db/hydradb object-store-graph-db distill, first tranche.
-//! ORIGINAL std-only models, never pasted source (the ELv2 transcription
+//! ORIGINAL std-only models, never pasted source (the `ELv2` transcription
 //! law: the laws are re-authored with our own fixtures; the source's
 //! measured figures stay in the research note, never in code).
 //! Standalone-compiled AND executed BEFORE entry:
@@ -110,11 +110,11 @@ fn probe_due_p(degree: usize, overflowed_at: usize) -> bool {
 fn f1_census_parity_and_watermark_savings() {
     // a skewed stream: tiny mass, some mid, a few hubs; hot sources whose
     // match set exceeds the budget force the overflow path
-    let mut degrees = Vec::new();
-    let mut matches = Vec::new();
+    let mut degrees = Vec::with_capacity(2_000);
+    let mut matches = Vec::with_capacity(2_000);
     let mut s: u64 = 0xB24D_0001_5EED_0001;
     let mut lcg = |state: &mut u64| {
-        *state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        *state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
         *state
     };
     for _ in 0..2_000 {
@@ -200,7 +200,7 @@ impl Graph {
             if chords {
                 for _ in 2..deg {
                     nbr.push((s % n as u64) as u32);
-                    s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                    s = s.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
                 }
             }
         }

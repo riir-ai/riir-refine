@@ -1,10 +1,10 @@
-//! Batch 537 — the TPDE-blog cluster pool, rust_perf fixture preflight
+//! Batch 537 — the TPDE-blog cluster pool, `rust_perf` fixture preflight
 //! (Plan 537 / Research 537). Sources: technop.org/blog/tpde (POST-ONLY,
 //! the URL is the pin), rustc PRs #166135 / #166961 / #166685 / #166732 /
 //! #167038 (head SHAs pinned in Research 537 §3; T0 re-verified
 //! 2026-12-17 — #166961 CLOSED UNMERGED, `perf-regression` labeled;
 //! #167038 `perf-regression` labeled POST-pin), wild @ `0d47817b995e`,
-//! rustc-perf @ `102d702d5b16`, MaskRay's independent Lobsters
+//! rustc-perf @ `102d702d5b16`, `MaskRay`'s independent Lobsters
 //! counter-table (the counterweight; blog figures provenance never bars).
 //! ORIGINAL MODELS ONLY — the LAWS re-authored here as neutral std-only
 //! models, never upstream code (the transcription law binds even though
@@ -20,26 +20,26 @@
 //!
 //! The five PRE-REGISTERED FALSIFIER arms first — they adjudicate
 //! rule-vs-face BEFORE the tables are written (the plan's T3 law):
-//! f537_fb_i    (i)   flamegraph-vs-timeline: summed-CPU share ordering
+//! `f537_fb_i`    (i)   flamegraph-vs-timeline: summed-CPU share ordering
 //!                    INVERTED vs timeline ordering on a
 //!                    1-producer/8-consumer pipeline. PASS keeps
 //!                    R-blog-1 a rule; FAIL demotes it to a face on
 //!                    entries_125 R2 (the parked-contention genus).
-//! f537_fb_ii   (ii)  unit-size cap: modeled makespan STRICTLY
+//! `f537_fb_ii`   (ii)  unit-size cap: modeled makespan STRICTLY
 //!                    DECREASING as the eligibility cap tightens, the
 //!                    binary-size trade counted and disclosed, the
 //!                    dispatcher never queues the ballooned unit.
-//! f537_fb_iii  (iii) backpressure two-regime: inline-on-full keeps the
+//! `f537_fb_iii`  (iii) backpressure two-regime: inline-on-full keeps the
 //!                    producer progressing (zero dead time, bounded
 //!                    queue) where blocking burns dead time, handoff
 //!                    beats always-inline when the queue is open, the
 //!                    unbounded-growth alternative is refused.
-//! f537_fb_iv   (iv)  fan-out concentration: outer-only wall on a
+//! `f537_fb_iv`   (iv)  fan-out concentration: outer-only wall on a
 //!                    1-entry-point walk >= 6x the spread case, the
 //!                    two-level inner walk recovers it, the >= 8 batch
 //!                    gate, the per-task snapshot, the cooperative
 //!                    cancel.
-//! f537_fb_vii  (vii) elastic pool: stream-scoped eager retirement +
+//! `f537_fb_vii`  (vii) elastic pool: stream-scoped eager retirement +
 //!                    regulator-keyed growth beats a fixed peak-sized
 //!                    pool under long inter-stream gaps (idle-hold
 //!                    counted) and beats per-call spawn (reuse-first);
@@ -47,28 +47,28 @@
 //!                    the continuous-demand convergence are the
 //!                    two-regime disclosure.
 //! then the LAW arms:
-//! f537_rb1  R-blog-1's practice arm: both readings computed from ONE
+//! `f537_rb1`  R-blog-1's practice arm: both readings computed from ONE
 //!           event log, they disagree, the lever is the sensitivity
 //!           argmax, an unlabeled summed-as-wall claim is refused.
-//! f537_rb2  R-blog-2's tier arm: stage tier vs end-to-end tier from the
+//! `f537_rb2`  R-blog-2's tier arm: stage tier vs end-to-end tier from the
 //!           same stage delta, the composite fallback drag, the unlabeled
 //!           claim refused, the MaskRay counter-table coherence band.
-//! f537_w1   W1's dedup arm: byte-identical output + op-count drop +
+//! `f537_w1`   W1's dedup arm: byte-identical output + op-count drop +
 //!           bounded handoff + the no-hash-gate tamper.
-//! f537_p1   P1's pinning arm: unpinned run-to-run variance witness,
+//! `f537_p1`   P1's pinning arm: unpinned run-to-run variance witness,
 //!           pinned determinism, the pin buys determinism not speed.
-//! f537_p2   P2's carve-out arm: instrument-affected rows discarded
+//! `f537_p2`   P2's carve-out arm: instrument-affected rows discarded
 //!           never stored, the gather flag is the discriminator, the
 //!           store-anyway tamper caught.
 //!
 //! BATCH 2 arms (the Linux-gated remainder, W2 + W3 — modeled cells, the
 //! platform behavior itself unbenchable on this fleet):
-//! f537_w2   W2's contention arm: the modeled per-inode-lock inversion
+//! `f537_w2`   W2's contention arm: the modeled per-inode-lock inversion
 //!           (64-writer throughput < 32-writer on the contended
 //!           surface), the disjoint surface uncapped, the small box
 //!           min-bound, the override beats the cap, the cores-only
 //!           tamper reads the inversion.
-//! f537_w3   W3's witness arm: clean delta 0 reports, throttled delta 3
+//! `f537_w3`   W3's witness arm: clean delta 0 reports, throttled delta 3
 //!           discards (the report-anyway tamper caught), the absent
 //!           witness typed never folded into clean, warmup heat outside
 //!           the bracket reads clean while in-window throttling is
@@ -135,6 +135,7 @@ fn pipeline(m: usize, n: usize, p: u64, c: u64) -> Vec<Span> {
         consumer_free[slot] = start + c;
         t += p;
     }
+    spans.shrink_to_fit();
     spans
 }
 
@@ -173,7 +174,7 @@ fn unit_time(u: &Unit, base: u64, cap: Option<u64>) -> u64 {
     base + u
         .members
         .iter()
-        .filter(|&&s| cap.map_or(true, |c| s <= c))
+        .filter(|&&s| cap.is_none_or(|c| s <= c))
         .sum::<u64>()
 }
 
@@ -260,46 +261,43 @@ fn simulate_admission(
         drain(&mut finishes, &mut queue, t, work);
         // prefer a live worker over queueing (the handoff fast path).
         let idle = finishes.iter().position(|&f| f <= t);
-        match admission {
-            Admission::AlwaysInline => {
-                t += work;
-                out.inline_units += 1;
+        if let Admission::AlwaysInline = admission {
+            t += work;
+            out.inline_units += 1;
+        } else {
+            if let Some(i) = idle {
+                finishes[i] = t + work;
+                continue;
             }
-            _ => {
-                if let Some(i) = idle {
-                    finishes[i] = t + work;
-                    continue;
+            match admission {
+                Admission::Unbounded => {
+                    queue.push_back(());
+                    out.queue_max = out.queue_max.max(queue.len());
                 }
-                match admission {
-                    Admission::Unbounded => {
+                _ if queue.len() < cap => {
+                    queue.push_back(());
+                    out.queue_max = out.queue_max.max(queue.len());
+                }
+                _ => match admission {
+                    Admission::Block => {
+                        while queue.len() >= cap {
+                            let f = finishes.iter().copied().min().unwrap();
+                            out.dead_time += f - t;
+                            t = f;
+                            let i = finishes.iter().position(|&x| x == f).unwrap();
+                            queue.pop_front();
+                            finishes[i] = f + work;
+                        }
                         queue.push_back(());
                         out.queue_max = out.queue_max.max(queue.len());
                     }
-                    _ if queue.len() < cap => {
-                        queue.push_back(());
-                        out.queue_max = out.queue_max.max(queue.len());
+                    Admission::InlineOnFull => {
+                        t += work;
+                        out.inline_units += 1;
+                        drain(&mut finishes, &mut queue, t, work);
                     }
-                    _ => match admission {
-                        Admission::Block => {
-                            while queue.len() >= cap {
-                                let f = finishes.iter().copied().min().unwrap();
-                                out.dead_time += f - t;
-                                t = f;
-                                let i = finishes.iter().position(|&x| x == f).unwrap();
-                                queue.pop_front();
-                                finishes[i] = f + work;
-                            }
-                            queue.push_back(());
-                            out.queue_max = out.queue_max.max(queue.len());
-                        }
-                        Admission::InlineOnFull => {
-                            t += work;
-                            out.inline_units += 1;
-                            drain(&mut finishes, &mut queue, t, work);
-                        }
-                        _ => unreachable!(),
-                    },
-                }
+                    _ => unreachable!(),
+                },
             }
         }
     }
@@ -329,7 +327,7 @@ fn outer_parallel(entries: &[usize], threads: usize) -> u64 {
 
 /// Two-level: when an entry's walk list is large enough (the `>= gate`
 /// batch gate), its inner walk is chunked across the threads. Returns
-/// (wall, chunks_parallel).
+/// (wall, `chunks_parallel`).
 fn two_level(entries: &[usize], threads: usize, gate: usize) -> (u64, usize) {
     let mut lanes = vec![0u64; threads];
     let mut parallel_chunks = 0usize;
@@ -376,7 +374,7 @@ fn snapshot_walk(total_nodes: usize, chunks: usize) -> (Vec<Vec<u32>>, Vec<u32>)
     (workers, merged)
 }
 
-/// Cooperative cancel: an AtomicBool checked at each chunk's start; set
+/// Cooperative cancel: an `AtomicBool` checked at each chunk's start; set
 /// mid-walk, later chunks stop issuing work, completed chunks stay kept.
 fn cancel_walk(total_nodes: usize, chunks: usize, cancel_after: usize) -> (usize, usize) {
     let stop = AtomicBool::new(false);
@@ -405,9 +403,9 @@ fn cancel_walk(total_nodes: usize, chunks: usize, cancel_after: usize) -> (usize
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PoolPosture {
-    /// a thread per unit (entries_72's buggy pole).
+    /// a thread per unit (`entries_72`'s buggy pole).
     PerCall,
-    /// built once at the peak size, never retires (entries_72's fixed pole).
+    /// built once at the peak size, never retires (`entries_72`'s fixed pole).
     FixedPeak { size: usize },
     /// regulator-keyed growth (reuse idle first, spawn only on observed
     /// demand), eager retirement when the stream has nothing left to queue.
@@ -425,7 +423,7 @@ const SPAWN_COST: u64 = 200;
 const TEARDOWN_COST: u64 = 100;
 const HOLD_COST: u64 = 1;
 
-/// Streams of units: (start_time, arrival interval, count, work).
+/// Streams of units: (`start_time`, arrival interval, count, work).
 /// `retire_threshold`: an idle moment whose next arrival is farther than
 /// this retires the elastic pool (the stream-scoped eager retirement).
 fn simulate_pool(
@@ -435,6 +433,11 @@ fn simulate_pool(
     horizon: u64,
 ) -> PoolCost {
     // arrivals: (time, work)
+    struct Thread {
+        free_at: u64,
+        idle_since: u64,
+    }
+
     let mut arrivals: Vec<(u64, u64)> = Vec::new();
     for &(start, every, count, work) in streams {
         for i in 0..count {
@@ -448,10 +451,6 @@ fn simulate_pool(
         idle_hold: 0,
         total: 0,
     };
-    struct Thread {
-        free_at: u64,
-        idle_since: u64,
-    }
     let mut threads: Vec<Thread> = Vec::new();
     if let PoolPosture::FixedPeak { size } = posture {
         for _ in 0..size {
@@ -514,24 +513,21 @@ fn simulate_pool(
                     }
                     PoolPosture::FixedPeak { .. } | PoolPosture::Elastic => {
                         let idle = threads.iter().position(|th| th.free_at <= t);
-                        match idle {
-                            Some(i) => {
-                                let th = &mut threads[i];
-                                cost.idle_hold += t - th.idle_since;
-                                th.free_at = t + work;
-                                completions.push((t + work, Some(i)));
-                                inflight += 1;
-                            }
-                            None => {
-                                threads.push(Thread {
-                                    free_at: t + work,
-                                    idle_since: t,
-                                });
-                                let idx = threads.len() - 1;
-                                cost.spawns += 1;
-                                completions.push((t + work, Some(idx)));
-                                inflight += 1;
-                            }
+                        if let Some(i) = idle {
+                            let th = &mut threads[i];
+                            cost.idle_hold += t - th.idle_since;
+                            th.free_at = t + work;
+                            completions.push((t + work, Some(i)));
+                            inflight += 1;
+                        } else {
+                            threads.push(Thread {
+                                free_at: t + work,
+                                idle_since: t,
+                            });
+                            let idx = threads.len() - 1;
+                            cost.spawns += 1;
+                            completions.push((t + work, Some(idx)));
+                            inflight += 1;
                         }
                     }
                 }
@@ -566,10 +562,10 @@ fn simulate_pool(
 // ── model F: two-phase bucketed string dedup ─────────────────────────────
 
 fn fnv1a(bytes: &[u8]) -> u64 {
-    let mut h: u64 = 0xcbf29ce484222325;
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for &b in bytes {
         h ^= b as u64;
-        h = h.wrapping_mul(0x100000001b3);
+        h = h.wrapping_mul(0x100_0000_01b3);
     }
     h
 }
@@ -799,7 +795,7 @@ fn end_to_end_tier(total: f64, stage_old: f64, stage_new: f64, fallback: f64, ru
 }
 
 /// The implied stage share of an end-to-end wall delta — the coherence
-/// band check between two independent tables (MaskRay's counter-table vs
+/// band check between two independent tables (`MaskRay`'s counter-table vs
 /// the blog's wall rows).
 fn implied_stage_share(wall_drop: f64, stage_tier: f64) -> f64 {
     wall_drop / (1.0 - 1.0 / stage_tier)
@@ -807,7 +803,7 @@ fn implied_stage_share(wall_drop: f64, stage_tier: f64) -> f64 {
 
 // ── arms ─────────────────────────────────────────────────────────────────
 
-/// f537_fb_i — falsifier (i): summed-CPU share ordering INVERTED vs
+/// `f537_fb_i` — falsifier (i): summed-CPU share ordering INVERTED vs
 /// timeline ordering on a 1-producer / 8-consumer pipeline.
 fn f537_fb_i() {
     let (m, n, p, c) = (24usize, 8usize, 50u64, 90u64);
@@ -857,7 +853,7 @@ fn f537_fb_i() {
     );
 }
 
-/// f537_fb_ii — falsifier (ii): the modeled makespan strictly decreasing
+/// `f537_fb_ii` — falsifier (ii): the modeled makespan strictly decreasing
 /// under the eligibility cap; the binary-size trade counted; the
 /// dispatcher never queues the ballooned unit.
 fn f537_fb_ii() {
@@ -907,7 +903,7 @@ fn f537_fb_ii() {
     );
 }
 
-/// f537_fb_iii — falsifier (iii): the two-regime admission.
+/// `f537_fb_iii` — falsifier (iii): the two-regime admission.
 fn f537_fb_iii() {
     // the FLOOD regime: one worker (the drain is the bottleneck), queue
     // cap 2, ten units back-to-back.
@@ -952,7 +948,7 @@ fn f537_fb_iii() {
     );
 }
 
-/// f537_fb_iv — falsifier (iv): fan-out concentration + the two-level walk.
+/// `f537_fb_iv` — falsifier (iv): fan-out concentration + the two-level walk.
 fn f537_fb_iv() {
     let threads = 8usize;
     // the SPREAD case: eight entry points, one hundred nodes each.
@@ -1012,7 +1008,7 @@ fn f537_fb_iv() {
     );
 }
 
-/// f537_fb_vii — falsifier (vii): the elastic pool under bursty load.
+/// `f537_fb_vii` — falsifier (vii): the elastic pool under bursty load.
 fn f537_fb_vii() {
     // two streams of 16 units (arrivals every 1, work 12 — demand peaks at
     // 12, below the fixed pool's 16), separated by a LONG gap.
@@ -1076,7 +1072,7 @@ fn f537_fb_vii() {
     );
 }
 
-/// f537_rb1 — R-blog-1's practice arm: both readings from ONE event log;
+/// `f537_rb1` — R-blog-1's practice arm: both readings from ONE event log;
 /// an unlabeled summed-as-wall claim is refused.
 fn f537_rb1() {
     let (m, n, p, c) = (24usize, 8usize, 50u64, 90u64);
@@ -1117,7 +1113,7 @@ fn f537_rb1() {
     );
 }
 
-/// f537_rb2 — R-blog-2's tier arm: stage tier vs end-to-end tier, the
+/// `f537_rb2` — R-blog-2's tier arm: stage tier vs end-to-end tier, the
 /// composite drag, the coherence band.
 fn f537_rb2() {
     // MaskRay's counter-table: backend 1.88s -> 0.17s; end-to-end -6.0%
@@ -1168,7 +1164,7 @@ fn f537_rb2() {
     );
 }
 
-/// f537_w1 — W1's dedup arm: byte-identical output, op-count drop,
+/// `f537_w1` — W1's dedup arm: byte-identical output, op-count drop,
 /// bounded handoff, the no-hash-gate tamper.
 fn f537_w1() {
     let table = StringTable::gen(800);
@@ -1205,7 +1201,7 @@ fn f537_w1() {
     );
 }
 
-/// f537_p1 — P1's pinning arm: the workload's own parallelism is part of
+/// `f537_p1` — P1's pinning arm: the workload's own parallelism is part of
 /// the measurement; unpinned runs vary, pinned runs are deterministic.
 fn f537_p1() {
     let (units, unit_time, lanes, tokens, held) = (8usize, 5u64, 2usize, 4usize, 3usize);
@@ -1235,7 +1231,7 @@ fn f537_p1() {
     );
 }
 
-/// f537_p2 — P2's carve-out arm: instrument-affected rows discarded never
+/// `f537_p2` — P2's carve-out arm: instrument-affected rows discarded never
 /// stored; the gather flag is the discriminator; the tamper is caught.
 fn f537_p2() {
     // clean gather: every row is realistic — all stored.

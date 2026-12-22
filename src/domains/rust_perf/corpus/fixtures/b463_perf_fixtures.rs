@@ -1,4 +1,4 @@
-//! Batch 463 rust_perf fixture preflight — the vLLM KV-offload distill
+//! Batch 463 `rust_perf` fixture preflight — the vLLM KV-offload distill
 //! pool's Batch 3 (Plan 445; Research 478; the delegated-verdict AGREE
 //! round 1 session `88118368…` gated this authoring batch). Source:
 //! vllm-project/vllm @ `a43016526` (the LIVE tip at the T0 re-clone
@@ -19,62 +19,62 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `replicated-identical-page-writer-rotation`):
-//! - f463_r1a THE ROTATION ELECTION: nw = 2 replicas of 8 pages; the
+//! - `f463_r1a` THE ROTATION ELECTION: nw = 2 replicas of 8 pages; the
 //!   masks alternate (rank 0 takes the evens, rank 1 the odds) and the
-//!   enumeration agrees with is_writer — the pinning test's own shape.
-//! - f463_r1b THE UNION PARITY: the union of both ranks' filtered plans
+//!   enumeration agrees with `is_writer` — the pinning test's own shape.
+//! - `f463_r1b` THE UNION PARITY: the union of both ranks' filtered plans
 //!   covers every page exactly once; the end state is fully written.
-//! - f463_r1c THE ANTI-REGIME: num_writers = 1 (per-rank-private bytes)
+//! - `f463_r1c` THE ANTI-REGIME: `num_writers` = 1 (per-rank-private bytes)
 //!   submits everything from every rank — no election to make.
-//! - f463_r1d THE TAMPER (the falsifier class): a non-rank-consistent id
+//! - `f463_r1d` THE TAMPER (the falsifier class): a non-rank-consistent id
 //!   (each replica derives its own id) forks the masks and leaves a page
 //!   NO rank writes — caught by the union-coverage assert.
 //!
 //! Arms (R2 `staleness-scan-bounded-by-store-horizon`):
-//! - f463_r2a THE HORIZON CLAMP: over a decoding request's steps the
+//! - `f463_r2a` THE HORIZON CLAMP: over a decoding request's steps the
 //!   unclamped scan's total reads exceed the decode length (the quadratic
 //!   class) while the clamped scan's total stays below it — the pinning
 //!   test's own bound, mirrored.
-//! - f463_r2b THE START CLAMP: positions before the first live chunk are
+//! - `f463_r2b` THE START CLAMP: positions before the first live chunk are
 //!   never re-read (already offloaded).
-//! - f463_r2c THE RESUMABLE EXCEPTION: limit = None (a streaming update
+//! - `f463_r2c` THE RESUMABLE EXCEPTION: limit = None (a streaming update
 //!   may raise it) leaves the pre-extend bound — no horizon clamp.
 //!
 //! Arms (R3 `copy-plan-coalesces-contiguous-regions`):
-//! - f463_r3a THE INTRA-RUN COLLAPSE: a run whose fragments pack
+//! - `f463_r3a` THE INTRA-RUN COLLAPSE: a run whose fragments pack
 //!   contiguously on both sides collapses to one fragment.
-//! - f463_r3b THE CROSS-RUN MERGE: adjacent single-fragment runs sharing
+//! - `f463_r3b` THE CROSS-RUN MERGE: adjacent single-fragment runs sharing
 //!   both boundaries merge into one.
-//! - f463_r3c THE GAP STAYS SPLIT: a canonical-side gap refuses the
+//! - `f463_r3c` THE GAP STAYS SPLIT: a canonical-side gap refuses the
 //!   merge (merging would move foreign bytes).
-//! - f463_r3d THE BYTE PARITY: coalesced and un-coalesced plans cover the
+//! - `f463_r3d` THE BYTE PARITY: coalesced and un-coalesced plans cover the
 //!   identical byte set (a coverage bitmap, every byte exactly once).
 //!
 //! Arms (R4 `prefault-fallback-noop-write-preserves-peer-bytes`):
-//! - f463_r4a THE PRESERVE-AND-TOUCH: every page in range is touched and
+//! - `f463_r4a` THE PRESERVE-AND-TOUCH: every page in range is touched and
 //!   the peer's byte survives.
-//! - f463_r4b THE ZEROING TAMPER: the fill arm destroys the peer byte —
+//! - `f463_r4b` THE ZEROING TAMPER: the fill arm destroys the peer byte —
 //!   the defect, pinned as the negative.
-//! - f463_r4c THE STRIDED BOUNDS: exactly one touch per page, no touch
+//! - `f463_r4c` THE STRIDED BOUNDS: exactly one touch per page, no touch
 //!   outside [offset, offset + length).
 //!
 //! Arms (R5 `background-store-deferred-to-step-boundary`):
-//! - f463_r5a THE DEFERRAL: the producing step's token path pays no
+//! - `f463_r5a` THE DEFERRAL: the producing step's token path pays no
 //!   submission; the next boundary submits the whole batch.
-//! - f463_r5b THE FLUSH EXCEPTION: a flush job submits AND waits in its
+//! - `f463_r5b` THE FLUSH EXCEPTION: a flush job submits AND waits in its
 //!   own step — never deferred.
-//! - f463_r5c THE NON-WRITER GATE: a non-writer marks completed without
+//! - `f463_r5c` THE NON-WRITER GATE: a non-writer marks completed without
 //!   queueing (no unsubmitted entry).
-//! - f463_r5d THE ORDER PRESERVATION: the deferred batch submits in
+//! - `f463_r5d` THE ORDER PRESERVATION: the deferred batch submits in
 //!   queue order.
 //!
 //! Arms (R6 `segmented-backing-files-parallel-prefault-min-segment-floor`):
-//! - f463_r6a THE SEGMENT SPLIT: a region over the floor splits into at
-//!   most REGION_SEGMENTS files, each worker's lane its own file.
-//! - f463_r6b THE FLOOR FOLD: a region under the floor stays one file;
+//! - `f463_r6a` THE SEGMENT SPLIT: a region over the floor splits into at
+//!   most `REGION_SEGMENTS` files, each worker's lane its own file.
+//! - `f463_r6b` THE FLOOR FOLD: a region under the floor stays one file;
 //!   the remainder folds into the last segment (never a below-floor file).
-//! - f463_r6c THE PLATFORM GATE: only EINVAL selects the fallback; any
-//!   other OSError propagates loud (never masked).
+//! - `f463_r6c` THE PLATFORM GATE: only EINVAL selects the fallback; any
+//!   other `OSError` propagates loud (never masked).
 
 #![allow(dead_code)]
 
@@ -94,7 +94,7 @@ impl R1Mapping {
     }
 }
 
-/// the rank-consistent canonical id: (local page / blocks_per_chunk) + skip
+/// the rank-consistent canonical id: (local page / `blocks_per_chunk`) + skip
 fn r1_canonical_id(local_page: usize, blocks_per_chunk: usize, skip: usize) -> u32 {
     ((local_page / blocks_per_chunk) + skip) as u32
 }
@@ -550,6 +550,7 @@ fn r4_prefault_noop_write(buf: &mut [u8], offset: usize, length: usize) -> Vec<u
         *byte |= 0; // faults the page; preserves the byte
         touched.push(offset + i);
     }
+    touched.shrink_to_fit();
     touched
 }
 
@@ -564,6 +565,7 @@ fn r4_prefault_zeroing(buf: &mut [u8], offset: usize, length: usize) -> Vec<usiz
             touched.push(offset + i); // one probe per page, as the arms compare
         }
     }
+    touched.shrink_to_fit();
     touched
 }
 

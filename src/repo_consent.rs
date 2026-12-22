@@ -214,22 +214,16 @@ pub fn render_prompt_lines(snippet_lines: usize) -> Vec<String> {
 /// [`ask_once_with`].
 #[must_use]
 pub fn render_prompt_lines_with(prefix: &str, middle: &str, snippet_lines: usize) -> Vec<String> {
-    let mut lines = Vec::new();
-    lines.push(format!("{prefix}≤ {snippet_lines}{middle}"));
-    lines.push(String::new());
-    lines.push(format!(
-        "  [o] {} (the next escalation in this repo confirms once)",
-        OPTION_LABELS[0]
-    ));
-    lines.push(format!(
-        "  [a] {} — no further asks for this repo",
-        OPTION_LABELS[1]
-    ));
-    lines.push(format!(
-        "  [n] {} — this repo never sends",
-        OPTION_LABELS[2]
-    ));
-    lines
+    vec![
+        format!("{prefix}≤ {snippet_lines}{middle}"),
+        String::new(),
+        format!(
+            "  [o] {} (the next escalation in this repo confirms once)",
+            OPTION_LABELS[0]
+        ),
+        format!("  [a] {} — no further asks for this repo", OPTION_LABELS[1]),
+        format!("  [n] {} — this repo never sends", OPTION_LABELS[2]),
+    ]
 }
 
 fn stdin_is_tty() -> bool {

@@ -43,10 +43,8 @@ pub(crate) fn collect_edits(source: &str, file: &File) -> Vec<SourceEdit> {
     let mut stack: Vec<&Item> = file.items.iter().collect();
     while let Some(item) = stack.pop() {
         match item {
-            Item::Mod(m) => {
-                if let Some((_, inner)) = &m.content {
-                    stack.extend(inner.iter());
-                }
+            Item::Mod(m) if let Some((_, inner)) = &m.content => {
+                stack.extend(inner.iter());
             }
             Item::Impl(imp) => {
                 if imp.trait_.is_some() {

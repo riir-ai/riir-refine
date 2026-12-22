@@ -25,7 +25,7 @@ pub fn entries() -> Vec<PerfRule> {
             rule_id: "lod-state-hysteresis-rebuild-on-change".to_string(),
             name: "a derived instance list rebuilt only when a per-object state machine CHANGED — and the state machine carries ASYMMETRIC hysteresis bands so a boundary object cannot flip states every frame and make the change flag thrash".to_string(),
             category: "caching".to_string(),
-            buggy_code: r#"// buggy_code: the derived instance list is rebuilt (and its GPU
+            buggy_code: r"// buggy_code: the derived instance list is rebuilt (and its GPU
 // buffers re-uploaded, the TLAS re-recorded) EVERY FRAME — or, the
 // subtler defect: the rebuild is keyed on state changes but the state
 // machine has NO hysteresis, so an object sitting at the band edge
@@ -71,7 +71,7 @@ impl NaiveLod {
             self.rebuilds += 1;
         }
     }
-}"#.to_string(),
+}".to_string(),
             fixed_code: r#"// fixed_code: per-object state machine (Mesh/Both/Impostor) with
 // ASYMMETRIC hysteresis — enter "Both" at one margin (h1) and LEAVE it
 // at a wider one (h2) — and the instance-list rebuild + buffer upload
@@ -135,7 +135,7 @@ impl HysteresisLod {
             rule_id: "field-split-bc-blocks-over-container-formats".to_string(),
             name: "data textures a CUSTOM consumer decodes in-shader ship as raw BC blocks split into per-field planes (endpoints apart from indices, per half block) under a strong generic codec — byte-identical decode, a fraction of container-formats' size, with the depth precision the custom consumer needs kept exactly".to_string(),
             category: "io".to_string(),
-            buggy_code: r#"// buggy_code: the block stream ships inside a transcode container
+            buggy_code: r"// buggy_code: the block stream ships inside a transcode container
 // (KTX2 + Basis ETC1S/UASTC) chosen for hardware decode — the
 // transcoder recompresses the blocks into ITS format and the decode
 // is lossy: the march's depth/coverage precision (steps the consumer
@@ -170,8 +170,8 @@ impl ContainerShipment {
 
 pub fn ship_uncompressed(blocks: &[u8]) -> usize {
     blocks.len() // the empty nine tenths ride as bytes
-}"#.to_string(),
-            fixed_code: r#"// fixed_code: ship the raw BC blocks AS BLOCKS, split into per-field
+}".to_string(),
+            fixed_code: r"// fixed_code: ship the raw BC blocks AS BLOCKS, split into per-field
 // planes (per 8-byte half: its endpoint bytes in one plane, its index
 // bytes in another), compressed with a strong generic codec — the
 // empty nine tenths of every atlas compresses to almost nothing, the
@@ -242,7 +242,7 @@ pub fn model_codec(planes: &[u8]) -> usize {
 
 pub fn ship_field_split(img_is_colour: bool, blocks: &[u8]) -> Vec<u8> {
     model_codec(&split(img_is_colour, blocks))
-}"#.to_string(),
+}".to_string(),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
             context_notes: Some("GRADE B− suggestion-only, NotBenchable-by-domain (a browser-download byte + decode-fidelity axis; the fixture models the plane split + a run-length codec stand-in CPU-side and prices the SHAPE — byte-identity + the split's gain on empty-heavy streams — never a network byte bar). SOURCE: SamG-Coder/SmartImposter-WebGPU @ pin a7097fd7947a1d15a3873a9575be92decb92c033 (MIT; HEAD == pin EXACT, T0 re-verified 2026-12-15, quotes byte-verified) — assets-study/REPORT.md. THE HEADLINE, verbatim (:13-16): 'Plain HTTP compression of the blocks as they are, picture unchanged, gets the set of 8 plants from 455.6 MB to 77.9 MB (17%) with brotli -11 after splitting the block fields into planes, 81.1 MB without that step, 84.5 MB with zstd -19, 88.4 MB with gzip -9. The blocks that do hold plant hardly compress at all (they are noise to a byte compressor); the gain is the empty space.' THE SPLIT, verbatim (:181-183): '\"Fields split\": every block\\'s endpoint bytes in one plane and its index bytes in another, per half block (`lossless.rs split`, undone exactly by `unsplit`; a few lines of code in the browser). Worth 4%. A larger zstd window is worth nothing, and browsers limit a zstd `Content-Encoding` to 8 MB anyway (the -19 column uses that).' — THE +4% IS THE SOURCE\'S OWN MEASURED NUMBER (brotli -11 over the real atlas set, never re-measured by our fixture — the toy RLE model prices split-vs-raw + the noise boundary only), and the whole lane is nine-tenths empty space (:9-12 'Nine tenths of every atlas is empty. The plant covers 10 to 23% of the texels of its frames.'). THE DECODE SPEEDS ARE THE TRADEOFF, verbatim (:196-197): 'zstd 3.3 GB/s, brotli 0.8 GB/s, putting the fields back 3.7 GB/s. WebAssembly was not timed. A browser does the brotli or zstd part itself when the server sends it as `Content-Encoding`.' — pick by which axis binds: network-bound takes brotli -11 (and a browser serves it free as Content-Encoding), CPU-decode-bound takes zstd. THE CONTAINER VERDICT IS THE ANTI-REGIME ARM (the F2 follow-up, verbatim :601-606): 'No Basis mode keeps the picture. Every row is below the noise floor at L-1 and L0. ETC1S is about half of brotli\\'d BC, but costs 11 to 21 steps of AO, 12 to 17 degrees of normal, 4 to 5 steps of depth and 5 to 13 of coverage.' + 'UASTC is the same size as brotli\\'d BC or larger, and still loses about 4 to 5 steps on the depth. Its slowest quality level changes nothing (4.9 steps), so it is the format, not the effort. KTX2 under brotli is no smaller: its own compression has already taken what there is.' — ETC1S wins size but loses the march\\'s depth/coverage steps; UASTC loses on BOTH axes. THE MECHANISM (assets-study/src/lossless.rs :1-4, the module doc verbatim): 'General-purpose compression of the BC block stream as it is (the picture does not change): gzip, zstd and brotli as a browser gets them over HTTP, on the blocks as stored and on the blocks with their fields split into planes (endpoints apart from indices), which is undone exactly after decompression.' THE BYTE-IDENTITY is the acceptance contract (the unsplit is EXACT — the fixture pins the round trip). THE SCOPE CLAUSE: this is the DATA-TEXTURE lane — textures a CUSTOM consumer decodes in-shader (the impostor march reads depth+coverage per texel and needs the baked precision). Sprint!344\\'s landed albedo lane is NOT reopened (the albedo hardware-decode posture is the anti-regime class below). DEDUP (T2 re-verified at claim HEAD, 3+ vocabularies: brotli/container/field-split/planes/transcode/ktx/basis/BC blocks): entries_151 static-codebook-interleaved-rans4 owns per-page compression-table economics for a custom decoder (compose — both serve custom consumers with generic-codec thinking; THAT eliminates per-page tables, THIS eliminates the container); entries_75 named-outputs-lazy-handles-partial-decode owns lazy partial decode of persisted outputs (different axis — decode economics, not encoding choice); entries_153 prerasterized-disc + subpixel-bin are UI-render cache keys (different family); rust_perf entries_156 hilbert-page-order + exact-capacity-admission-planner own fetch-locality page layout (compose — the download/tile layout half); kernel gpu_04 verbatim-upload-on-format-match owns the DEVICE-side format-match refusal to transcode (the sibling law at the load boundary — compose: never transcode at load when formats match, never container-transcode at ship when the consumer reads fields); grep 'brotli|ktx|basis|field.split|container format' = zero owners on the ship-format axis. REGIME: custom-consumer data textures (march depth+coverage, SDF, collision masks, lookup atlases) shipped over a size-bound channel where a browser/server generic codec is available and the consumer can afford a few lines of unsplit. ANTI-REGIME: albedo-only textures consumed by UNIVERSAL hardware decoders (a container + fixed-function decode wins — no custom consumer to feed, the transcode is the product not the defect); CPU-decode-bound paths (brotli 0.8 GB/s vs zstd 3.3 GB/s — the codec half flips, the split stays); tiny payloads where container metadata is noise; consumers that cannot unsplit (no code path — a container is the only option). UPSTREAM: present at pin (P113 — decision content only, never outbound-PR). Fixture: fixtures/b503s2_perf_fixtures.rs f503s2_rp3_* — the split/unsplit round trip byte-identical (colour AND two-channel widths), the empty-heavy stream compresses far under raw while a noise stream does not (the honest boundary), the container stand-in loses depth steps the split path does not, the falsifier (interleaving the planes back into block order before the codec re-hides the runs — the split IS the load-bearing half). Plan 481 / Research 509 / Batch 503 slice 2.".to_string()),
@@ -275,7 +275,7 @@ fn lod_state_hysteresis_rebuild_on_change_bench_spec() -> crate::domains::rust_p
 {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![64, 256, 1_024],
-        harness: r#"
+        harness: r"
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Lod {
     Mesh,
@@ -367,7 +367,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(acc);
 }
-"#
+"
         .to_string(),
     }
 }

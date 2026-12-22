@@ -107,7 +107,7 @@ enum StartRefusal {
             rule_id: "diagnostic-reads-o1-counters-not-walks".to_string(),
             name: "a per-sample diagnostic must not WALK the population it measures — entities().count_spawned() (an O(n) walk over every entity index ever used) becomes an O(archetypes) sum of per-archetype lengths, iter().count() over an asset map becomes the map's len(), a key-filter-count becomes the owning slab's direct counter — the metrics path is hot-path cost on every sample, and the walk is the sample".to_string(),
             category: "measurement-honesty".to_string(),
-            buggy_code: r#"// THE WALKING DIAGNOSTIC: every diagnostics tick, the system counts
+            buggy_code: r"// THE WALKING DIAGNOSTIC: every diagnostics tick, the system counts
 // its populations by WALKING them. The EntityCount plugin visits
 // every entity index ever used (freed ids included); the Mesh
 // Allocator plugin filters-counts its slab key map; the RenderAsset
@@ -123,9 +123,9 @@ fn diagnostics_tick(world: &World, assets: &AssetMap, slabs: &SlabMap) -> Metric
         render_assets: assets.iter().count(),
     }
 }
-"#
+"
             .to_string(),
-            fixed_code: r#"// FIXED: each population carries its own O(1)-class counter and the
+            fixed_code: r"// FIXED: each population carries its own O(1)-class counter and the
 // diagnostic READS it — archetypes sum their own lengths (one pass
 // over archetypes, not entities), the slab map exposes a counter, the
 // asset map exposes len(). An existing test pins the archetype sum
@@ -143,7 +143,7 @@ fn diagnostics_tick(world: &World, assets: &AssetMap, slabs: &SlabMap) -> Metric
 
 // Drift guard: an existing test asserts the archetype sum matches
 // the walk (count_spawned) — the counter is pinned, not assumed.
-"#
+"
             .to_string(),
             context_notes: Some("GRADE: B− face-or-rule DECIDED RULE at authoring, suggestion-only NotBenchable-by-domain (the win metric is DIAGNOSTIC OVERHEAD — the gauge's own sample cost, no validator axis; the dial9/Batch-136 annotation class; the counter-vs-walk law is a named, repeatable sampling contract with three distinct derived forms — archetype-length sums, exposed len(), slab counters — and the drift-guard clause; a face on the histogram families would lose the derived-forms analysis). SOURCE: bevyengine/bevy @ 930a9b3 \"Quick (micro) perf wins on some diagnostic plugins. (#26890)\", MIT OR Apache-2.0 — body attributed verbatim: \"Several diagnostics recount a whole collection every frame: EntityCountDiagnosticsPlugin visits every entity index ever used; MeshAllocatorDiagnosticPlugin visits every mesh allocation key; RenderAssetDiagnosticPlugin and ErasedRenderAssetDiagnosticPlugin visit every asset. The render ones run during extraction.\" The fix arms, verbatim: \"entities: new `Archetypes::entity_count` sums the archetype lengths.\" + \"`World::entity_count` uses it too (and so does `World::summarize`), and `diagnostic_system` now takes `&Archetypes` instead of `&Entities`\" + \"meshes: `MeshAllocator::index_allocation_count` sums over the index slabs\" + \"render assets: use the map's length, through new `len` and `is_empty` on `RenderAssets` and `ErasedRenderAssets`\" — and the drift guard: \"the benchmark asserted that the archetype sum matches `count_spawned`\". THE LAW: (a) THE SAMPLE IS THE COST SITE — a diagnostic sampled per frame pays its read cost per frame; the read must be O(counter), never O(population); (b) DERIVE THE COUNTER, DON'T CACHE THE WALK — the fix sums per-archetype lengths (the archetype IS the count structure) and exposes len()/slab counters, not a periodically-refreshed snapshot (a snapshot is a different staleness bug); (c) THE SIGNATURE FOLLOWS THE DATA — diagnostic_system takes &Archetypes not &Entities: the type system carries what the counter reads; (d) DRIFT GUARD — an existing test/bench asserts the derived counter equals the walk, so the O(1) form cannot silently diverge from the truth it replaced. REGIME: per-frame/per-tick diagnostics and metrics over ECS worlds, asset maps, slab allocators, cache tables; any gauge sampled at hot-path cadence. ANTI-REGIMES: cold-path diagnostics (a debug dump sampled once has no hot cost — still fine to derive, never load-bearing); populations with no maintained counter (building one just for the gauge is the fix-space, but the rule binds the READ spelling at the sample site); the histogram families' bucket LOOKUPS at observe time (entries_01/144 — a different axis: WHERE the observation lands, not what the sample reads). ADJUDICATIONS both directions (dedup verified at THIS batch's HEAD, 3+ vocabularies: count_spawned / diagnostic.*walk / entity_count / iter().count — zero owners in rust_perf): the histogram families (entries_01 bounds-pinned thresholds + entries_144) own bucket lookups at OBSERVE time — THIS the SAMPLE-time read cost of the gauge itself — compose (a histogram whose observe is O(1) can still be sampled by a gauge that walks); `entries_144` counter-authority owns UNIT/noise authority of counters — the authority axis, distinct from the read-cost axis; the kernel census-feed faces (gpu_141's census notes) own DEVICE-side census feeds — THIS the host-side counter-vs-walk law; `entries_165` (B517) load-waits/unload arms own admission reads — different surface. UPSTREAM: merged in bevy master at the pin (PR #26890) — decision content, never a PR. Fixture: fixtures/b518_perf_fixtures.rs f518_r5a (the trap: a gauge whose tick walks n indices — the per-tick cost grows with population; the fixed gauge reads archetype-length sums + exposed len() + slab counters; the drift-guard arm asserts the derived counter equals the walk on a planted population). Plan 494 / Batch 518.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
@@ -212,7 +212,7 @@ fn sleep_level2(rt: &mut Runtime) {
             rule_id: "deferred-path-lock-custody-scoped-to-call".to_string(),
             name: "a deferred/async entry point that runs OUTSIDE the region owning a lock holds that lock only for its own call — `nullcontext() if in_step else manager.lock` — never the owning region's full guard (the old path acquired the step region, which holds the manager lock, and never released it: one deferred load wedged the manager for every later step)".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"// THE WEDGED MANAGER: the step region holds the manager lock for the
+            buggy_code: r"// THE WEDGED MANAGER: the step region holds the manager lock for the
 // whole scheduling pass. The deferred async load path, issued from
 // update_from_output() (OUTSIDE schedule()), also acquires the step
 // region — and exits without releasing: the manager stays locked
@@ -229,9 +229,9 @@ fn schedule(&mut self) {
     let _region = self.step_region(); // blocks forever after a defer
     self.plan_step();
 }
-"#
+"
             .to_string(),
-            fixed_code: r#"// FIXED: the deferred path holds the manager lock ONLY for its own
+            fixed_code: r"// FIXED: the deferred path holds the manager lock ONLY for its own
 // call — inside the step region it already holds the lock (nullcontext,
 // no re-acquire), outside it takes the manager lock directly and drops
 // it at scope end. The step region is never acquired on this path.
@@ -251,7 +251,7 @@ fn schedule(&mut self) {
     let _region = self.step_region(); // proceeds: the defer released
     self.plan_step();
 }
-"#
+"
             .to_string(),
             context_notes: Some("GRADE: B− decision content, suggestion-only NotBenchable-by-domain — the win metric is LIVENESS (the manager survives a deferred load; the failure class is a permanent wedge, not a slowdown), no latency axis the validator hosts; the dial9/Batch-136 annotation class. SOURCE: vllm-project/vllm @ 807e9d0 \"[Bugfix][KV Offload] Don't leave the manager locked after a deferred async load (#73862)\", Apache-2.0 — the diff at the pin (vllm/v1/kv_connector/v1/offloading/scheduler.py), verbatim: `in_step = self._step_region is not None` + `with nullcontext() if in_step else self.manager.lock:`; and the test docstring, verbatim: \"A deferred async load is issued from update_from_output(), outside schedule(); it must hold the manager only for the call\" — with the _LockedCPUOffloadingManager fixture wrapping a real NON-REENTRANT threading.Lock and the asserts `assert not manager.lock.locked()` on both paths (the trap: a reentrant-lock-shaped manager masks the bug — the test swaps in a non-reentrant lock to make the wedge observable). THE LAW: (a) CUSTODY FOLLOWS THE CALL, NOT THE REGION — an entry point outside the owning region takes exactly the lock its own call needs and drops it at scope end; (b) THE IN-STEP BRANCH IS nullcontext — when the caller is already inside the region, re-acquiring is either redundant (reentrant) or a deadlock (non-reentrant); the branch spells 'the custody is already held' instead; (c) THE TEST MUST USE A NON-REENTRANT LOCK — a reentrant manager cannot observe the wedge class (the fixture's whole point); (d) THE DEFERRED PATH NEVER ACQUIRES THE REGION — the step region is the scheduling pass's custody, not a general-purpose lock. REGIME: deferred/async entry points beside a locked scheduling region (KV-offload managers, transfer schedulers, background flushers, callback-driven loads). ANTI-REGIMES: failure-path DISPOSAL of acquired units (sec failed-gather-disposes-every-acquired-seal B500 — what to do with what you HOLD when the call fails; THIS whether the call holds the manager at all); release-NOTHING-in-flight (never-release-inflight-write-handle B461 — the write-custody polarity for IN-FLIGHT transfers; THIS the never-owned lock); wait-site budgets (bounded-inline-spin-before-completion-registration B419 — how long to spin at a wait; THIS the custody shape around the call). ADJUDICATIONS both directions (dedup verified at THIS batch's HEAD, 3+ vocabularies: deferred.*lock / nullcontext.*lock / manager.*wedge / update_from_output — zero owners in rust_perf): `sec::failed-gather-disposes-every-acquired-seal` (B500) FAILURE-path disposal — compose (the disposal law governs what a failing call releases; the custody law governs what it takes); `entries_129` never-release-inflight-write-handle the opposite custody pole for owned transfers — cited; `entries_84`-era bounded-inline-spin (B419) the wait budget — distinct axis; `entries_130` generation-token invalidation owns stale-async-result DROPS — the result side, distinct from the lock side. UPSTREAM: merged vllm master at the pin — decision content, never a PR. Fixture: fixtures/b518_perf_fixtures.rs f518_r7a (the trap: the deferred path takes the region and never releases — the next schedule() blocks; the fixed path holds the manager only for the call, the in-step branch takes no re-entrant custody, and the non-reentrant-lock fixture proves both paths leave the manager unlocked). Plan 494 / Batch 518.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
@@ -264,7 +264,7 @@ fn schedule(&mut self) {
             rule_id: "instrument-disarm-under-platform-failure-mode".to_string(),
             name: "a timing instrument the platform makes FAIL under a mode is DISARMED there (typed not-timed), never run-anyway — `enable_timing = not confidential_computing()`: under NVIDIA Confidential Computing CUDA event timing errors, so events are created without timing and elapsed_seconds() answers None without touching them; the typed None is the measurement's answer, not a suppressed error".to_string(),
             category: "measurement-honesty".to_string(),
-            buggy_code: r#"// THE RUN-ANYWAY INSTRUMENT: timing is configured unconditionally.
+            buggy_code: r"// THE RUN-ANYWAY INSTRUMENT: timing is configured unconditionally.
 // Under Confidential Computing the platform rejects event timing —
 // every enable_timing event errors, the transfer path dies or the
 // errors are swallowed and the numbers are lies.
@@ -279,9 +279,9 @@ fn transfer_timed(e: &Engine, ev: &Events) -> Option<f64> {
     // under CC this ERRORS (or worse, is swallowed into garbage).
     Some(ev.elapsed_seconds())
 }
-"#
+"
             .to_string(),
-            fixed_code: r#"// FIXED: the platform mode DISARMS the instrument at construction —
+            fixed_code: r"// FIXED: the platform mode DISARMS the instrument at construction —
 // enable_timing = not confidential; events are created WITHOUT
 // timing under CC, and elapsed_seconds() answers None without
 // touching untimed events. The None is the typed answer: not-timed,
@@ -303,7 +303,7 @@ fn transfer_timed(e: &Engine, ev: &Events) -> Option<f64> {
 // (not confidential), created events carry enable_timing as
 // configured, and the disabled path answers None without ever
 // calling elapsed_time (the mock RAISES if it is touched).
-"#
+"
             .to_string(),
             context_notes: Some("GRADE: B− decision content, suggestion-only NotBenchable-by-domain (measurement-honesty; re-routed from the staged sec pool at authoring — the disclosure rides the file header; the win is an instrument that answers typed-not-timed instead of erroring or lying, no latency axis). SOURCE: vllm-project/vllm @ bb17cb2 \"[KV offload] Don't time CPU offload transfers under Confidential Computing (#71308)\", Apache-2.0 — verified at THIS batch's T0 (.raw/leads1213e/vllm): the test docstring verbatim: \"Event timing fails under NVIDIA Confidential Computing, so transfers are not timed there.\" — `platform.is_confidential_compute.return_value = confidential` + `assert engine.config.enable_timing is not confidential` (the exact-polarity pin) + the mock `def elapsed_time(self, other) -> float: if not enable_timing: raise AssertionError(\"elapsed_time called with timing disabled\")` + `expected = pytest.approx(0.004) if enable_timing else None` (the disabled read answers None). THE LAW: (a) THE PLATFORM MODE IS CONSTRUCTED-IN — enable_timing is derived from the platform probe at engine construction (`is not confidential`, exact polarity); (b) DISARM IS TYPED — the disabled instrument answers None (not-timed), never a swallowed error or a fabricated number; (c) THE UNTIMED PATH NEVER TOUCHES THE INSTRUMENT — elapsed_seconds() on untimed events answers without calling them (the mock raises to prove it); (d) THE TEST PINS BOTH DIRECTIONS — armed: events created with timing and the read approximates; disarmed: None and zero instrument touches. REGIME: CUDA-event-class timing under platform modes that restrict it (Confidential Computing, MIG partitions, restricted drivers), transfer/latency instrumentation, benchmark harnesses on capability-restricted hosts. ANTI-REGIMES: instruments that must stay armed with a degraded accuracy mode (the lossy-degrade-not-guess shape — degrade LOUDLY and say so; THIS the case where the platform makes the instrument FAIL outright, so disarm is the only honest posture); probe TRI-STATE verdicts on security decisions (sec probe-unknown-tri-state B422 — Confirmed/Refused/Unknown with fail-closed; THIS a measurement instrument's disarm — no verdict to fail closed, a typed None to answer); platform-locked thermal posture (B517 R14 single-flight-decode-spin — the platform ENABLES a lever per silicon; THIS the platform DISABLES an instrument per mode); comparator pricing (aa-control-prices-the-fidelity-instrument B177 — the A/A control prices the instrument's fidelity; compose: an armed-but-lying instrument is what the aa-control catches, the disarm prevents the armed-but-ERRORING half). ADJUDICATIONS both directions (dedup verified at THIS batch's HEAD, 3+ vocabularies: confidential.*timing / enable_timing / instrument.*disarm / elapsed.*None — zero owners in rust_perf): `sec::probe-unknown-tri-state` (B422) owns the tri-state VERDICT vocabulary — THIS the platform-conditional disarm of the instrument itself — compose (the probe decides the platform fact, the disarm is the instrument's response); B517's `single-flight-decode-spin-holds-memory-clock` the platform-ENABLED pole — cited; `aa-control-prices-the-fidelity-instrument` (B177) the comparator pricing — compose-cited; `benchmark-input-distribution-realism` (B408) the input axis of measurement honesty — distinct. UPSTREAM: merged vllm master at the pin — decision content, never a PR. Fixture: fixtures/b518_perf_fixtures.rs f518_r10a (the platform-mock table: confidential ⇒ enable_timing false ⇒ the read answers None and the mock raises if touched; non-confidential ⇒ armed, the read approximates; the trap: the run-anyway engine errors or lies under CC). Plan 494 / Batch 518 (the re-route disclosed in the file header + plan).".to_string()),
             #[cfg(feature = "rust_perf_bench")]
@@ -316,7 +316,7 @@ fn transfer_timed(e: &Engine, ev: &Events) -> Option<f64> {
             rule_id: "cheap-metric-ungated-from-profile-flag".to_string(),
             name: "a metric producible cheaply at runtime must not ride the debug/profile flag — the runner already times every committed command buffer, so the GPU-busy seconds are one sum away: charge the last pass's seconds UNCONDITIONALLY and let charge() deliver them whether or not a trace is enabled — production observability is always-on, the TRACE is what stays gated".to_string(),
             category: "measurement-honesty".to_string(),
-            buggy_code: r#"// THE GATED METRIC: the runner times every command buffer it commits
+            buggy_code: r"// THE GATED METRIC: the runner times every command buffer it commits
 // (the timing is free — it already happens for scheduling). But the
 // gpu_seconds counter only reaches a reply while the profile flag is
 // attached — a stock serve reports no gpu_seconds, and the GPU-busy
@@ -330,9 +330,9 @@ fn reply_metrics(&self, profile_on: bool) -> Metrics {
     }
     m
 }
-"#
+"
             .to_string(),
-            fixed_code: r#"// FIXED: charge the last pass's seconds UNCONDITIONALLY — the timing
+            fixed_code: r"// FIXED: charge the last pass's seconds UNCONDITIONALLY — the timing
 // already exists (every committed buffer is timed for scheduling);
 // the metric is one sum away and costs nothing to include. charge()
 // delivers it whether or not the trace is enabled. The TRACE (the
@@ -350,7 +350,7 @@ fn maybe_trace(&self, profile_on: bool) -> Option<Trace> {
     // the TRACE is the gated surface — per-op records stay opt-in.
     profile_on.then(|| self.build_trace())
 }
-"#
+"
             .to_string(),
             context_notes: Some("GRADE: B− decision content, suggestion-only NotBenchable-by-domain (measurement-honesty; re-routed from the staged sec pool at authoring — the disclosure rides the file header; the win is production observability, no latency axis). SOURCE: ashhart/tensorfold @ 41291591 \"qwen27 Metal: charge each pass's GPU-busy seconds without a profile trace\" (#2089), Apache-2.0 — body attributed verbatim: \"The runner already times every committed command buffer; the count only reached a reply while TF_Q27_PROFILE was attached, so a stock serve reported no gpu_seconds. Charge the last pass's seconds unconditionally and let charge() deliver them whether or not a trace is enabled, so the GPU-busy vs decode-wall split is measurable in production.\" THE LAW: (a) THE FREE BYPRODUCT IS ALWAYS SHIPPED — a metric whose inputs are already collected (timing for scheduling) must reach the reply unconditionally; gating it behind the profile flag hides production's only view of the split; (b) METRIC ≠ TRACE — the cheap aggregate flows always; the EXPENSIVE per-op record stays opt-in behind the flag: the decoupling is the fix, not 'ungate everything'; (c) THE DELIVERY SITE CARRIES THE LAW — charge() delivers whether or not a trace is enabled (the deliver path, not the collect path, was the gate). REGIME: GPU-busy/wall-clock splits, cache-hit counters, admission/drop counters — any aggregate whose inputs a hot path already collects, currently delivered only under a debug flag. ANTI-REGIMES: metrics whose collection itself is expensive (per-op traces, heap profiles — those stay gated; THIS the rule for aggregates already paid for); the house DrainCensus pattern (report-only always-on — the POSITIVE instance of this same law, compose-cite); the served-artifact timing ORACLE (sec timing-oracle-record-loopback-by-default B402 — a persistent artifact whose hit/miss moves latency is a SECRET-adjacent surface; THIS an aggregate with no oracle shape, no trust boundary — the re-route's reason); noop-config-option-refused-by-name (B412/B515) — a flag that gates nothing vs a flag that gates what production needs: different defects. ADJUDICATIONS both directions (dedup verified at THIS batch's HEAD, 3+ vocabularies: gpu_seconds / profile.*gated / metric.*flag / always.on.*metric — zero owners in rust_perf): the riir-net DrainCensus pattern (report-only always-on census) is the HOUSE instance of the same law — compose-cite; `sec::timing-oracle-record-loopback-by-default` (B402) the served-artifact cousin — distinct axis (oracle-leak vs observability), the re-route rationale; `sec::noop-config-option-refused-by-name` (B515) the dead-flag law — distinct; `probe-unknown-tri-state` (B422) composes on the probe vocabulary. UPSTREAM: the source's own landed fix at the pin (Refs #2089) — decision content, PR-eligible upstream in principle, not filed here. Fixture: fixtures/b518_perf_fixtures.rs f518_r11a (the trap: a stock serve's reply carries no gpu_seconds — the production split unmeasurable; the fixed reply carries the seconds unconditionally while the per-op trace stays flag-gated; the anti-regime arm: an expensive-to-collect metric STAYS gated). Plan 494 / Batch 518 (the re-route disclosed in the file header + plan).".to_string()),
             #[cfg(feature = "rust_perf_bench")]

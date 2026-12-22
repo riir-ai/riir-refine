@@ -1,4 +1,4 @@
-//! Batch 499 kernel_opt fixture preflight — the B497/B498 remainder
+//! Batch 499 `kernel_opt` fixture preflight — the B497/B498 remainder
 //! pool slice (Plan 476). Sources: vllm-project/vllm @ `6f7845a9`
 //! (#70394) + `595f3236` (#73607), Apache-2.0; ashhart/tensorfold @
 //! `ec584914` + `ab441877` + `035a78e7`, Apache-2.0; trymirai/uzu @
@@ -12,7 +12,7 @@
 //! timings) — these arms ARE the fixture surface, never a GPU timing
 //! claim:
 //! - R1 `cooperative-topk-cluster-occupancy-admission`: the census
-//!   cache (probe once per (device, TopK, dtype) key, count + 1
+//!   cache (probe once per (device, `TopK`, dtype) key, count + 1
 //!   encoding, refuse-WITHOUT-caching on probe error, the merged
 //!   `num_rows <= 33 && cs8_clusters_fit(...)` dispatch), key
 //!   isolation, and the correctness twin's barrier-init state model
@@ -41,9 +41,9 @@
 
 fn check(fails: &mut Vec<&'static str>, name: &'static str, r: Result<(), String>) {
     match r {
-        Ok(()) => println!("PASS {}", name),
+        Ok(()) => println!("PASS {name}"),
         Err(why) => {
-            println!("FAIL {} — {}", name, why);
+            println!("FAIL {name} — {why}");
             fails.push(name);
         }
     }
@@ -320,8 +320,8 @@ impl R2Lcg {
     fn next_u16(&mut self) -> u16 {
         self.0 = self
             .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         (self.0 >> 33) as u16
     }
 }
@@ -427,7 +427,7 @@ fn arm_r2_bit_identity() -> Result<(), String> {
     // steps, while the reversed order computes (1 + 1) + 2^24 =
     // 2^24 + 2 exactly — provably different words, no luck.
     let mut x = vec![0.0f32; 24];
-    x[0] = 16777216.0; // chunk 0, lane 0: partial 2^24
+    x[0] = 16_777_216.0; // chunk 0, lane 0: partial 2^24
     x[8] = 1.0; // chunk 1, lane 0: partial 1
     x[16] = 1.0; // chunk 2, lane 0: partial 1
     let w = vec![1u16; 24];
@@ -436,7 +436,7 @@ fn arm_r2_bit_identity() -> Result<(), String> {
     if scalar.to_bits() != wide.to_bits() {
         return Err("reversal canary: wide fold bits diverge from scalar".into());
     }
-    if scalar != 16777216.0 {
+    if scalar != 16_777_216.0 {
         return Err(format!(
             "reversal canary: the canonical tree must land on 2^24, got {scalar}"
         ));
@@ -455,7 +455,7 @@ fn arm_r2_bit_identity() -> Result<(), String> {
     if scalar.to_bits() != wide.to_bits() {
         return Err("pairing canary: wide fold bits diverge from scalar".into());
     }
-    if scalar != 16777220.0 {
+    if scalar != 16_777_220.0 {
         return Err(format!(
             "pairing canary: the canonical tree must land on 16777220, got {scalar}"
         ));
@@ -564,7 +564,7 @@ fn r2_choose_posture(
     if mode == R2WordMode::Scalar {
         return Ok(R2Posture::Scalar);
     }
-    if k % 8 != 0 || !aligned16 {
+    if !k.is_multiple_of(8) || !aligned16 {
         return Ok(R2Posture::Scalar);
     }
     if projection_rows <= 4 {
@@ -626,7 +626,7 @@ const _: () = assert!(
 );
 
 fn r3_pack(score: u16, slot: u16) -> u32 {
-    ((score as u32) << R3_HALF_BITS) | (R3_HALF_MASK - slot as u32)
+    ((u32::from(score)) << R3_HALF_BITS) | (R3_HALF_MASK - u32::from(slot))
 }
 
 fn r3_unpack_slot(key: u32) -> u16 {

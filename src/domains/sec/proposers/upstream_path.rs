@@ -145,6 +145,7 @@ pub fn detect(source: &str, file: &File) -> Vec<UpstreamPathFinding> {
             }
         });
     }
+    findings.shrink_to_fit();
     findings
 }
 

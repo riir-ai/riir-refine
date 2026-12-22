@@ -41,7 +41,7 @@ pub fn b483_rules() -> Vec<PerfRule> {
             rule_id: "bitwise-crc-loop-to-nibble-table".to_string(),
             name: "a byte-fed reflected CRC checksum running the bitwise 8-step loop is a 16-entry nibble table = 64 bytes = ONE cache line, two lookups per byte, exact integer semantics bit-identical — never the dependent shift/xor chain per byte".to_string(),
             category: "arithmetic".to_string(),
-            buggy_code: r#"// THE INCUMBENT SHAPE (flint's flint-ir/src/crc.rs recognizes exactly
+            buggy_code: r"// THE INCUMBENT SHAPE (flint's flint-ir/src/crc.rs recognizes exactly
 // this per-byte loop — transcribed as a neutral model, the
 // transcription law: original reproduction of the MECHANISM, zero
 // source pasted): a byte-fed reflected CRC. Per input byte, XOR the
@@ -68,7 +68,7 @@ pub fn crc32_bitwise(poly: u32, data: &[u8]) -> u32 {
     }
     state ^ 0xFFFF_FFFF
 }
-"#.to_string(),
+".to_string(),
             fixed_code: r#"// FIXED (flint's flint-opt/src/crc.rs folds the recognized loop to
 // exactly this — transcribed as a neutral model): a 16-entry nibble
 // table built from the polynomial — the source's entry loop

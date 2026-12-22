@@ -365,22 +365,16 @@ impl Walker<'_> {
                     self.scan_expr(rest, live);
                 }
             }
-            Expr::Return(r) => {
-                if let Some(rv) = &r.expr {
-                    self.scan_expr(rv, live);
-                }
+            Expr::Return(r) if let Some(rv) = &r.expr => {
+                self.scan_expr(rv, live);
             }
             Expr::Try(t) => self.scan_expr(&t.expr, live),
             Expr::Await(a) => self.scan_expr(&a.base, live),
-            Expr::Yield(y) => {
-                if let Some(yv) = &y.expr {
-                    self.scan_expr(yv, live);
-                }
+            Expr::Yield(y) if let Some(yv) = &y.expr => {
+                self.scan_expr(yv, live);
             }
-            Expr::Break(b) => {
-                if let Some(bv) = &b.expr {
-                    self.scan_expr(bv, live);
-                }
+            Expr::Break(b) if let Some(bv) = &b.expr => {
+                self.scan_expr(bv, live);
             }
             Expr::Let(l) => self.scan_expr(&l.expr, live),
             _ => {}

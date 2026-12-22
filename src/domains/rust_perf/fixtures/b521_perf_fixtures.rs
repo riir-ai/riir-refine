@@ -19,7 +19,7 @@
 //! (all exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's report name starts f521):
-//! - f521_s2a  the tuner-catalog admission law — the admit arm: a
+//! - `f521_s2a`  the tuner-catalog admission law — the admit arm: a
 //!   knob carrying BOTH evidences (reviewed class identity +
 //!   forced-path equality with `saw_on = true`) enrolls; the refuse
 //!   arms: class-only, unevidenced, `saw_on = false`, and
@@ -28,7 +28,7 @@
 //!   hazard arm: the ungated catalog admits a knob whose forced-on
 //!   output differs from default — the benchmark bias the law
 //!   prevents.
-//! - f521_s4a  the u64 bit-view address law — the bit-view arm: an
+//! - `f521_s4a`  the u64 bit-view address law — the bit-view arm: an
 //!   address above 2^63 round-trips EXACTLY through the signed view
 //!   and the consumer's index arithmetic (UNSIGNED) is correct; the
 //!   corruption arm: the value-cast slot holds a NEGATIVE number —
@@ -408,7 +408,7 @@ fn f521_s4a() {
         let lifted = (slot as i128) as u128;
         check(
             "f521_s4a_6_widening_lift_reads_different_magnitude",
-            lifted != high as u128,
+            lifted != u128::from(high),
         );
         // a division for the element index rounds the negative
         // toward zero — the index is wrong.

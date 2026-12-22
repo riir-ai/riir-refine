@@ -1,4 +1,4 @@
-//! Batch 553 kernel fixture preflight — the 12-17 delta sweep kernel_opt
+//! Batch 553 kernel fixture preflight — the 12-17 delta sweep `kernel_opt`
 //! pool head (Research 556). Sources: tracel-ai/cubecl @ `afd818fe` + five
 //! family commits (MIT OR Apache-2.0) + ashhart/tensorfold @ `0482f049` +
 //! `eb96eaf3` (Apache-2.0); `.raw/b553-{cubecl,tensorfold}` clones at the
@@ -11,7 +11,7 @@
 //! `rustc --edition 2021 --test b553_fixtures.rs` (debug AND
 //! `-C opt-level=3`), zero deps, zero warnings.
 //!
-//! Arms (beyond the embedded rule tests, which goat_g1 re-runs standing):
+//! Arms (beyond the embedded rule tests, which `goat_g1` re-runs standing):
 //! - HI1 contract: a cross-word flag protocol WITHOUT the Release store /
 //!   system-scope ordering loses the payload read (the per-word visibility
 //!   falsifier — the four-arm discipline's tamper arm, modeled).
@@ -177,11 +177,11 @@ fn hi1_failed_release_wait_stops_neither_retry_nor_other_streams() {
     assert_eq!(a.released, vec![7]);
     // ...the OTHER stream still cleans...
     assert!(b.complete());
-    assert!(b.released.is_empty());
+    assert_eq!(b.released, [] as [u32; 0]);
     // ...the allocation-retry path queued (never waited inline), and the
     // NEXT cleanup pass completes the pending release.
     assert!(a.complete());
-    assert!(a.released.is_empty());
+    assert_eq!(a.released, [] as [u32; 0]);
 }
 
 /// the test-rig arithmetic: the spin probe retries past launch latency and
@@ -224,14 +224,14 @@ fn hi1_size_checked_page_rounding() {
 
 // ==================== SS1: owner-computes split selection ====================
 
-const GOLDEN_A: u64 = 0x9E3779B97F4A7C15;
-const GOLDEN_B: u64 = 0xD1B54A32D192ED03;
+const GOLDEN_A: u64 = 0x9E37_79B9_7F4A_7C15;
+const GOLDEN_B: u64 = 0xD1B5_4A32_D192_ED03;
 
 fn mix(mut x: u64) -> u64 {
     x ^= x >> 30;
-    x = x.wrapping_mul(0xBF58476D1CE4E5B9);
+    x = x.wrapping_mul(0xBF58_476D_1CE4_E5B9);
     x ^= x >> 27;
-    x = x.wrapping_mul(0x94D049BB133111EB);
+    x = x.wrapping_mul(0x94D0_49BB_1331_11EB);
     x ^= x >> 31;
     x
 }
@@ -305,7 +305,7 @@ fn ss1_lossy_exchange_breaks_agreement_at_a_near_tie() {
     // the TAMPER: two near-tie f64 scores that a f32 cast collapses —
     // the collapsed bits no longer identify the winner deterministically
     // (which score "wins" depends on the cast, not the order).
-    let s_hi: f64 = 1.0000000000000002; // one ulp above 1.0
+    let s_hi: f64 = 1.000_000_000_000_000_2; // one ulp above 1.0
     let s_lo: f64 = 1.0;
     // the LOWER id carries the LOWER score: f64 order -> id 2 wins
     assert!(better(s_hi, 2, s_lo, 1));

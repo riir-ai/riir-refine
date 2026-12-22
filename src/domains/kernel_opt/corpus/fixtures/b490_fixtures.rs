@@ -1,4 +1,4 @@
-//! Batch 490 kernel_opt fixture preflight — the Tsuki kernel_opt half
+//! Batch 490 `kernel_opt` fixture preflight — the Tsuki `kernel_opt` half
 //! (Plan 469 / Research 502, R3 `frozen-reference-routing-for-training-side-
 //! probes`). Source: raspy135/Tsuki @ `30ff7fea` (MIT, tip == pin at the T0
 //! re-clone). ORIGINAL MODELS ONLY — the diagnostic re-authored as a
@@ -16,17 +16,17 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f490_r3a  the scale-law divergence: under the frozen route the
+//! - `f490_r3a`  the scale-law divergence: under the frozen route the
 //!   measured KL tracks scale² across three decades; under the live arm
 //!   the KL is avalanche-saturated — the small update reads no smaller
 //!   than the big one (the measurement carries no signal).
-//! - f490_r3b  the flip-count axis: the live-vs-frozen set-flip count is
+//! - `f490_r3b`  the flip-count axis: the live-vs-frozen set-flip count is
 //!   itself the avalanche metric — it grows with the routing entropy of
 //!   the perturbation, not with the update size.
-//! - f490_r3c  the tri-state declaration: the route posture is declared
+//! - `f490_r3c`  the tri-state declaration: the route posture is declared
 //!   (`frozen` | `live` | `auto`), `auto` resolving deterministically —
 //!   an undeclared posture is the defect (ambient probing).
-//! - f490_r3d  the adapter-conditioned hazard: replaying a reference
+//! - `f490_r3d`  the adapter-conditioned hazard: replaying a reference
 //!   route recorded on a DIFFERENT adapter measures nothing (typed
 //!   refusal — the route is adapter-conditioned).
 
@@ -42,8 +42,8 @@ mod rng {
         pub fn next_u64(&mut self) -> u64 {
             self.0 = self
                 .0
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             self.0
         }
         /// Uniform [0, 1).
@@ -54,7 +54,7 @@ mod rng {
 }
 
 mod r3 {
-    /// A toy MoE layer: 4 experts, one hot token, Top-2 routing.
+    /// A toy `MoE` layer: 4 experts, one hot token, Top-2 routing.
     /// The router scores are deterministic given (weights, input);
     /// the UPDATE shifts the scores by `scale * drift` per expert.
     pub const EXPERTS: usize = 4;
@@ -150,12 +150,12 @@ fn f490_r3a_frozen_reads_scale_squared_live_saturates() {
     // near-tied router scores); the drift swaps them at any scale — the
     // avalanche regime the frozen replay exists for.
     let ref_model = Model {
-        base: [2.000001, 2.000000, 1.2, 0.4],
+        base: [2.000_001, 2.000_000, 1.2, 0.4],
         drift: [-0.02, 0.03, 0.10, -0.02],
     };
     let ref_logits = vec![1.0, 0.8, 0.5, 0.3];
     // Three decades of step size — the source's own A/B grid.
-    let scales = [0.0003f64, 0.03, 0.3];
+    let scales = [0.000_3f64, 0.03, 0.3];
     let frozen_sets = ref_model.top2(); // recorded ONCE, before any update
     let mut kl_small_frozen: f64 = f64::MAX;
     let mut kl_big_frozen: f64 = 0.0;
@@ -194,7 +194,7 @@ fn f490_r3b_flip_count_is_the_avalanche_metric() {
     // one far from it (no flip). The flip COUNT — not the KL — is the
     // avalanche metric: it fires on the boundary, not on magnitude.
     let boundary = Model {
-        base: [2.0001, 2.0000, 0.1, 0.05], // experts 0,1 neck-and-neck
+        base: [2.000_1, 2.000_0, 0.1, 0.05], // experts 0,1 neck-and-neck
         drift: [-0.5, 0.5, 0.0, 0.0],      // the update swaps 0 and 1
     };
     let far = Model {
@@ -258,15 +258,10 @@ fn f490_r3d_cross_adapter_replay_typed_refusal() {
         adapter_fp: u64,
         sets: Vec<[usize; TOPK]>,
     }
-    let rec_a = RouteRecord {
-        adapter_fp: 0xA110CA7E,
-        sets: vec![[0, 1]],
-    };
-    let probe_adapter_fp: u64 = 0xBEEF;
-    fn replay<'a>(
-        rec: &'a RouteRecord,
+    fn replay(
+        rec: &RouteRecord,
         probe_fp: u64,
-    ) -> Result<&'a Vec<[usize; TOPK]>, String> {
+    ) -> Result<&Vec<[usize; TOPK]>, String> {
         if rec.adapter_fp == probe_fp {
             Ok(&rec.sets)
         } else {
@@ -278,6 +273,12 @@ fn f490_r3d_cross_adapter_replay_typed_refusal() {
             ))
         }
     }
+
+    let rec_a = RouteRecord {
+        adapter_fp: 0xA110_CA7E,
+        sets: vec![[0, 1]],
+    };
+    let probe_adapter_fp: u64 = 0xBEEF;
     assert!(replay(&rec_a, 0xA110CA7E).is_ok(), "same adapter replays");
     let err = replay(&rec_a, probe_adapter_fp).unwrap_err();
     assert!(err.contains("re-record"), "the refusal names the remedy");

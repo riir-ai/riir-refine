@@ -2174,6 +2174,7 @@ impl TrajStore {
                 ),
             }
         }
+        out.shrink_to_fit();
         out
     }
 

@@ -34,7 +34,7 @@
 //!   notifier that marks-complete at the wake delivers a synthetic error —
 //!   caught: the waiter must observe the driver's error, not a stand-in);
 //!   the capture-gate arm (a capturing stream is NEVER queried — zero
-//!   query() calls, the slot stays armed, not retired).
+//!   `query()` calls, the slot stays armed, not retired).
 //! - F3 (transition-gated-unpark-scanner-armed-count-park-gate): the
 //!   transition arm (100 registrations into an already-active table ->
 //!   exactly 1 unpark, the 0->1 transition — never O(N)); the park-gate arm
@@ -100,7 +100,7 @@ impl FlagSlab {
     /// either INSIDE the scan lock (the tamper) or after the guard drops
     /// (the bound form — 'wakers fire outside any lock the scan held').
     /// Each waker re-enters the table (a registration racing the waking
-    /// phase), observed by try_lock.
+    /// phase), observed by `try_lock`.
     fn scan_and_wake(&self, fire_under_lock: bool) -> (usize, usize) {
         let guard: MutexGuard<()> = self.scan_lock.lock().unwrap();
         let mut woken = Vec::new();
@@ -250,9 +250,9 @@ impl Stream {
 
 #[derive(Clone, Debug, PartialEq)]
 enum Completion {
-    /// signal(): complete-store + wake — the future's result is set.
+    /// `signal()`: complete-store + wake — the future's result is set.
     Complete,
-    /// wake_only(): wake WITHOUT complete — the re-poll re-examines the
+    /// `wake_only()`: wake WITHOUT complete — the re-poll re-examines the
     /// stream itself.
     WakeOnly,
 }
@@ -283,7 +283,7 @@ impl Table {
         (woken, faulted)
     }
 
-    /// The retirement split: woken -> signal, faulted -> wake_only.
+    /// The retirement split: woken -> signal, faulted -> `wake_only`.
     fn retire(&self, woken: &[usize], faulted: &[usize]) {
         for &i in woken {
             self.armed[i].notified.lock().unwrap().push(Completion::Complete);
@@ -461,7 +461,7 @@ impl Scanner {
         }
     }
 
-    /// park(): consumes a permit if one landed between the scan and the
+    /// `park()`: consumes a permit if one landed between the scan and the
     /// park (the token), else actually parks.
     fn park(&mut self, armed: usize) -> bool {
         if armed != 0 {

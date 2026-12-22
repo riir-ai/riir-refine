@@ -2429,7 +2429,7 @@ fn batch359_goat_named_outputs() {
     // record; the verdict class is recorded in the rule's context_notes.
     let read_all_spec = crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![8, 64, 256],
-        harness: r#"
+        harness: r"
 pub struct Input {
     fields: usize,
     words_per_field: usize,
@@ -2497,7 +2497,7 @@ pub fn expected(input: &Input) -> u64 {
     }
     acc
 }
-"#
+"
         .to_string(),
     };
     let anti = validator.validate("named-outputs-read-all-anti-regime", Some(&read_all_spec));

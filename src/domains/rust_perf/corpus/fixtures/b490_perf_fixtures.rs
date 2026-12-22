@@ -1,4 +1,4 @@
-//! Batch 490 rust_perf fixture preflight — the Tsuki pure-Rust RLVR
+//! Batch 490 `rust_perf` fixture preflight — the Tsuki pure-Rust RLVR
 //! host-orchestration batch (Plan 469 / Research 502). Source:
 //! raspy135/Tsuki @ `30ff7feae401f88439d5949af16921a6f3725ff6` (MIT, tip ==
 //! pin at the batch T0 re-clone). ORIGINAL MODELS ONLY — the transcription
@@ -11,38 +11,38 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f490_r1a  the O(1) VRAM law: the sufficient-statistics accumulator
+//! - `f490_r1a`  the O(1) VRAM law: the sufficient-statistics accumulator
 //!   holds k² + k + 1 scalars while the stream-retaining twin grows with
 //!   the stream; the two totals agree on the same sequential fold order.
-//! - f490_r1b  the rank-k reconstruction: the projected solve matches the
+//! - `f490_r1b`  the rank-k reconstruction: the projected solve matches the
 //!   full-basis solve within the band (1e-6 rel) when the truth is
 //!   rank-k in the projected basis.
-//! - f490_r1c  the anti-regime (typed): a full-history consumer cannot be
+//! - `f490_r1c`  the anti-regime (typed): a full-history consumer cannot be
 //!   served from the sufficient statistics — the shape mismatch is a
 //!   typed refusal, never a silent partial.
-//! - f490_r1d  the ridge identity: (G+λI) solved on the statistics equals
+//! - `f490_r1d`  the ridge identity: (G+λI) solved on the statistics equals
 //!   the direct X^T X solve on the stream within the band.
-//! - f490_r2a  the TWO-BASELINE cell (the pre-registered fold reader):
+//! - `f490_r2a`  the TWO-BASELINE cell (the pre-registered fold reader):
 //!   the sparse gather form vs (i) the full dense [vocab,H] transpose AND
 //!   (ii) the gather + small-GEMM over the same rows — op-count axes.
-//! - f490_r2b  the exactness band: top-k support softmax vs full softmax
+//! - `f490_r2b`  the exactness band: top-k support softmax vs full softmax
 //!   KL ≤ 1e-4 on the fixture distribution.
-//! - f490_r2c  the anti-regime (typed): a dense-column consumer is
+//! - `f490_r2c`  the anti-regime (typed): a dense-column consumer is
 //!   refused by the sparse path, never served a silent partial.
-//! - f490_r2d  the support-inclusion hazard: a target outside top-k —
+//! - `f490_r2d`  the support-inclusion hazard: a target outside top-k —
 //!   the support-only form drops its gradient mass, the union form
 //!   (top-k ∪ {target}) keeps it.
-//! - f490_r5a  the exactness band: Gram-subtraction LOO equals
+//! - `f490_r5a`  the exactness band: Gram-subtraction LOO equals
 //!   rebuild-per-query LOO (the t48 pole) on well-conditioned Grams.
-//! - f490_r5b  THE PRECISION FALSIFIER (T1.2): on an ill-conditioned
+//! - `f490_r5b`  THE PRECISION FALSIFIER (T1.2): on an ill-conditioned
 //!   Gram the subtraction drifts past the tolerance while the rebuild
 //!   stays exact — the typed rebuild fallback is the contract.
-//! - f490_r5c  the cost axis: subtraction O(d²) vs rebuild O(n·d²).
-//! - f490_r5d  the zero-leakage contract: V_{-i} on group i's rows uses
-//!   no row from group i — the pooled (leaky) solve inflates V_i.
+//! - `f490_r5c`  the cost axis: subtraction O(d²) vs rebuild O(n·d²).
+//! - `f490_r5d`  the zero-leakage contract: V_{-i} on group i's rows uses
+//!   no row from group i — the pooled (leaky) solve inflates `V_i`.
 //!
 //! All random draws from a seeded SplitMix64-class LCG (deterministic,
-//! no global state — the global_rng law).
+//! no global state — the `global_rng` law).
 
 #![allow(dead_code)]
 #![allow(clippy::needless_range_loop)]
@@ -57,8 +57,8 @@ mod rng {
         pub fn next_u64(&mut self) -> u64 {
             self.0 = self
                 .0
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             self.0
         }
         pub fn normal(&mut self) -> f64 {
@@ -536,7 +536,7 @@ mod r5 {
                 groups,
             }
         }
-        /// Ingest one group's rows (normalized 1/rows_i — folded AT ingest).
+        /// Ingest one group's rows (normalized `1/rows_i` — folded AT ingest).
         pub fn ingest_group(&mut self, i: usize, rows: &[Vec<f64>], targets: &[f64], d: usize) {
             let w = 1.0 / rows.len() as f64;
             for (r, row) in rows.iter().enumerate() {
@@ -551,7 +551,7 @@ mod r5 {
                 }
             }
         }
-        /// THE SUBTRACTION POLE: (G_all − G_i + λI) w = (b_all − b_i).
+        /// THE SUBTRACTION POLE: (`G_all` − `G_i` + λI) w = (`b_all` − `b_i`).
         pub fn loo_subtract(&self, i: usize, d: usize, lam: f64) -> Vec<f64> {
             // λ added ONCE here; solve_psd is the raw PD solver (no λ).
             let mut g = vec![0.0f64; d * d];

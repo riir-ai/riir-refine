@@ -10,7 +10,7 @@
 //! - F1 (egress-resolve-pinned-address-validate): the captured-resolver arm
 //!   (a name-policy with a name-connect opens a SECOND, ungoverned lookup —
 //!   the second answer is where the socket lands); the fixed pinned-connect
-//!   arm (every resolved address checked, the pinned SocketAddr connected,
+//!   arm (every resolved address checked, the pinned `SocketAddr` connected,
 //!   the captured answer refused by name); the all-safe arm (a public
 //!   resolution connects); the tamper arm (checking only the FIRST resolved
 //!   address admits a multi-address host whose second address is internal).

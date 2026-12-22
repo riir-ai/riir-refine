@@ -1,5 +1,5 @@
-//! Batch 503 slice 2 kernel fixture preflight — the SmartImposter
-//! impostor-family kernel_opt half (Plan 481 / Research 509). Sources:
+//! Batch 503 slice 2 kernel fixture preflight — the `SmartImposter`
+//! impostor-family `kernel_opt` half (Plan 481 / Research 509). Sources:
 //! SamG-Coder/SmartImposter-WebGPU @
 //! a7097fd7947a1d15a3873a9575be92decb92c033 (MIT; `.raw/` clone HEAD ==
 //! pin EXACT, T0 re-verified 2026-12-15). ORIGINAL MODELS ONLY (the
@@ -10,7 +10,7 @@
 //! `rustc --edition 2021 --test b503s2_fixtures.rs` (debug AND
 //! `-C opt-level=3`), zero deps, zero warnings.
 //!
-//! Arms (beyond the embedded rule tests, which goat_g1 re-runs standing):
+//! Arms (beyond the embedded rule tests, which `goat_g1` re-runs standing):
 //! - KO1 tamper: a tolerance compare in the id pass passes a WRONG
 //!   winner — the equality-on-bits contract is load-bearing (the
 //!   four-arm discipline's tamper arm).

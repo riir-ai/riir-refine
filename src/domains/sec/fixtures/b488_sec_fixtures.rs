@@ -9,26 +9,26 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f488_r1a  the dot-segment re-route: `../../admin` interpolated into
+//! - `f488_r1a`  the dot-segment re-route: `../../admin` interpolated into
 //!   a fixed host's `/v1/crates/` path walks OUT of the slot — the
 //!   naive compose fetches a different endpoint ON the trusted host;
 //!   the grammar-validated form refuses BEFORE composing.
-//! - f488_r1b  the percent-encoded + probe arms: `..%2f`, `%2e%2e` and
+//! - `f488_r1b`  the percent-encoded + probe arms: `..%2f`, `%2e%2e` and
 //!   the docs.rs probe shapes survive naive acceptance (they are valid
 //!   path TEXT) while the grammar validator refuses every one — an
 //!   escape cannot survive an alphabet it does not belong to.
-//! - f488_r1c  the one-segment encode: a value carrying `/`, `?` or `#`
+//! - `f488_r1c`  the one-segment encode: a value carrying `/`, `?` or `#`
 //!   percent-encoded as ONE segment cannot add a segment, start a
 //!   query or a fragment — the naive compose changes the route shape.
-//! - f488_r1d  the truncated typed echo: a 300-character rejected value
+//! - `f488_r1d`  the truncated typed echo: a 300-character rejected value
 //!   echoes at 64 characters + an ellipsis; the short value echoes in
 //!   full — the error stays readable and cannot be bloated.
-//! - f488_r2a  the #213 arm: a limiter built inside the per-request
+//! - `f488_r2a`  the #213 arm: a limiter built inside the per-request
 //!   `layer` hands EVERY request a fresh full bucket — two bursts each
 //!   pass N requests where the shared form admits N once.
-//! - f488_r2b  the shared-bucket form: state built once at boot,
+//! - `f488_r2b`  the shared-bucket form: state built once at boot,
 //!   Arc-cloned per request — the second burst is limited.
-//! - f488_r2c  the pair-as-one-stack constructor returns the control
+//! - `f488_r2c`  the pair-as-one-stack constructor returns the control
 //!   and its repair TOGETHER; a half-configured assembly is refused.
 
 #![allow(dead_code)]
@@ -98,9 +98,7 @@ mod r1 {
     /// request would take — modeled by returning everything after the
     /// fixed prefix).
     pub fn route_of(url: &str) -> &str {
-        url.split_once("/v1/crates/")
-            .map(|(_, rest)| rest)
-            .unwrap_or(url)
+        url.split_once("/v1/crates/").map_or(url, |(_, rest)| rest)
     }
 }
 
@@ -178,7 +176,7 @@ mod r2 {
 
 // ── Arms ───────────────────────────────────────────────────────────────
 
-/// f488_r1a — the dot-segment re-route ON the trusted host.
+/// `f488_r1a` — the dot-segment re-route ON the trusted host.
 #[test]
 fn f488_r1a_dot_segment_reroute() {
     // The attacker's value: walk out of the slot into the admin area.
@@ -197,7 +195,7 @@ fn f488_r1a_dot_segment_reroute() {
     assert_eq!(r1::route_of(&good), "serde");
 }
 
-/// f488_r1b — the percent-encoded + probe arms survive naive acceptance.
+/// `f488_r1b` — the percent-encoded + probe arms survive naive acceptance.
 #[test]
 fn f488_r1b_encoded_and_probes() {
     // Every probe below is VALID path text — naive acceptance forwards
@@ -231,7 +229,7 @@ fn f488_r1b_encoded_and_probes() {
     assert!(r1::validate_crate_name("%2e%2e").is_err());
 }
 
-/// f488_r1c — the one-segment encode keeps the route shape.
+/// `f488_r1c` — the one-segment encode keeps the route shape.
 #[test]
 fn f488_r1c_one_segment_encode() {
     // A value carrying route characters encodes to ONE segment: no new
@@ -247,7 +245,7 @@ fn f488_r1c_one_segment_encode() {
     assert_eq!(r1::route_of(&r1::compose_naive("a/b")), "a/b");
 }
 
-/// f488_r1d — the truncated typed echo.
+/// `f488_r1d` — the truncated typed echo.
 #[test]
 fn f488_r1d_truncated_echo() {
     let long = "x".repeat(300);
@@ -261,7 +259,7 @@ fn f488_r1d_truncated_echo() {
     assert!(!err.contains("(truncated)"));
 }
 
-/// f488_r2a — the per-request construction: every burst gets a fresh
+/// `f488_r2a` — the per-request construction: every burst gets a fresh
 /// full bucket (the control never applies).
 #[test]
 fn f488_r2a_per_request_allowance_resets() {
@@ -281,7 +279,7 @@ fn f488_r2a_per_request_allowance_resets() {
     );
 }
 
-/// f488_r2b — the shared-bucket form: state built once, the second
+/// `f488_r2b` — the shared-bucket form: state built once, the second
 /// burst is limited.
 #[test]
 fn f488_r2b_shared_bucket_limits() {
@@ -299,7 +297,7 @@ fn f488_r2b_shared_bucket_limits() {
     );
 }
 
-/// f488_r2c — the pair-as-one-stack constructor refuses the bare shape.
+/// `f488_r2c` — the pair-as-one-stack constructor refuses the bare shape.
 #[test]
 fn f488_r2c_pair_as_one_stack() {
     // The control without its repair is refused at construction.

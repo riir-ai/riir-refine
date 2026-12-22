@@ -1,5 +1,5 @@
-//! Batch 538 kernel fixture preflight — the SoloSpec LoRA-self-speculation
-//! kernel_opt half (Plan 538 / Research 538). Source: NVlabs/SoloSpec @
+//! Batch 538 kernel fixture preflight — the `SoloSpec` LoRA-self-speculation
+//! `kernel_opt` half (Plan 538 / Research 538). Source: NVlabs/SoloSpec @
 //! aa145d6dd803230bbb76cb178a88358a56f60d4c (MIT + Apache-2.0 NVIDIA patch
 //! modifications + upstream third-party terms; `.raw/` clone HEAD == pin
 //! EXACT, T0 re-verified 2026-12-15). ORIGINAL MODELS ONLY (the
@@ -11,7 +11,7 @@
 //! `rustc --edition 2021 --test b538_fixtures.rs` (debug AND
 //! `-C opt-level=3`), zero deps, zero warnings.
 //!
-//! Arms (beyond the embedded rule tests, which goat_g1 re-runs standing):
+//! Arms (beyond the embedded rule tests, which `goat_g1` re-runs standing):
 //! - KO1 tamper: a carry WITHOUT the renormalization breaks the mixture
 //!   contract (probs no longer sum to 1 — the drafter's soft input is
 //!   mis-weighted; the four-arm discipline's tamper arm).
@@ -165,8 +165,7 @@ fn k2_tamper_without_renorm_the_weights_lose_their_mass() {
     let tampered: f32 = pool[..2].iter().map(|&i| exps[i] / total).sum();
     assert!(
         tampered < 0.99,
-        "the un-renormalized mass is deficient ({})",
-        tampered
+        "the un-renormalized mass is deficient ({tampered})"
     );
 }
 
@@ -252,8 +251,7 @@ fn k3_tamper_dropping_the_exclusion_double_reads_the_overlap() {
     let overlap = tampered.iter().filter(|k| **k >= rt).count();
     assert!(
         overlap > 0,
-        "the un-excluded selection double-reads {} recent keys",
-        overlap
+        "the un-excluded selection double-reads {overlap} recent keys"
     );
     let _ = law_list;
 }

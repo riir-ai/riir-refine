@@ -340,7 +340,7 @@ fn poll_observes_the_held_transfer_later() {
             rule_id: "failed-transfer-release-deferred-behind-quiescence-event".to_string(),
             name: "a failed transfer over shared/pinned buffers is TWO decisions on TWO clocks: the keys fail NOW (cache state, the caller's thread) but the buffers return to the free pool only after the I/O side sets a quiescence event proving it can no longer touch them — releasing at failure time hands a still-being-written buffer to the next allocation".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"// The failure path frees the chunks back to the pool at once. But
+            buggy_code: r"// The failure path frees the chunks back to the pool at once. But
 // the transfer engine's I/O may still be mid-copy into those chunks
 // (a job in flight at the failure, an engine-side prefetch) — the
 // next allocation gets a buffer whose bytes are still being written.
@@ -378,8 +378,8 @@ impl Manager {
         self.free_pool.pop()
     }
 }
-"#.to_string(),
-            fixed_code: r#"// THE LAW: fail-the-keys-now (cache state), hold-the-chunks-behind-
+".to_string(),
+            fixed_code: r"// THE LAW: fail-the-keys-now (cache state), hold-the-chunks-behind-
 // an-event (buffer custody). The keys leave the cache — lookups miss
 // and a later store allocates a FRESH chunk — while the chunks stay
 // counted as write-pending and OUT of the free pool. The I/O side
@@ -534,7 +534,7 @@ fn partial_failure_holds_only_the_failed_chunks() {
     assert!(m.cache.contains_key(&Key(1)));
     assert_eq!(m.held_gauge, 1);
 }
-"#.to_string(),
+".to_string(),
             context_notes: Some("SUGGESTION-ONLY NotBenchable-by-domain (liveness/correctness class — the defect is torn-data-in-a-reused-chunk, never a latency; the dial9/Batch-136 annotation class). SOURCE: vllm-project/vllm @ a43016526 (the LIVE tip at the T0 re-clone 2026-12-07, IDENTICAL to the verdict pin; Apache-2.0). THE LAW, verbatim at the pin (vllm/v1/kv_offload/tiering/base.py, the TransferResult.deferred_release field): 'Only applicable to failed promotion jobs. Set when the tier\\'s I/O may still write into the primary chunks of the failed keys: the manager fails those keys now but defers releasing their chunks to the free pool until the tier sets the event. The tier may set it from any thread, once its I/O can no longer touch those chunks; the manager applies the release on its own polling path.' + the manager\\'s defer_write_release doc (tiering/manager.py): 'Fail pending writes like complete_write(False), deferring the release. The keys leave the cache (lookups miss and a later store allocates a fresh chunk), while the chunks stay counted as write-pending and out of the free pool. Returns the deferred chunk ids, to be passed to release_deferred_write once the writer can no longer touch them.' + the custody assertion: 'Every key must still be pending, or a chunk the tier may still write to would go unheld.' THE ATOM: failure is a CACHE-STATE decision (now, on the caller\\'s thread); buffer custody is an I/O-QUIESCENCE decision (later, on the I/O\\'s evidence) — the pool must follow the I/O\\'s clock, never the failure\\'s. The hold is MEASURED and bounded upstream (a DEFERRED_RELEASE_CHUNKS gauge + a DEFERRED_RELEASE_HOLD histogram), never an unaccounted leak. RUST SHAPE: fail_write_deferred removes the keys (fresh chunk on the next store), pushes (chunk_ids, Event) onto a deferred list; poll drains the events set by the I/O side (Arc<AtomicBool> release/acquire) and only then extends the free pool. REGIME: async transfer engines over SHARED or PINNED buffers (RDMA, GPUDirect, io_uring registered buffers, DMA engines) whose failed jobs return buffers to a pool the next allocation draws from. ANTI-REGIMES: buffers the I/O never touched (allocation failure before submit — release now); single-threaded engines where the failure return proves quiescence by order (the event is redundant); per-job private buffers (nothing shared to corrupt). DEDUP (live greps at HEAD 2026-12-07, 3+ vocabularies): the event-gated pool-return axis has 0 owners ('release deferred|reset flush' zero hits; 'deferred release' sole hit gpu_70; 'free pool' hits are gpu_111 prose + tests + entries_54 prose) — gpu_70 deferred-block-release owns release SCHEDULING at a fixed per-step seam (compose: ours is gated on an I/O-side EVENT, not a step boundary — the event is the addition); gpu_63 cross-queue-output-retention-until-completion owns retention-until-a-completion-event for ALLOCATOR hazards (compose: the event-gated hold is the shared shape, ours the buffer-POOL return, theirs the allocator lifetime); gpu_111 drain-device-work-before-free owns the device-teardown drain (compose); the device-side family gpu_118 ipc-pin-on-failure composes — all cited in-rule per the verdict\\'s compose-not-merge gate, never merged. T0b PINNING TESTS (read before authoring): tests/v1/kv_offload/tiering/test_tiering_offloading.py — test_deferred_release_misses_but_holds_chunks_until_released ('A deferred release fails the keys at once but keeps their chunks out of the pool until the tier sets the event': lookups MISS at once; num_deferred_release_chunks == 2; free pool unchanged until _release(events); the DEFERRED_RELEASE_HOLD histogram count lands AFTER release), test_deferred_release_restore_gets_a_fresh_chunk, test_deferred_release_partial_failure_holds_only_failed_chunks. UPSTREAM: present at the pin. Fixture: b461_perf_fixtures.rs f461_r2a-r2c. Plan 445 / Research 478. Batch 461. RIDER (Batch 474 T2 / Plan 452 / Research 486 face 11 — the IMMEDIATE TWO-SIDED RELEASE contrast, PcificLtd/perence @ 72e5739f161b5900a9305ee667d2bcfee42be761, MIT, crates/qwen4-rdma/src/queues.rs, quotes verified at the pin): the RdmaStagedQueue's Stage-1 bootstrap `bootstrap_next` (:165-281) releases on EVERY partial-failure arm BOTH SIDES at once — the local side `self.release_prefill_resources(local_match.checkpoint_node_id, &src_kv_page_ids, None)` (the fn at :142 un-pins the radix node + releases the retained KV pages + the SSM slot) AND the peer side `let _ = decode.abort_pending_transfer(&req.request_id)` (five arms: :197 the pin failure, :212 the evict failure, :224 the page-retain failure, :237 the page-allocation failure, :250 the SSM-slot failure) — and the source's own test pins the contract: `partial_rdma_write_failure_releases_prefill_kv_and_ssm_resources` (:1371). THE CONTRAST IS THE CONTENT, composed never merged with this rule's quiescence-deferred law: perence releases IMMEDIATELY because its failure arms are LOCAL-RESOURCE failures (radix pin, pool allocation — nothing is in flight over the wire yet, the peer holds only a preallocation, so abort is safe at once); THIS rule defers the release behind the quiescence event because its failures are I/O failures where the buffer may still be WRITTEN (the write owns the buffer until the tier says otherwise) — the deciding axis is whether any in-flight side effect still guards the resource; a Stage-2 wire failure mid-layer-push belongs to the stalled/failed-transfer family (entries_133 R1/R2 cited there), not to this bootstrap lane. Also the immediate-release shape is the OUTBOUND-PR-facing face: an abort ack failure still best-effort (`let _ =` — the peer abort is attempted, never propagated over the local failure). Plan 452 T2.3 / Research 486 face 11. Batch 474 T2 rider.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -544,7 +544,7 @@ fn partial_failure_holds_only_the_failed_chunks() {
             rule_id: "reset-holds-promotions-until-workers-flushed-miss-not-retry".to_string(),
             name: "a cache reset across worker processes holds promotions until every worker reports flush, and while the hold is armed a missing key answers MISS (recompute) never RETRY (stall): a worker may still write a freed primary chunk for a job in flight at the reset, so no promotion may fill one — and RETRY would stall both sides until the hold lifts".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"// Two defects in one reset path. (1) Promotions fill freed primary
+            buggy_code: r"// Two defects in one reset path. (1) Promotions fill freed primary
 // slots DURING the hold — the slot they fill may still be written by
 // a late worker DMA from a job in flight at the reset. (2) While the
 // hold is armed, a missing key answers RETRY: every consumer stalls
@@ -602,7 +602,7 @@ impl Manager {
         }
     }
 }
-"#.to_string(),
+".to_string(),
             fixed_code: r#"// THE LAW: the hold gates PROMOTIONS (a freed primary slot may still
 // be written by a late worker DMA from a job in flight at the reset —
 // no promotion fills one meanwhile), and while held a missing key
@@ -735,7 +735,7 @@ fn scheduling_ticks_during_the_hold_settle_nothing() {
             rule_id: "evict-running-request-tail-first-protect-prefix".to_string(),
             name: "an eviction policy over prefix-structured chunks gives a running request's chunks TAIL-FIRST candidates (descending token position): the head is the prefix's root and evicting it strands every later chunk — a prefix-ordered consumer cannot reach any of them — while the tail is the only chunk whose loss costs one chunk; finished requests commit recency (normal LRU) FACE (count-neutral, Batch ~522 / Plan 498, lotar/dunno-engine @ 2f7bcb8d Apache-2.0, patches/0085 + metal/0003): the same-turn pre-reply ANCHOR pin twin — keepDecoded/keepReply pin the DEEPEST SAME-TURN pre-reply anchor B (fn findSameTurnAnchor: 'pin the deepest same-turn pre-reply anchor B when B + reply-end at fit alongside borrowed, shared, and reservation-protected entries'; the test's contract: 'Idle older conversation must be evicted; BOTH B (400) and reply end C (430) must survive!') — the eviction DUAL-FIT guard (bytes <= budget AND slots <= most, else the pin declines) and the Metal-side splice guard (store.keep_spliced = s.reuse.spliced and !s.reuse_failed, restored on exit) ride as the same axis's per-turn refinement: entries_129 protects the running request's prefix TAIL-FIRST; the anchor pin protects the LIVE TURN'S CONTINUATION POINT (born-matched, e.born == born) ahead of idle entries — finer-grained identity (same-turn born) than the per-request ordering, compose never merge. Quotes byte-verified at the pin this batch. FACE 2 (count-neutral, Batch ~522 / Plan 498, lotar/dunno-engine @ 2f7bcb8d Apache-2.0, patches/0059): the hot-slot RESIDENCY-MATCH placement twin (TF_INKLING2_HOST_HOT_SLOT) — fn freeSlotFor: 'Pick a free slot, preferring one whose hot GPU KV already holds saved_ptr (exact or longest column prefix), else the emptiest / oldest idle slot so hot conversations stay warm in VRAM.' — the slot-SELECTION axis of the same protect-the-hot-state family: this rule orders EVICTION tail-first; the free-slot pick prefers the slot whose resident GPU KV matches the conversation's saved state by exact-or-longest-prefix (a placement law beside the eviction law; monotone id for resident matching + the async-DMA save stream with the LIFO errdefer drain as the supporting mechanism) — compose never merge. Quotes byte-verified at the pin this batch.".to_string(),
             category: "caching".to_string(),
-            buggy_code: r#"// The eviction pass is request-blind: candidates go in global storage
+            buggy_code: r"// The eviction pass is request-blind: candidates go in global storage
 // order, which under concurrent serving is position-major — every
 // request's HEAD chunk is among the oldest slots. The first n
 // evictions cut the heads off EVERY request: each prefix chain loses
@@ -769,7 +769,7 @@ fn evict_candidates_buggy(policy: &[Policy]) -> Vec<u32> {
 fn prefix_hit(resident: &[bool], p: &Policy, len: u32) -> bool {
     (0..len).all(|i| resident[(p.start + i) as usize])
 }
-"#.to_string(),
+".to_string(),
             fixed_code: r#"// THE LAW: within a RUNNING request the candidates go tail-first
 // (descending token position — 'tails precede heads'); finished
 // requests commit recency at finalization and keep normal order. The

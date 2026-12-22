@@ -1,31 +1,31 @@
-//! Batch 457 rust_perf fixture preflight — the dial9 allocator-contention
+//! Batch 457 `rust_perf` fixture preflight — the dial9 allocator-contention
 //! + thresher transcription (Plan 441 / Research 474; dial9 blog POST-ONLY
-//! the URL the pin, read live 2026-12-06; cetra3/thresher @
-//! `79a87f07f8b898b478bc328da78290a2e51dcac5` dual MIT / Apache-2.0).
-//! Original plain-Rust syntheses — the mechanisms re-authored as neutral
-//! accounting machines, never upstream code, no external deps, no allocator
-//! swap (the batch's R1 is decision-content by model: the validator's
-//! counting global allocator IS the harness's allocator).
+//!   the URL the pin, read live 2026-12-06; cetra3/thresher @
+//!   `79a87f07f8b898b478bc328da78290a2e51dcac5` dual MIT / Apache-2.0).
+//!   Original plain-Rust syntheses — the mechanisms re-authored as neutral
+//!   accounting machines, never upstream code, no external deps, no allocator
+//!   swap (the batch's R1 is decision-content by model: the validator's
+//!   counting global allocator IS the harness's allocator).
 //!
 //! Compiled AND executed BEFORE entry:
 //!   rustc --edition 2021 --test b457_perf_fixtures.rs
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f457_r3a R3 the drift law: per-thread local folds land within
-//!   threshold*handles of the exact total; flush() makes it exact.
-//! - f457_r3b R3 the hard-limit check reads shared+own pending.
-//! - f457_r3c R3 tamper: the SHARED-counter-per-op shape serializes
+//! - `f457_r3a` R3 the drift law: per-thread local folds land within
+//!   threshold*handles of the exact total; `flush()` makes it exact.
+//! - `f457_r3b` R3 the hard-limit check reads shared+own pending.
+//! - `f457_r3c` R3 tamper: the SHARED-counter-per-op shape serializes
 //!   ops (the op log interleaves; the local-fold shape batches them) —
 //!   the mechanism (shared writes only at reconcile) is load-bearing.
-//! - f457_r2a R2 the model profiler: inclusive share of allocator
+//! - `f457_r2a` R2 the model profiler: inclusive share of allocator
 //!   frames counted ONCE per sample; a versioned alias (`cfree@X`)
 //!   normalizes to its base name before matching.
-//! - f457_r4a R4 the watchpoint state machine: threshold crossing
+//! - `f457_r4a` R4 the watchpoint state machine: threshold crossing
 //!   fires ONCE per crossing (re-arm requires a drop below), the
 //!   hard limit refuses past the reserve, the callback's own
 //!   allocations stay inside the reserve it was handed.
-//! - f457_r4b R4 capture-before-kill: the diagnostic runs while the
+//! - `f457_r4b` R4 capture-before-kill: the diagnostic runs while the
 //!   reserve it needs is still free (the "keep memory free to run
 //!   the diagnostic" clause, thresher README motivation verbatim).
 
@@ -61,7 +61,7 @@ impl Accountant {
         )
     }
     /// One accounting op. LOCAL: touch only the pending cell; SHARED:
-    /// fetch_add the shared total (the anti-pattern arm).
+    /// `fetch_add` the shared total (the anti-pattern arm).
     fn op(&self, delta: isize, mode: Mode) {
         self.op_log.borrow_mut().push(match mode {
             Mode::Local => "local",
@@ -109,8 +109,8 @@ fn f457_r3a_local_folds_bounded_and_flush_exact() {
     // reduced to 64 (the law, not the constant, is under test).
     const HANDLES: usize = 3;
     const BATCH: isize = 64;
-    let mut accounts = Vec::new();
-    let mut shareds = Vec::new();
+    let mut accounts = Vec::with_capacity(HANDLES);
+    let mut shareds = Vec::with_capacity(HANDLES);
     for _ in 0..HANDLES {
         let (a, s, _) = Accountant::new(BATCH);
         accounts.push(a);
@@ -212,7 +212,7 @@ fn f457_r3c_shared_counter_per_op_serializes_the_log() {
 /// A model flame-graph aggregator: inclusive share of samples whose
 /// stack CONTAINS a matching frame, nested matches counted once per
 /// sample; versioned aliases normalize to the base name first.
-fn norm<'a>(f: &'a str) -> &'a str {
+fn norm(f: &str) -> &str {
     // `cfree@GLIBC_2.17` -> `cfree` (a symbol version suffix, not
     // a different function — the blog's own under-count trap).
     match f.split_once('@') {

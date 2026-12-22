@@ -1,4 +1,4 @@
-//! Batch 483 rust_perf fixture preflight — the flint build-driver
+//! Batch 483 `rust_perf` fixture preflight — the flint build-driver
 //! distill (Plan 451 / Research 485). Source: Ataraxy-Labs/flint @
 //! `e68e3673b69486d32b3b265d0ca20d8edafbaf18` (MIT, v0.1.3; T0 re-clone
 //! 2026-12-10, HEAD == pin verified). ORIGINAL MODELS ONLY — every LAW
@@ -13,26 +13,26 @@
 #![allow(dead_code)]
 //!
 //! Arms (the four-arm discipline per rule):
-//! - f483_r1a  exhaustive equivalence, IEEE: the bitwise model, the
+//! - `f483_r1a`  exhaustive equivalence, IEEE: the bitwise model, the
 //!   nibble-table model and the 256-entry byte-table model agree
 //!   bit-identically across ALL 256 byte values × 256 initial states ×
 //!   several message lengths (messages built programmatically), plus
 //!   the known-answer anchor CRC-32("123456789") = 0xCBF43926.
-//! - f483_r1b  the Castagnoli arm: the same equivalence sweep at
-//!   0x82F6_3B78 + the CRC-32C known answer 0xE3069283 for "123456789".
-//! - f483_r1c  the second-index-from-original-state clause: the IEEE
+//! - `f483_r1b`  the Castagnoli arm: the same equivalence sweep at
+//!   `0x82F6_3B78` + the CRC-32C known answer 0xE3069283 for "123456789".
+//! - `f483_r1c`  the second-index-from-original-state clause: the IEEE
 //!   shortcut derived from the ORIGINAL state stays bit-identical; the
 //!   shortcut applied to the WRONG state (the post-first-lookup state)
 //!   and the shortcut applied to Castagnoli (the polynomial the source
 //!   refuses via its `if poly == 0xedb8_8320` gate) both diverge on
 //!   multi-lookup inputs — the clause is load-bearing, pinned.
-//! - f483_r1d  the byte-input gate: a per-bit stream CRC (one bit at a
+//! - `f483_r1d`  the byte-input gate: a per-bit stream CRC (one bit at a
 //!   time, the bit folded into the feedback) is handled correctly by
 //!   the BITWISE form — it reproduces the byte-fed known answer — while
 //!   the nibble rewrite applied per input element (a bit fed where a
 //!   byte belongs) produces wrong digests. The gate is the rule's
 //!   regime boundary.
-//! - f483_r1e  the one-cache-line layout law: the 16-entry u32 table is
+//! - `f483_r1e`  the one-cache-line layout law: the 16-entry u32 table is
 //!   exactly 64 bytes; the 256-entry byte table is 1024 bytes (16×).
 
 // ── f483_r1 models ──────────────────────────────────────────────────────
@@ -125,7 +125,7 @@ mod r1 {
     /// is (i << 2) & 15 for that polynomial, so both table loads issue
     /// together instead of serializing on the first lookup's result.
     /// Every other polynomial keeps the sequential index (the source
-    /// computes the shortcut ONLY for 0xEDB8_8320).
+    /// computes the shortcut ONLY for `0xEDB8_8320`).
     pub fn step_byte_nibble(state: u32, byte: u8, ieee: bool) -> u32 {
         let table: &[u32; 16] = if ieee { &T4_IEEE } else { &T4_CASTAGNOLI };
         let original = state ^ u32::from(byte);

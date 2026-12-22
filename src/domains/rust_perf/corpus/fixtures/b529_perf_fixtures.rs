@@ -1,4 +1,4 @@
-//! Batch 529 rust_perf fixture preflight — the mlx-serve PR #1692 delta
+//! Batch 529 `rust_perf` fixture preflight — the mlx-serve PR #1692 delta
 //! batch (Plan 526 / Research 526). Source: ddalcu/mlx-serve PR #1692 @
 //! pin 77306c71d3e6b85711c0fe2f8af35250b40ffc76 (MIT in-tree, head-2
 //! verified; T0 re-clone 2026-12-15, all ten verdict quote sites
@@ -12,36 +12,36 @@
 //! at the standalone gate.
 //!
 //! Arms:
-//! - f529_p1  R-A the tombstone drop + next-bind coalescing: N drops →
+//! - `f529_p1`  R-A the tombstone drop + next-bind coalescing: N drops →
 //!   ZERO move ops between drops (the counter arm — the falsifier: any
 //!   per-drop repack shape reads N−1 repacks), the next bind compacts
 //!   contiguous runs in ≤ #runs slices with values bit-equal, a
 //!   non-contiguous survivor set produces per-run slices never a full
 //!   rebuild, the last-live drop frees immediately.
-//! - f529_p2  R-C the freeze + private tail: restore ≥ splitMin aliases
+//! - `f529_p2`  R-C the freeze + private tail: restore ≥ splitMin aliases
 //!   the donor read-only (pointer-identity arm), the first write
-//!   allocates tail-only, billing counts prefix + tail_cap (the
+//!   allocates tail-only, billing counts prefix + `tail_cap` (the
 //!   falsifier: billing the FULL restored capacity = the warm
 //!   double-count defect), a below-threshold restore keeps the
 //!   incumbent copy posture, a sliding-shaped entry refuses the split
 //!   (the when-not arm).
-//! - f529_p3  R-D the same-tick commit selection: the upstream tables
+//! - `f529_p3`  R-D the same-tick commit selection: the upstream tables
 //!   verbatim ([100,100,900] @ 1000 → {f,t,t}; entry-cap-only @ 4×100
 //!   cap 2 → newest two; {200,900,100} budget 500 eligible {t,t,f} →
 //!   {f,t,f} — an ineligible final slot consumes no budget, a single
 //!   entry larger than budget still commits) + the falsifier
 //!   (oldest-first ordering reproduces the evict-each-other defect).
-//! - f529_p4  R-E the liveness hold: the truth table (fits → admit;
+//! - `f529_p4`  R-E the liveness hold: the truth table (fits → admit;
 //!   !fits + company → held; !fits + alone → does-not-fit — the
 //!   falsifier: the timed posture refuses a lone request that company
 //!   would have admitted one tick later), the batch-continues arm (the
 //!   held head leaves the rest runnable), the drain arm (the batch
 //!   drains behind a persistently-held head).
-//! - f529_p5  R-F the provisional-append scratch: draft steps mutate
+//! - `f529_p5`  R-F the provisional-append scratch: draft steps mutate
 //!   ONLY the scratch (clone-counter arm: zero authoritative clones
 //!   mid-chain vs one-per-step for the COW form), commit folds ONCE on
 //!   the outcome, the declined gate folds cleanly to the fallback
-//!   BEFORE further mutation, the cap gate refuses past MAX_CHAIN, the
+//!   BEFORE further mutation, the cap gate refuses past `MAX_CHAIN`, the
 //!   falsifier (any arm touching the authoritative buffer mid-chain
 //!   reads clones > 0 before the fold).
 
@@ -358,7 +358,7 @@ fn select_same_tick_commits(
 /// the DEFECT: commit in turn, evicting at each commit's own moment —
 /// an early commit's entry can be evicted by a later commit before any
 /// consumer observes it: the commit WORK was performed and discarded.
-/// Returns (survivors, wasted_commit_work).
+/// Returns (survivors, `wasted_commit_work`).
 fn commit_in_turn(
     max_entries: usize,
     max_bytes: u64,

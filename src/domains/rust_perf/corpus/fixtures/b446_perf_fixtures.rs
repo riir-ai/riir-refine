@@ -1,11 +1,11 @@
-//! Batch 446 rust_perf fixture preflight — the turso VDBE/mvcc/io distill
+//! Batch 446 `rust_perf` fixture preflight — the turso VDBE/mvcc/io distill
 //! (Plan 435 / Research 468, tursodatabase/turso @
 //! `453b59dcc6e3e78c4904c221abbd9579a8b7738b`, MIT; tip == pin at the batch
 //! T0 re-clone 2026-12-02 — `rev-list --count pin..HEAD` = 0, NO two-pin
 //! diff owed, every Research-468 quote re-verified byte-exact at the same
 //! sha). Original plain-Rust syntheses — the mechanisms' LAWS transcribed,
 //! never upstream code. Deterministic integer/order fixtures — no wall
-//! clock, no real io_uring ring, no real fsync.
+//! clock, no real `io_uring` ring, no real fsync.
 //!
 //! Compiled AND executed BEFORE entry:
 //! `rustc --edition 2021 --test b446_perf_fixtures.rs`

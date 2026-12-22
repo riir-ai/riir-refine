@@ -40,7 +40,7 @@ fn scores_full(rows: usize, cols: usize) -> Vec<Vec<f32>> {
         .map(|r| {
             (0..cols)
                 .map(|c| {
-                    let bits = (r.wrapping_mul(2654435761) ^ c.wrapping_mul(40503)) & 0xFFFF;
+                    let bits = (r.wrapping_mul(2_654_435_761) ^ c.wrapping_mul(40503)) & 0xFFFF;
                     ((bits as f32 / 65535.0) * 4.0) - 2.0
                 })
                 .collect::<Vec<f32>>()
@@ -142,7 +142,7 @@ fn arena_naive(lb: usize, t: usize, row_words: usize) -> Vec<u64> {
 
 /// R2 opt: ONE arena row set per CODE layer (Lc = Lb*T/Tc rows); the Tc slots
 /// of a block alias it. Slot reads go through the SAME slot-indexed
-/// indirection (code_layer_of), so consumers keep their addressing.
+/// indirection (`code_layer_of`), so consumers keep their addressing.
 fn arena_aliased(lb: usize, t: usize, tc: usize, row_words: usize) -> Vec<u64> {
     let lc = lb * t / tc;
     vec![0u64; lc * row_words]
@@ -263,6 +263,7 @@ impl Bundle {
             }
             tables.push(per_slot);
         }
+        tables.shrink_to_fit();
         tables
     }
 }
@@ -458,7 +459,7 @@ fn r4_graph_fallback_coverage_ladder() {
     }
 }
 
-/// R5: byte address = block_index * block_bytes + offset. Blocks live in a
+/// R5: byte address = `block_index` * `block_bytes` + offset. Blocks live in a
 /// pool of 2^31+ bytes. `wrapping_mul` MODELS release-mode i32 arithmetic
 /// (debug overflow checks would panic — the wrap is the hazard class).
 fn address_i32_wrapping(block: i32, block_bytes: i32, offset: i32) -> i32 {

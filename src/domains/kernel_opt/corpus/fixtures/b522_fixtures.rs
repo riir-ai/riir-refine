@@ -1,14 +1,14 @@
-//! Batch ~522 kernel_opt + rust_perf fixture preflight — the dunno-engine
+//! Batch ~522 `kernel_opt` + `rust_perf` fixture preflight — the dunno-engine
 //! transcription batch (Plan 498). Source: lotar/dunno-engine @ `2f7bcb8d`
 //! (v1.0.2, Apache-2.0) — patches/0071 (R1), patches/0075 (R2),
-//! patches/0084 (R3), proxy/dunno_proxy.py (R4). T0 clone
+//! patches/0084 (R3), `proxy/dunno_proxy.py` (R4). T0 clone
 //! `.raw/dunno-engine` 2026-12-14 — tip == verdict pin EXACT, quotes
 //! byte-verified at the pin.
 //!
 //! ORIGINAL plain-Rust syntheses — zero upstream source pasted (the
 //! corpus convention; the anchors are Zig/CUDA/Python, never quoted
-//! here as code). All four rules are NotBenchable (the wins live in
-//! sm_120 CUDA decode shapes, CUDA driver refusal paths, and served
+//! here as code). All four rules are `NotBenchable` (the wins live in
+//! `sm_120` CUDA decode shapes, CUDA driver refusal paths, and served
 //! agent traffic the validator cannot host — the Batch-136 taxonomy
 //! posture); these arms ARE the fixture surface, never a GPU timing
 //! claim. Compiled AND executed BEFORE entry:
@@ -17,49 +17,49 @@
 //!
 //! Arms (the four rules; the four-arm discipline carries a tamper per
 //! law):
-//! - f522_r1a  `idle-warp-collaborative-decode-reshape-tiny-tiles`:
+//! - `f522_r1a`  `idle-warp-collaborative-decode-reshape-tiny-tiles`:
 //!   the admission premise (3..24 pairs) and the phase split's exact
 //!   cover — warp w's key pairs {2w, 2w+1} partition the 64-key tile,
 //!   warp w's N-tiles 32w..32w+31 partition the 128 output dims.
-//! - f522_r1b  the smem re-derivation: 37.25 KiB (2 CTAs/SM) —
+//! - `f522_r1b`  the smem re-derivation: 37.25 KiB (2 CTAs/SM) —
 //!   derived from the split, never a knob.
-//! - f522_r1c  the exact cross-warp merge: strict > keeps the lower
+//! - `f522_r1c`  the exact cross-warp merge: strict > keeps the lower
 //!   index on ties; the merged max equals the single-warp pass — the
 //!   tamper arm (>= merge) flips tie winners.
-//! - f522_r1d  the mode ladder: mode 1 (64-key, CTA-scaling) on
+//! - `f522_r1d`  the mode ladder: mode 1 (64-key, CTA-scaling) on
 //!   >= 96 SMs, mode 2 (256-key, 0-ULP) both arms — env 0 = off.
-//! - f522_r2a  `typed-graph-refusal-self-heal-cap-cooldown`: the
+//! - `f522_r2a`  `typed-graph-refusal-self-heal-cap-cooldown`: the
 //!   recoverable set is the CLOSED pair (NotPermitted/OOM recover;
-//!   KernelFault propagates) — the typed gate.
-//! - f522_r2b  the ladder: shed-half → floor-bounded cap tighten
+//!   `KernelFault` propagates) — the typed gate.
+//! - `f522_r2b`  the ladder: shed-half → floor-bounded cap tighten
 //!   min(cur, max(8, remaining)) → retry once → cooldown on second
 //!   refusal; eager serves while parked.
-//! - f522_r2c  the counted-bounded log: refusals always counted,
+//! - `f522_r2c`  the counted-bounded log: refusals always counted,
 //!   logged at <= 4 or every 64th — the tamper arm (a gate missing the
 //!   % 64 arm floods or silences).
-//! - f522_r2d  evict-before-capture: peak held never exceeds the cap
+//! - `f522_r2d`  evict-before-capture: peak held never exceeds the cap
 //!   AT the capture attempt; sticky per-key refusal stops re-attempts.
-//! - f522_r3a  `provenance-gated-majority-emission-lock`: the
+//! - `f522_r3a`  `provenance-gated-majority-emission-lock`: the
 //!   three-class matrix — self-run never locks, xscribe locks only
 //!   the copied token, novel locks only outside think.
-//! - f522_r3b  the self-run detector: period-1 run (>= 3 identical
+//! - `f522_r3b`  the self-run detector: period-1 run (>= 3 identical
 //!   tail tokens) and period-2..4 self-repetition classify SELF before
 //!   any suffix hit — the tamper arm (a detector without the
 //!   period-1 clause classifies a `aaaa` run clean).
-//! - f522_r3c  the emission gate: exact top-1 (strict >, lower-index
+//! - `f522_r3c`  the emission gate: exact top-1 (strict >, lower-index
 //!   ties) + the partition bound z <= 2.0 (p1 >= 0.5); PROB = 1/z.
-//! - f522_r3d  gated-off is structural: pad == 0 never reaches the
-//!   helper (the emission_gate predicate) — byte-identical baseline.
-//! - f522_r4a  `nested-monotone-watermark-compaction-attempt-isolated`:
+//! - `f522_r3d`  gated-off is structural: pad == 0 never reaches the
+//!   helper (the `emission_gate` predicate) — byte-identical baseline.
+//! - `f522_r4a`  `nested-monotone-watermark-compaction-attempt-isolated`:
 //!   the frontier is step-quantized (multiples of STEP) and monotone
 //!   (never moves backward).
-//! - f522_r4b  the min-yield gate: an advance below MIN_YIELD_CHARS
+//! - `f522_r4b`  the min-yield gate: an advance below `MIN_YIELD_CHARS`
 //!   returns None (nothing moves) — priced and refused.
-//! - f522_r4c  the length-regression reset: a frontier past the
+//! - `f522_r4c`  the length-regression reset: a frontier past the
 //!   eligible window resets to (0,0,0) — the tamper arm (without the
 //!   guard a short attempt inherits the stale frontier).
-//! - f522_r4d  the nested clamp: e1 >= e2 >= e3 strictly decreases
-//!   toward the tail; anchors (head, first-user, last KEEP_TAIL)
+//! - `f522_r4d`  the nested clamp: e1 >= e2 >= e3 strictly decreases
+//!   toward the tail; anchors (head, first-user, last `KEEP_TAIL`)
 //!   stay verbatim.
 
 #![allow(dead_code)]
@@ -214,17 +214,14 @@ impl GraphCache {
         while self.held.len() >= self.cap_cur && !self.held.is_empty() {
             let _ = self.held.remove(0);
         }
-        match fail {
-            Some(e) => {
-                if e == GraphErr::KernelFault {
-                    self.sticky_failed.insert(key);
-                }
-                Err(e)
+        if let Some(e) = fail {
+            if e == GraphErr::KernelFault {
+                self.sticky_failed.insert(key);
             }
-            None => {
-                self.sticky_failed.remove(&key);
-                Ok(Exec)
-            }
+            Err(e)
+        } else {
+            self.sticky_failed.remove(&key);
+            Ok(Exec)
         }
     }
     fn note_refusal(&mut self) {

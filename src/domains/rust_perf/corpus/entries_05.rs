@@ -1118,7 +1118,7 @@ fn weight_tile_consumption_order_bench_spec() -> BenchSpec {
 fn bitplane_transpose_repeated_predicate_scan_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![10_000, 100_000, 1_000_000],
-        harness: r#"
+        harness: r"
 const SCANS: usize = 64;      // scans per timed call (amortization regime)
 const BIT_CAP: u64 = 100;     // values in [0, 100) -> b = 7 planes
 const THRESHOLD: u32 = 50;    // ~50% selectivity
@@ -1216,7 +1216,7 @@ pub fn run_fixed(input: &Input) {
     std::hint::black_box(total);
     debug_assert_eq!(total, input.expected_per_scan * SCANS as u64);
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1232,7 +1232,7 @@ pub fn run_fixed(input: &Input) {
 fn serialize_once_byte_buffer_store_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 100_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub struct Entry {
         pub name: Box<str>,
@@ -1316,7 +1316,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(total + buf.len());
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1443,7 +1443,7 @@ pub fn run_fixed(input: &Input) {
 fn filter_before_expensive_transform_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 30_000, 300_000],
-        harness: r#"
+        harness: r"
 pub struct Doc {
     pub published: bool,
     pub body: [u64; 8],
@@ -1520,7 +1520,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(touch);
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1537,7 +1537,7 @@ pub fn run_fixed(input: &Input) {
 fn decision_projection_before_construction_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 30_000, 300_000],
-        harness: r#"
+        harness: r"
 pub struct Item {
     pub tags: [u32; 8],
 }
@@ -1604,7 +1604,7 @@ pub fn run_buggy(input: &Input) {
 pub fn run_fixed(input: &Input) {
     std::hint::black_box(fixed::count_hot(&input.items, input.hot));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1620,7 +1620,7 @@ pub fn run_fixed(input: &Input) {
 fn mir_destprop_branch_site_merge_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 100_000, 1_000_000],
-        harness: r#"
+        harness: r"
 pub type Handler = fn(&mut u64, u64);
 
 #[inline(never)]
@@ -1692,7 +1692,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(s);
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1710,7 +1710,7 @@ pub fn run_fixed(input: &Input) {
 fn dispatch_handler_pair_hoist_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 100_000, 1_000_000],
-        harness: r#"
+        harness: r"
 pub type Handler = fn(u64) -> u64;
 
 #[inline(never)]
@@ -1775,7 +1775,7 @@ pub fn run_buggy(input: &Input) {
 pub fn run_fixed(input: &Input) {
     std::hint::black_box(run_hoisted(&input.ops, &input.xs));
 }
-"#
+"
         .to_string(),
     }
 }

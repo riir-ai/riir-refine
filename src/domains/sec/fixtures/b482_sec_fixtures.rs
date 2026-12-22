@@ -1,6 +1,6 @@
-//! Batch 482 sec fixture preflight — the prometheus/client_rust
+//! Batch 482 sec fixture preflight — the `prometheus/client_rust`
 //! constructor-validation rule (Plan 461 / Research 495). Source:
-//! prometheus/client_rust @
+//! `prometheus/client_rust` @
 //! `d363408a0bb780765e9e9f32a75bba0c3e51500a` (dual Apache-2.0/MIT).
 //! ORIGINAL MODELS ONLY — the transcription law: original reproductions
 //! of the MECHANISM, zero source pasted.
@@ -10,18 +10,18 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (the four-arm discipline):
-//! - f482_r2a  the sorted control: the VALIDATED constructor accepts
+//! - `f482_r2a`  the sorted control: the VALIDATED constructor accepts
 //!   strictly-ascending bounds; every downstream consumer may rely on
 //!   the ascending ladder.
-//! - f482_r2b  the mis-classification arm: the UNVALIDATED constructor
+//! - `f482_r2b`  the mis-classification arm: the UNVALIDATED constructor
 //!   with the caller-supplied unsorted input [100.0, 10.0, 1.0]
 //!   mis-classifies observations (the first bound >= v in VEC order)
 //!   AND emits a non-ascending `le` ladder — the spec-invalid wire
 //!   form (both silent).
-//! - f482_r2c  the duplicate-bounds arm: [5.0, 5.0] accepted silently
+//! - `f482_r2c`  the duplicate-bounds arm: [5.0, 5.0] accepted silently
 //!   by the unvalidated constructor; the validated one refuses with
-//!   the typed DuplicateBound.
-//! - f482_r2d  the tamper: the downstream cumulative-delta consumer —
+//!   the typed `DuplicateBound`.
+//! - `f482_r2d`  the tamper: the downstream cumulative-delta consumer —
 //!   bucket counts derived from successive cumulative differences —
 //!   reads WRONG (zero/negative-class) counts from the non-ascending
 //!   ladder, while the validated constructor refused the input up

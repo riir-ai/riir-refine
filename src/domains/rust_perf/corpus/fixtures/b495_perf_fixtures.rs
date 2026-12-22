@@ -1,4 +1,4 @@
-//! Batch 495 rust_perf fixture preflight — the egui/epaint UI-render
+//! Batch 495 `rust_perf` fixture preflight — the egui/epaint UI-render
 //! transcription (Plan 450 / Research 484). Source: github.com/emilk/egui
 //! @ `9ef547976b77601154a42f8f6da21349c274b461` (MIT OR Apache-2.0;
 //! quotes verified at the clone 2026-12-12, HEAD == pin; ORIGINAL MODELS
@@ -10,32 +10,32 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f495_r1a  the sweep-first f64 equivalence for R1: over a bounded
+//! - `f495_r1a`  the sweep-first f64 equivalence for R1: over a bounded
 //!   grid, the f32 hypot arm AND the f32 bounded-sqrt arm are swept
 //!   against an f64 hypot reference on BOTH the length value and the
-//!   normalized() output components; the measured max-ulp band is
+//!   `normalized()` output components; the measured max-ulp band is
 //!   PRINTED and pinned in the header (pin-from-sweep, target ≤ 2 ulp).
-//! - f495_r1b  the anti-regime census: near-zero deltas planted — the
+//! - `f495_r1b`  the anti-regime census: near-zero deltas planted — the
 //!   sqrt arm degrades (NaN/0) while hypot stays exact, AND the rule's
 //!   floor gate refuses there (the gated form matches hypot exactly).
-//! - f495_r1c  the overflow-ceiling rationale: magnitudes far below the
+//! - `f495_r1c`  the overflow-ceiling rationale: magnitudes far below the
 //!   f32 square limit are the regime; the gate is off in the hot band.
-//! - f495_r1d  the rot90-chain consumer identity: the normalized+rot90
+//! - `f495_r1d`  the rot90-chain consumer identity: the normalized+rot90
 //!   chain (the tessellator's per-point shape) is drift-bounded end to
 //!   end vs the f64 reference through the whole stroke pipeline.
-//! - f495_r2a  the prerasterized-disc substitution: a hit radius draws
+//! - `f495_r2a`  the prerasterized-disc substitution: a hit radius draws
 //!   4 vertices / 6 indices; a miss falls back to the fan (the honest
 //!   baseline) with the fan's own vertex count; both meshes stay valid.
-//! - f495_r2b  the cutoff arithmetic: radius·2^0.25 band assignment
+//! - `f495_r2b`  the cutoff arithmetic: radius·2^0.25 band assignment
 //!   (the source's constant) — each radius maps to the expected disc;
 //!   the boundary case lands in the correct band.
-//! - f495_r2c  the anti-regime: an all-miss population (radii outside
+//! - `f495_r2c`  the anti-regime: an all-miss population (radii outside
 //!   every band) keeps the fan everywhere — the lookup never lies.
-//! - f495_r4a  the subpixel-bin cardinality collapse: many distinct
+//! - `f495_r4a`  the subpixel-bin cardinality collapse: many distinct
 //!   fractions → ≤ 4 bins per axis; the binned key count is bounded.
-//! - f495_r4b  the sign-handling boundary: negative fractions bin to
+//! - `f495_r4b`  the sign-handling boundary: negative fractions bin to
 //!   the mirrored set; the integral part never drifts.
-//! - f495_r4c  the carve: the exempt class (CJK/color) takes exactly
+//! - `f495_r4c`  the carve: the exempt class (CJK/color) takes exactly
 //!   ONE key regardless of fractions — the anti-explosion arm.
 //!
 //! Cell (R1): `examples/b495_egui_hypot_cell.rs` — the pre-registered
@@ -94,7 +94,7 @@ mod r1 {
         sa.abs_diff(sb)
     }
 
-    /// f495_r1a — the sweep-first f64 equivalence over a bounded grid:
+    /// `f495_r1a` — the sweep-first f64 equivalence over a bounded grid:
     /// BOTH arms vs the f64 reference on length AND normalized output.
     /// The measured band is asserted against the pre-registered target
     /// (≤ 2 ulp) and the exact measured maxima are PRINTED (pin-from-
@@ -134,17 +134,16 @@ mod r1 {
             }
         }
         println!(
-            "f495_r1a sweep: length hypot {} ulp / sqrt {} ulp; normalized hypot {} / sqrt {} ulp (target ≤ 2)",
-            max_len_hypot, max_len_sqrt, max_norm_hypot, max_norm_sqrt
+            "f495_r1a sweep: length hypot {max_len_hypot} ulp / sqrt {max_len_sqrt} ulp; normalized hypot {max_norm_hypot} / sqrt {max_norm_sqrt} ulp (target ≤ 2)"
         );
         // the pre-registered bar: both arms inside 2 ulp f32 on the
         // bounded grid (vs the f64 reference, never arm-to-arm).
-        assert!(max_len_sqrt <= 2, "bounded-sqrt band {} ulp > 2", max_len_sqrt);
-        assert!(max_norm_sqrt <= 2, "bounded-sqrt normalized band {} ulp > 2", max_norm_sqrt);
-        assert!(max_len_hypot <= 1, "hypot drifted from the f64 reference: {}", max_len_hypot);
+        assert!(max_len_sqrt <= 2, "bounded-sqrt band {max_len_sqrt} ulp > 2");
+        assert!(max_norm_sqrt <= 2, "bounded-sqrt normalized band {max_norm_sqrt} ulp > 2");
+        assert!(max_len_hypot <= 1, "hypot drifted from the f64 reference: {max_len_hypot}");
     }
 
-    /// f495_r1b — the anti-regime census: near-zero deltas. The raw
+    /// `f495_r1b` — the anti-regime census: near-zero deltas. The raw
     /// sqrt form DEGRADES (0 or NaN); hypot stays exact; the RULE's
     /// gated form matches hypot exactly (the refusal works).
     pub fn f495_r1b() {
@@ -158,13 +157,12 @@ mod r1 {
         assert!(hypot_exact > 0.0, "hypot stays exact near zero");
         assert!(
             raw_sqrt == 0.0 || raw_sqrt.is_nan(),
-            "the raw sqrt arm degrades near zero (got {})",
-            raw_sqrt
+            "the raw sqrt arm degrades near zero (got {raw_sqrt})"
         );
         assert_eq!(gated, hypot_exact, "the floor gate refuses: the gated form matches hypot");
     }
 
-    /// f495_r1c — the overflow ceiling rationale: the hot band's squares
+    /// `f495_r1c` — the overflow ceiling rationale: the hot band's squares
     /// are far from the f32 limit, so the bounded form is exact-range
     /// there; a magnitude NEAR the edge would overflow (documented by
     /// the refusal — the rule's domain excludes it).
@@ -179,7 +177,7 @@ mod r1 {
         assert!(huge * huge == f32::INFINITY, "the ceiling is real: beyond it the sqrt form overflows");
     }
 
-    /// f495_r1d — the consumer chain identity: normalized + rot90 end to
+    /// `f495_r1d` — the consumer chain identity: normalized + rot90 end to
     /// end over a stroke, the bounded chain vs the f64 reference chain,
     /// drift bounded along the whole pipeline.
     pub fn f495_r1d() {
@@ -203,8 +201,8 @@ mod r1 {
             let refy = -(rx / rl);
             max_ulp = max_ulp.max(ulp_diff(r90x, refx as f32)).max(ulp_diff(r90y, refy as f32));
         }
-        println!("f495_r1d rot90-chain max drift: {} ulp", max_ulp);
-        assert!(max_ulp <= 4, "the consumer chain drift {} ulp beyond the pipeline band", max_ulp);
+        println!("f495_r1d rot90-chain max drift: {max_ulp} ulp");
+        assert!(max_ulp <= 4, "the consumer chain drift {max_ulp} ulp beyond the pipeline band");
     }
 }
 
@@ -254,7 +252,7 @@ mod r2 {
         }
     }
 
-    /// f495_r2a — the substitution: hits draw the quad; misses fall back
+    /// `f495_r2a` — the substitution: hits draw the quad; misses fall back
     /// to the fan with the fan's own count; both meshes stay valid.
     pub fn f495_r2a() {
         let discs = [PreparedDisc { r: 8.0 }, PreparedDisc { r: 16.0 }];
@@ -271,7 +269,7 @@ mod r2 {
         );
     }
 
-    /// f495_r2b — the cutoff arithmetic: radius·2^0.25 assigns bands
+    /// `f495_r2b` — the cutoff arithmetic: radius·2^0.25 assigns bands
     /// (the source's constant); the boundary case lands correctly.
     pub fn f495_r2b() {
         let discs = [PreparedDisc { r: 8.0 }, PreparedDisc { r: 16.0 }, PreparedDisc { r: 32.0 }];
@@ -292,7 +290,7 @@ mod r2 {
         assert!(!tiny, "a radius above every band's reach still draws the fan");
     }
 
-    /// f495_r2c — the anti-regime: an all-miss population keeps the fan
+    /// `f495_r2c` — the anti-regime: an all-miss population keeps the fan
     /// everywhere (the lookup never lies; the gate cost is the only add).
     pub fn f495_r2c() {
         let discs = [PreparedDisc { r: 2.0 }]; // only tiny discs
@@ -363,7 +361,7 @@ mod r4 {
         Key { glyph, x_int, x_bin, y_int, y_bin }
     }
 
-    /// f495_r4a — the cardinality collapse: sweep 64 distinct fractions
+    /// `f495_r4a` — the cardinality collapse: sweep 64 distinct fractions
     /// per axis; the binned key count is bounded (≤ 4 bins × integral
     /// positions), the raw count would be 64× that.
     pub fn f495_r4a() {
@@ -371,8 +369,8 @@ mod r4 {
         let mut raw = std::collections::HashMap::new();
         let mut i = 0usize;
         while i < 64 {
-            let x = 10.0 + (i as f32) * 0.0139; // 64 distinct fractions
-            let y = 20.0 + (i as f32) * 0.0093;
+            let x = 10.0 + (i as f32) * 0.013_9; // 64 distinct fractions
+            let y = 20.0 + (i as f32) * 0.009_3;
             binned.insert(make_key(42, x, y), i);
             raw.insert(((x - x.floor()).to_bits(), (y - y.floor()).to_bits()), i);
             i += 1;
@@ -382,7 +380,7 @@ mod r4 {
         assert!(binned.len() < raw.len(), "binning strictly reduces cardinality here");
     }
 
-    /// f495_r4b — the sign-handling boundary: negative fractions bin to
+    /// `f495_r4b` — the sign-handling boundary: negative fractions bin to
     /// the mirrored set; the integral part never drifts.
     pub fn f495_r4b() {
         // positive side: 0.1 → bin Zero? NO — 0.1 < 0.125 → Zero is the
@@ -404,7 +402,7 @@ mod r4 {
         assert_eq!(b, Bin::One);
     }
 
-    /// f495_r4c — the carve: the exempt class takes one key per ROUNDED
+    /// `f495_r4c` — the carve: the exempt class takes one key per ROUNDED
     /// position regardless of fractions (the anti-explosion arm: 64
     /// distinct fractions collapse to the rounded integral grid, never
     /// 64 rows; the non-exempt sweep in r4a is the contrast).
@@ -412,8 +410,8 @@ mod r4 {
         let mut seen = std::collections::HashSet::new();
         let mut i = 0usize;
         while i < 64 {
-            let x = 10.0 + (i as f32) * 0.0139;
-            let y = 20.0 + (i as f32) * 0.0093;
+            let x = 10.0 + (i as f32) * 0.013_9;
+            let y = 20.0 + (i as f32) * 0.009_3;
             seen.insert(make_key(0x3000, x, y)); // inside the exempt block
             i += 1;
         }

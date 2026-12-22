@@ -11,7 +11,7 @@
 //!
 //! Arms:
 //! - F1 (hardware-work-queue-steals-pending-tiles): the counter-steal arm
-//!   (a global atomic fetch_add hands out work — contended RMW per steal,
+//!   (a global atomic `fetch_add` hands out work — contended RMW per steal,
 //!   every worker pays); the hw-queue arm (the pending set is a hardware
 //!   queue — the steal is one op, zero shared counter); the lane-0
 //!   ownership arm (the async response is decoded by ONE lane and
@@ -45,7 +45,7 @@ use std::sync::{Arc, Mutex};
 
 // ══════════════ shared pipeline machinery (phase-parity gates) ══════════════
 
-/// A barrier modeled as (arrived_count_in_phase, phase). `wait(phase)`
+/// A barrier modeled as (`arrived_count_in_phase`, phase). `wait(phase)`
 /// blocks until the barrier's parity passes `phase`; `arrive()` completes
 /// the current phase.
 #[derive(Default)]
@@ -114,11 +114,11 @@ fn f1() {
             // serial over the stolen CLUSTER (4 tiles per steal)
             for _ci in 0..4 {
                 hw_tiles += 1;
-                if hw_tiles >= tiles as u64 {
+                if hw_tiles >= u64::from(tiles) {
                     break;
                 }
             }
-            if hw_tiles >= tiles as u64 {
+            if hw_tiles >= u64::from(tiles) {
                 break;
             }
         }
@@ -178,7 +178,7 @@ fn hw_try_cancel(next_free: u64, tiles: u32) -> Option<u64> {
 }
 
 fn encode_response(canceled: u32, first_ctaid: u32) -> u64 {
-    (canceled as u64) | ((first_ctaid as u64) << 32)
+    (u64::from(canceled)) | ((u64::from(first_ctaid)) << 32)
 }
 
 fn decode_response(resp: u64) -> (u32, u32) {
@@ -241,8 +241,8 @@ fn f2() {
 
 fn dispatch_checked(m: u64, k: u64, c_len: u64) -> Result<(), String> {
     // checked u64 arithmetic: a wrap cannot falsely pass
-    let need = (m as u64)
-        .checked_mul(k as u64)
+    let need = (m)
+        .checked_mul(k)
         .ok_or_else(|| "m * k overflow".to_string())?;
     if c_len < need {
         Err(format!("c.len() >= m * k violated: {c_len} < {need}"))

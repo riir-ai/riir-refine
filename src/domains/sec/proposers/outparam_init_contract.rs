@@ -339,10 +339,8 @@ fn scan_expr(e: &Expr, scan: &mut WriteScan) {
         }
         Expr::Block(b) => scan_stmts(&b.block.stmts, scan),
         Expr::Unsafe(u) => scan_stmts(&u.block.stmts, scan),
-        Expr::Return(r) => {
-            if let Some(v) = &r.expr {
-                scan_expr(v, scan);
-            }
+        Expr::Return(r) if let Some(v) = &r.expr => {
+            scan_expr(v, scan);
         }
         Expr::Try(t) => scan_expr(&t.expr, scan),
         Expr::Await(aw) => scan_expr(&aw.base, scan),

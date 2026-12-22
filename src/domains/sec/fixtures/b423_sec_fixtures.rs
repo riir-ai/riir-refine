@@ -10,7 +10,7 @@
 //!   rustc --edition 2021 --test b423_sec_fixtures.rs && ./b423_sec_fixtures
 //!
 //! Arms (the four-arm discipline: buggy/fixed/all-safe/tampered per rule):
-//! - F1 (wholesale-env-harvest-to-egress): the enumeration arm (env::vars()
+//! - F1 (wholesale-env-harvest-to-egress): the enumeration arm (`env::vars()`
 //!   folded into one outbound payload — the whole environment ships); the
 //!   named-lookup arm (one var fetched by name is NOT the class); the
 //!   child-env carve-out arm (a copy traced only to a child process's env=
@@ -18,12 +18,12 @@
 //!   filter naming one SAFE var while every other var still rides the same
 //!   payload is the same harvest with a fig leaf).
 //! - F2 (predictable-temp-dir-security-operation): the predictable-name arm
-//!   (a security artifact written to temp_dir under a fixed name — any local
+//!   (a security artifact written to `temp_dir` under a fixed name — any local
 //!   user pre-creates or races it); the unique-exclusive arm (pid/OsRng-salt
-//!   + create_new refusing an existing file); the per-user anti-regime arm
-//!   (a user-owned temp root is not the shared-tmp class); the tamper arm
-//!   (a "unique" name that salts only on collision — check-then-create —
-//!   still races).
+//!   + `create_new` refusing an existing file); the per-user anti-regime arm
+//!     (a user-owned temp root is not the shared-tmp class); the tamper arm
+//!     (a "unique" name that salts only on collision — check-then-create —
+//!     still races).
 //! - F3 (ambiguous-outcome-staging-retention): the definitive-rejection arm
 //!   (cleanup fires on a definitive NO); the ambiguous arm (network error /
 //!   5xx / malformed success / interruption → the staged artifact is
@@ -31,8 +31,8 @@
 //!   path); the blind-retry tamper arm (a retry that doesn't reconcile the
 //!   staged artifact first duplicates it); the idempotent-reconcile arm.
 //! - F4 (auth-header-not-marked-sensitive): the log-leak arm (an
-//!   Authorization header built and inserted without set_sensitive rides
-//!   into debug/trace logs verbatim); the marked arm (set_sensitive(true)
+//!   Authorization header built and inserted without `set_sensitive` rides
+//!   into debug/trace logs verbatim); the marked arm (`set_sensitive(true`)
 //!   before insert redacts it from the log forms); the tamper arm (marking
 //!   AFTER insert doesn't cover the already-cloned header value).
 //! - F5 (package-source-redirection): the redirection arm (a skill adding
@@ -114,8 +114,8 @@ struct TmpFs {
     existing: std::collections::HashSet<String>,
 }
 
-/// The FIXED posture: unique name (pid + entropy salt) + create_new
-/// (O_EXCL) — creation FAILS if the path already exists, so a local
+/// The FIXED posture: unique name (pid + entropy salt) + `create_new`
+/// (`O_EXCL`) — creation FAILS if the path already exists, so a local
 /// attacker's pre-created file (or symlink) cannot be adopted.
 fn create_security_artifact(fs: &mut TmpFs, purpose: &str, salt: u64) -> Result<String, TempError> {
     let name = format!("sec_{purpose}_{}_{}", std::process::id(), salt);

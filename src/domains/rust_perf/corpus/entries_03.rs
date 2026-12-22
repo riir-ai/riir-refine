@@ -661,7 +661,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
 fn collect_append_to_extend_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 100_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     // One intermediate Vec alloc + memcpy per chunk.
     pub fn merge_chunks(target: &mut Vec<u32>, chunks: &[Vec<u32>]) {
@@ -698,7 +698,7 @@ pub fn run_fixed(input: &[Vec<u32>]) {
     fixed::merge_chunks(&mut target, input);
     std::hint::black_box(target.len());
 }
-"#
+"
         .to_string(),
     }
 }
@@ -709,7 +709,7 @@ pub fn run_fixed(input: &[Vec<u32>]) {
 fn hashset_insert_bool_return_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 100_000],
-        harness: r#"
+        harness: r"
 use std::collections::HashSet;
 
 mod buggy {
@@ -755,7 +755,7 @@ pub fn run_fixed(input: &[u32]) {
     let mut seen = HashSet::with_capacity(input.len());
     std::hint::black_box(fixed::register_seen(&mut seen, input));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -767,7 +767,7 @@ pub fn run_fixed(input: &[u32]) {
 fn unwrap_or_else_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     fn expensive_default(n: u32) -> u32 {
         (0..n).fold(0u32, |acc, i| acc.wrapping_add(i.wrapping_mul(31)))
@@ -804,7 +804,7 @@ pub fn run_fixed(input: &[Option<u32>]) {
     let sum: u32 = input.iter().map(|o| fixed::resolve(*o)).sum();
     std::hint::black_box(sum);
 }
-"#
+"
         .to_string(),
     }
 }
@@ -816,7 +816,7 @@ pub fn run_fixed(input: &[Option<u32>]) {
 fn filter_count_to_any_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 100_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn has_hit(vals: &[u32]) -> bool {
         vals.iter().filter(|&&v| v == 42).count() > 0 // full scan, always
@@ -848,7 +848,7 @@ pub fn run_fixed(input: &[u32]) {
     let input = std::hint::black_box(input);
     std::hint::black_box(fixed::has_hit(input));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -861,7 +861,7 @@ pub fn run_fixed(input: &[u32]) {
 fn vec_macro_zero_fill_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 100_000, 1_000_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn zero_buf(n: usize) -> Vec<u8> {
         let mut v = Vec::new();
@@ -895,7 +895,7 @@ pub fn run_fixed(input: &usize) {
     let mid = v.len() / 2;
     std::hint::black_box((v[0], v[mid], v[v.len() - 1]));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -907,7 +907,7 @@ pub fn run_fixed(input: &usize) {
 fn iter_copied_deref_map_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 100_000, 1_000_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn sum_kills(kills: &[u64]) -> u64 {
         kills.iter().map(|k| *k).sum()
@@ -933,7 +933,7 @@ pub fn run_fixed(input: &[u64]) {
     let input = std::hint::black_box(input);
     std::hint::black_box(fixed::sum_kills(input));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -944,7 +944,7 @@ pub fn run_fixed(input: &[u64]) {
 fn filter_map_fuse_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 100_000, 1_000_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn even_squares(vals: &[u32]) -> Vec<u32> {
         vals.iter().filter(|&&v| v % 2 == 0).map(|&v| v * v).collect()
@@ -968,7 +968,7 @@ pub fn run_buggy(input: &[u32]) {
 pub fn run_fixed(input: &[u32]) {
     std::hint::black_box(fixed::even_squares(input));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -979,7 +979,7 @@ pub fn run_fixed(input: &[u32]) {
 fn vec_insert_front_deque_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![250, 1_000, 4_000],
-        harness: r#"
+        harness: r"
 use std::collections::VecDeque;
 
 mod buggy {
@@ -1014,7 +1014,7 @@ pub fn run_fixed(input: &[u32]) {
     fixed::prepend_all(&mut out, input);
     std::hint::black_box(out.len());
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1026,7 +1026,7 @@ pub fn run_fixed(input: &[u32]) {
 fn powi_vs_powf_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 100_000, 1_000_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn sum_squares(vals: &[f32]) -> f32 {
         vals.iter().map(|v| v.powf(2.0)).sum()
@@ -1050,7 +1050,7 @@ pub fn run_buggy(input: &[f32]) {
 pub fn run_fixed(input: &[f32]) {
     std::hint::black_box(fixed::sum_squares(input));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1063,7 +1063,7 @@ pub fn run_fixed(input: &[f32]) {
 fn distance_sq_no_sqrt_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 100_000, 1_000_000],
-        harness: r#"
+        harness: r"
 pub struct Query {
     pub cx: f32,
     pub cy: f32,
@@ -1115,7 +1115,7 @@ pub fn run_buggy(input: &Input) {
 pub fn run_fixed(input: &Input) {
     std::hint::black_box(fixed::count_in_range(&input.pts, input.q.cx, input.q.cy, input.q.r));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1131,7 +1131,7 @@ pub fn run_fixed(input: &Input) {
 fn runtime_int_exponent_powi_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 100_000, 1_000_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     // runtime integer exponent -> opaque libm pow call per element
     pub fn theta_sum(base: f64, pos: &[i32], exp: i32) -> f64 {
@@ -1176,7 +1176,7 @@ pub fn run_buggy(input: &Input) {
 pub fn run_fixed(input: &Input) {
     std::hint::black_box(fixed::theta_sum(input.base, &input.pos, input.exp));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1188,7 +1188,7 @@ pub fn run_fixed(input: &Input) {
 fn hashmap_with_capacity_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![8, 64, 512, 4096],
-        harness: r#"
+        harness: r"
 mod buggy {
     use std::collections::HashMap;
     pub fn build(n: usize) -> usize {
@@ -1222,7 +1222,7 @@ pub fn run_buggy(input: &usize) {
 pub fn run_fixed(input: &usize) {
     std::hint::black_box(fixed::build(*input));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1233,7 +1233,7 @@ pub fn run_fixed(input: &usize) {
 fn soa_hot_field_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 100_000, 1_000_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub struct Agent {
         pub x: f32,
@@ -1317,7 +1317,7 @@ pub fn run_buggy(input: &Input) {
 pub fn run_fixed(input: &Input) {
     std::hint::black_box(fixed::total_x(&input.soa));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1331,7 +1331,7 @@ pub fn run_fixed(input: &Input) {
 /// (one hardware div inside `FastDiv::new`) is INSIDE the timed call — the
 /// honest per-batch shape; it amortizes to noise at n >= 1000.
 #[cfg(feature = "rust_perf_bench")]
-const DIVISION_INVARIANT_FIXED_SRC: &str = r#"    pub struct FastDivU32 { magic: u32, shift: u32, add: bool }
+const DIVISION_INVARIANT_FIXED_SRC: &str = r"    pub struct FastDivU32 { magic: u32, shift: u32, add: bool }
     impl FastDivU32 {
         pub fn new(d: u32) -> Self {
             let l = 31 - d.leading_zeros();
@@ -1397,13 +1397,13 @@ const DIVISION_INVARIANT_FIXED_SRC: &str = r#"    pub struct FastDivU32 { magic:
             acc = acc.wrapping_add(fd.div(x));
         }
         acc
-    }"#;
+    }";
 
 #[cfg(feature = "rust_perf_bench")]
 pub(super) fn division_invariant_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 100_000, 1_000_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn sum_quot_u32(data: &[u32], d: u32) -> u32 {
         let mut acc = 0u32;
@@ -1448,7 +1448,7 @@ pub fn run_buggy(input: &Input) {
 pub fn run_fixed(input: &Input) {
     std::hint::black_box(fixed::sum_quot_u32(&input.data32, std::hint::black_box(input.d32)));
     std::hint::black_box(fixed::sum_quot_u64(&input.data64, std::hint::black_box(input.d64)));
-}"#
+}"
         .replace("__FASTDIV_IMPLS__", DIVISION_INVARIANT_FIXED_SRC),
     }
 }
@@ -1534,7 +1534,7 @@ pub fn run_fixed(input: &[&'static str]) {
 fn usize_index_to_u32_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 1_000_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub struct Span { pub start: usize, pub end: usize }
     pub fn total_len(spans: &[Span]) -> u64 {
@@ -1574,7 +1574,7 @@ pub fn run_buggy(input: &Input) {
 pub fn run_fixed(input: &Input) {
     let input = std::hint::black_box(input);
     std::hint::black_box(fixed::total_len(&input.narrow));
-}"#
+}"
         .to_string(),
     }
 }
@@ -1598,7 +1598,7 @@ pub fn run_fixed(input: &Input) {
 fn hot_byval_move_memcpy_threshold_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 1_000_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     #[derive(Clone, Copy)]
     pub struct Record { pub hot: [u64; 13], pub cold: [u64; 4] } // 17 x 8 = 136 B (> 128)
@@ -1661,7 +1661,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box((state, cold, acc));
 }
-"#
+"
             .to_string(),
     }
 }

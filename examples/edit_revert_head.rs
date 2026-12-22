@@ -120,7 +120,7 @@ struct Run {
 fn group_runs(logs: &[SourceLog]) -> (Vec<EditEventRow>, Vec<Run>) {
     let mut flat: Vec<EditEventRow> = Vec::new();
     let mut order: Vec<String> = Vec::new();
-    let mut map: HashMap<String, Run> = HashMap::new();
+    let mut map: HashMap<String, Run> = HashMap::with_capacity(logs.len());
     for log in logs {
         for row in &log.rows {
             let idx = flat.len();
@@ -239,6 +239,7 @@ fn features(row: &EditEventRow) -> Vec<u64> {
     push_ngrams(&mut f, &row.replacement, b"w:");
     push_shape(&mut f, &row.restore, b"sr:");
     push_shape(&mut f, &row.replacement, b"sw:");
+    f.shrink_to_fit();
     f
 }
 
@@ -812,7 +813,7 @@ fn main() {
     let mut head = Head::new();
     head.train(&train, epochs, lr, l2, seed);
 
-    let mut scores: HashMap<usize, f64> = HashMap::new();
+    let mut scores: HashMap<usize, f64> = HashMap::with_capacity(eval_runs.len());
     let mut score_label: Vec<(f64, bool)> = Vec::new();
     for run in &eval_runs {
         for &idx in &run.rows {

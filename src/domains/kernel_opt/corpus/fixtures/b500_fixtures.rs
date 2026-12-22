@@ -1,6 +1,6 @@
-//! Batch 500 kernel_opt fixture preflight — the kernel_opt slice (Plan
+//! Batch 500 `kernel_opt` fixture preflight — the `kernel_opt` slice (Plan
 //! 477). Source: ashhart/tensorfold @ `08d044e4d75dadca6f744f834b2191793e061578`
-//! (#7556 'perf(hip): reduce LDS and vectorize Flash Next sparse_lanes
+//! (#7556 'perf(hip): reduce LDS and vectorize Flash Next `sparse_lanes`
 //! attention', merged), Apache-2.0. T0 clone `.raw/b500-tensorfold`
 //! 2026-12-12, pin ancestor-verified of origin/main, every quote
 //! byte-verified at the pin.
@@ -36,9 +36,9 @@
 
 fn check(fails: &mut Vec<&'static str>, name: &'static str, r: Result<(), String>) {
     match r {
-        Ok(()) => println!("PASS {}", name),
+        Ok(()) => println!("PASS {name}"),
         Err(why) => {
-            println!("FAIL {} — {}", name, why);
+            println!("FAIL {name} — {why}");
             fails.push(name);
         }
     }
@@ -248,7 +248,7 @@ fn arm_r1c_chunk_alignment() -> Result<(), String> {
     // alignment gate (stride % 8 == 0) must catch it, since even the
     // uint2 split's 8-byte stores would misalign.
     let planted: usize = 132; // 132 % 8 == 4
-    if planted % 8 == 0 {
+    if planted.is_multiple_of(8) {
         return Err("the planted misaligned stride must fail the % 8 gate".into());
     }
     // and the split itself requires 8-byte alignment: assert the guard
@@ -330,11 +330,9 @@ fn arm_r1d_admission() -> Result<(), String> {
             kernel_auto: true,
         };
         if bad.admits() {
-            return Err(format!(
-                "a misaligned {} pointer must refuse the staged-lane route",
-                name
-            )
-            .into());
+            return Err(
+                format!("a misaligned {name} pointer must refuse the staged-lane route").into(),
+            );
         }
     }
     // dims % 8 and the kind/auto conjuncts refuse too.
@@ -356,7 +354,7 @@ fn arm_r1d_admission() -> Result<(), String> {
         };
         mk(&mut bad);
         if bad.admits() {
-            return Err(format!("the {} conjunct must refuse the staged-lane route", name).into());
+            return Err(format!("the {name} conjunct must refuse the staged-lane route").into());
         }
     }
     // both kind arms admit.
@@ -371,7 +369,7 @@ fn arm_r1d_admission() -> Result<(), String> {
             kernel_auto: true,
         };
         if !good.admits() {
-            return Err(format!("cache_kind {} must admit", kind).into());
+            return Err(format!("cache_kind {kind} must admit").into());
         }
     }
     Ok(())

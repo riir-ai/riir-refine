@@ -1,5 +1,5 @@
-//! Batch 580 rust_perf fixture preflight — the `cloudflareresearch/infire`
-//! rust_perf half (Plan 579 / Research 585). Source: cloudflareresearch/
+//! Batch 580 `rust_perf` fixture preflight — the `cloudflareresearch/infire`
+//! `rust_perf` half (Plan 579 / Research 585). Source: cloudflareresearch/
 //! infire @ `eab00796fc483c44d02a6d22a938896f872643e2` (Apache-2.0, single
 //! squashed commit). ORIGINAL MODELS ONLY (the transcription law).
 //!
@@ -14,8 +14,8 @@
 //!   cost; THIS fixture pins the state equality).
 //! - R1 wire shape: the buggy builder's per-row payload grows with the
 //!   history (O(L)); the fixed builder's payload is the delta (O(1)).
-//! - R1 make_mut trap: fix arm (a)'s shared Arc buffer re-clones the whole
-//!   history through Arc::make_mut while a sampler holds the prior snapshot
+//! - R1 `make_mut` trap: fix arm (a)'s shared Arc buffer re-clones the whole
+//!   history through `Arc::make_mut` while a sampler holds the prior snapshot
 //!   (the disclosed trap — modeled so the trap is executable).
 //! - R1 anti-regime: penalty-free decode ships nothing (`.then(false)`).
 //! - R4 cadence: PP1 with the pre-retirement hook emits one real batch per
@@ -34,7 +34,7 @@ use std::sync::Arc;
 /// the buggy posture: every step ships a full clone of each row's history;
 /// the (stateless) executor rebuilds counts from the shipped list
 fn step_buggy(histories: &[Vec<u32>]) -> Vec<Vec<u32>> {
-    histories.iter().map(|h| h.clone()).collect()
+    histories.iter().cloned().collect()
 }
 
 /// the fixed posture: per-slot counts live in the executor; the step folds
@@ -50,6 +50,7 @@ fn step_fixed(
         *counts[i].entry(*fresh_tok).or_insert(0u32) += 1;
         shipped.push(Some(*fresh_tok));
     }
+    shipped.shrink_to_fit();
     shipped
 }
 

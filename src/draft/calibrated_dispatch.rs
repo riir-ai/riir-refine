@@ -216,11 +216,11 @@ mod tests {
     #[test]
     fn wilson_lcb_matches_hand_computed_pins() {
         let cases: &[(u32, u32, f64)] = &[
-            (20, 20, 0.8389),
-            (19, 20, 0.7639),
-            (17, 20, 0.6395),
+            (20, 20, 0.838_9),
+            (19, 20, 0.763_9),
+            (17, 20, 0.639_5),
             (16, 20, 0.5840),
-            (12, 20, 0.3866),
+            (12, 20, 0.386_6),
         ];
         for &(succ, n, expected) in cases {
             let lcb = wilson_lcb(succ, n).expect("nonempty group");

@@ -129,7 +129,7 @@ fn argv_prefix(line: &str) -> Option<Vec<&str>> {
     // a flag before any subcommand yields NO prefix (git -C /repo push):
     // the arity table would derive ["git"] and match a "git" rule over a
     // command whose real shape is unknown — no prefix at all, ask instead.
-    if toks.get(1).map(|t| t.starts_with('-')).unwrap_or(false) {
+    if toks.get(1).is_some_and(|t| t.starts_with('-')) {
         return None;
     }
     let arity: usize = match toks[0] {
@@ -363,12 +363,10 @@ fn prepare_update(
         if ch.credentials.contains(&k.as_str()) {
             match v {
                 Value::Str(s) if s.starts_with(MASKED) => {}
-                Value::Obj(pairs) => {
-                    if pairs.iter().any(|(_, s)| s.contains(MASKED)) {
-                        return Err(format!(
-                            "credential {k} carries the masked sentinel inside a structure"
-                        ));
-                    }
+                Value::Obj(pairs) if pairs.iter().any(|(_, s)| s.contains(MASKED)) => {
+                    return Err(format!(
+                        "credential {k} carries the masked sentinel inside a structure"
+                    ));
                 }
                 _ => {}
             }
@@ -379,8 +377,7 @@ fn prepare_update(
             && stored
                 .iter()
                 .find(|(sk, _)| sk == k)
-                .map(|(_, sv)| sv != v)
-                .unwrap_or(true)
+                .is_none_or(|(_, sv)| sv != v)
     });
     let mut out: Vec<(String, Value)> = stored.to_vec();
     for (k, v) in incoming {

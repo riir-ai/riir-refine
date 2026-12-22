@@ -24,7 +24,7 @@ pub fn entries() -> Vec<PerfRule> {
         rule_id: "nested-monotone-watermark-compaction-attempt-isolated".to_string(),
         name: "Advance compaction frontiers in quantized monotone steps, yield-gated, attempt-isolated".to_string(),
         category: "caching".to_string(),
-        buggy_code: r#"// buggy_code: compaction rewrites the message list in place at
+        buggy_code: r"// buggy_code: compaction rewrites the message list in place at
 // one fixed aggressiveness, tracks NO frontier (every call re-
 // scans from zero, re-compacting already-compact messages), keeps
 // no attempt namespace (a retry inherits or clobbers the other
@@ -54,7 +54,7 @@ fn commit_state_now(state: &[String]) {
 }
 
 static STATE: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-"#
+"
         .to_string(),
         fixed_code: r#"// fixed_code: three nested monotone frontiers (wm1 >= wm2 >=
 // wm3) clamp per level; candidates snap to step multiples (KV-

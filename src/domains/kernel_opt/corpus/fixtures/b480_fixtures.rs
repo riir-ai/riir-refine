@@ -1,12 +1,12 @@
-//! Batch 480 kernel_opt fixture preflight — the merlin serving-engine
+//! Batch 480 `kernel_opt` fixture preflight — the merlin serving-engine
 //! distill (Plan 459 / Research 493; gate sessions `85669c75` r1 AGREE
 //! + `a46d205b` post-expiry re-adjudication AGREE, C1–C7 + D1–D3
-//! folded). Source: existential-birds/merlin @
-//! `ee0de667c8e7a7f812cd0195e84f26536405d1af` (Apache-2.0; T0 fresh
-//! clone 2026-12-09, HEAD == pin verified EXACTLY — the two-pin diff is
-//! EMPTY, every quote stands at the landing pin; quotes grep-verified
-//! at the pin BEFORE landing; read-only clone, removed at the landing
-//! commit).
+//!   folded). Source: existential-birds/merlin @
+//!   `ee0de667c8e7a7f812cd0195e84f26536405d1af` (Apache-2.0; T0 fresh
+//!   clone 2026-12-09, HEAD == pin verified EXACTLY — the two-pin diff is
+//!   EMPTY, every quote stands at the landing pin; quotes grep-verified
+//!   at the pin BEFORE landing; read-only clone, removed at the landing
+//!   commit).
 //!
 //! ORIGINAL plain-Rust syntheses — zero upstream source pasted (the
 //! corpus convention). The rules are MODELED in CPU arithmetic: what
@@ -23,41 +23,41 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `fp32-log-gauge-fp16-recurrent-state`):
-//! - f480_r1a THE FREEZE FALSIFIER: the naive FP16 state cannot decay
+//! - `f480_r1a` THE FREEZE FALSIFIER: the naive FP16 state cannot decay
 //!   under a near-one gate (s * 0.99 rounds back to s).
-//! - f480_r1b THE GAUGE TRACKS: the per-head FP32 gauge carries the
+//! - `f480_r1b` THE GAUGE TRACKS: the per-head FP32 gauge carries the
 //!   exact decay product while the rows stay untouched in the slow
 //!   arm; the power-of-2 arm is exact in FP16.
-//! - f480_r1c THE D3 SCOPE: the tracking bound is provenance for THIS
+//! - `f480_r1c` THE D3 SCOPE: the tracking bound is provenance for THIS
 //!   fixture's gate constant, never asserted universal.
 //!
 //! Arms (R2 `constant-fill-defeats-dram-bandwidth-microbench`):
-//! - f480_r2a THE COMPRESSION MODEL: constant fill collapses under a
+//! - `f480_r2a` THE COMPRESSION MODEL: constant fill collapses under a
 //!   toy compression model; SplitMix64-class fill does not.
-//! - f480_r2b THE RING SIZING: cold-ring copies = budget / per-copy
+//! - `f480_r2b` THE RING SIZING: cold-ring copies = budget / per-copy
 //!   with the floor 2.
-//! - f480_r2c THE CHECKSUM LIVENESS: the fill's digest is verified —
+//! - `f480_r2c` THE CHECKSUM LIVENESS: the fill's digest is verified —
 //!   an absent-work probe cannot pass.
 //!
 //! Arms (R3 `zero-spill-accumulator-alloca-audit`):
-//! - f480_r3a THE INDEXED-ARRAY STACK COST under the spill model.
-//! - f480_r3b THE NAMED-SCALAR INSTANCE: zero stack touches inside
+//! - `f480_r3a` THE INDEXED-ARRAY STACK COST under the spill model.
+//! - `f480_r3b` THE NAMED-SCALAR INSTANCE: zero stack touches inside
 //!   the budget.
-//! - f480_r3c THE BOTH-DIRECTIONS AUDIT: past the register budget the
+//! - `f480_r3c` THE BOTH-DIRECTIONS AUDIT: past the register budget the
 //!   stack cost returns regardless of form.
 //!
 //! Arms (R4 `gpu-indirect-multi-token-dispatch-chain`):
-//! - f480_r4a THE BUBBLE AMORTIZATION: submissions per token 1 ->
+//! - `f480_r4a` THE BUBBLE AMORTIZATION: submissions per token 1 ->
 //!   1/chain, the device overhead bounded.
-//! - f480_r4b THE TYPED CAP: chain > MAX_CHAIN_STEPS refuses.
-//! - f480_r4c THE TAIL: tokens % chain != 0 still lands every token.
+//! - `f480_r4b` THE TYPED CAP: chain > `MAX_CHAIN_STEPS` refuses.
+//! - `f480_r4c` THE TAIL: tokens % chain != 0 still lands every token.
 //!
 //! Arms (R5 `cauchy-schwarz-greedy-lm-head-bound-prune`):
-//! - f480_r5a THE ARGMAX IDENTITY: the pruned argmax is bit-identical
+//! - `f480_r5a` THE ARGMAX IDENTITY: the pruned argmax is bit-identical
 //!   to the full scan (the falsifier is ANY divergence).
-//! - f480_r5b THE MIDPOINT CUT: reconstruction at the bin midpoint
+//! - `f480_r5b` THE MIDPOINT CUT: reconstruction at the bin midpoint
 //!   halves the worst-case radius vs the bin floor.
-//! - f480_r5c THE FALLBACK: a candidate flood degrades to the exact
+//! - `f480_r5c` THE FALLBACK: a candidate flood degrades to the exact
 //!   full scan, never a truncated candidate list.
 
 // ── R1 arms ──────────────────────────────────────────────────────
@@ -110,7 +110,7 @@ struct F480Gauge {
     alpha: f32,
 }
 
-/// The 3-regime gauge step (compute_head_gauge_step, modeled).
+/// The 3-regime gauge step (`compute_head_gauge_step`, modeled).
 fn f480_gauge_step(gauge: &mut F480Gauge, g: f32) -> f32 {
     let alpha_raw = (gauge.alpha * g).min(1.0);
     if alpha_raw >= 0.5 {
@@ -131,7 +131,7 @@ fn f480_r1a_the_naive_fp16_decay_freezes_a_near_one_gate() {
     // so any gate with 1 - g < half-ULP/0.5 ~ 4.9e-4 rounds back —
     // g = 0.9999 never decays the row. (g = 0.99 is OUTSIDE the freeze
     // band and decays fine — the naive bug is narrow and real.)
-    let g = 0.9999f32;
+    let g = 0.999_9f32;
     let mut s = [0.5f32; 1];
     for _ in 0..512 {
         f480_naive_step(&mut s, g);
@@ -177,7 +177,7 @@ fn f480_r1b2_the_power_of_two_arm_is_exact_in_fp16() {
 fn f480_r1c_the_gauge_tracks_the_f64_reference_while_naive_freezes() {
     // THE D3 SCOPE: this bound is provenance for g = 0.995 at THESE
     // constants — a lane re-measures at its own gate distribution.
-    let g = 0.9999f32;
+    let g = 0.999_9f32;
     let mut gauge = F480Gauge { alpha: 1.0 };
     let mut s_tilde = 0.5f32;
     let mut naive = [0.5f32; 1];
@@ -432,7 +432,7 @@ fn f480_r5a_the_pruned_argmax_is_bit_identical_to_the_full_scan() {
 #[test]
 fn f480_r5b_the_midpoint_cut_halves_the_radius() {
     let step = 0.1f32;
-    let sweep = (0..1000).map(|i| (i as f32 * 0.0001).mul_add(7.0, 0.05));
+    let sweep = (0..1000).map(|i| (i as f32 * 0.000_1).mul_add(7.0, 0.05));
     let worst_floor = sweep
         .clone()
         .map(|x| (x - (x / step).floor() * step).abs())

@@ -46,8 +46,8 @@ fn current_sp() -> usize {
     std::hint::black_box(&marker) as *const u8 as usize
 }
 
-/// Transcribed posture: the OS-bounds arm (pthread_getattr_np /
-/// pthread_get_stackaddr_np / GetCurrentThreadStackLimits, cached per
+/// Transcribed posture: the OS-bounds arm (`pthread_getattr_np` /
+/// `pthread_get_stackaddr_np` / `GetCurrentThreadStackLimits`, cached per
 /// thread) is unavailable in this harness — the fallback budget re-anchors
 /// at every walk's entry pointer, exactly the source's documented degrade.
 fn begin() {
@@ -71,7 +71,7 @@ fn exhausted() -> bool {
     }
 }
 
-/// Latch reset IS begin()'s first act — the fixture asserts it (r4b).
+/// Latch reset IS `begin()`'s first act — the fixture asserts it (r4b).
 fn latch_is_set() -> bool {
     OVERFLOWED.with(|o| o.get())
 }

@@ -1,4 +1,4 @@
-//! Batch 474 tranche-2 kernel_opt fixture preflight — the perence serving
+//! Batch 474 tranche-2 `kernel_opt` fixture preflight — the perence serving
 //! engine distill's kernel half (Plan 452 T2.1 + T2.3 kernel faces). Source:
 //! PcificLtd/perence @ `72e5739f161b5900a9305ee667d2bcfee42be761` (MIT;
 //! T0 re-clone 2026-12-08, HEAD == pin verified = `72e5739 Scrub local paths
@@ -11,8 +11,8 @@
 //! mask-vs-selection ordering, the per-key failure ledger, the stage map,
 //! the conjunctive partition gate, the elastic-tail disjointness, the
 //! hysteretic band), never the hardware's numbers (the source's silicon is
-//! sm_120a/121a; ours is sm_89 — NotBenchable-by-platform per the B425
-//! posture). NO GOAT cells owed this tranche (bench_spec None, Plan 452
+//! `sm_120a/121a`; ours is `sm_89` — NotBenchable-by-platform per the B425
+//! posture). NO GOAT cells owed this tranche (`bench_spec` None, Plan 452
 //! T2.1 grades).
 //!
 //! Compiled AND executed BEFORE entry:
@@ -20,71 +20,71 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R9 `desc-batched-gpu-copy-replaces-memcpy-fanout`):
-//! - f474_r9a THE FANOUT DEFECT: one submission per (region, layer);
-//!   the pageable HtoD control upload stalls once per slice.
-//! - f474_r9b THE DESCRIPTOR BATCH: one launch replaces the fanout and
+//! - `f474_r9a` THE FANOUT DEFECT: one submission per (region, layer);
+//!   the pageable `HtoD` control upload stalls once per slice.
+//! - `f474_r9b` THE DESCRIPTOR BATCH: one launch replaces the fanout and
 //!   moves identical bytes; the direction flag serves both directions.
-//! - f474_r9c THE PINNED-MAPPED HToD POLE: packed slices, one launch,
+//! - `f474_r9c` THE PINNED-MAPPED `HToD` POLE: packed slices, one launch,
 //!   the bounds guard.
-//! - f474_r9d THE TAMPER: an ordering-dependent fanout batched into an
+//! - `f474_r9d` THE TAMPER: an ordering-dependent fanout batched into an
 //!   order-free launch corrupts the dependent region.
 //!
 //! Arms (R10 `grammar-mask-before-topk-insert`):
-//! - f474_r10a THE MASK-AFTER DEFECT: the window fills with disallowed
+//! - `f474_r10a` THE MASK-AFTER DEFECT: the window fills with disallowed
 //!   ids; the legal token ranked below the crowd is rejected.
-//! - f474_r10b THE MASK-BEFORE FIX: `allowed` conjunct first, the
+//! - `f474_r10b` THE MASK-BEFORE FIX: `allowed` conjunct first, the
 //!   where-form value, only legal ids in the window.
-//! - f474_r10c THE NULL-ROW ANTI-REGIME: no grammar = unconstrained.
-//! - f474_r10d THE WHERE-FORM VS MULTIPLY-FORM: the multiply-form sends
+//! - `f474_r10c` THE NULL-ROW ANTI-REGIME: no grammar = unconstrained.
+//! - `f474_r10d` THE WHERE-FORM VS MULTIPLY-FORM: the multiply-form sends
 //!   disallowed scores to 0.0 (not -inf) and a 0.0 CAN beat legal
 //!   negatives — the wrong-mask class the select form kills.
 //!
 //! Arms (R11 `per-key-capture-failure-tracker-bounded-retry`):
-//! - f474_r11a THE GLOBAL-DISABLE DEFECT: one transient failure
+//! - `f474_r11a` THE GLOBAL-DISABLE DEFECT: one transient failure
 //!   penalizes every shape forever.
-//! - f474_r11b THE PER-KEY LEDGER: transient fail -> retry -> capture ->
+//! - `f474_r11b` THE PER-KEY LEDGER: transient fail -> retry -> capture ->
 //!   clear; the budget stops the broken shape and spares the rest.
-//! - f474_r11c SUCCESS CLEARS: the count is a state, not a stain.
-//! - f474_r11d THE TAMPER: an unbounded retry re-attempts capture every
+//! - `f474_r11c` SUCCESS CLEARS: the count is a state, not a stain.
+//! - `f474_r11d` THE TAMPER: an unbounded retry re-attempts capture every
 //!   round for a shape that can never capture.
 //!
 //! Arms (R12 `spec-graph-stage-partial-capture-completes-on-replay`):
-//! - f474_r12a THE ALL-OR-NOTHING DEFECT: a stage-2 failure evicts the
+//! - `f474_r12a` THE ALL-OR-NOTHING DEFECT: a stage-2 failure evicts the
 //!   whole shape including its captured stages.
-//! - f474_r12b THE PARTIAL CAPTURE: masked round captures 0/1/3, the
+//! - `f474_r12b` THE PARTIAL CAPTURE: masked round captures 0/1/3, the
 //!   first unmasked round replays them and completes stage 2.
-//! - f474_r12c THE PRESERVATION: a stage-2 failure keeps 0/1/3 replaying
+//! - `f474_r12c` THE PRESERVATION: a stage-2 failure keeps 0/1/3 replaying
 //!   with only stage 2 eager.
-//! - f474_r12d THE TAMPER: completeness without the masked disjunct
+//! - `f474_r12d` THE TAMPER: completeness without the masked disjunct
 //!   never completes a legal masked capture.
 //!
 //! Arms (R15 `green-context-sm-partition-safety-gates`):
-//! - f474_r15a THE NAIVE GATE: flag + plan only — overlapping a spinlock
+//! - `f474_r15a` THE NAIVE GATE: flag + plan only — overlapping a spinlock
 //!   kernel starves the waiter into deadlock.
-//! - f474_r15b THE FULL CONJUNCT: every fence refuses typed; the clean
+//! - `f474_r15b` THE FULL CONJUNCT: every fence refuses typed; the clean
 //!   case arms.
-//! - f474_r15c THE DERIVATION LADDER: 48 -> 32/16; < 16 -> None.
-//! - f474_r15d THE TAMPER: dropping the opt-in conjunct silently arms
+//! - `f474_r15c` THE DERIVATION LADDER: 48 -> 32/16; < 16 -> None.
+//! - `f474_r15d` THE TAMPER: dropping the opt-in conjunct silently arms
 //!   with the flag off.
 //!
 //! Arms (R17 `pinned-tail-vmm-chunk-for-graph-dummies`):
-//! - f474_r17a THE UNMAP-SIDE HAZARD: no tail — reclaim pulls the
+//! - `f474_r17a` THE UNMAP-SIDE HAZARD: no tail — reclaim pulls the
 //!   physical chunk out from under the dummy page; the replay faults.
-//! - f474_r17b THE TAIL: disjoint from growth and reclaim; the dummy
+//! - `f474_r17b` THE TAIL: disjoint from growth and reclaim; the dummy
 //!   write always lands.
-//! - f474_r17c THE ACCOUNTING: reserved/mapped count the tail; the
+//! - `f474_r17c` THE ACCOUNTING: reserved/mapped count the tail; the
 //!   source's own floor arithmetic holds.
-//! - f474_r17d THE TAMPER: a reclaim range that includes the tail
+//! - `f474_r17d` THE TAMPER: a reclaim range that includes the tail
 //!   re-creates the hazard.
 //!
 //! Arms (R18 `schmitt-hysteresis-around-online-breakeven`):
-//! - f474_r18a THE SINGLE-THRESHOLD DEFECT: jitter around e* flips the
+//! - `f474_r18a` THE SINGLE-THRESHOLD DEFECT: jitter around e* flips the
 //!   mode every round.
-//! - f474_r18b THE BAND: enter/exit thresholds hold the mode through
+//! - `f474_r18b` THE BAND: enter/exit thresholds hold the mode through
 //!   jitter; the band edges themselves flip it.
-//! - f474_r18c THE BANDS: the prior clamps tighter than the measured
+//! - `f474_r18c` THE BANDS: the prior clamps tighter than the measured
 //!   ratio; the floor c <= 1 is always spec.
-//! - f474_r18d THE TAMPER: an unclamped prior sets an unreachable enter
+//! - `f474_r18d` THE TAMPER: an unclamped prior sets an unreachable enter
 //!   threshold.
 
 // ================================================================ R9
@@ -379,11 +379,7 @@ fn f474_r10b_mask_before_keeps_only_legal_ids_in_the_window() {
         w.admit_masked(s, id, &g, true, false);
     }
     for id in &w.ids[..w.len] {
-        assert!(
-            *id == 7 || *id == 8,
-            "no disallowed id {} in the window",
-            id
-        );
+        assert!(*id == 7 || *id == 8, "no disallowed id {id} in the window");
     }
     assert!(w.ids[..w.len].contains(&7));
 }
@@ -601,8 +597,7 @@ impl Cache {
             .graphs
             .iter()
             .find(|(x, _)| *x == s)
-            .map(|(_, p)| *p)
-            .unwrap_or([false; STAGES]);
+            .map_or([false; STAGES], |(_, p)| *p);
         p[0] && p[1] && p[3] && (masked || p[2])
     }
 }
@@ -890,7 +885,7 @@ fn f474_r17d_the_tamper_a_reclaim_that_reaches_the_tail_recreates_the_hazard() {
     let mut p = Elastic::new(384 * mib, 2 * mib, 8 * mib, true);
     p.mapped = 192;
     // the tamper: the keep bound clamps at total + tail instead of total
-    let keep = 0.max(192).min(p.total + p.tail);
+    let keep = 192.min(p.total + p.tail);
     if keep >= p.total {
         // the tail chunk fell inside the reclaim range
         p.tail = 0;

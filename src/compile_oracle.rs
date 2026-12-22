@@ -353,6 +353,7 @@ pub fn clippy_warn_flags(lint_names: &[String]) -> Vec<String> {
         out.push("-W".to_string());
         out.push(format!("clippy::{lint}"));
     }
+    out.shrink_to_fit();
     out
 }
 

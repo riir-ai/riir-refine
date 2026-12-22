@@ -131,19 +131,18 @@ impl Visit<'_> for PanicVisitor {
             "unwrap" => self.sources.push(PanicSource {
                 note: "Panics if an internal unwrap fails.".to_string(),
             }),
-            "expect" => {
+            "expect"
                 if let Some(Expr::Lit(syn::ExprLit {
                     lit: Lit::Str(s), ..
-                })) = call.args.first()
-                {
-                    let msg = s.value().trim().to_string();
-                    if !msg.is_empty() && !msg.contains('{') {
-                        self.sources.push(PanicSource {
-                            note: format!("Panics when {msg}."),
-                        });
-                    } else {
-                        self.refused = true;
-                    }
+                })) = call.args.first() =>
+            {
+                let msg = s.value().trim().to_string();
+                if !msg.is_empty() && !msg.contains('{') {
+                    self.sources.push(PanicSource {
+                        note: format!("Panics when {msg}."),
+                    });
+                } else {
+                    self.refused = true;
                 }
             }
             _ => {}
@@ -294,6 +293,7 @@ fn collect_one(source: &str, file: &File, which: &str) -> Vec<SourceEdit> {
             replacement: block,
         });
     }
+    edits.shrink_to_fit();
     edits
 }
 

@@ -16,28 +16,28 @@
 //! Arms (the plan's pre-registered outcome gate: op-count ratio >= 20x
 //! AND bit-identical solution sets, on failure the rule demotes to
 //! C- record-only with no corpus edit — never face-only):
-//! f560_r1a  GOAT arm (a) enumeration: |P|^4 = 65,536 full-file CRC
+//! `f560_r1a`  GOAT arm (a) enumeration: |P|^4 = 65,536 full-file CRC
 //!           byte-passes counted over 64-byte files, 16 candidates per
 //!           hole (the bar's incumbent arm).
-//! f560_r1b  GOAT arm (b) meet-in-the-middle: the same counting posture
+//! `f560_r1b`  GOAT arm (b) meet-in-the-middle: the same counting posture
 //!           — per-hole basis precompute (crc32_combine reference),
 //!           hole-local candidate CRCs, chained build, complement probe,
 //!           full-file re-check + SHA verdict per hit.
-//! f560_r1ab the pre-registered BAR: byte-pass ratio >= 20x (the
+//! `f560_r1ab` the pre-registered BAR: byte-pass ratio >= 20x (the
 //!           theoretical floor is |P|^2 = 256x at equal per-candidate
 //!           widths; the measured margin is larger at 4-byte candidates),
 //!           wall recorded beside, never the bar.
-//! f560_r1c  exactness: MITM solution sets == enumeration solution sets
+//! `f560_r1c`  exactness: MITM solution sets == enumeration solution sets
 //!           bit-identically over several planted targets, PLUS the
 //!           forced duplicate-key collision arm — a wider pool where two
 //!           distinct tuples share the full-file CRC (both chain hits
 //!           SHA-checked, exactly the SHA-matching one emitted, the
 //!           sha_checks == 2 class).
-//! f560_r1d  the cancellable boundary, negatively tested: max-combine
+//! `f560_r1d`  the cancellable boundary, negatively tested: max-combine
 //!           and OR-combine under the same target-search shape DECLINE —
 //!           the complement form target ^ partial is undefined for a
 //!           non-invertible combine, so the rewrite never fires.
-//! f560_r1e  honesty: a missing candidate (target unreachable) yields no
+//! `f560_r1e`  honesty: a missing candidate (target unreachable) yields no
 //!           reconstruction, and an empty pool refuses.
 
 use std::process::exit;
@@ -91,7 +91,7 @@ fn crc_raw_4(bytes: &[u8; 4]) -> u32 {
     state
 }
 
-/// zlib's crc32_combine reference form (GF(2) matrix power of the CRC
+/// zlib's `crc32_combine` reference form (GF(2) matrix power of the CRC
 /// shift operator). The algebraic path — never a counted byte pass.
 /// VERIFIED FORM (this lane, probe-pinned): the deltas compose in the
 /// RAW pre-xorout space, where the shift-across-suffix is the LINEAR
@@ -103,7 +103,7 @@ fn crc_raw_4(bytes: &[u8; 4]) -> u32 {
 /// carried in zlib's post-xorout value space; the fixture pins the
 /// raw-space form because the raw deltas XOR exactly (the verified
 /// identity: crc32(placed) ^ crc32(zero-base) == XOR of the shifted
-/// rows over the set bits of crc_raw(candidate) ^ crc_raw(zeros)).
+/// rows over the set bits of `crc_raw(candidate`) ^ `crc_raw(zeros`)).
 fn crc32_combine_ref(raw_delta_source: u32, suffix: usize) -> u32 {
     let mut raw = raw_delta_source;
     for _ in 0..(8 * suffix) {
@@ -117,20 +117,80 @@ fn crc32_combine_ref(raw_delta_source: u32, suffix: usize) -> u32 {
 
 fn sha256(data: &[u8]) -> [u8; 32] {
     const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
-        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
-        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
-        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
-        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c3e2, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
-        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
-        0xc67178f2,
+        0x428a_2f98,
+        0x7137_4491,
+        0xb5c0_fbcf,
+        0xe9b5_dba5,
+        0x3956_c25b,
+        0x59f1_11f1,
+        0x923f_82a4,
+        0xab1c_5ed5,
+        0xd807_aa98,
+        0x1283_5b01,
+        0x2431_85be,
+        0x550c_7dc3,
+        0x72be_5d74,
+        0x80de_b1fe,
+        0x9bdc_06a7,
+        0xc19b_f174,
+        0xe49b_69c1,
+        0xefbe_4786,
+        0x0fc1_9dc6,
+        0x240c_a1cc,
+        0x2de9_2c6f,
+        0x4a74_84aa,
+        0x5cb0_a9dc,
+        0x76f9_88da,
+        0x983e_5152,
+        0xa831_c66d,
+        0xb003_27c8,
+        0xbf59_7fc7,
+        0xc6e0_0bf3,
+        0xd5a7_9147,
+        0x06ca_6351,
+        0x1429_2967,
+        0x27b7_0a85,
+        0x2e1b_2138,
+        0x4d2c_6dfc,
+        0x5338_0d13,
+        0x650a_7354,
+        0x766a_0abb,
+        0x81c2_c3e2,
+        0x9272_2c85,
+        0xa2bf_e8a1,
+        0xa81a_664b,
+        0xc24b_8b70,
+        0xc76c_51a3,
+        0xd192_e819,
+        0xd699_0624,
+        0xf40e_3585,
+        0x106a_a070,
+        0x19a4_c116,
+        0x1e37_6c08,
+        0x2748_774c,
+        0x34b0_bcb5,
+        0x391c_0cb3,
+        0x4ed8_aa4a,
+        0x5b9c_ca4f,
+        0x682e_6ff3,
+        0x748f_82ee,
+        0x78a5_636f,
+        0x84c8_7814,
+        0x8cc7_0208,
+        0x90be_fffa,
+        0xa450_6ceb,
+        0xbef9_a3f7,
+        0xc671_78f2,
     ];
     let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
+        0x6a09_e667,
+        0xbb67_ae85,
+        0x3c6e_f372,
+        0xa54f_f53a,
+        0x510e_527f,
+        0x9b05_688c,
+        0x1f83_d9ab,
+        0x5be0_cd19,
     ];
     let bitlen = (data.len() as u64) * 8;
     let mut msg = data.to_vec();
@@ -139,7 +199,7 @@ fn sha256(data: &[u8]) -> [u8; 32] {
         msg.push(0);
     }
     msg.extend_from_slice(&bitlen.to_be_bytes());
-    for block in msg.chunks_exact(64) {
+    for block in msg.as_chunks::<64>().0 {
         let mut w = [0u32; 64];
         for (i, word) in w.iter_mut().enumerate().take(16) {
             *word = u32::from_be_bytes([
@@ -314,6 +374,7 @@ fn solve_enumerate(world: &World, goal: u32, counted: &mut Counted) -> Vec<[usiz
             }
         }
     }
+    found.shrink_to_fit();
     found
 }
 
@@ -492,11 +553,11 @@ fn f560_r1c_collision() {
     let mut ok = false;
     let mut why = "no collision found in pool".to_string();
     let mut solution = [[0u8; 4]; 4];
-    let mut rng = Rng(0xC0118F);
+    let mut rng = Rng(0xC0_118F);
     for hole in solution.iter_mut() {
         *hole = rng.candidate();
     }
-    let world = World::planted(0xC0118F, &solution, 96); // seed drawn to CONTAIN the forced CRC collision (hunted this lane: seed 0xC0118F at pool 96 carries a 2-hit tuple)
+    let world = World::planted(0xC0_118F, &solution, 96); // seed drawn to CONTAIN the forced CRC collision (hunted this lane: seed 0xC0118F at pool 96 carries a 2-hit tuple)
     let planted_idx = [48, 48, 48, 48]; // pool_size/2 = 48 for pool 96
     let full = world.reassemble(planted_idx);
     let goal = crc32(&full);

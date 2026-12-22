@@ -210,6 +210,7 @@ fn string_literals(src: &str) -> Vec<String> {
             None => break,
         }
     }
+    out.shrink_to_fit();
     out
 }
 
@@ -603,10 +604,7 @@ impl RebuildWriter for FileRedraftWriter {
                 path.display()
             )
         })?;
-        match classify_reply(&raw) {
-            Ok(block) => Ok(block),
-            Err(e) => Err(e),
-        }
+        classify_reply(&raw)
     }
 
     fn label(&self) -> String {

@@ -112,7 +112,7 @@ fn f1_position_pure_grid_keeps_verify_parity() {
     let q_len = 40_000usize;
     // Seeded key weights (deterministic, non-degenerate).
     let keys: Vec<f32> = (0..=q_len)
-        .map(|i| (((i as u64).wrapping_mul(2654435761) % 1000) as f32) * 0.001 + 0.1)
+        .map(|i| (((i as u64).wrapping_mul(2_654_435_761) % 1000) as f32) * 0.001 + 0.1)
         .collect();
 
     // (a) THE BUG CLASS IS REAL: the capacity-keyed grid moves boundaries
@@ -228,7 +228,7 @@ fn f2_per_op_class_admission_with_per_pair_check() {
     //     becomes a different winner under the fast form: the raw pick
     //     CHANGED, the exact failure the source recorded at its step 637.
     let a = 0.0f32;
-    let b = 6.0e-8f32;
+    let b = 6e-8f32;
     let sa = sigmoid_strict(a);
     let sb = sigmoid_strict(b);
     let fa = sigmoid_fast(a);
@@ -293,7 +293,7 @@ fn gdn_steps(init: GdnState, ks: &[[f32; DK]], vs: &[[f32; DK]], decay: f32) -> 
 
 /// Verify with early exit over a proposed window: accept while the target
 /// state agrees with the guess, stop at the FIRST rejected guess. Returns
-/// (accepted_prefix_len, positions_evaluated). The per-position snapshots
+/// (`accepted_prefix_len`, `positions_evaluated`). The per-position snapshots
 /// are the substrate — each position's check is an O(1) state compare, and
 /// the walk never touches a position past the rejection.
 fn verify_early_exit(snapshots: &[GdnState], guesses: &[GdnState]) -> (usize, usize) {
@@ -310,12 +310,12 @@ fn gdn_inputs(n: usize, seed: u64) -> (Vec<[f32; DK]>, Vec<[f32; DK]>, f32) {
     let gen = |i: u64| -> [f32; DK] {
         let mut s = seed ^ i.wrapping_mul(0x9E37_79B9_7F4A_7C15);
         s = s
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         let a = ((s >> 40) as f32 / (1u32 << 24) as f32 - 0.5) * 2.0;
         s = s
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         let b = ((s >> 40) as f32 / (1u32 << 24) as f32 - 0.5) * 2.0;
         [a, b, a * 0.5, b * 0.5]
     };
@@ -410,7 +410,7 @@ fn f4_declared_inputs_pace_commits_outputs_identical() {
     // THE BUG CLASS: every call declares the WHOLE stack — 48 bytes over
     // the 40-byte watermark on its own — so every call commits.
     let mut whole = PacingEncoder::new();
-    let mut outs_whole = Vec::new();
+    let mut outs_whole = Vec::with_capacity(EXPERTS);
     for e in 0..EXPERTS {
         whole.declare(STACK_BYTES);
         outs_whole.push(expert_out(e));
@@ -424,7 +424,7 @@ fn f4_declared_inputs_pace_commits_outputs_identical() {
     // group of calls per commit (6-byte slices: six calls fit under 40,
     // the seventh crosses: one commit for the batch of eight).
     let mut sliced = PacingEncoder::new();
-    let mut outs_sliced = Vec::new();
+    let mut outs_sliced = Vec::with_capacity(EXPERTS);
     for e in 0..EXPERTS {
         sliced.declare(SLICE_BYTES);
         outs_sliced.push(expert_out(e));
@@ -606,15 +606,15 @@ enum Probe {
     /// A live listener ANSWERS the address (a wildcard holder answers a
     /// loopback probe).
     Answered,
-    /// Nothing answers — any holders are TIME_WAIT ends of a closed server.
+    /// Nothing answers — any holders are `TIME_WAIT` ends of a closed server.
     Refused,
 }
 
 impl BindTable {
     /// The bind. With reuse OFF, ANY holder at the same host:port refuses —
-    /// Live or TimeWait — and a Live WILDCARD holder refuses a loopback
+    /// Live or `TimeWait` — and a Live WILDCARD holder refuses a loopback
     /// bind too (that is the refusal the rule exists to keep). With reuse
-    /// ON, a Live holder at the SAME host still refuses; a TimeWait holder
+    /// ON, a Live holder at the SAME host still refuses; a `TimeWait` holder
     /// is overridden (the quick-restart path); and the loopback-with-reuse
     /// bind beside a live wildcard is ALLOWED — the shadow hazard.
     fn bind(&mut self, sock: Sock, reuse: bool) -> Result<(), BindErr> {
@@ -624,8 +624,8 @@ impl BindTable {
             }
             match (*state, h.host, sock.host) {
                 (Holder::TimeWait, _, _) => !reuse, // TimeWait: refuses only a strict bind
-                (Holder::Live, Host::Loopback, Host::Loopback) => true,
-                (Holder::Live, Host::Wildcard, Host::Wildcard) => true,
+                (Holder::Live, Host::Loopback, Host::Loopback)
+                | (Holder::Live, Host::Wildcard, Host::Wildcard) => true,
                 // the hijack class: with reuse ON the loopback bind sits
                 // beside the live wildcard; without reuse it is refused
                 (Holder::Live, Host::Wildcard, Host::Loopback) => !reuse,
@@ -641,14 +641,13 @@ impl BindTable {
     }
 
     /// The liveness probe: dial the address. A live wildcard holder
-    /// answers a loopback probe; only TimeWait holders stay silent.
+    /// answers a loopback probe; only `TimeWait` holders stay silent.
     fn probe(&self, sock: Sock) -> Probe {
         let answered = self.holders.iter().any(|(h, state)| {
             h.port == sock.port
                 && *state == Holder::Live
                 && match (h.host, sock.host) {
-                    (Host::Loopback, Host::Loopback) => true,
-                    (Host::Wildcard, _) => true,
+                    (Host::Loopback, Host::Loopback) | (Host::Wildcard, _) => true,
                     (Host::Loopback, Host::Wildcard) => false,
                 }
         });
@@ -659,7 +658,7 @@ impl BindTable {
         }
     }
 
-    /// Close: every live holder at the port becomes a TimeWait end.
+    /// Close: every live holder at the port becomes a `TimeWait` end.
     fn close(&mut self, port: u16) {
         for (h, state) in self.holders.iter_mut() {
             if h.port == port {
@@ -670,7 +669,7 @@ impl BindTable {
 }
 
 /// THE POLICY: bind WITHOUT reuse first. On EADDRINUSE, probe: rebind WITH
-/// reuse only when NO live listener answers (the holders are TimeWait);
+/// reuse only when NO live listener answers (the holders are `TimeWait`);
 /// refuse loudly when one does.
 fn serve(table: &mut BindTable, sock: Sock) -> Result<&'static str, &'static str> {
     match table.bind(sock, false) {

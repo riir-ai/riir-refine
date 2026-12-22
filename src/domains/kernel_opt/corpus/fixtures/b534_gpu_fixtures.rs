@@ -1,4 +1,4 @@
-//! Batch 534 kernel_opt fixture preflight — the TensorFold 1.4.3
+//! Batch 534 `kernel_opt` fixture preflight — the `TensorFold` 1.4.3
 //! Metal guarded-bank survivor (Plan 530 / Research 530). Source:
 //! ashhart/TensorFold v1.4.3 @
 //! `d3229b7fd64c3769e53cc522c8f2124f96a31712` (Apache-2.0; re-clone
@@ -16,18 +16,18 @@
 //!
 //! Arms (per rule, the four-arm discipline; the plan's M5 12-cell device
 //! run is the DEVICE half of the evidence, this fixture the model half):
-//! f534_g1  the BUDGET arm: the guarded arm's static threadgroup bytes
+//! `f534_g1`  the BUDGET arm: the guarded arm's static threadgroup bytes
 //!          equal the full-tile arm's (two banks everywhere — the
 //!          three-bank counter-shape never appears on the guarded path);
-//! f534_g2  the GUARD arm: the admission is the tile guard (rows past
+//! `f534_g2`  the GUARD arm: the admission is the tile guard (rows past
 //!          the end), never a shape probe — full tiles keep the
 //!          lookahead, guarded tiles take the repurposed path;
-//! f534_g3  the ZERO-FILL arm: rows past the matrix end stage explicit
+//! `f534_g3`  the ZERO-FILL arm: rows past the matrix end stage explicit
 //!          zeros (never an unchecked read), the padded rows compute
 //!          zero contributions, and the output guard stays untouched —
 //!          a byte-parity check vs an exact oracle over the live rows
 //!          holds on BOTH arms;
-//! f534_g4  the BARRIER arm: the guarded path carries one barrier per
+//! `f534_g4`  the BARRIER arm: the guarded path carries one barrier per
 //!          stage-then-compute pair (the lookahead arm's overlap is
 //!          gone); deleting the barrier is the tamper that breaks the
 //!          ordering witness.
@@ -112,7 +112,7 @@ fn run(pipe: &mut Pipe, x_rows: usize, x_total: usize, groups: usize, weights: &
 
 // ── arms ─────────────────────────────────────────────────────────────────
 
-/// f534_g1 — the BUDGET arm: same static bytes on every arm.
+/// `f534_g1` — the BUDGET arm: same static bytes on every arm.
 fn f534_g1() {
     let full_bytes = 2 * BANK; // the two-bank budget
     let guarded_bytes = 2 * BANK; // bank 1 re-purposed, not added
@@ -129,7 +129,7 @@ fn f534_g1() {
     );
 }
 
-/// f534_g2 — the GUARD arm: the tile guard decides the path.
+/// `f534_g2` — the GUARD arm: the tile guard decides the path.
 fn f534_g2() {
     let weights: Vec<u32> = (0..16).map(|i| (i as u32) * 3 + 1).collect();
     let mut full = Pipe { arm: Arm::Full, barriers: 0, oob_reads: 0, tot: [0; 4] };
@@ -150,7 +150,7 @@ fn f534_g2() {
     );
 }
 
-/// f534_g3 — the ZERO-FILL + PARITY arm: identical live-row results on
+/// `f534_g3` — the ZERO-FILL + PARITY arm: identical live-row results on
 /// both arms, zero reads past the buffer.
 fn f534_g3() {
     let weights: Vec<u32> = (0..16).map(|i| (i as u32) * 3 + 1).collect();
@@ -173,7 +173,7 @@ fn f534_g3() {
     );
 }
 
-/// f534_g4 — the BARRIER arm: one barrier per guarded pair; deleting it
+/// `f534_g4` — the BARRIER arm: one barrier per guarded pair; deleting it
 /// breaks the ordering witness (the tamper arm).
 fn f534_g4() {
     let weights: Vec<u32> = (0..16).map(|i| (i as u32) * 3 + 1).collect();

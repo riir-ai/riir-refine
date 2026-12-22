@@ -115,6 +115,7 @@ fn scan(source: &str) -> Vec<Diagnostic> {
             }
         }
     }
+    out.shrink_to_fit();
     out
 }
 

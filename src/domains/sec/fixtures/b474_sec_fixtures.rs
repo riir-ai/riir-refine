@@ -6,7 +6,7 @@
 //! `.raw/perence` 2026-12-08, HEAD == pin VERIFIED; quotes byte-verified
 //! at the pin: `crates/qwen4-cache/src/run_fence.rs` :1-14 the module
 //! doc, :21-47 the ticket/admission/deletion/floor docs, :83-135
-//! admit/delete/admits/prune_expired). Original plain-Rust synthesis —
+//! `admit/delete/admits/prune_expired`). Original plain-Rust synthesis —
 //! the deletion-fence LAW re-authored as a neutral run-cache store
 //! model, never upstream code, std spellings only, no external deps.
 //!
@@ -15,20 +15,20 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R2 `deletion-fence-cache-commit-gate`):
-//! - f474_r2a THE COMMIT-AFTER-DELETE WINDOW: the unfenced store's late
+//! - `f474_r2a` THE COMMIT-AFTER-DELETE WINDOW: the unfenced store's late
 //!   commit RECREATES a deleted run; the fenced store refuses it (the
 //!   ticket predates the deletion stamp).
-//! - f474_r2b THE TOMBSTONE READ-FENCE: a newly admitted request of a
+//! - `f474_r2b` THE TOMBSTONE READ-FENCE: a newly admitted request of a
 //!   deleted run is refused cache access for the window; after the
 //!   window a NEW ticket commits while the old one never does.
-//! - f474_r2c THE MONOTONIC FLOOR: pruning an expired tombstone folds
+//! - `f474_r2c` THE MONOTONIC FLOOR: pruning an expired tombstone folds
 //!   its stamp into the floor — a ticket OLDER than the floor is refused
 //!   (a lost save, never a resurrected run); a ticket at/above commits.
-//! - f474_r2d THE TAMPER (the falsifier): a commit path that skips the
+//! - `f474_r2d` THE TAMPER (the falsifier): a commit path that skips the
 //!   fence re-check resurrects the deleted run while the gated path
 //!   still refuses — pinning WHY the check is load-bearing (the check
 //!   and the write are one critical section).
-//! - f474_r2e TENANTS NEVER SHARE A RUN: a deletion fences only its own
+//! - `f474_r2e` TENANTS NEVER SHARE A RUN: a deletion fences only its own
 //!   (tenant, run) — the other tenant's ticket commits untouched.
 
 // ================================================================ the model
@@ -117,7 +117,7 @@ impl Fence {
             && self
                 .runs
                 .get(&(tenant.to_owned(), run.to_owned()))
-                .map_or(true, |d| d.stamp <= ticket.0)
+                .is_none_or(|d| d.stamp <= ticket.0)
     }
 
     /// Drops expired tombstones; the floor absorbs their stamps so a

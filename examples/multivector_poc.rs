@@ -85,6 +85,7 @@ fn arm_a_paired(matcher: &mut LatentMatcher) -> Vec<PairedRow> {
             rank,
         });
     }
+    rows.shrink_to_fit();
     rows
 }
 
@@ -323,5 +324,6 @@ fn sweep<const D: usize>(
             rep.span_top1.len()
         );
     }
+    rows.shrink_to_fit();
     rows
 }

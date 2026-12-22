@@ -262,7 +262,7 @@ impl MultiplicityGate {
         use std::fmt::Write as _;
         let repeat_share = (self.total - self.units) as f64 / self.total as f64 * 100.0;
         let mut out = String::new();
-        let _ = write!(
+        let _ = writeln!(
             out,
             "multiplicity-gate readout (i232 T3 — report-only; L1's ordering law; \
              the knee is measured, never imported) v{READOUT_VERSION}\n\
@@ -273,7 +273,7 @@ impl MultiplicityGate {
              arming: consult=ARMED at multiplicity >= {} (gate = sigmoid({}·(m − knee)); \
              gate(knee) = {:.5})\n\
              fence: ONE_PASS surfaces (1-pass — the chain/quorum shape) never arm, \
-             at any multiplicity\n",
+             at any multiplicity",
             self.units,
             self.total,
             self.knee,

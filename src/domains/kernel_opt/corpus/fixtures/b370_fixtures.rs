@@ -46,19 +46,19 @@ impl Lcg {
     fn next_u32(&mut self) -> u32 {
         self.0 = self
             .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         (self.0 >> 33) as u32
     }
 
     /// uniform f64 in [lo, hi)
     fn f64_in(&mut self, lo: f64, hi: f64) -> f64 {
-        lo + (self.next_u32() as f64 / 4294967296.0) * (hi - lo)
+        lo + (self.next_u32() as f64 / 4_294_967_296.0) * (hi - lo)
     }
 
     /// uniform f64 in [0, 1)
     fn f64_unit(&mut self) -> f64 {
-        self.next_u32() as f64 / 4294967296.0
+        self.next_u32() as f64 / 4_294_967_296.0
     }
 }
 
@@ -442,15 +442,16 @@ fn big_then_delta() -> Vec<f32> {
         v.push(20000.0f32);
     }
     for _ in 0..64 {
-        v.push(0.00390625f32);
+        v.push(0.003_906_25f32);
     }
+    v.shrink_to_fit();
     v
 }
 
 /// the delta mass: 64 × 2⁻⁸ = 0.25. (The batch note's "≥ 250.0" mis-scales
 /// this: a naive fold cannot lose more than the mass it was fed. The
 /// fixture pins the physical number — the naive fold loses EXACTLY all of it.)
-const DELTA_MASS: f64 = 64.0 * 0.00390625;
+const DELTA_MASS: f64 = 64.0 * 0.003_906_25;
 
 #[test]
 fn naive_f32_loses_the_small_deltas() {

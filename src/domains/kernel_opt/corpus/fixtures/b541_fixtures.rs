@@ -2,7 +2,7 @@
 //! ARM model the ordering LOGIC — the ordering lattices, the signal-carrier scopes,
 //! the in-line-vs-done bookkeeping — never GPU behaviour; a green ARM fixture is
 //! never cited as hardware evidence). Standalone debug AND -O
-//! (`rustc --edition 2021 --test`, the goat_g1 header discipline).
+//! (`rustc --edition 2021 --test`, the `goat_g1` header discipline).
 //! One model per rule: K1 the two-slot ring with an in-line/done bookkeeping model
 //! (arrive-before-drain overtake vs fence-before-arrive zero) + the tamper arm (eliding
 //! the fence reproduces the overtake); K2 the scope-inclusion lattice; K3 the carrier
@@ -66,8 +66,7 @@ mod b541 {
     // the other thread. `.cta` includes only the arriving block; `.gpu` includes all.
     fn scopes_order(release_scope: &str, acquire_scope: &str, same_block: bool) -> bool {
         match (release_scope, acquire_scope) {
-            ("gpu", "gpu") => true,
-            ("cluster", "cluster") => true, // same cluster modelled as included
+            ("gpu", "gpu") | ("cluster", "cluster") => true, // same cluster modelled as included
             ("cta", "cta") => same_block,
             _ => false,
         }

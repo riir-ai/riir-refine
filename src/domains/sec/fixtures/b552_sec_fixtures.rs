@@ -14,47 +14,47 @@
 //! (both exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's name starts f552):
-//! - f552_r1a  the double-fetch trap — the handler validates from a
-//!   shared ring view, a concurrent feed() overwrites the payload, the
+//! - `f552_r1a`  the double-fetch trap — the handler validates from a
+//!   shared ring view, a concurrent `feed()` overwrites the payload, the
 //!   execute re-read parses the attacker's bytes (opcode CHANGED between
 //!   validation and use — the defect manifests);
-//! - f552_r1b  the snapshot fix — one copy at the boundary; the
+//! - `f552_r1b`  the snapshot fix — one copy at the boundary; the
 //!   concurrent mutation never reaches the parse (opcode from the
 //!   snapshot is the validated one);
-//! - f552_r1c  the amplitude face — an oversize request refuses from
+//! - `f552_r1c`  the amplitude face — an oversize request refuses from
 //!   its HEADER alone; the body is never copied (copied-byte count 0);
-//! - f552_r1d  the anti-regime — an owned-by-value buffer cannot
+//! - `f552_r1d`  the anti-regime — an owned-by-value buffer cannot
 //!   double-fetch (no second writer possible by construction);
-//! - f552_r2a  the exact-enumeration trap — any-denied accepts a HELLO
+//! - `f552_r2a`  the exact-enumeration trap — any-denied accepts a HELLO
 //!   that allows the network check (the defect admits);
-//! - f552_r2b  the exact fix — every expected check present AND denied
+//! - `f552_r2b`  the exact fix — every expected check present AND denied
 //!   passes; a MISSING check refuses; an ALLOWED check refuses; an
 //!   EMPTY report refuses ("a HELLO that lists no checks, or leaves
 //!   one out, fails");
-//! - f552_r2c  the hold arm — work submitted before the verdict is
+//! - `f552_r2c`  the hold arm — work submitted before the verdict is
 //!   held (zero dispatches), released only after it;
-//! - f552_r2d  the deadline arm — a worker past its deadline refuses
+//! - `f552_r2d`  the deadline arm — a worker past its deadline refuses
 //!   even with a perfect report;
-//! - f552_r3a  the hand-table trap — a maintainer appends the new
-//!   unchecked-range method with a claimed (unaudited) args_checked,
+//! - `f552_r3a`  the hand-table trap — a maintainer appends the new
+//!   unchecked-range method with a claimed (unaudited) `args_checked`,
 //!   dispatch admits it (the defect admits);
-//! - f552_r3b  the generated fix — the surface scan leaves the
+//! - `f552_r3b`  the generated fix — the surface scan leaves the
 //!   unchecked-slot method OFF, the omission is COUNTED into the
 //!   reasons file, dispatch is fail-closed on absence;
-//! - f552_r3c  the reviewed-exemption arm — a named HOST_CHECKED set
+//! - `f552_r3c`  the reviewed-exemption arm — a named `HOST_CHECKED` set
 //!   admits its member legitimately;
-//! - f552_r3d  the drift arm — a method added upstream without any
+//! - `f552_r3d`  the drift arm — a method added upstream without any
 //!   check is denied until reviewed (the generation is re-run, the
 //!   new omission counted, the old members unchanged);
-//! - f552_r4a  the quota trap — unref releases the count while an
+//! - `f552_r4a`  the quota trap — unref releases the count while an
 //!   in-flight command still holds the buffer; the next request
 //!   over-admits past the budget (the defect admits);
-//! - f552_r4b  the release-at-actual-free fix — the count drops in
+//! - `f552_r4b`  the release-at-actual-free fix — the count drops in
 //!   the buffer's Drop, the in-flight command keeps counting, the
 //!   over-admitting request refuses;
-//! - f552_r4c  the anti-regime — a synchronous single-owner pool (the
+//! - `f552_r4c`  the anti-regime — a synchronous single-owner pool (the
 //!   free request IS the free) never drifts, ledger or not;
-//! - f552_r4d  the once-only arm — the release runs exactly once per
+//! - `f552_r4d`  the once-only arm — the release runs exactly once per
 //!   allocation (the deallocator site), a re-request after real free
 //!   re-counts correctly.
 

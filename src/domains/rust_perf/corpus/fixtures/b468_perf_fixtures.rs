@@ -1,22 +1,22 @@
-//! Batch 468 rust_perf fixture preflight — the MFlashKV mini-batch (Plan
+//! Batch 468 `rust_perf` fixture preflight — the `MFlashKV` mini-batch (Plan
 //! 447; Research 481). Source: MiniMax-AI/MFlashKV @ `d9abc9d4d152347b2d
 //! dcc4bfca6352596f69c326` (MIT, © 2026 MiniMax-AI — GPU-initiated
 //! NVMe-over-RDMA transport for sparse-attention KV serving; T0 shallow
 //! clone at `.raw/mflashkv447` 2026-12-08: HEAD == pin EXACT, no drift,
-//! no re-pin). ⚠ NAME-MISLEAD: "FlashKV" is flash STORAGE transport
+//! no re-pin). ⚠ NAME-MISLEAD: "`FlashKV`" is flash STORAGE transport
 //! (NVMe-over-RDMA), NOT KV compression. The in-repo paper
 //! `docs/MFlashKV-MiniMax.pdf` (sha256 294c3d5abba986c48e8318b8e4dc74e7…)
 //! is the R2/R3 quote authority.
 //!
 //! The batch: R1 `ordering-read-then-fenced-ring` (io, the LEAD —
 //! benchable-grade candidate; the T3 demotion test runs HERE as
-//! f468_r1e), R2 `exact-lru-headroom-no-pins` (caching, suggestion-only),
+//! `f468_r1e`), R2 `exact-lru-headroom-no-pins` (caching, suggestion-only),
 //! R3 `warm-cache-from-selection-union` (caching REGIME form,
 //! suggestion-only).
 //!
 //! Original plain-Rust synthesis — every LAW re-authored as a neutral
 //! model, never upstream code (no DOCA/NVMe MMIO, no RDMA verbs). The
-//! round-trip spin constant is a modeled class (the source's PCIe round
+//! round-trip spin constant is a modeled class (the source's `PCIe` round
 //! trip is µs-class against a ~ns-class local append; 64 is conservative
 //! by 1–2 orders).
 //!
@@ -25,40 +25,40 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `ordering-read-then-fenced-ring`):
-//! - f468_r1a THE CHAINED PUBLISH: payloads → value-unused ordering read
+//! - `f468_r1a` THE CHAINED PUBLISH: payloads → value-unused ordering read
 //!   → fenced doorbell, ONE chain — one completion retires it, hazard
 //!   clean.
-//! - f468_r1b THE SPLIT FORM: submit → await → ring = TWO round trips
+//! - `f468_r1b` THE SPLIT FORM: submit → await → ring = TWO round trips
 //!   per publish (the count axis the harness reads).
-//! - f468_r1c THE TWO-REGIME CLAUSE: a value-dependent ordering read is
+//! - `f468_r1c` THE TWO-REGIME CLAUSE: a value-dependent ordering read is
 //!   never chained — the API refuses and the caller awaits.
-//! - f468_r1d THE TAMPER: the fence omitted from a chained doorbell —
+//! - `f468_r1d` THE TAMPER: the fence omitted from a chained doorbell —
 //!   the hazard monitor fires.
-//! - f468_r1e THE T3 DEMOTION CONTROL: the harness distinguishes the
+//! - `f468_r1e` THE T3 DEMOTION CONTROL: the harness distinguishes the
 //!   arms (1 vs 2 completions) AND the fence tamper (hazard axis); a
 //!   deliberately blind counter cannot — the hazard axis is
 //!   load-bearing. NOT DEMOTED.
 //!
 //! Arms (R2 `exact-lru-headroom-no-pins`):
-//! - f468_r2a THE HEADROOM PROTECTS: reserved worst-case room + exact
+//! - `f468_r2a` THE HEADROOM PROTECTS: reserved worst-case room + exact
 //!   recency — steady aggressive cold-end eviction never reaches an
 //!   in-flight block, zero pin ops.
-//! - f468_r2b THE EXACT RECENCY: claims move hot; recency stays exact
+//! - `f468_r2b` THE EXACT RECENCY: claims move hot; recency stays exact
 //!   across plans.
-//! - f468_r2c THE PIN-FREE INVARIANT: the pinned form's bookkeeping
+//! - `f468_r2c` THE PIN-FREE INVARIANT: the pinned form's bookkeeping
 //!   grows per block per plan AND leaks on the dropped plan; the
 //!   headroom form books nothing.
-//! - f468_r2d THE TAMPER: no reserve — the first aggressive cold-end
+//! - `f468_r2d` THE TAMPER: no reserve — the first aggressive cold-end
 //!   eviction takes in-flight blocks.
 //!
 //! Arms (R3 `warm-cache-from-selection-union`):
-//! - f468_r3a THE UNION SEEDS: at a cold handoff the last-N-token
+//! - `f468_r3a` THE UNION SEEDS: at a cold handoff the last-N-token
 //!   selection union beats recent contiguous KV at the same budget.
-//! - f468_r3b THE BUDGET SCALES N: the token window is scaled by the
+//! - `f468_r3b` THE BUDGET SCALES N: the token window is scaled by the
 //!   preload budget (the cap binds), never a fixed constant.
-//! - f468_r3c THE STEADY-STATE PASS-THROUGH: a warm cache is never
+//! - `f468_r3c` THE STEADY-STATE PASS-THROUGH: a warm cache is never
 //!   re-seeded — the seeder is a cold-boundary lane only.
-//! - f468_r3d THE TAMPER: the recent-KV handoff claims coverage of the
+//! - `f468_r3d` THE TAMPER: the recent-KV handoff claims coverage of the
 //!   scattered salient set and misses all of it.
 
 use std::collections::{HashSet, VecDeque};
@@ -69,7 +69,7 @@ use std::collections::{HashSet, VecDeque};
 // ─────────────────────────────────────────────────────────────────────
 
 /// Modeled completion round-trip cost (the poll spin). Conservative vs
-/// the real µs-class PCIe round trip against a ~ns-class local append.
+/// the real µs-class `PCIe` round trip against a ~ns-class local append.
 const ROUND_TRIP_COST: u64 = 64;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -171,7 +171,7 @@ fn publish_split(link: &mut Link, payloads: u32) -> u32 {
     2 // TWO completions
 }
 
-/// f468_r1a — the chained publish: ONE completion, hazard clean.
+/// `f468_r1a` — the chained publish: ONE completion, hazard clean.
 #[test]
 fn f468_r1a_chained_publish_one_completion_hazard_clean() {
     let mut link = Link::new();
@@ -181,7 +181,7 @@ fn f468_r1a_chained_publish_one_completion_hazard_clean() {
     assert!(link.hazard.is_none(), "the hazard monitor stays clean");
 }
 
-/// f468_r1b — the split form pays TWO round trips per publish.
+/// `f468_r1b` — the split form pays TWO round trips per publish.
 #[test]
 fn f468_r1b_split_form_pays_two_round_trips() {
     let mut link = Link::new();
@@ -197,7 +197,7 @@ fn f468_r1b_split_form_pays_two_round_trips() {
     assert!(link.hazard.is_none(), "the split form is correct, only slow");
 }
 
-/// f468_r1c — the two-regime clause: a value-dependent ordering read is
+/// `f468_r1c` — the two-regime clause: a value-dependent ordering read is
 /// never chained; the caller awaits instead (legal, slower, hazard-free).
 #[test]
 fn f468_r1c_value_dependent_ordering_requires_await() {
@@ -220,7 +220,7 @@ fn f468_r1c_value_dependent_ordering_requires_await() {
     assert_eq!(link.waits, 2 * ROUND_TRIP_COST);
 }
 
-/// f468_r1d — THE TAMPER: the fence omitted from a chained doorbell.
+/// `f468_r1d` — THE TAMPER: the fence omitted from a chained doorbell.
 /// The hazard monitor must fire (peer-visible order is no longer
 /// guaranteed).
 #[test]
@@ -241,7 +241,7 @@ fn f468_r1d_tamper_unfenced_chained_doorbell_is_a_hazard() {
     );
 }
 
-/// f468_r1e — THE T3 DEMOTION CONTROL (pre-registered in Plan 447 T3).
+/// `f468_r1e` — THE T3 DEMOTION CONTROL (pre-registered in Plan 447 T3).
 /// The harness must distinguish (a) the arms on the completions axis
 /// and (b) the fence tamper on the hazard axis; a deliberately blind
 /// counter (waits only) cannot see the tamper — the hazard axis is
@@ -387,7 +387,7 @@ impl Pool {
     }
 }
 
-/// f468_r2a — the headroom protects: steady aggressive cold-end
+/// `f468_r2a` — the headroom protects: steady aggressive cold-end
 /// eviction never reaches an in-flight block; zero pin bookkeeping.
 #[test]
 fn f468_r2a_headroom_protects_inflight_blocks() {
@@ -407,7 +407,7 @@ fn f468_r2a_headroom_protects_inflight_blocks() {
     assert!(pool.evictions > 0, "eviction actually ran");
 }
 
-/// f468_r2b — exact recency: claims move hot; the order stays exact
+/// `f468_r2b` — exact recency: claims move hot; the order stays exact
 /// across plans (the last claim is the hottest).
 #[test]
 fn f468_r2b_exact_recency_across_plans() {
@@ -427,7 +427,7 @@ fn f468_r2b_exact_recency_across_plans() {
     );
 }
 
-/// f468_r2c — the pin-free invariant: the pinned form's bookkeeping
+/// `f468_r2c` — the pin-free invariant: the pinned form's bookkeeping
 /// grows per block per plan AND leaks on the dropped plan; the headroom
 /// form books nothing.
 #[test]
@@ -448,7 +448,7 @@ fn f468_r2c_pin_bookkeeping_grows_and_leaks() {
     assert_eq!(headroom.leaked_pins, 0);
 }
 
-/// f468_r2d — THE TAMPER: no reserve — the first aggressive cold-end
+/// `f468_r2d` — THE TAMPER: no reserve — the first aggressive cold-end
 /// eviction takes in-flight blocks (the honest expectation: none).
 #[test]
 #[should_panic(expected = "cold-end eviction reached an in-flight block")]
@@ -526,8 +526,8 @@ fn seed_random(all_blocks: &[u64], budget: usize, mut state: u64) -> HashSet<u64
             break;
         }
         state = state
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         let _ = state;
         seed.insert(*b);
     }
@@ -542,7 +542,7 @@ fn step1_hits(seed: &HashSet<u64>, step1_selected: &[u64]) -> usize {
 /// salient-pool blocks; step 1 selects 24 salient-pool blocks. The
 /// contiguous tail's own KV blocks never touch the pool.
 fn fixture_history() -> (Vec<Token>, Vec<u64>, usize) {
-    let mut tokens = Vec::new();
+    let mut tokens = Vec::with_capacity(64);
     for t in 0..64u64 {
         let kv = t * 4 + 1; // never a multiple of 32 → never salient
         let selected: Vec<u64> = (0..4).map(|k| salient(t * 7 + k * 31 + 3)).collect();
@@ -553,7 +553,7 @@ fn fixture_history() -> (Vec<Token>, Vec<u64>, usize) {
     (tokens, step1, budget)
 }
 
-/// f468_r3a — the union seed beats recent contiguous KV at the same
+/// `f468_r3a` — the union seed beats recent contiguous KV at the same
 /// budget on scattered salience.
 #[test]
 fn f468_r3a_union_seed_beats_recent_kv_at_same_budget() {
@@ -570,7 +570,7 @@ fn f468_r3a_union_seed_beats_recent_kv_at_same_budget() {
     );
 }
 
-/// f468_r3b — the budget scales N: the token window is consumed until
+/// `f468_r3b` — the budget scales N: the token window is consumed until
 /// the budget cap binds; a smaller budget means a smaller window.
 #[test]
 fn f468_r3b_budget_scales_the_token_window() {
@@ -589,7 +589,7 @@ fn f468_r3b_budget_scales_the_token_window() {
     assert!(n_tiny <= 2, "the tiny budget bound the window at {n_tiny}");
 }
 
-/// f468_r3c — the steady-state pass-through: a warm cache is never
+/// `f468_r3c` — the steady-state pass-through: a warm cache is never
 /// re-seeded; the seeder is a cold-boundary lane only.
 #[test]
 fn f468_r3c_warm_cache_is_never_reseeded() {
@@ -608,7 +608,7 @@ fn f468_r3c_warm_cache_is_never_reseeded() {
     assert!(resident.len() >= budget / 4, "warm residency holds");
 }
 
-/// f468_r3d — THE TAMPER: the recent-contiguous handoff claims coverage
+/// `f468_r3d` — THE TAMPER: the recent-contiguous handoff claims coverage
 /// of the scattered salient set and misses all of it (the paper's 49%
 /// ceiling at full fill; 18%-class for random).
 #[test]

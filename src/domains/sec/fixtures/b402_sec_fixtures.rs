@@ -113,7 +113,7 @@ impl ProfileBuilder {
     ) -> Result<Self, Vec<String>> {
         let missing: Vec<String> = required
             .iter()
-            .filter(|k| env.get(**k).is_none())
+            .filter(|k| !env.contains_key(**k))
             .map(|k| (*k).to_string())
             .collect();
         if !missing.is_empty() {
@@ -206,9 +206,8 @@ fn f2_incomplete_official_refuses_naming_every_miss() {
         "BASELINE_CALIBRATION",
         "BENCHD_BIN_DIR",
     ];
-    let err = match ProfileBuilder::official_from(&env, &required) {
-        Err(e) => e,
-        Ok(_) => panic!("the official posture must refuse an incomplete env"),
+    let Err(err) = ProfileBuilder::official_from(&env, &required) else {
+        panic!("the official posture must refuse an incomplete env")
     };
     assert_eq!(
         err.len(),

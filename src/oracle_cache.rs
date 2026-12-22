@@ -172,6 +172,7 @@ fn collect_hash_files(root: &Path) -> Vec<PathBuf> {
     }
     out.sort();
     out.dedup();
+    out.shrink_to_fit();
     out
 }
 

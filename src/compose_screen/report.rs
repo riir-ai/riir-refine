@@ -706,6 +706,7 @@ fn domain_counts(reg: &Registry) -> Vec<(&'static str, usize)> {
             counts.push((s.domain, 1));
         }
     }
+    counts.shrink_to_fit();
     counts
 }
 

@@ -199,7 +199,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
 fn byte_class_equivalence_table_shrink_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 16_384, 262_144],
-        harness: r#"
+        harness: r"
 fn lcg(state: &mut u64) -> u64 {
     *state = state
         .wrapping_mul(6364136223846793005)
@@ -325,7 +325,7 @@ pub fn run_buggy(input: &Input) {
 pub fn run_fixed(input: &Input) {
     std::hint::black_box(fixed::scan(&input.src, &input.class_of, &input.classed));
 }
-"#.to_string(),
+".to_string(),
     }
 }
 
@@ -798,7 +798,7 @@ pub fn run_fixed(input: &Input) {
 fn iter_count_bulk_specialization_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 16_384, 262_144],
-        harness: r#"
+        harness: r"
 fn lcg(state: &mut u64) -> u64 {
     *state = state
         .wrapping_mul(6364136223846793005)
@@ -904,7 +904,7 @@ pub fn run_buggy(input: &Input) {
 pub fn run_fixed(input: &Input) {
     std::hint::black_box(fixed::count_lines(&input.text));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1213,7 +1213,7 @@ pub fn run_fixed(input: &Input) {
 fn bufread_scan_in_buffer_scratch_fragment_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 16_384, 262_144],
-        harness: r#"
+        harness: r"
 use std::io::{BufRead, Cursor};
 
 fn lcg(state: &mut u64) -> u64 {
@@ -1306,7 +1306,7 @@ pub fn run_fixed(input: &Input) {
     let mut r = Cursor::new(input.data.as_slice());
     std::hint::black_box(fixed::count_lines(&mut r).ok());
 }
-"#
+"
         .to_string(),
     }
 }

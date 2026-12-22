@@ -1,4 +1,4 @@
-//! Batch 492 rust_perf fixture preflight — the 11-13 delta-sweep rust_perf
+//! Batch 492 `rust_perf` fixture preflight — the 11-13 delta-sweep `rust_perf`
 //! slice (Plan 471). Sources (quotes verified at the pins via the .patch
 //! fetches; ORIGINAL MODELS ONLY — the transcription law: original
 //! reproductions of the DECISION, zero source pasted):
@@ -10,21 +10,21 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f492_r1a  the alignment gate: an aligned destination takes the stream
+//! - `f492_r1a`  the alignment gate: an aligned destination takes the stream
 //!   (cache-bypass) arm, a one-element-shifted destination falls back to
 //!   the plain store — BOTH arms produce byte-identical state (the stream
 //!   store is a value-identical hint, the gate is the only behavioral
 //!   difference); the fallback arm proves the misaligned path is taken.
-//! - f492_r1b  the write-once predicate: state consumed within the same
+//! - `f492_r1b`  the write-once predicate: state consumed within the same
 //!   step (a reader reads the line the step just wrote) must keep the
 //!   plain store — the model's dispatch refuses the stream arm there even
 //!   when aligned; state not read until a later step takes the stream arm.
-//! - f492_r2a  the fraction-read law: the fill arm's write pass touches
+//! - `f492_r2a`  the fraction-read law: the fill arm's write pass touches
 //!   every page-sized chunk of the span (all counted resident); the raw
 //!   arm allocates without a fill pass and touches only the chunks the
 //!   consumer actually writes (the untouched delta never becomes
 //!   resident); both arms produce identical USED-prefix bytes.
-//! - f492_r2b  the anti-regime: a full-span consumer makes the raw arm
+//! - `f492_r2b`  the anti-regime: a full-span consumer makes the raw arm
 //!   zero-fill exactly the same span the fill arm does — the touch counts
 //!   converge (the fill is required work there; the rule wins nothing).
 
@@ -33,7 +33,7 @@
 // ── R1: non-temporal store for write-once state ──────────────────────────
 mod r1 {
     /// The portable model of the two store arms. The REAL rule is the
-    /// ISA's stream store (x86_64 `_mm512_stream_*` under a feature gate,
+    /// ISA's stream store (`x86_64` `_mm512_stream_*` under a feature gate,
     /// aarch64 `stnp` via asm); this fixture models the DECISION —
     /// which arm the dispatcher takes and what each arm does — not the
     /// intrinsic, which the validator's generic Rust cannot express.
@@ -78,7 +78,7 @@ mod r1 {
         }
     }
 
-    /// f492_r1a — the gate: aligned → Stream, misaligned → Plain, and the
+    /// `f492_r1a` — the gate: aligned → Stream, misaligned → Plain, and the
     /// produced state is byte-identical across arms (the hint is
     /// value-identical; only the residency log differs).
     pub fn f492_r1a() {
@@ -105,7 +105,7 @@ mod r1 {
             assert!(log_stream.is_empty(), "stream store touches no lines");
             // misaligned: shift by ONE element (the upstream test's own arm)
             let mut log_plain = Vec::new();
-            let st2 = &mut state[1..1 + n];
+            let st2 = &mut state[1..=n];
             let arm2 = choose_arm(st2.as_ptr(), false);
             assert_eq!(arm2, StoreArm::Plain, "one-element shift breaks 64B alignment -> plain store fallback");
             step_state(st2, &src, arm2, &mut log_plain);
@@ -113,7 +113,7 @@ mod r1 {
         }
     }
 
-    /// f492_r1b — the write-once predicate: aligned but RE-READ within the
+    /// `f492_r1b` — the write-once predicate: aligned but RE-READ within the
     /// step keeps the plain store; not-read-until-later keeps Stream.
     pub fn f492_r1b() {
         let n = 16;
@@ -154,7 +154,7 @@ mod r2 {
         (touched, buf[..used_chunks * PAGE].to_vec())
     }
 
-    /// The raw arm: allocate WITHOUT a fill pass (with_capacity
+    /// The raw arm: allocate WITHOUT a fill pass (`with_capacity`
     /// semantics), the consumer writes only the used prefix; untouched
     /// chunks stay demand-zero.
     pub fn raw_arm(span_chunks: usize, used_chunks: usize) -> (usize, Vec<u8>) {
@@ -169,7 +169,7 @@ mod r2 {
         (touched, buf)
     }
 
-    /// f492_r2a — the fraction-read law: span 16 chunks, consumer uses 3.
+    /// `f492_r2a` — the fraction-read law: span 16 chunks, consumer uses 3.
     /// The fill arm touches all 16; the raw arm touches exactly the used
     /// 3; the produced USED-prefix bytes are identical.
     pub fn f492_r2a() {
@@ -180,7 +180,7 @@ mod r2 {
         assert_eq!(fill_used, raw_used, "both arms produce identical used-prefix bytes");
     }
 
-    /// f492_r2b — the anti-regime: a full-span consumer. The raw arm must
+    /// `f492_r2b` — the anti-regime: a full-span consumer. The raw arm must
     /// then write every chunk itself (zero-fill semantics where the zeros
     /// are read) — the touch counts converge.
     pub fn f492_r2b() {

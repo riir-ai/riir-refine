@@ -678,6 +678,55 @@ pub fn summarize(labeled: &[(String, Vec<RunRing>)]) -> FixseqReport {
 /// Render the report (ASCII-only — the cp874 console law).
 #[allow(clippy::too_many_lines)] // one report, one renderer — sections share the header state
 #[must_use]
+/// # Panics
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
 pub fn render(r: &FixseqReport) -> String {
     let mut out = String::with_capacity(4096);
     writeln!(

@@ -1,4 +1,4 @@
-//! Batch 437 kernel fixture preflight — the mlx 83-commit window kernel_opt
+//! Batch 437 kernel fixture preflight — the mlx 83-commit window `kernel_opt`
 //! tranche (Plan 421, Research 463; ml-explore/mlx @ 9cb7f69b, MIT — the
 //! c69303b0 -> 9cb7f69b window).
 //!
@@ -231,7 +231,7 @@ fn r1_hi_only_narrow_sum_loses_precision() {
 fn r1_signed_code_bias_split_is_exact() {
     // w = s*e + b = s*(e - offset) + (b + offset*s): the offset re-enters
     // as a trailing term against the SCALES, never a per-element un-bias.
-    for s in [0.5f64, 0.0625, 3.25] {
+    for s in [0.5f64, 0.062_5, 3.25] {
         for b in [-1.5f64, 0.0, 0.875] {
             for e in 0..16i32 {
                 let lhs = s * f64::from(e) + b;

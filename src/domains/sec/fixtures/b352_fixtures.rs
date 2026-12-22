@@ -1,7 +1,7 @@
-//! Batch 352 sec fixtures — the LoNE numerics transcription laws as ONE
+//! Batch 352 sec fixtures — the `LoNE` numerics transcription laws as ONE
 //! standalone file (4 rules).
 //!
-//! ORIGINAL plain-Rust reproductions — zero LoNE source pasted (Apache-2.0;
+//! ORIGINAL plain-Rust reproductions — zero `LoNE` source pasted (Apache-2.0;
 //! the source is a Python/Core ML converter and is never a gate — the
 //! transcription law). Compiled AND executed BEFORE entry:
 //! `rustc --edition 2021 --test b352_fixtures.rs`.
@@ -13,32 +13,32 @@
 //!
 //! Arms per rule:
 //! - F1 `fp16-subnormal-product-power-of-two-rescale`: products in the
-//!     flush band (p < half the minimum subnormal) vanish in f16 while
-//!     the ×2^4-rescaled products survive (per-term, deterministic); the
-//!     wide f16-product dot loses the flush-band mass against the f32
-//!     reference and the rescaled dot keeps it; the power-of-two rescale
-//!     is exact on representable weights; a normal-band reduction needs
-//!     no rescale (the regime gate).
+//!   flush band (p < half the minimum subnormal) vanish in f16 while
+//!   the ×2^4-rescaled products survive (per-term, deterministic); the
+//!   wide f16-product dot loses the flush-band mass against the f32
+//!   reference and the rescaled dot keeps it; the power-of-two rescale
+//!   is exact on representable weights; a normal-band reduction needs
+//!   no rescale (the regime gate).
 //! - F2 `wide-reduction-precision-split`: under a MODELED narrow
-//!     truncating accumulator (the stand-in for a backend's finite
-//!     internal accumulate — truncation makes the rounding systematic, so
-//!     the direction is deterministic), one whole-width projection loses
-//!     more parity than two half-width ones summed AT THE END, at equal
-//!     total work; interleaving the halves mid-loop is NOT the law's
-//!     shape (it is the whole loop reordered — no partials, no gain).
+//!   truncating accumulator (the stand-in for a backend's finite
+//!   internal accumulate — truncation makes the rounding systematic, so
+//!   the direction is deterministic), one whole-width projection loses
+//!   more parity than two half-width ones summed AT THE END, at equal
+//!   total work; interleaving the halves mid-loop is NOT the law's
+//!   shape (it is the whole loop reordered — no partials, no gain).
 //! - F3 `fused-activation-approximation-expansion`: an approximate fused
-//!     activation stand-in (coarse vs the measured ~1e-3, disclosed) drifts
-//!     a parity gate that the primitive composition passes; the
-//!     mul-by-sigmoid and exp-form spellings agree in REAL arithmetic
-//!     (asserted in f32) — which is why the backend maps BOTH to the
-//!     approximate op and the expansion loses nothing.
+//!   activation stand-in (coarse vs the measured ~1e-3, disclosed) drifts
+//!   a parity gate that the primitive composition passes; the
+//!   mul-by-sigmoid and exp-form spellings agree in REAL arithmetic
+//!   (asserted in f32) — which is why the backend maps BOTH to the
+//!   approximate op and the expansion loses nothing.
 //! - F4 `position-keyed-additive-cache-mask`: a rotated (ring) cache whose
-//!     mask bounds validity by BUFFER INDEX refuses the rotated newest row
-//!     (the query's own token), while the absolute-position mask
-//!     (slot_pos <= query_pos, window floor) admits it and refuses the
-//!     evicted-window rows; on a compact append-only buffer the two forms
-//!     agree — which is exactly why the bug is silent until the first
-//!     rotation.
+//!   mask bounds validity by BUFFER INDEX refuses the rotated newest row
+//!   (the query's own token), while the absolute-position mask
+//!   (`slot_pos` <= `query_pos`, window floor) admits it and refuses the
+//!   evicted-window rows; on a compact append-only buffer the two forms
+//!   agree — which is exactly why the bug is silent until the first
+//!   rotation.
 
 /// A minimal f16 stand-in: `half`-crate-free IEEE binary16.
 mod f16 {
@@ -465,7 +465,7 @@ mod f3_activation_expansion {
         let steps = 64.0;
         let step = 4.0 / steps;
         let snapped = (exact / step).round() * step;
-        snapped + 0.0005 * (v * 11.0).sin()
+        snapped + 0.000_5 * (v * 11.0).sin()
     }
 
     /// FIXED: the primitive composition — the op stays off the
@@ -607,7 +607,7 @@ mod f4_position_keyed_mask {
     }
 
     /// FIXED: validity keyed by the slot's ABSOLUTE position —
-    /// slot_pos <= query_pos, plus the window floor.
+    /// `slot_pos` <= `query_pos`, plus the window floor.
     fn mask_by_position(cache: &RingCache, query_pos: usize) -> [f32; CTX] {
         let mut mask = [MASKED; CTX];
         let floor = query_pos.saturating_sub(WIN - 1);
@@ -626,7 +626,7 @@ mod f4_position_keyed_mask {
         let mut c = RingCache::new();
         // Fill CTX rows (positions 0..8), then rotate: position 8 lands
         // in slot 0, evicting position 0.
-        for p in 0..CTX + 1 {
+        for p in 0..=CTX {
             c.push(p);
         }
         let query_pos = CTX; // attending at position 8
@@ -643,7 +643,7 @@ mod f4_position_keyed_mask {
     #[test]
     fn f4_position_mask_admits_it() {
         let mut c = RingCache::new();
-        for p in 0..CTX + 1 {
+        for p in 0..=CTX {
             c.push(p);
         }
         let query_pos = CTX;
@@ -657,7 +657,7 @@ mod f4_position_keyed_mask {
     #[test]
     fn f4_position_mask_refuses_evicted_rows() {
         let mut c = RingCache::new();
-        for p in 0..CTX + 1 {
+        for p in 0..=CTX {
             c.push(p);
         }
         let query_pos = CTX;

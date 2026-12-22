@@ -1,4 +1,4 @@
-//! Batch 477 rust_perf fixture preflight — the rxi/lite UI-render
+//! Batch 477 `rust_perf` fixture preflight — the rxi/lite UI-render
 //! transcription (Plan 456 / Research 490; the UI-render/simd-raster
 //! family's SIXTH source, the command-cache/dirty-rect orchestration tier;
 //! verdict gate session `330a281a-7e6f-4ca8-a1e3-129c7c7a14f3`, round 1
@@ -16,26 +16,26 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (the Plan-456 fixture plan):
-//! - f477_r1a  the OOB tier: H ≥ 4800 ANY W → the unclamped index lands
+//! - `f477_r1a`  the OOB tier: H ≥ 4800 ANY W → the unclamped index lands
 //!   past the 4000-cell array (portrait 5K 5120 → idx 4240); the fixed
 //!   form stays in bounds.
-//! - f477_r1b  the phantom-column tier: W ≥ 7680 ANY multiple (7700,
-//!   7688) → x2 == CELLS_X folds the right strip's hash into cell
+//! - `f477_r1b`  the phantom-column tier: W ≥ 7680 ANY multiple (7700,
+//!   7688) → x2 == `CELLS_X` folds the right strip's hash into cell
 //!   (0, y+1) of the next row; the fixed form never leaves column 79.
-//! - f477_r1c  the diagonal corner: W ≥ 7680 ∧ H ≥ 4704 → cell (80, 49)
+//! - `f477_r1c`  the diagonal corner: W ≥ 7680 ∧ H ≥ 4704 → cell (80, 49)
 //!   → idx 4000, exactly one past the end.
-//! - f477_r1d  the scan-bound arm: max_x = W/96 + 1 overshoots at exact
+//! - `f477_r1d`  the scan-bound arm: `max_x` = W/96 + 1 overshoots at exact
 //!   multiples and reaches column 80 exactly when W ≥ 7680 (7584 gives
-//!   max_x 80, in bounds); the fixed bound derives from min(ceil, CELLS).
-//! - f477_r2   the arena-drop persistence arm: a dropped command's cells
+//!   `max_x` 80, in bounds); the fixed bound derives from min(ceil, CELLS).
+//! - `f477_r2`   the arena-drop persistence arm: a dropped command's cells
 //!   compare CLEAN next frame (the diff never learns) vs the growable
 //!   twin which folds every accepted command; the loud-refusal arm.
-//! - f477_r3   the replay cull: visit-count exactness (culled commands
-//!   never visit; SET_CLIP/FREE_FONT always) + the observational-identity
+//! - `f477_r3`   the replay cull: visit-count exactness (culled commands
+//!   never visit; `SET_CLIP/FREE_FONT` always) + the observational-identity
 //!   arm (a skipped draw's written-pixel set within the dirty rect is
 //!   empty) + the SET_CLIP-must-run refusal shape (culling a clip
 //!   command lets a later command draw under the wrong clip).
-//! - f477_r4   the content-hash diff: deterministic content diffs stable
+//! - `f477_r4`   the content-hash diff: deterministic content diffs stable
 //!   (no poison → no phantom dirty) + poison content (frame counter)
 //!   degrades to every-frame-dirty LOUD (the determinism gate's witness)
 //!   + the resize invalidation arm.
@@ -91,6 +91,7 @@ fn update_overlapping_cells_unclamped_indices(r: Rect) -> Vec<usize> {
             idxs.push(cell_idx(x, y));
         }
     }
+    idxs.shrink_to_fit();
     idxs
 }
 
@@ -114,11 +115,12 @@ fn update_overlapping_cells_fixed_indices(r: Rect) -> Vec<usize> {
             idxs.push(cell_idx(x, y));
         }
     }
+    idxs.shrink_to_fit();
     idxs
 }
 
-/// f477_r1a — the OOB tier: a full-height rect on a 5120-tall portrait
-/// surface. H/96 = 53 >= CELLS_Y: the incumbent's y loop reaches row 53,
+/// `f477_r1a` — the OOB tier: a full-height rect on a 5120-tall portrait
+/// surface. H/96 = 53 >= `CELLS_Y`: the incumbent's y loop reaches row 53,
 /// whose indices are x + 53*80 = x + 4240 — past the 4000-element array.
 /// The fixed form stays in [0, 3999].
 #[test]
@@ -170,8 +172,8 @@ fn f477_r1a_oob_tier_vertical_reach() {
     black_box((max_bad, min_good));
 }
 
-/// f477_r1b — the phantom-column tier: W = 7700 (NOT a multiple of 96).
-/// The full-width rect's x2 = 7700/96 = 80 == CELLS_X: column 80's index
+/// `f477_r1b` — the phantom-column tier: W = 7700 (NOT a multiple of 96).
+/// The full-width rect's x2 = 7700/96 = 80 == `CELLS_X`: column 80's index
 /// folds into cell (0, y+1) of the next row — the wrong cell.
 #[test]
 fn f477_r1b_phantom_column_wrong_cell_fold() {
@@ -219,7 +221,7 @@ fn f477_r1b_phantom_column_wrong_cell_fold() {
     black_box((phantom, max_x_good));
 }
 
-/// f477_r1c — the diagonal corner: W ≥ 7680 AND H ≥ 4704 → cell (80, 49)
+/// `f477_r1c` — the diagonal corner: W ≥ 7680 AND H ≥ 4704 → cell (80, 49)
 /// → idx 4000 = exactly one past the 4000-element array.
 #[test]
 fn f477_r1c_diagonal_corner_one_past() {
@@ -245,7 +247,7 @@ fn f477_r1c_diagonal_corner_one_past() {
     black_box(corner);
 }
 
-/// f477_r1d — the scan bound: W/96 + 1 overshoots at exact multiples and
+/// `f477_r1d` — the scan bound: W/96 + 1 overshoots at exact multiples and
 /// reaches column 80 exactly when W ≥ 7680; 7584 (79 cells + 1) is in
 /// bounds. The fixed bound: min(ceil-based, CELLS).
 #[test]
@@ -295,7 +297,7 @@ const ARENA_CAP: usize = 30; // model capacity: the second command overflows
 /// the changed cell goes dirty the same frame.
 #[test]
 fn f477_r2_dropped_command_cells_compare_clean() {
-    let hash_of = |c: &Cmd| c.id.wrapping_mul(0x9E3779B97F4A7C15);
+    let hash_of = |c: &Cmd| c.id.wrapping_mul(0x9E37_79B9_7F4A_7C15);
     let cell_of = |c: &Cmd| (c.rect.0 as usize / 96).min(63);
 
     let prev_frame: Vec<u32> = vec![0; 64];
@@ -503,7 +505,7 @@ fn f477_r3_replay_cull_visit_counts_and_identity() {
     assert_eq!(incumbent_writes[0].kind, Kind::DrawText);
 }
 
-/// THE WRONG-CULL REFUSAL ARM: culling a SetClip by rect-intersection
+/// THE WRONG-CULL REFUSAL ARM: culling a `SetClip` by rect-intersection
 /// lets a LATER command draw under the WRONG (wider) clip — visibly
 /// different. With the clip command culled, the draw's written region in
 /// a dirty rect that misses the clip rect differs from the incumbent's.
@@ -546,10 +548,10 @@ fn f477_r3_set_clip_must_run_refusal() {
 // ═══════════════════════════════════════════════════════════════════
 
 fn fnv1a(bytes: &[u8]) -> u32 {
-    let mut h: u32 = 0x811C9DC5;
+    let mut h: u32 = 0x811C_9DC5;
     for &b in bytes {
         h ^= u32::from(b);
-        h = h.wrapping_mul(0x01000193);
+        h = h.wrapping_mul(0x0100_0193);
     }
     h
 }

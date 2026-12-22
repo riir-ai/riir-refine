@@ -1,4 +1,4 @@
-//! Batch 462 rust_perf fixture preflight — the vLLM KV-offload distill
+//! Batch 462 `rust_perf` fixture preflight — the vLLM KV-offload distill
 //! pool's Batch 2 (Plan 445; Research 478; the delegated-verdict AGREE
 //! round 1 session `88118368…` gated this authoring batch). Source:
 //! vllm-project/vllm @ `a43016526` (the LIVE tip at the T0 re-clone
@@ -18,75 +18,75 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `failure-pressure-ema-injection-probe-store-recovery`):
-//! - f462_r1a THE THRESHOLD ARMS + DROPS-ALL: failures under the
+//! - `f462_r1a` THE THRESHOLD ARMS + DROPS-ALL: failures under the
 //!   threshold do nothing; at the threshold pressure trips and a
 //!   proportional policy drops every store (the injected EMA is 4x the
 //!   high watermark — overshoot 3 over ramp 2 = rate 1).
-//! - f462_r1b THE PROBE LOOP: idle decay clears the injected pressure,
+//! - `f462_r1b` THE PROBE LOOP: idle decay clears the injected pressure,
 //!   one probe store is admitted; a FAILED probe re-enters pressure at
 //!   once; a SUCCESSFUL probe resets the streak and keeps pressure off.
-//! - f462_r1c THE GATES: no threshold ignores failures entirely
+//! - `f462_r1c` THE GATES: no threshold ignores failures entirely
 //!   (healthy fast-path intact); failure-induced pressure decays during
 //!   warmup (a tier that never succeeded is still probeable).
 //!
 //! Arms (R2 `proportional-drop-accumulator-fractional-carry`):
-//! - f462_r2a THE PROPORTIONAL BAND: no drop below/at the high
+//! - `f462_r2a` THE PROPORTIONAL BAND: no drop below/at the high
 //!   watermark; at 2x the rate is 0.5 and the decisions alternate; at 4x
 //!   the rate is 1 and every store drops (the accumulator untouched).
-//! - f462_r2b THE FRACTIONAL CARRY TRACKS THE RATE: over changing rates
+//! - `f462_r2b` THE FRACTIONAL CARRY TRACKS THE RATE: over changing rates
 //!   the realized drop count stays within one decision of the cumulative
 //!   target, deterministically.
-//! - f462_r2c THE CARRY SURVIVES: a healthy endpoint, a metric pop and a
+//! - `f462_r2c` THE CARRY SURVIVES: a healthy endpoint, a metric pop and a
 //!   pressure end leave the fraction in place; it lands the next
 //!   fractional drop; reset clears it.
 //!
 //! Arms (R3 `idle-decay-half-life-lazy-on-read`):
-//! - f462_r3a THE LAZY DECAY CROSSES THE WATER: from 2x the high
+//! - `f462_r3a` THE LAZY DECAY CROSSES THE WATER: from 2x the high
 //!   watermark, ~2 half-lives of silence clear pressure; 1 half-life
 //!   from 4x stays pressured; a second read at the same instant does not
 //!   re-decay (the anchor advanced).
-//! - f462_r3b THE SAMPLE PATH NEVER DECAYS: a completion blends against
+//! - `f462_r3b` THE SAMPLE PATH NEVER DECAYS: a completion blends against
 //!   the UN-decayed stale EMA — the new sample's weight is not diluted.
-//! - f462_r3c THE GATES: no decay before warmup completes; a
+//! - `f462_r3c` THE GATES: no decay before warmup completes; a
 //!   non-positive half-life disables decay; failure-induced pressure
 //!   still decays during warmup.
 //!
 //! Arms (R4 `store-supersedes-pending-probe-failed-load-marks-resolved-only`):
-//! - f462_r4a FAILED LOAD MARKS RESOLVED ONLY: the resolved verdict
+//! - `f462_r4a` FAILED LOAD MARKS RESOLVED ONLY: the resolved verdict
 //!   flips to false with NO re-probe; pending and in-flight entries of a
 //!   newer probe are untouched.
-//! - f462_r4b THE STORE SUPERSEDES: the pending batch entry dies at
+//! - `f462_r4b` THE STORE SUPERSEDES: the pending batch entry dies at
 //!   flush (no probe fires); the in-flight result dies at drain; an
 //!   entry whose requests all finished is dropped.
-//! - f462_r4c ONE CALL, MIXED PHASES: pending, in-flight, resolved and
+//! - `f462_r4c` ONE CALL, MIXED PHASES: pending, in-flight, resolved and
 //!   unknown keys update independently; only two probes ever ran.
 //!
 //! Arms (R5 `generation-token-invalidates-stale-async-results`):
-//! - f462_r5a THE STALE RESULT DROPS: an old-generation result is
+//! - `f462_r5a` THE STALE RESULT DROPS: an old-generation result is
 //!   discarded at drain; the current generation's lands.
-//! - f462_r5b THE RECREATED KEY: cleanup + re-lookup mints a NEW
+//! - `f462_r5b` THE RECREATED KEY: cleanup + re-lookup mints a NEW
 //!   generation; the old result can never poison the new state.
-//! - f462_r5c ENQUEUE-ONCE TRIPS: a duplicate result for an
+//! - `f462_r5c` ENQUEUE-ONCE TRIPS: a duplicate result for an
 //!   already-decided generation trips the loud assert (caught).
 //!
 //! Arms (R6 `lookup-pending-deadline-force-miss-fall-forward`):
-//! - f462_r6a THE DEADLINE FORCE-MISS: a parked lookup emits nothing;
+//! - `f462_r6a` THE DEADLINE FORCE-MISS: a parked lookup emits nothing;
 //!   past the deadline the pending key is force-MISS, never pinned, and
 //!   the single aggregate response fires with hits=[false].
-//! - f462_r6b EARLY SETTLE: every key resolves on the first poll — the
+//! - `f462_r6b` EARLY SETTLE: every key resolves on the first poll — the
 //!   aggregate fires now with the real hits, each hit pinned.
-//! - f462_r6c MIXED + DEADLINE: partial progress then the deadline —
+//! - `f462_r6c` MIXED + DEADLINE: partial progress then the deadline —
 //!   one response in wire order, real hits pinned, stragglers false.
 //!
 //! Arms (R7 `ack-only-after-writes-cannot-land`):
-//! - f462_r7a CONNECT-ACK HELD UNTIL REGISTRATION LANDS: a deferred
+//! - `f462_r7a` CONNECT-ACK HELD UNTIL REGISTRATION LANDS: a deferred
 //!   registration sends no ack; a completed one acks; a failed one
 //!   disconnects instead of acking; the pending registration counts as
 //!   pending work.
-//! - f462_r7b ABORT-ACK AFTER DRAIN: an in-flight transfer holds the
+//! - `f462_r7b` ABORT-ACK AFTER DRAIN: an in-flight transfer holds the
 //!   abort ack parked; once the transport reports it terminal the ack
 //!   fires exactly once.
-//! - f462_r7c NEVER FORCE-RELEASE: past the drain deadline a running
+//! - `f462_r7c` NEVER FORCE-RELEASE: past the drain deadline a running
 //!   transfer is not force-released and no ack is sent; the retries stay
 //!   wait-mode; when it goes terminal the ack follows.
 #![allow(dead_code)]
@@ -217,7 +217,7 @@ mod r1 {
         }
 
         /// The proportional band: rate = min(1, overshoot / ramp).
-        /// drop_rate <= 0 admits; >= 1 drops; between, the accumulator.
+        /// `drop_rate` <= 0 admits; >= 1 drops; between, the accumulator.
         pub fn should_store(&mut self, now: f64, accumulator: &mut f64) -> bool {
             if !self.is_under_pressure(now) {
                 return true;
@@ -746,6 +746,12 @@ mod r4 {
         }
     }
 
+    impl Default for Cache {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
     #[test]
     fn f462_r4a_failed_load_marks_resolved_only() {
         let mut c = Cache::new();
@@ -924,6 +930,12 @@ mod r5 {
         pub fn cleanup_and_relookup(&mut self, key: &str) {
             self.states.remove(key);
             self.lookup(key);
+        }
+    }
+
+    impl Default for TokenCache {
+        fn default() -> Self {
+            Self::new()
         }
     }
 

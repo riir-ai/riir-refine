@@ -2,7 +2,7 @@
 //! (`execution-artifact-trust-ladder-before-deserialize`) as ONE standalone
 //! file.
 //!
-//! ORIGINAL plain-Rust reproduction — zero LocalSR code pasted (MIT source;
+//! ORIGINAL plain-Rust reproduction — zero `LocalSR` code pasted (MIT source;
 //! the fixture is an original synthesis of the law; the pickle/Spandrel
 //! surface is modeled as a loader flag, never called). Compiled AND executed
 //! BEFORE entry: `rustc --edition 2021 --test b345_fixtures.rs`.
@@ -153,8 +153,7 @@ mod host_side {
     /// to the host, so the host re-derives the verdict from its own inputs.
     fn host_allows(bytes: &[u8], format: Format, consent: bool) -> Result<(), LadderError> {
         match (format, consent) {
-            (Format::SafeFormat, _) => Ok(()),
-            (Format::ExecutionCapable, true) => Ok(()),
+            (Format::SafeFormat, _) | (Format::ExecutionCapable, true) => Ok(()),
             (Format::ExecutionCapable, false) => {
                 let _ = digest(bytes);
                 Err(LadderError::UnverifiedExecutionCapable)

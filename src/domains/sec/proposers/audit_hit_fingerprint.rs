@@ -203,6 +203,7 @@ fn word_segments(name: &str) -> Vec<String> {
     if !cur.is_empty() {
         segs.push(cur.to_ascii_lowercase());
     }
+    segs.shrink_to_fit();
     segs
 }
 

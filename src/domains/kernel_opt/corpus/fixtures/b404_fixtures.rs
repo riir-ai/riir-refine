@@ -8,7 +8,7 @@
 //! `rustc --edition 2021 --test b404_fixtures.rs`
 //! at debug AND -O. Each arm names the honest and the adversary half;
 //! a defect caught here is fixed HERE first, then synced into
-//! entries_gpu_164.rs in the same landing commit.
+//! `entries_gpu_164.rs` in the same landing commit.
 //!
 //! Arms:
 //! - R1 windowed-parameter-nyi-gate-forces-full-work-fallback: the
@@ -16,7 +16,7 @@
 //!   (L*W writes, bit-identical mask); the two-independent-bounds
 //!   tamper (causal join dropped — different mask, red); the
 //!   array-mask+window named refusal (green refusal); the vacuous
-//!   window clips to the plain path (the clip_window face).
+//!   window clips to the plain path (the `clip_window` face).
 //! - R2 slice-operand-to-window-before-kernel: the predicated
 //!   full-scan arm (reads L) vs the slice-then-plain-scan arm (reads
 //!   W, bit-identical scores); the front-window tamper (red); the
@@ -27,11 +27,11 @@
 //!   the version-gated arm refuses below 91501 (the conservative
 //!   landed form, disclosed) and stays exact above; the unnamed
 //!   refusal disclosure arm; the geometry tamper (alignment swapped
-//!   at T_q == T_kv — different mask, red).
+//!   at `T_q` == `T_kv` — different mask, red).
 //! - R4 fused-vjp-ungeneric-direction-falls-back-not-throw: the throw
 //!   arm panics on direction 3 (red); the dispatch arm routes to the
 //!   composition, all four gradients exact; the back()-vs-role index
-//!   arm (a grown tuple makes back() the cotangent — red, the role
+//!   arm (a grown tuple makes `back()` the cotangent — red, the role
 //!   read green); the all-fallback disclosure arm (correct, slower).
 
 // ═══════════ R1 — the NYI gate vs the band encoding ═══════════
@@ -252,14 +252,14 @@ const PINNED_WRONG_BELOW: u32 = 91501;
 /// the capability-only arm: admits below the pin, the bug term rides
 fn windowed_grad_capability_only(version: u32, kv_len: usize) -> Vec<f32> {
     let mut g = vec![2.0f32; 4];
-    if version < PINNED_WRONG_BELOW && kv_len % 128 != 0 {
+    if version < PINNED_WRONG_BELOW && !kv_len.is_multiple_of(128) {
         g[2] += 1.0; // the upstream bug term
     }
     g
 }
 
 /// the version-gated arm: refuse below the pin (the conservative
-/// landed form — even where this kv_len's modulus cannot hit),
+/// landed form — even where this `kv_len`'s modulus cannot hit),
 /// exact above, the fallback always exact
 fn windowed_grad_gated(
     version: u32, kv_len: usize,
@@ -277,7 +277,7 @@ fn windowed_grad_fallback() -> Vec<f32> {
     vec![2.0f32; 4]
 }
 
-/// the geometry tamper: the alignment swapped at T_q == T_kv
+/// the geometry tamper: the alignment swapped at `T_q` == `T_kv`
 fn window_mask_geometry(t_q: usize, t_kv: usize, top_left_when_equal: bool) -> Vec<(usize, usize)> {
     let mut pairs = vec![];
     for r in 0..t_q {
@@ -371,7 +371,7 @@ fn vjp_dispatch(dirs: &[usize]) -> Vec<f32> {
     }
 }
 
-/// the index arm: a grown tuple read by back() vs by role
+/// the index arm: a grown tuple read by `back()` vs by role
 #[test]
 fn r4_fallback_not_throw_and_role_index() {
     // the throw arm panics on direction 3 — reachable from a plain

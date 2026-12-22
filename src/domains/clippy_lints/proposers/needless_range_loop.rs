@@ -932,10 +932,8 @@ fn collect_token_indices(
 ) {
     for t in toks {
         match t {
-            TokenTree::Ident(id) => {
-                if let Some(idx) = family_index(base, Some(&id)) {
-                    taken.insert(idx);
-                }
+            TokenTree::Ident(id) if let Some(idx) = family_index(base, Some(&id)) => {
+                taken.insert(idx);
             }
             TokenTree::Group(g) => {
                 collect_token_indices(base, g.stream().into_iter(), taken);

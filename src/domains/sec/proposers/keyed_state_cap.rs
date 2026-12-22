@@ -535,6 +535,7 @@ fn name_segments(name: &str) -> Vec<String> {
     if !cur.is_empty() {
         segs.push(cur);
     }
+    segs.shrink_to_fit();
     segs
 }
 

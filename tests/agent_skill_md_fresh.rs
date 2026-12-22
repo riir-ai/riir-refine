@@ -116,6 +116,7 @@ fn binary_help_verbs(help: &str) -> Vec<String> {
     }
     verbs.sort();
     verbs.dedup();
+    verbs.shrink_to_fit();
     verbs
 }
 

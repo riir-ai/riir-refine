@@ -14,7 +14,7 @@
 //!   broken-invariant window runs drop glue over slots the fill never
 //!   wrote (demonstrated with a tracked drop ledger over a
 //!   sentinel-initialized buffer — the production shape is uninit memory,
-//!   the sentinel keeps the drop defined), the ManuallyDrop fix leaks
+//!   the sentinel keeps the drop defined), the `ManuallyDrop` fix leaks
 //!   instead (no drop over unwritten slots), the no-panic arm drops each
 //!   value exactly twice (its clone + its owned copy — the ledger's
 //!   defined baseline), and the tampered "fix" (a ManuallyDrop-shaped
@@ -81,7 +81,7 @@ mod f1_invariant_panic_exposed {
     /// this harness defined; the substitution is the only difference.)
     const SENTINEL: usize = 9_000;
 
-    /// The armed-destructor wrapper — the MapWindows::Buffer analog: its
+    /// The armed-destructor wrapper — the `MapWindows::Buffer` analog: its
     /// Drop runs drop glue over EVERY slot, trusting the invariant "all
     /// slots initialized". The constructor below arms that destructor
     /// BEFORE any slot is written: the invariant is broken from birth.
@@ -134,8 +134,8 @@ mod f1_invariant_panic_exposed {
         }
     }
 
-    /// The ManuallyDrop fix shape: the half-built slot array is held in
-    /// ManuallyDrop until fully written; a panicking clone LEAKS it (no
+    /// The `ManuallyDrop` fix shape: the half-built slot array is held in
+    /// `ManuallyDrop` until fully written; a panicking clone LEAKS it (no
     /// drop glue over unwritten slots).
     fn fill_fixed(xs: &[Tracked], panic_on: Option<usize>) -> Result<[Tracked; SLOTS], ()> {
         let mut buf = ManuallyDrop::new([const { MaybeUninit::<Tracked>::uninit() }; SLOTS]);
@@ -396,7 +396,7 @@ mod f3_derived_property_validate {
     }
 
     /// The buggy swap: the derived byte is trusted ASCII and the result
-    /// is laundered. The LAUNDERING is named (from_utf8_unchecked), the
+    /// is laundered. The LAUNDERING is named (`from_utf8_unchecked`), the
     /// demonstration goes through the CHECKED constructor so the harness
     /// stays defined: the corruption is the invalid-UTF-8 byte vector.
     fn swap_buggy(haystack: &str, b: u8, to: u8) -> Result<String, String> {
@@ -487,8 +487,8 @@ mod f3_derived_property_validate {
 mod f4_process_global_write_under_shared_lock {
     use std::cell::Cell;
 
-    /// A toy RwLock: read() admits ANY number of concurrent guards;
-    /// write() requires exclusivity. The lock model makes the tier
+    /// A toy `RwLock`: `read()` admits ANY number of concurrent guards;
+    /// `write()` requires exclusivity. The lock model makes the tier
     /// semantics explicit (the real `environ` race is timing-dependent —
     /// the toy steps the interleaving deterministically, the f1-SQL /
     /// f4-virtual-clock discipline).

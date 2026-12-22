@@ -1,7 +1,7 @@
 //! Batch 460 sec fixture preflight — the 12-02 delta-sweep staged pool's
 //! slice B sec half (Plan 444). Source: vllm-project/vllm @ `429733c`
 //! ("[Bugfix] Keep the leading space in logprob tokens for normalizer-marked
-//! SentencePiece tokenizers" #70583, Apache-2.0; T0 re-clone 2026-12-07, the
+//! `SentencePiece` tokenizers" #70583, Apache-2.0; T0 re-clone 2026-12-07, the
 //! commit resolves at origin/main tip `b338d208`, quotes byte-verified at
 //! the pin). Original plain-Rust synthesis — the marker-compensation LAW
 //! re-authored as a neutral detokenizer model, never upstream code, no
@@ -12,19 +12,19 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `marker-compensation-gated-on-verified-strip-pipeline`):
-//! - f460_r1a THE VERIFIED-PIPELINE ADMISSION: the decoder is exactly
+//! - `f460_r1a` THE VERIFIED-PIPELINE ADMISSION: the decoder is exactly
 //!   Replace(marker -> " ") → space-keeping steps → Strip(" ", start >= 1);
 //!   the marker is admitted and the restore puts the leading space back.
-//! - f460_r1b THE NO-DECODER REFUSAL: the same Prepend normalizer with no
+//! - `f460_r1b` THE NO-DECODER REFUSAL: the same Prepend normalizer with no
 //!   decoder — the marker stays literal, no space was dropped, no
-//!   compensation (marker = None, strings byte-identical to decode()).
-//! - f460_r1c THE REWRITING-MIDDLE REFUSAL: a middle step between Replace
+//!   compensation (marker = None, strings byte-identical to `decode()`).
+//! - `f460_r1c` THE REWRITING-MIDDLE REFUSAL: a middle step between Replace
 //!   and Strip rewrites the space (" " -> "_") — the strip no longer
 //!   strips the marker's space, the layout is not admitted.
-//! - f460_r1d THE MISSING-ID GUARD: an id outside the vocabulary has no
+//! - `f460_r1d` THE MISSING-ID GUARD: an id outside the vocabulary has no
 //!   raw piece — the decoded string passes through untouched, never a
 //!   bogus restore.
-//! - f460_r1e THE TAMPER (the falsifier): compensation admitted on marker
+//! - `f460_r1e` THE TAMPER (the falsifier): compensation admitted on marker
 //!   presence alone (the decoder check skipped) — a strip-then-replace
 //!   layout gets a DOUBLE space, proving the gate is load-bearing.
 
@@ -44,7 +44,7 @@ enum Step {
     Replace { from: String, to: String },
     /// Strip(content, start): trims up to `start` leading run(s).
     Strip { content: String, start: usize },
-    /// ByteFallback / Fuse — steps that keep spaces as they are.
+    /// `ByteFallback` / Fuse — steps that keep spaces as they are.
     SpaceKeeping,
 }
 
@@ -77,7 +77,7 @@ fn decode(config: &TokenizerConfig, raw: &str) -> String {
     s
 }
 
-/// The marker read: the pre_tokenizer's Metaspace replacement, else a
+/// The marker read: the `pre_tokenizer`'s Metaspace replacement, else a
 /// Prepend normalizer marker — the latter ONLY when the decoder
 /// verifiably performs the strip (Replace(marker -> " "), then only
 /// space-keeping steps, then Strip(" ") with start >= 1).
@@ -85,9 +85,7 @@ fn get_leading_space_marker(config: &TokenizerConfig) -> Option<String> {
     if let Some(repl) = &config.pre_tokenizer_replacement {
         return Some(repl.clone());
     }
-    let Some(marker) = &config.normalizer_prepend else {
-        return None;
-    };
+    let marker = config.normalizer_prepend.as_ref()?;
     if decoder_strips_marker(config, marker) {
         Some(marker.clone())
     } else {
@@ -120,7 +118,7 @@ fn decoder_strips_marker(config: &TokenizerConfig, marker: &str) -> bool {
     matches!(last, Step::Strip { content, start } if content == " " && *start >= 1)
 }
 
-/// The restore: put back the leading spaces decode() stripped from the
+/// The restore: put back the leading spaces `decode()` stripped from the
 /// raw vocab piece.
 fn restore_leading_spaces(raw: &str, token_str: &str, marker: &str) -> String {
     let num_markers = raw.chars().take_while(|c| *c == marker.chars().next().unwrap()).count();
@@ -132,7 +130,7 @@ fn restore_leading_spaces(raw: &str, token_str: &str, marker: &str) -> String {
     " ".repeat(missing) + token_str
 }
 
-/// convert_ids_list_to_tokens with the marker gate.
+/// `convert_ids_list_to_tokens` with the marker gate.
 fn ids_to_tokens(
     config: &TokenizerConfig,
     raws: &[Option<&str>],

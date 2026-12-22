@@ -39,7 +39,7 @@ pub fn r1_batch_mixed_length_pads_to_longest_group_by_length() -> PerfRule {
         rule_id: "batch-mixed-length-pads-to-longest-group-by-length".to_string(),
         name: "a batched pass pads EVERY row of the pass to the pass's LONGEST row, so mixed-length workloads pay the per-pass max on every row — a single pass has nothing to reorder, but a bounded-window stable sort by row length (within a small chunk-window lookahead, never a global sort) puts similarly-sized rows in the same chunk so each pass pads to a SHORTER maximum, and results are restored to input order; the per-row results stay bit-identical (the pad is inert), only the padded work shrinks".to_string(),
         category: "complexity".to_string(),
-        buggy_code: r#"// NAIVE: rows are chunked in arrival order. Every pass pads all
+        buggy_code: r"// NAIVE: rows are chunked in arrival order. Every pass pads all
 // of its rows to the pass's LONGEST row — a 12-token row co-chunked
 // with a 380-token row folds 380 columns of zero pad. On a
 // mixed-length workload most passes carry both modes, so nearly
@@ -54,8 +54,8 @@ fn batched_fold(rows: &[Row], chunk: usize, sink: &mut u64) -> Vec<u64> {
         }
     }
     results
-}"#.to_string(),
-        fixed_code: r#"// FIXED: within each window of 8 chunks, stably sort the rows by
+}".to_string(),
+        fixed_code: r"// FIXED: within each window of 8 chunks, stably sort the rows by
 // length, cut the sorted window into chunks, fold, and write each
 // result back to its ORIGINAL index. Same work per row, shorter pad
 // maxima, input order preserved — a single-pass caller still does
@@ -79,7 +79,7 @@ fn batched_fold_grouped(rows: &[Row], chunk: usize, sink: &mut u64) -> Vec<u64> 
         start = end;
     }
     results
-}"#.to_string(),
+}".to_string(),
         context_notes: Some("Grade B+ — the batch's GOAT lead, BENCHABLE (the padded-work axis is exact: work ∝ Σ_pass rows × pass_max vs Σ rows × len; the pad is inert so per-row results are bit-identical BY CONSTRUCTION — the only claim is the work axis, and the FP-drift caveat is the source's own, carried). SOURCE (NandhaKishorM/laya @ 416dd9ed20da2d43fc40e23712e9adceefabf634, Apache-2.0 — 2 commits past the v0.5.0 tag; clone .raw/laya read at the pin, T0 2026-11-20, quotes byte-verified). THE LAW, laya-rust/src/batch_prediction.rs:33-36 at the pin verbatim: 'Group similarly sized encoded states within windows of eight batches, so each batch pads to a shorter maximum. Takes effect only with a `batch_size` greater than one and smaller than the number of states; otherwise it does nothing. Results keep input order. Changing the batch shapes can slightly change floating-point predictions near decision thresholds.' — and the mechanics, :126-128 verbatim: 'Without a reordering `sort_by_length` the windows are the chunks themselves. With one, each window spans eight chunks, its states are stably sorted by `row_len`, and the sorted states are cut into chunks.' The window bound is itself decision content, :17-19 verbatim: 'How many batches of states the `sort_by_length` lookahead spans. Bounds the tokenized lookahead independently of the input size, as Python does.' / 'const SORT_WINDOW_BATCHES: usize = 8;' — a BOUNDED lookahead, never a global sort (memory-bounded tokenization + bounded reordering scope). THE HONESTY RIDER (README:508-509, verbatim): a single pass 'says so on stderr rather than printing a same-speed result' — the rule does nothing at batch_size ≤ 1 and SAYS SO. THE FP CAVEAT is the source's own: batch-shape changes move near-threshold predictions — the rule serves throughput only where decisions are not at thresholds (the fixture keeps per-row outputs identical by reordering only). PRE-REGISTERED BARS: G1 per-row results bit-identical across arms (reorder-only; stable sort, input-order restore) — the fixture pins it; G2 `--release` ParetoDominant on ≥2 of 3 sizes [1K, 16K, 256K] rows with a MIXED-length distribution (bimodal + long-tail), never-slower on the third, and a UNIFORM-length control arm must Tie (the anti-regime is part of the fixture); G3 no regression; G4 alloc census stable. THE WORK MODEL IS REAL PADDED WORK (fill a padded buffer of pass-max length + fold it), never a cost model — a simulated cost is the falsifier that voids the cell. REGIME: mixed-length batched work of any kind (encoding, scoring, padded dispatch) at batch_size > 1; the uniform-length or single-pass workload is the Tie anti-regime. COMPOSITION VERDICT (plan 390 T1's named question — laya-apple's fixed-length-bucket ANE capture, Research 232's lane intel): the two compose as a TWO-REGIME PAIR, never a merge — R1 owns the DYNAMIC-pad regime (each pass pads to its own max, so a sort cuts the max) where the bucket-capture regime pads to FIXED shapes the sort cannot cut; there the same length signal moves to bucket ASSIGNMENT (smallest fitting bucket) and bucket derivation. Sort-then-bucket (reordering rows ACROSS bucket boundaries after assignment) would break shape stability for capture; sort-within-bucket is a padding no-op in the fixed-shape regime — neither spelling is the composition; the regimes stay separate and the length signal serves each in its own form. DISTINCT-FROM (T1 re-greps at HEAD, 3 vocabularies: sort.by.length/length.bucket/bucket.by.length/group.by.length = ONE kernel hit; pad.to.longest/longest.row/padding.waste = 3 kernel files, none the law; batch.window/lookahead/reorder = generic hits only): `persistent-kernel-length-bucketed-mechanism-ladder` (kernel_opt, B110) buckets rows by length to PICK A KERNEL MECHANISM per row with derived thresholds — THIS reorders ROWS to cut PADDING WASTE before chunked dispatch; different axis, compose not merge; `sorted-input-previous-row-fast-path` (entries_04) is the SORTED pole of run-locality (at pre-sorted keys the hash structure goes entirely) — THIS SORTS to cut pad waste, the input was unsorted by premise; `bounded-batch-buffer-pool` (entries_06) + `channel-send-batching-unpark` (entries_02) recycle buffers and batch wakes — neither reorders; `batch-hash-probe-prefetch-two-pass` (entries_77) is two-pass hashing over fixed-width keys — no pad axis. Fixture: b374_fixtures.rs F1 (the bit-identity pin + the pad-census cut + the uniform Tie + the tampered no-restore arm reds). Plan 390 / Research 425. FACE (Batch 580, Plan 579 / Research 585 — the order-don't-pad twin instance, count-neutral — cloudflareresearch/infire @ `eab00796` Apache-2.0): infire-server/src/batcher.rs:899-904 verbatim: '// Move task to decode queue, tasks are ordered by decreasing position' / '// this helps to even out the tail on the attention pass.' + the code `let ins = self.pipe[current_batch] .decode_tasks .binary_search_by_key(&(-(position as i32)), |t| -(t.params.pos as i32)) .unwrap_or_else(|r| r);` — decode rows enter the batch ORDERED BY DESCENDING POSITION (a stable binary-search insert keeps the sort), the order-does-the-work half of this rule's axis: instead of padding mixed-length rows to the longest, ORDER the rows longest-first so the attention tail is evened out; compose, never merge (this rule owns grouping-by-length, the face adds the descending-order presentation twin). Quotes re-verified at the pin this session. Count-neutral.".to_string()),
         #[cfg(feature = "rust_perf_bench")]
         bench_spec: Some(batch_mixed_length_group_by_length_bench_spec()),
@@ -90,7 +90,7 @@ fn batched_fold_grouped(rows: &[Row], chunk: usize, sink: &mut u64) -> Vec<u64> 
 fn batch_mixed_length_group_by_length_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![1_024, 16_384, 262_144],
-        harness: r#"
+        harness: r"
 pub struct Input {
     lens: Vec<usize>, // per-row token counts (the mixed-length distribution)
     seed: u64,
@@ -166,7 +166,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box((results, sink));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -177,7 +177,7 @@ pub fn r2_confidence_threshold_bucketed_by_answer_shape() -> PerfRule {
         rule_id: "confidence-threshold-bucketed-by-answer-shape".to_string(),
         name: "an abstention/confidence gate thresholded on ONE field cannot serve every answer SHAPE — the same field orders OPPOSITE between checkpoints across option counts (a 3-option mean-max-p far below a 20-option's on one model, the reverse on another), so one flat cut abstains at a different accuracy target per shape: bucket the threshold by qtype × option-band (`choice:3-5`, `choice:11+`, … + one `default`), and echo the threshold THAT answer's bucket applied so logs re-split by gate".to_string(),
         category: "measurement-honesty".to_string(),
-        buggy_code: r#"// NAIVE: one global abstention threshold for every answer shape.
+        buggy_code: r"// NAIVE: one global abstention threshold for every answer shape.
 // The same confidence field runs at a DIFFERENT mean per shape (a
 // 20-option argmax is far more peaked than a 3-option one), so this
 // gate is simultaneously too loose on peaked shapes and too tight on
@@ -185,7 +185,7 @@ pub fn r2_confidence_threshold_bucketed_by_answer_shape() -> PerfRule {
 // was gated under.
 fn gate(confidence: f64, min_confidence: f64) -> bool {
     confidence >= min_confidence // one cut, every shape
-}"#.to_string(),
+}".to_string(),
         fixed_code: r#"// FIXED: bucket the threshold by qtype × option-band, fall through
 // to a default, and ECHO the applied threshold with the verdict so
 // logs re-split by the gate that actually ran.
@@ -227,7 +227,7 @@ pub fn r5_long_doc_window_aggregation_picks_deciding_window() -> PerfRule {
         rule_id: "long-doc-window-aggregation-picks-deciding-window".to_string(),
         name: "a long document scored per window aggregates by PICKING the deciding window, never by averaging: a noul/statement lane takes the strongest window (any supporting window ⇒ true — one decisive span out-votes nineteen neutral ones), choice/score lanes take the MOST-CONFIDENT window (the mean lets the neutral majority out-vote the one window that saw the deciding span); the picked window's probability is the answer's — carried WITH per-window attribution (index, span, support count), never laundered into a fake whole-document number".to_string(),
         category: "complexity".to_string(),
-        buggy_code: r#"// NAIVE: average the per-window scores. A 20-window document with
+        buggy_code: r"// NAIVE: average the per-window scores. A 20-window document with
 // ONE window over the deciding span: the mean read is 'false' at
 // ~0.56 confidence — the neutral majority out-voted the window that
 // actually saw the answer, and the number LOOKS like a whole-document
@@ -237,7 +237,7 @@ fn aggregate(windows: &[WindowScore]) -> (bool, f64) {
     let mean_conf = windows.iter().map(|w| w.confidence).sum::<f64>() / n;
     let mean_support = windows.iter().filter(|w| w.supports).count() as f64 / n;
     (mean_support > 0.5, mean_conf)
-}"#.to_string(),
+}".to_string(),
         fixed_code: r#"// FIXED: pick the DECIDING window and carry its attribution. noul:
 // the strongest window (any supporting window ⇒ true — the max
 // evidence read decides, first window on ties). choice/score: the
@@ -272,7 +272,7 @@ pub fn r6_budget_room_from_constructed_artifact_not_configured_cap() -> PerfRule
         rule_id: "budget-room-from-constructed-artifact-not-configured-cap".to_string(),
         name: "a budget derived from a CONFIGURED cap (`max_len - head_max_len`) is not the room the artifact actually leaves: per-option token floors make the built head grow BEYOND its cap past ~cap/4 options (77 options → head 319; 100 options → head 411 > the 320 cap), so a state sized to the cap-based figure is TRUNCATED, not merely conservative — and for a question well under the cap the same figure UNDERSTATES the room and discards state the model would have read: size from the CONSTRUCTED head for the question actually asked".to_string(),
         category: "measurement-honesty".to_string(),
-        buggy_code: r#"// NAIVE: the state budget from the CONFIGURED cap.
+        buggy_code: r"// NAIVE: the state budget from the CONFIGURED cap.
 // `head_max_len` is what the config SAYS the head may cost — not
 // what a given question's head DOES cost. Two failure directions
 // at once: the small question wastes room; the many-option question
@@ -284,8 +284,8 @@ fn state_budget() -> usize {
 fn build_question_state(state: &[Token]) -> Vec<Token> {
     let room = state_budget();
     state[..room.min(state.len())].to_vec() // truncates on big questions
-}"#.to_string(),
-        fixed_code: r#"// FIXED: size from the head that was BUILT for THIS question —
+}".to_string(),
+        fixed_code: r"// FIXED: size from the head that was BUILT for THIS question —
 // per-option floors summed, then the room is what remains. The cap
 // stays as an admission bound; the room figure is the construction's.
 fn head_len_for(options: usize, instruction: usize) -> usize {
@@ -301,7 +301,7 @@ fn state_room_for(options: usize, instruction: usize) -> usize {
 fn build_question_state(state: &[Token], options: usize, instruction: usize) -> Vec<Token> {
     let room = state_room_for(options, instruction);
     state[..room.min(state.len())].to_vec() // the room the head actually left
-}"#.to_string(),
+}".to_string(),
         context_notes: Some("Grade B− — suggestion-only, honestly NotBenchable (size-axis class: the harm is a TRUNCATED state / wasted budget, absent from a wall/alloc validator — the metric-mismatch class, `bench_spec: None`). SOURCE (NandhaKishorM/laya @ 416dd9ed20da2d43fc40e23712e9adceefabf634, Apache-2.0; clone .raw/laya read at the pin). THE LAW, README:1907-1911 at the pin verbatim: '`max_len - head_max_len` is **not a safe figure in either direction**, so size a state to `max_len - head_len - 1` for the question you are actually asking' / 'For a question that does not fill the cap it **understates** the room … conservative, but it discards state the model would have read.' / 'For a high-cardinality question it **overstates** it. `per = max(4, (head_max_len - 16) // k)` floors at 4 tokens per option and `head_ids` keeps a floor of 8, so past roughly `head_max_len / 4` options the head grows *beyond* the cap. A state sized to the cap-based figure is then **truncated**, not merely conservative' — with the source's own measured table (README:1913-1915): `laya` 77 options → head 319, real room 192 vs the cap-based figure 320; 100 options → head 411, real room 100 vs 320; `laya-multilingual` 100 options → head 411, real room 612 vs 768. THE REGIME BRIDGE is the source's own next sentence (README:1917 verbatim): 'The crossover is at `k ≈ head_max_len / 4` and the gap widens from there; `MAX_CHOICE_OPTIONS = 100` in `laya/serve.py` puts the overstating regime within reach over HTTP' — the amplification guard bounds what callers can send, and the constructed-room figure is what the server sizes from. THE GENUS is len_derived (a budget derived from a DECLARED figure vs from what was BUILT) — katgpt-rs's `len_derived_binding_audit` is the workspace AUDIT instrument for the kernel-binding face (a dimension derived from a buffer's declared size); THIS is the budget-face of the same genus in plain Rust: any `X_max - Y_cap` room/space/reserve figure where Y's actual construction carries per-unit floors. Adjudicate in-rule both directions: the audit instrument operates on kernel BINDINGS (a shape derived from a buffer length — silent OOB reads); THIS operates on BUDGET arithmetic (a room derived from a cap — silent truncation or silent waste); neither subsumes the other, the shared law is 'derive from the constructed artifact, not the declared configuration'. REGIME: any budget/room/reserve arithmetic fed from a config cap where the consuming side's size carries per-unit floors (prompt/state assembly, frame budgets, buffer reservations, quota math). ANTI-REGIMES: the cap IS the construction (a buffer truly clamped to the cap — the figure is exact); few-unit shapes where the two figures agree (the fixture's anti-regime arm pins the agreement); budgets re-derived per call with no stored claim (the truncation risk needs the figure to CROSS a boundary). DISTINCT-FROM (T1 re-greps: state.room/window.budget/cap.based/constructed.artifact — entries_45's hits are fixture internals, zero owners; the len_derived sweep family is audit tooling, not corpus): `capacity-exceeded-silent-fallback-not-refusal` (sec) owns the LYING-CAP refusal face (a cap that silently drops) — THIS owns the room ARITHMETIC fed by an honest cap that the construction can exceed; `work-buffer-sized-by-execution-width-not-plan-tasks` (annotated) sizes from execution width — the same 'built not declared' pole on the kernel-buffer axis, compose. Fixture: b374_fixtures.rs F4 (the 90-option truncation pin + the few-options agreement + the tampered floor-0 estimate). Plan 390 / Research 425.".to_string()),
         #[cfg(feature = "rust_perf_bench")]
         bench_spec: None,

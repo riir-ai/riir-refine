@@ -9,7 +9,7 @@
 //! `rustc --edition 2021 --test b402_fixtures.rs`
 //! at debug AND -O. Each arm names the honest and the adversary half;
 //! a defect caught here is fixed HERE first, then synced into
-//! entries_gpu_163.rs in the same landing commit.
+//! `entries_gpu_163.rs` in the same landing commit.
 //!
 //! Arms:
 //! - R1 verify-window load sharing: the buggy arm (per-column weight

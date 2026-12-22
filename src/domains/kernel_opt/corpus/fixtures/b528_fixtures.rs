@@ -1,5 +1,5 @@
 //! Batch 528 fixtures — standalone debug AND -O verified (`rustc --edition 2021 --test`,
-//! the goat_g1 header discipline). One rule (the DET_I32 lead, Plan 525): R1 the f32
+//! the `goat_g1` header discipline). One rule (the `DET_I32` lead, Plan 525): R1 the f32
 //! order-dependence repro + the fixed-point order-independence walk (all 8! orders),
 //! the typed-grid cost arm, the mode-1 silent clip, the ±2^31 split clamp with no
 //! clamp flag, the hover-skip loud-signal guard, and the refusal naming arm.
@@ -192,7 +192,7 @@ fn r1_mode_one_clips_silently_at_1023_99() {
         det_add(&mut acc, &mut ovf, v, false, DetMode::One);
     }
     let clipped = 1023.99f32 * GRID18;
-    let want = (clipped as i64 + 1 * GRID18 as i64 + 2 * GRID18 as i64) as i32;
+    let want = (clipped as i64 + GRID18 as i64 + 2 * GRID18 as i64) as i32;
     assert_eq!(acc, want, "mode 1 clipped 2000.0 to 1023.99");
     assert_eq!(ovf.flag, 0, "mode 1 sets NO overflow flag");
     assert!(!ovf.row_bit);

@@ -378,8 +378,8 @@ mod f3_redos_engine {
         // The naive posture: "backtracking is fine for small inputs".
         // One size later it is not: steps grow past the small-input cost
         // by an exponential factor (bounded by the cap).
-        let small: Vec<u8> = vec![b'a'; 6].into_iter().chain([b'b']).collect();
-        let bigger: Vec<u8> = vec![b'a'; N].into_iter().chain([b'b']).collect();
+        let small: Vec<u8> = vec![b'a'; 6].into_iter().chain(*b"b").collect();
+        let bigger: Vec<u8> = vec![b'a'; N].into_iter().chain(*b"b").collect();
         let s = backtrack_steps(&small, CAP);
         let b = backtrack_steps(&bigger, CAP);
         assert!(
@@ -393,7 +393,7 @@ mod f3_redos_engine {
         // The tampered arm: an "engine classifier" that reports every
         // engine linear. It must disagree with the measured cost split.
         let tampered = |_input: &[u8]| 1_u64; // claims everything is O(1)
-        let input: Vec<u8> = vec![b'a'; N].into_iter().chain([b'b']).collect();
+        let input: Vec<u8> = vec![b'a'; N].into_iter().chain(*b"b").collect();
         assert_ne!(
             tampered(&input),
             backtrack_steps(&input, CAP),

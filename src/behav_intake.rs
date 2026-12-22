@@ -2,7 +2,7 @@
 //! flywheel's evidence leg. Every behavioral divergence revert lands ONE
 //! content-addressed row in the SAME `--misses` intake tree the corpus-gap
 //! and steer lanes ride — `.refine/misses/behav/` — never a second intake
-//! (the corpus_gap shape: `exists()` idempotency on a digest-named row,
+//! (the `corpus_gap` shape: `exists()` idempotency on a digest-named row,
 //! newest-first `misses_section`, report-only).
 //!
 //! ## The identity laws (G5)
@@ -212,14 +212,14 @@ pub fn misses_section(root: &Path, limit: Option<usize>) -> Option<String> {
         .filter(|(_, _, o, _)| o == "steer-corrected")
         .count();
     let mut out = String::with_capacity(128 + rows.len() * 48);
-    let _ = write!(
+    let _ = writeln!(
         out,
         "## Behavioral-divergence intake (Plan 462 T5.1)\n\
          \n\
          {total} queued divergence row(s) — {reverted} reverted, {corrected} steer-corrected — {}\n\
          One row per (rule, edit site, battery): a re-run at the same site queues nothing.\n\
          \n\
-         | rank | rule | key | outcome |\n|---|---|---|---|\n",
+         | rank | rule | key | outcome |\n|---|---|---|---|",
         dir.display(),
     );
     for (i, (rule, key, outcome, _)) in rows.iter().enumerate() {

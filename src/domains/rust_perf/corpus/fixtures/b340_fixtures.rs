@@ -7,7 +7,7 @@
 //! entries landed (the B336/B338/B339 discipline). Each rule's buggy/fixed
 //! arms in `entries_67.rs` embed the same executed code; this file asserts
 //! the LAWS those arms encode, plus the measured-direction claims the
-//! context_notes quote (the adversarial classes only — the median ratios
+//! `context_notes` quote (the adversarial classes only — the median ratios
 //! themselves stay quoted from the fixture runs, never re-asserted here,
 //! wall-clock noise is not a law).
 //!
@@ -52,6 +52,7 @@ pub fn regions_naive(text: &str, open: &str, close: &str) -> Vec<Region> {
             }
         }
     }
+    out.shrink_to_fit();
     out
 }
 
@@ -82,6 +83,7 @@ pub fn regions_gated(text: &str, open: &str, close: &str) -> Vec<Region> {
             }
         }
     }
+    out.shrink_to_fit();
     out
 }
 
@@ -135,18 +137,16 @@ fn regions_naive_counted(text: &str, open: &str, close: &str) -> Vec<Region> {
     let mut from = 0;
     while let Some(off) = text[from..].find(open) {
         let start = from + off;
-        match text[start + open.len()..].find(close) {
-            Some(mid) => {
+        if let Some(mid) = text[start + open.len()..].find(close) {
                 let end = start + open.len() + mid + close.len();
                 out.push(Region { start, end });
                 from = end;
-            }
-            None => {
+            } else {
                 NAIVE_SWEEPS.fetch_add(1, Ordering::Relaxed);
                 from = start + open.len();
             }
-        }
     }
+    out.shrink_to_fit();
     out
 }
 
@@ -178,6 +178,7 @@ fn regions_gated_counted(text: &str, open: &str, close: &str) -> Vec<Region> {
             }
         }
     }
+    out.shrink_to_fit();
     out
 }
 
@@ -239,6 +240,7 @@ pub fn tokens_naive(text: &str, scan_end: usize) -> Vec<(usize, String)> {
             start += 1;
         }
     }
+    out.shrink_to_fit();
     out
 }
 
@@ -268,6 +270,7 @@ pub fn tokens_anchored(text: &str) -> Vec<(usize, String)> {
         out.push((run_start, text[run_start..end].to_string()));
         pos = end;
     }
+    out.shrink_to_fit();
     out
 }
 
@@ -298,7 +301,7 @@ fn f2_anchor_matches_baseline_on_all_classes() {
     assert!(tokens_anchored(&none).is_empty());
 }
 
-/// The measured-direction record the context_notes quote (best-of-7
+/// The measured-direction record the `context_notes` quote (best-of-7
 /// alternating medians, printed — the ratio itself is noise-class, the
 /// DIRECTION is the law and is asserted; the census tests above carry
 /// the deterministic shape).
@@ -507,5 +510,5 @@ fn f4_output_trust_inherits_argument_taint() {
     assert_eq!(payable(&clean), Some("a2"), "clean typed output is payable");
     // empty/whitespace arguments are skipped (the source's own guard)
     let blank = lookup(&accounts, "  ", &Provenance::Attacker);
-    assert_eq!(blank.0.is_none() || blank.1 == Provenance::Attacker, true);
+    assert!(blank.0.is_none() || blank.1 == Provenance::Attacker);
 }

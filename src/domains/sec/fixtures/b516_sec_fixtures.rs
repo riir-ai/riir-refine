@@ -12,28 +12,28 @@
 //! (both exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's report name starts f516):
-//! - f516_r1a  the counted-rows arm — rows past a table cap are TALLIED
+//! - `f516_r1a`  the counted-rows arm — rows past a table cap are TALLIED
 //!   (omitted counter) and the rendered output carries the count line;
 //!   a naive renderer that stops silently shows fewer rows and no
 //!   count — the reader cannot tell rows went missing.
-//! - f516_r1b  the annotation-notice arm — past the per-level cap the
+//! - `f516_r1b`  the annotation-notice arm — past the per-level cap the
 //!   notice names the unshown counts per level, and a level with
 //!   nothing unshown stays out of the sentence (the counting notice,
 //!   not a blanket message).
-//! - f516_r1c  the step-cap refusal arm — an append that would cross
+//! - `f516_r1c`  the step-cap refusal arm — an append that would cross
 //!   the step bound writes NOTHING and returns the typed warning
 //!   naming held bytes and cap; a fitting append lands whole; the cap
 //!   sits BELOW the host's silent-drop cliff with margin.
-//! - f516_r2a  the verbatim-carry arm — the producer's panic payload
-//!   crosses the channel as Err and resume_unwind at the consumer
+//! - `f516_r2a`  the verbatim-carry arm — the producer's panic payload
+//!   crosses the channel as Err and `resume_unwind` at the consumer
 //!   unwinds the CALLER's thread with that payload (identity observed
 //!   through an outer catch); the map_err-demote arm shows the
 //!   laundering class the law refuses.
-//! - f516_r2b  the custody-release arm — the token releases on BOTH
+//! - `f516_r2b`  the custody-release arm — the token releases on BOTH
 //!   the success and panic arms BEFORE the send (the released count is
 //!   exact on every path), and a panicked run still SENDS so the
 //!   collector never stalls.
-//! - f516_r2c  the no-catch arm — an uncaught panic in the helper
+//! - `f516_r2c`  the no-catch arm — an uncaught panic in the helper
 //!   drops the sender and the consumer's recv errors: the failure
 //!   class the catch exists to prevent.
 

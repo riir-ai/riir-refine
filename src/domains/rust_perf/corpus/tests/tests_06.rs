@@ -5896,7 +5896,7 @@ fn batch470_simd_div255_goat_cell_c_scalar_expectation(
 ) {
     let spec_c = crate::domains::rust_perf::bench::BenchSpec {
         sizes: spec.sizes.clone(),
-        harness: r#"
+        harness: r"
 pub struct Input {
     src: Vec<u16>,
     out: std::cell::RefCell<Vec<u16>>, // write in place (Input is shared &Input; the B469 lesson)
@@ -5930,7 +5930,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(out[0]); // the out guard is still alive here — read the slice, no second borrow
 }
-"#
+"
         .to_string(),
     };
     let vc = validator.validate(
@@ -5997,7 +5997,7 @@ fn batch470_simd_div255_goat_cell_b_runtime_magic() {
     );
     let spec_b = crate::domains::rust_perf::bench::BenchSpec {
         sizes: spec.sizes.clone(),
-        harness: r#"
+        harness: r"
 pub struct Input {
     src: Vec<u16>,
     out: std::cell::RefCell<Vec<u16>>, // write in place (Input is shared &Input; the B469 lesson)
@@ -6073,7 +6073,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(out[0]); // the out guard is still alive here — read the slice, no second borrow
 }
-"#
+"
         .to_string(),
     };
     let vb = validator.validate("simd-u16-div255-shift-add-vs-runtime-magic", Some(&spec_b));

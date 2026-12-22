@@ -152,6 +152,7 @@ pub fn detect(source: &str, file: &File) -> Vec<EgressUrlFinding> {
             }
         });
     }
+    findings.shrink_to_fit();
     findings
 }
 
@@ -620,10 +621,8 @@ fn walk_children(e: &Expr, f: &mut impl FnMut(&Expr)) {
             f(&b.left);
             f(&b.right);
         }
-        Expr::Return(r) => {
-            if let Some(inner) = &r.expr {
-                f(inner);
-            }
+        Expr::Return(r) if let Some(inner) = &r.expr => {
+            f(inner);
         }
         Expr::Await(a) => f(&a.base),
         Expr::Field(fd) => f(&fd.base),

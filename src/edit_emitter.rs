@@ -330,10 +330,8 @@ fn for_each_item<'a>(items: &'a [Item], f: &mut impl FnMut(&'a Signature, &'a sy
             }
             // Nested inline `mod x { ... }` blocks recurse; `mod x;` (content
             // None) is a different file — out of scope.
-            Item::Mod(m) => {
-                if let Some((_, inner)) = &m.content {
-                    for_each_item(inner, f);
-                }
+            Item::Mod(m) if let Some((_, inner)) = &m.content => {
+                for_each_item(inner, f);
             }
             _ => {}
         }

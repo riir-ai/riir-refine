@@ -72,7 +72,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
 fn ascii_run_swar_block_skip_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 16_384, 262_144],
-        harness: r#"
+        harness: r"
 // Deterministic 1,567-entry sorted table of non-ASCII code points — the
 // unicode_categories villain shape (a sorted [char], binary_search per
 // lookup). Built identically in both arms (duplicated builder, same LCG).
@@ -194,7 +194,7 @@ pub fn run_buggy(input: &Input) {
 pub fn run_fixed(input: &Input) {
     std::hint::black_box(fixed::count_marks(&input.text, &input.table));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -206,7 +206,7 @@ pub fn run_fixed(input: &Input) {
 fn range_table_page_memoization_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![10_000, 100_000, 1_000_000],
-        harness: r#"
+        harness: r"
 use std::sync::OnceLock;
 
 fn build_table() -> Vec<char> {
@@ -311,7 +311,7 @@ pub fn run_buggy(input: &Input) {
 pub fn run_fixed(input: &Input) {
     std::hint::black_box(fixed::classify(&input.queries, &input.pages, table()));
 }
-"#
+"
         .to_string(),
     }
 }

@@ -1,10 +1,10 @@
-//! Batch 371 rust_perf fixture preflight — the codegraph kernel distill
+//! Batch 371 `rust_perf` fixture preflight — the codegraph kernel distill
 //! (Plan 385 / Research 418): `colbymchenry/codegraph` @ `cc17b69a66adeb41eab9b4bf6d2f61e8cd311b81`
 //! (MIT, re-pinned at T0 2026-11-18 — the tip moved 62 commits past the
 //! verdict pin `44098dec`, quotes re-verified at the NEW pin). ORIGINAL
 //! plain-Rust reproductions — zero repo source pasted (the MECHANISMS are
 //! re-authored with our own constants; the source quotes stay in the corpus
-//! context_notes). Compiled AND executed BEFORE entry (the b363..b369
+//! `context_notes`). Compiled AND executed BEFORE entry (the b363..b369
 //! pre-entry discipline):
 //! `rustc --edition 2021 --test b371_fixtures.rs && ./b371_fixtures`
 //!
@@ -18,7 +18,7 @@
 //!
 //! GOAT pre-registration (R1, the validator runs at the cargo window):
 //! bytes = digest[..16] (the 16-byte node-id tail, 32 hex chars), sizes
-//! n = 1K / 16K / 262K ids; bar: fixed ParetoDominant (≥1.05× at every
+//! n = 1K / 16K / 262K ids; bar: fixed `ParetoDominant` (≥1.05× at every
 //! size, no axis loss) + allocs 17-class → 1 per id (buggy allocates the
 //! `format!` String per byte + the `with_capacity` head, fixed allocates
 //! the head only); G1 byte-identity is the fixture's exhaustive pin.
@@ -92,8 +92,6 @@ fn f1_alloc_axis_buggy_allocates_per_byte_fixed_allocates_per_id() {
     static COUNTING: Counting = Counting;
 
     const HEX_LUT: &[u8; 16] = b"0123456789abcdef";
-    let digest: [u8; 16] = std::array::from_fn(|i| (i * 17 + 3) as u8);
-
     fn buggy_hex(bytes: &[u8]) -> String {
         let mut s = String::new();
         for b in bytes {
@@ -101,7 +99,6 @@ fn f1_alloc_axis_buggy_allocates_per_byte_fixed_allocates_per_id() {
         }
         s
     }
-
     fn fixed_hex(bytes: &[u8]) -> String {
         let mut raw = Vec::with_capacity(bytes.len() * 2);
         for b in bytes {
@@ -110,6 +107,8 @@ fn f1_alloc_axis_buggy_allocates_per_byte_fixed_allocates_per_id() {
         }
         String::from_utf8(raw).expect("LUT output is pure ASCII")
     }
+
+    let digest: [u8; 16] = std::array::from_fn(|i| (i * 17 + 3) as u8);
 
     // Warm the allocator bookkeeping, then measure each form alone.
     let _ = buggy_hex(&digest);

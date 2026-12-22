@@ -11,20 +11,20 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f501s2_r14a  the guard pair — the pool allocates logical_words +
-//!   TAIL_GUARD_WORDS and the unconditioned last-word pair load stays
-//!   in bounds (the load at logical_words - 1 reads the guard word,
+//! - `f501s2_r14a`  the guard pair — the pool allocates `logical_words` +
+//!   `TAIL_GUARD_WORDS` and the unconditioned last-word pair load stays
+//!   in bounds (the load at `logical_words` - 1 reads the guard word,
 //!   which is allocated, never UB); the guard is counted IN the
 //!   allocation arithmetic (capacity == logical + guard, asserted).
-//! - f501s2_r14b  the planted unguarded reallocation — a `resize` that
-//!   sets capacity back to logical_words DROPS the guard; the bounds
+//! - `f501s2_r14b`  the planted unguarded reallocation — a `resize` that
+//!   sets capacity back to `logical_words` DROPS the guard; the bounds
 //!   oracle detects the load pair would now touch unallocated space
 //!   (the defect the contract prevents).
-//! - f501s2_r14c  the single-site drift — a reader widened past the
+//! - `f501s2_r14c`  the single-site drift — a reader widened past the
 //!   guard (needs 2 extra words, guard is 2): the debug assert fires
 //!   (caught), proving why the contract must be named at BOTH sites —
 //!   the allocator's guard alone does not save a reader that grows.
-//! - f501s2_r14d  the proven-bound gate — the overread is legal only
+//! - `f501s2_r14d`  the proven-bound gate — the overread is legal only
 //!   under a PROVEN maximum index (bx + by <= 30 <= 32 class); an
 //!   untrusted-input-driven offset beyond the proven bound refuses
 //!   (the guard is never a substitute for bounds checks on variable

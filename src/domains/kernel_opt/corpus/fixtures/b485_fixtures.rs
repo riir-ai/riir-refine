@@ -1,4 +1,4 @@
-//! Batch 485 kernel_opt fixture preflight — the tensorfold kernel
+//! Batch 485 `kernel_opt` fixture preflight — the tensorfold kernel
 //! quartet (Plan 464 / Research 498, slice B of the 11-13 delta-sweep
 //! pool). Source: ashhart/tensorfold, commits `89ee4c89` /
 //! `e1da6cb6` / `b15794d4` / `7b9bd02e` (T0 fresh clone `.raw/leads485`
@@ -23,44 +23,44 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `moe-router-row-threshold-bit-identical-tile-routing`):
-//! - f485_r1a THE EXCLUSIVE CROSSOVER: 257 routes, 256 does not.
-//! - f485_r1b THE PREDICATE REFUSALS: misalignment, padded stride,
+//! - `f485_r1a` THE EXCLUSIVE CROSSOVER: 257 routes, 256 does not.
+//! - `f485_r1b` THE PREDICATE REFUSALS: misalignment, padded stride,
 //!   width % step all refuse (the stride clause is load-bearing).
-//! - f485_r1c THE ORDER IDENTITY: the SK=1 tile arm and the scalar
+//! - `f485_r1c` THE ORDER IDENTITY: the SK=1 tile arm and the scalar
 //!   arm produce identical bytes on a NaN/±Inf/−0 payload.
-//! - f485_r1d THE PLANTED CONTROL: tiles with R−1 red the gate.
+//! - `f485_r1d` THE PLANTED CONTROL: tiles with R−1 red the gate.
 //!
 //! Arms (R2 `segment-stage-chain-one-launch-bit-equal-fusion`):
-//! - f485_r2a THE CHAIN EQUALITY: the merged segmented launch equals
+//! - `f485_r2a` THE CHAIN EQUALITY: the merged segmented launch equals
 //!   the literal chain byte-for-byte on all outputs.
-//! - f485_r2b THE VERBATIM-COPY LAW: the copied softplus branch keeps
+//! - `f485_r2b` THE VERBATIM-COPY LAW: the copied softplus branch keeps
 //!   the replaced spelling; integer-exact stress rows pin it.
-//! - f485_r2c THE NONFINITE PLANT: NaN/±Inf propagate identically.
-//! - f485_r2d THE SHAPE GATE: outside [1,8]/%128 refuses.
+//! - `f485_r2c` THE NONFINITE PLANT: NaN/±Inf propagate identically.
+//! - `f485_r2d` THE SHAPE GATE: outside [1,8]/%128 refuses.
 //!
 //! Arms (R3 `row-pair-skew-offset-unpadded-lds-bank-spread`):
-//! - f485_r3a THE FOOTPRINT ARITHMETIC: 45,056 → 39,936 B, 2 → 3
+//! - `f485_r3a` THE FOOTPRINT ARITHMETIC: 45,056 → 39,936 B, 2 → 3
 //!   blocks at the budget.
-//! - f485_r3b THE BANK SPREAD: 8 consecutive rows visit 8 bank
+//! - `f485_r3b` THE BANK SPREAD: 8 consecutive rows visit 8 bank
 //!   groups; rows never overlap; per-row order intact.
-//! - f485_r3c THE DEPTH GATE: bound → skew, bound+step → padded.
-//! - f485_r3d THE PER-CHIP SCOPE: a chip without the registry row
+//! - `f485_r3c` THE DEPTH GATE: bound → skew, bound+step → padded.
+//! - `f485_r3d` THE PER-CHIP SCOPE: a chip without the registry row
 //!   keeps the incumbent.
 //!
 //! Arms (R4 `scale-bias-pair-dedupe-u16-index-table`):
-//! - f485_r4a THE BYTE ARITHMETIC: 20 → 18 per group (the 10% is
+//! - `f485_r4a` THE BYTE ARITHMETIC: 20 → 18 per group (the 10% is
 //!   per-group, never end-to-end).
-//! - f485_r4b THE TABLE: first-seen interning + exact round trip.
-//! - f485_r4c THE WIDTH REFUSAL: the 65,536th pair disables loudly.
-//! - f485_r4d THE PLANTED CONTROL: entry swap MUST change outputs.
-//! - f485_r4e THE NONFINITE BITS: NaN scale bits round-trip.
+//! - `f485_r4b` THE TABLE: first-seen interning + exact round trip.
+//! - `f485_r4c` THE WIDTH REFUSAL: the 65,536th pair disables loudly.
+//! - `f485_r4d` THE PLANTED CONTROL: entry swap MUST change outputs.
+//! - `f485_r4e` THE NONFINITE BITS: NaN scale bits round-trip.
 
 // ───────────────────────── R1 ─────────────────────────
 
 const TILES_FROM: usize = 257;
 
 fn tiled(rows: usize, x_stride: usize, dims: usize, x: usize, w: usize) -> bool {
-    rows >= TILES_FROM && x_stride == dims && dims % 32 == 0 && (x % 16 == 0 && w % 16 == 0)
+    rows >= TILES_FROM && x_stride == dims && dims.is_multiple_of(32) && (x.is_multiple_of(16) && w.is_multiple_of(16))
 }
 
 fn dot_row(x: &[f32], w: &[f32], dims: usize) -> f32 {
@@ -81,7 +81,7 @@ fn route_tiles(x: &[f32], w: &[f32], out: &mut [f32], rows: usize, dims: usize, 
 }
 
 fn route_scalar(x: &[f32], w: &[f32], out: &mut [f32], rows: usize, dims: usize, experts: usize) {
-    route_tiles(x, w, out, rows, dims, experts) // same order, the scalar arm's body
+    route_tiles(x, w, out, rows, dims, experts); // same order, the scalar arm's body
 }
 
 #[test]
@@ -269,7 +269,7 @@ impl PairTable {
 
     fn intern(&mut self, p: Pair) -> Result<u16, &'static str> {
         let mask = (1 << 12) - 1;
-        let mut h = (p.0.wrapping_mul(2654435761) >> 14) as usize & mask;
+        let mut h = (p.0.wrapping_mul(2_654_435_761) >> 14) as usize & mask;
         loop {
             match self.slots[h] {
                 -1 => {

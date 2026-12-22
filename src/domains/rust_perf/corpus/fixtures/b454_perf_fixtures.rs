@@ -1,4 +1,4 @@
-//! Batch 454 rust_perf fixture preflight — the leviathan transcription
+//! Batch 454 `rust_perf` fixture preflight — the leviathan transcription
 //! (Plan 306 / Research 343, elstongun/leviathan @
 //! `f1070fe525527eec8ed52bfaf014b9e927224889`, Apache-2.0, tag v0.2.0;
 //! the two-pin diff to tip 21563697 v0.3.0 touched none of the rules'
@@ -12,16 +12,16 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f454_r2a R2 the regime classifier: a fresh-file build-then-rename
+//! - `f454_r2a` R2 the regime classifier: a fresh-file build-then-rename
 //!   admits OFF/OFF; a live-store import REFUSES it and names the
 //!   single-tx fix.
-//! - f454_r2b R2 the rename law: a mid-build failure leaves the
+//! - `f454_r2b` R2 the rename law: a mid-build failure leaves the
 //!   incumbent index untouched (the swap never happens).
-//! - f454_r2c R2 tamper: OFF/OFF applied to a live store — the
+//! - `f454_r2c` R2 tamper: OFF/OFF applied to a live store — the
 //!   classifier's refusal is load-bearing (the falsifier).
-//! - f454_r3a R3 the one-scan arm: the page+total served in ONE
+//! - `f454_r3a` R3 the one-scan arm: the page+total served in ONE
 //!   evaluation; the naive arm issues TWO.
-//! - f454_r3b R3 tamper: the second query's cost counted — the
+//! - `f454_r3b` R3 tamper: the second query's cost counted — the
 //!   falsifier (the naive arm pays the MATCH pass twice).
 
 // ───────────────── R2: the bulk-load regime classifier ─────────────────
@@ -38,7 +38,7 @@ enum StoreRegime {
 /// The posture decision — the REGIME LAW.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Posture {
-    /// journal_mode=OFF + synchronous=OFF (+ temp_store/cache_size).
+    /// `journal_mode=OFF` + synchronous=OFF (+ `temp_store/cache_size`).
     BulkOffOff,
     /// One transaction at the store's default posture.
     SingleTransaction,
@@ -56,7 +56,7 @@ fn posture_for(regime: StoreRegime) -> Result<Posture, &'static str> {
 }
 
 /// The live-store fix: ONE transaction at the store's own posture
-/// (the SingleTransaction arm is constructed HERE — the law's other
+/// (the `SingleTransaction` arm is constructed HERE — the law's other
 /// half; the tamper arm asserts the naive path never reaches it).
 fn live_store_fix() -> Posture {
     Posture::SingleTransaction
@@ -116,7 +116,7 @@ fn page_naive(counter: &mut ScanCounter) -> (Vec<i64>, i64) {
 
 // ─────────────────────────── the arms ───────────────────────────
 
-/// f454_r2a — the regime classifier.
+/// `f454_r2a` — the regime classifier.
 #[test]
 fn f454_r2a_regime_classifier() {
     assert_eq!(
@@ -132,7 +132,7 @@ fn f454_r2a_regime_classifier() {
     );
 }
 
-/// f454_r2b — the rename law: a mid-build failure leaves the
+/// `f454_r2b` — the rename law: a mid-build failure leaves the
 /// incumbent untouched.
 #[test]
 fn f454_r2b_mid_build_failure_preserves_incumbent() {
@@ -148,7 +148,7 @@ fn f454_r2b_mid_build_failure_preserves_incumbent() {
     let _incumbent_witness = "index-v1";
 }
 
-/// f454_r2c — tamper: forcing the bulk posture onto the live store
+/// `f454_r2c` — tamper: forcing the bulk posture onto the live store
 /// is the falsifier the classifier exists to catch.
 #[test]
 fn f454_r2c_tamper_live_store_off_off_refused() {
@@ -170,7 +170,7 @@ fn f454_r2c_tamper_live_store_off_off_refused() {
     assert_eq!(live_store_fix(), Posture::SingleTransaction);
 }
 
-/// f454_r3a — the one-scan arm.
+/// `f454_r3a` — the one-scan arm.
 #[test]
 fn f454_r3a_one_scan_serves_page_and_total() {
     let mut fixed_counter = ScanCounter::default();
@@ -183,7 +183,7 @@ fn f454_r3a_one_scan_serves_page_and_total() {
     );
 }
 
-/// f454_r3b — tamper: the naive arm pays the MATCH pass twice
+/// `f454_r3b` — tamper: the naive arm pays the MATCH pass twice
 /// (the falsifier — the second query's cost is the defect).
 #[test]
 fn f454_r3b_naive_arm_pays_twice() {

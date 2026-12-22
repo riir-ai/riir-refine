@@ -772,25 +772,25 @@ struct ReadScout<'a> {
 impl<'ast> Visit<'ast> for ReadScout<'_> {
     fn visit_expr(&mut self, e: &'ast Expr) {
         match e {
-            Expr::MethodCall(m) => {
-                if matches!(m.method.to_string().as_str(), "read" | "read_exact") {
-                    if let Some(id) = strip_refs_to_ident(&m.receiver) {
-                        if self.state.untrusted.contains(&id) && self.found.is_none() {
-                            *self.found = Some(id);
-                        }
+            Expr::MethodCall(m)
+                if matches!(m.method.to_string().as_str(), "read" | "read_exact") =>
+            {
+                if let Some(id) = strip_refs_to_ident(&m.receiver) {
+                    if self.state.untrusted.contains(&id) && self.found.is_none() {
+                        *self.found = Some(id);
                     }
                 }
             }
-            Expr::Call(c) => {
-                if let Expr::Path(p) = c.func.as_ref() {
-                    if p.path.segments.last().is_some_and(|s| {
-                        matches!(s.ident.to_string().as_str(), "read" | "read_exact")
-                    }) {
-                        if let Some(first) = c.args.first() {
-                            if let Some(id) = strip_refs_to_ident(first) {
-                                if self.state.untrusted.contains(&id) && self.found.is_none() {
-                                    *self.found = Some(id);
-                                }
+            Expr::Call(c) if let Expr::Path(p) = c.func.as_ref() => {
+                if p.path
+                    .segments
+                    .last()
+                    .is_some_and(|s| matches!(s.ident.to_string().as_str(), "read" | "read_exact"))
+                {
+                    if let Some(first) = c.args.first() {
+                        if let Some(id) = strip_refs_to_ident(first) {
+                            if self.state.untrusted.contains(&id) && self.found.is_none() {
+                                *self.found = Some(id);
                             }
                         }
                     }
@@ -829,7 +829,7 @@ impl<'ast> Visit<'ast> for LoopScout<'_> {
                     }
                 }
             }
-            Expr::Binary(b) => {
+            Expr::Binary(b)
                 if matches!(
                     b.op,
                     BinOp::Lt(_)
@@ -838,16 +838,16 @@ impl<'ast> Visit<'ast> for LoopScout<'_> {
                         | BinOp::Ge(_)
                         | BinOp::Eq(_)
                         | BinOp::Ne(_)
-                ) {
-                    let lhs_count =
-                        path_ident(&b.left).is_some_and(|id| self.count_idents.contains(&id));
-                    let rhs_count =
-                        path_ident(&b.right).is_some_and(|id| self.count_idents.contains(&id));
-                    let lhs_zero = is_zero_literal(&b.left);
-                    let rhs_zero = is_zero_literal(&b.right);
-                    if (lhs_count && !rhs_zero) || (rhs_count && !lhs_zero) {
-                        self.capped = true;
-                    }
+                ) =>
+            {
+                let lhs_count =
+                    path_ident(&b.left).is_some_and(|id| self.count_idents.contains(&id));
+                let rhs_count =
+                    path_ident(&b.right).is_some_and(|id| self.count_idents.contains(&id));
+                let lhs_zero = is_zero_literal(&b.left);
+                let rhs_zero = is_zero_literal(&b.right);
+                if (lhs_count && !rhs_zero) || (rhs_count && !lhs_zero) {
+                    self.capped = true;
                 }
             }
             _ => {}

@@ -1,4 +1,4 @@
-//! Batch 441 rust_perf fixture preflight — the open-daytona sandbox-pool
+//! Batch 441 `rust_perf` fixture preflight — the open-daytona sandbox-pool
 //! control-plane distill (Plan 428 / Research 460, andylizf/open-daytona @
 //! `6c4dfd1337e89aa8f81cecd982dc847e91f3446a`, Apache-2.0; the T0 re-clone
 //! found the tip at `1cccac4` — 40 commits in one day on a young repo; PIN-
@@ -20,7 +20,7 @@
 //! - R1 `queued-timeout-parks-place-for-idempotent-retry`: (a) the park
 //!   arm — a timed-out entry is skipped by admission (holds up nobody)
 //!   but keeps its queue position; (b) falsifier (a) — a retry with the
-//!   same request_id within grace resumes AT THE ORIGINAL POSITION (a
+//!   same `request_id` within grace resumes AT THE ORIGINAL POSITION (a
 //!   fresh waiter cannot leapfrog it); (c) falsifier (b) — an entry
 //!   nobody retries in grace is dropped AND never held up admission
 //!   while parked; (d) the SDK-regime counter-fixture — not parked (a
@@ -118,7 +118,7 @@ impl Admission {
         }
     }
 
-    /// a retry with the same request_id within grace resumes AT THE
+    /// a retry with the same `request_id` within grace resumes AT THE
     /// ORIGINAL POSITION (the state flips back to Queued; `order` is
     /// untouched — that IS the law).
     fn retry(&mut self, rid: &'static str) -> bool {
@@ -385,7 +385,7 @@ mod r3_effect_latch {
 // ─────────────────────────────────────────────────────────────────────────
 
 struct Router {
-    /// request_id -> node: the idempotency pin (a retried create returns
+    /// `request_id` -> node: the idempotency pin (a retried create returns
     /// to the SAME node, so an in-flight or finished create is never
     /// made twice)
     sticky: RefCell<HashMap<&'static str, &'static str>>,

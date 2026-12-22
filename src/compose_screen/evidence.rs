@@ -483,10 +483,8 @@ fn census_e1_offending_roots(file: &syn::File) -> Vec<String> {
             match item {
                 syn::Item::Use(u) => walk_tree(&u.tree, None, check),
                 syn::Item::ExternCrate(e) => check(&e.ident.to_string()),
-                syn::Item::Mod(m) => {
-                    if let Some((_, content)) = &m.content {
-                        walk_items(content, check);
-                    }
+                syn::Item::Mod(m) if let Some((_, content)) = &m.content => {
+                    walk_items(content, check);
                 }
                 _ => {}
             }
@@ -1794,14 +1792,14 @@ pub fn misses_section(root: &Path, limit: Option<usize>) -> Option<String> {
 
     let total = rows.len();
     let mut out = String::with_capacity(64 + rows.len() * 48);
-    let _ = write!(
+    let _ = writeln!(
         out,
         "## Compose-screen mining intake (plan 453 T3.4)\n\
          \n\
          {total} queued candidate(s) — undecidable rule-rule pairs with ≥ {TOKEN_PREFILTER_MIN} shared territory tokens\n\
          One row per (pair, content digest): re-running against the same corpus queues nothing.\n\
          \n\
-         | rank | pair |\n|---|---|\n"
+         | rank | pair |\n|---|---|"
     );
     for (i, (pair, _)) in rows.iter().enumerate() {
         if let Some(n) = limit {

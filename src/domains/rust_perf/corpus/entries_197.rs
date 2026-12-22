@@ -37,7 +37,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
             rule_id: "penalty-history-clone-per-decode-row".to_string(),
             name: "a decode loop that ships the FULL generated-token history per row per token (penalty_tokens: history.clone() per Continue row) pays O(L) bytes/token, O(L²)/generation → keep PER-SLOT penalty counts (presence set, repetition/frequency maps) updated incrementally and send ONLY the new token each step; a shared append-only buffer + length cursor is the second arm but re-clones the whole history through Arc::make_mut whenever the sampler still holds the prior snapshot".to_string(),
             category: "allocation".to_string(),
-            buggy_code: r#"// naive: every decode step clones the full history per Continue row
+            buggy_code: r"// naive: every decode step clones the full history per Continue row
 // so the executor can rebuild penalty counts from scratch
 #[derive(Clone)]
 struct TaskParams {
@@ -68,8 +68,8 @@ fn build_batch_naive(tasks: &mut [TaskParams], batch: &mut Vec<Insn>) {
         task.pos += 1;
     }
 }
-"#.to_string(),
-            fixed_code: r#"// optimized: per-slot counts updated incrementally, ONE token ships per step
+".to_string(),
+            fixed_code: r"// optimized: per-slot counts updated incrementally, ONE token ships per step
 #[derive(Clone)]
 struct TaskParams {
     slot: u32,
@@ -100,7 +100,7 @@ fn build_batch_fixed(tasks: &mut [TaskParams], batch: &mut Vec<Insn>) {
         task.pos += 1;
     }
 }
-"#.to_string(),
+".to_string(),
             context_notes: Some("MEASURED ParetoDominant 3/0/0 (rust_perf_bench validator, 2026-12-20, m3 = Mac15,8 / M3 Max 16-core / 64 GiB / macOS 27.2, AC power — the box carried no concurrent cargo during the cell; rows penalty-history-clone-per-decode-row|ParetoDominant|3/0/0|9/0|524480/0|stable): faster at EVERY size (n=512/4096/16384 — speedups 33x/92x/168x), allocs 9 -> 0 and bytes 131264 -> 0 at n=4096 / 524480 -> 0 at n=16384 (the per-row clone family = 8 history clones + the shipped Vec; the fixed arm's O(1) fold allocates nothing at steady state), alloc axis deterministic across 3 runs. THE DEMOTE CLAUSE DID NOT FIRE — the rule's GOAT-ELIGIBLE grade stands; promotion to a default set is NOT claimed here (the corpus ships the rule, the consumer decides). GOAT cell (rust_perf_bench validator, PRE-REGISTERED before the run): the HOT site shape ONLY — infire-server/src/batcher.rs:1128-1131 (the Continue row's `use_penalties().then(|| task.params.processed_tokens.clone())` per decode row per token); the two sibling sites (:891-895 prefill-last-chunk gated on is_last, infire-py/src/inference.rs:233 the Python binding twin) are the SAME defect at COLD frequency and carry NO cell. Buggy arm = per-Continue-row full-history clone (R rows x L-token history per step, the builder-side cost the site names); fixed arm = the per-slot incremental fold — per-slot count maps owned by the stateful executor, built ONCE from the same histories (absorbed by the validator's warmup, the pre-built posture) and updated O(1) per row per step (fix arm (b) of the verdict's pre-registration — it removes the O(L) work outright; fix arm (a), the append-only shared buffer + length cursor, is recorded but NOT the cell's fixed arm because Arc::make_mut re-clones the whole history whenever the sampler still holds the prior snapshot — the trap the verdict gate required disclosed). G1 PARITY lives in the FIXTURE (corpus/fixtures/b580_perf_fixtures.rs): a stateful N-step simulation whose incremental counts EQUAL the rebuilt-from-final-history counts after the same token sequence — the bench arms price the per-step cost, the fixture pins the state equality. PRE-REGISTERED DEMOTE CLAUSE: if the fixed arm is not ParetoDominant (faster on the majority of sizes with the alloc axis strictly better) the rule DEMOTES to decision-content suggestion-only or drops — no bench, no promotion; THE CELL RAN 2026-12-20 AND THE CLAUSE STAYED UNFIRED (ParetoDominant 3/0/0, the MEASURED line above). THE DEFECT, verbatim at the pin (batcher.rs:1127-1132): `penalty_tokens: task.params.use_penalties().then(|| task.params.processed_tokens.clone())` — O(L) bytes/token/row; across a generation of L steps any penalty-bearing decode pays O(L²). REGIME: decode loops whose batch builder re-ships per-row state that is a PREFIX-EXTENSION of the prior step's (penalty token lists, logit-bias token sets, n-gram tables); the incremental arm needs the consumer to hold the per-slot state across steps (a stateful executor — the batch wire shrinks to the delta). ANTI-REGIMES: stateless executors that genuinely rebuild from scratch each step (the wire must carry the full set — the defect is the rebuild, not the ship; fix the executor first); prefill-last-chunk one-shots (clone once per request — cold, the :891-895 shape); penalty-free decodes (`.then(false)` — nothing ships). Source: cloudflareresearch/infire @ eab00796fc483c44d02a6d22a938896f872643e2 (Apache-2.0, single squashed commit — decision content, never outbound-PR); batcher.rs:1127-1132 HOT, :889-895 cold control, infire-py/src/inference.rs:225-233 binding twin; every quote byte-verified at the pin this session. Batch 580 / Plan 579 / Research 585.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(penalty_history_clone_bench_spec()),
@@ -113,7 +113,7 @@ fn build_batch_fixed(tasks: &mut [TaskParams], batch: &mut Vec<Insn>) {
             rule_id: "pp1-pre-retirement-hook".to_string(),
             name: "a pipeline_depth()==1 serving loop that retires through the normal delayed FIFO pays HALF the batch occupancy (N forwards emit ceil(N/2) real batches) → retire the pending result BEFORE building the next batch when pipeline depth is one (the PP>1 posture keeps the delayed cadence — depth is what makes the delay necessary)".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"// naive: retirement waits for the delayed FIFO — at depth 1 every
+            buggy_code: r"// naive: retirement waits for the delayed FIFO — at depth 1 every
 // second forward builds an empty continuation batch
 struct Loop {
     pipeline_depth: usize,
@@ -135,8 +135,8 @@ impl Loop {
         self.forwards
     }
 }
-"#.to_string(),
-            fixed_code: r#"// optimized: at depth 1 retire BEFORE scheduling — every forward
+".to_string(),
+            fixed_code: r"// optimized: at depth 1 retire BEFORE scheduling — every forward
 // carries real work; depth > 1 keeps the delayed cadence
 struct Loop {
     pipeline_depth: usize,
@@ -162,7 +162,7 @@ impl Loop {
         self.forwards
     }
 }
-"#.to_string(),
+".to_string(),
             context_notes: Some("DECISION CONTENT — NotBenchable (a serving-cadence contract; the validator prices code deltas, not queue schedules; no GOAT cell owed). THE MECHANISM, verbatim at the pin (infire-server/src/batcher.rs:1044-1061): `let retiring_submission = if pipeline_depth == 1 { if let Some(sampled) = self.executor.retire_pending_result(&mut self.out_toks)? { // Direct retirement happens before scheduling so tasks unblocked // by the prior generation can join the newly built real batch. ... } } else { // The retirement hook is a sole-slot PP1 capability. PP>1 always // keeps the normal delayed submission/retirement cadence. ... }` — N forwards emit N real batches instead of ceil(N/2); the source's own test pins the cadence (`pp1_pre_retirement_sustains_one_real_batch_and_token_per_outer_forward` batcher.rs:3089 vs `pp1_without_pre_retirement_keeps_normal_delayed_cadence` :3136). T0 ADJUDICATION (plan 579): zero corpus owners (the pipelined-batch-cadence axis is unowned — the dedup greps hit only incidental prose), graded RULE (decision-content) not face: the mechanism is a scheduling contract with its own regime, not an instance of an owned law. REGIME: pipeline_depth()==1 serving loops (single-stage executors, PP1 deployments); the delayed FIFO exists FOR depth > 1 — depth is what makes the delay necessary. ANTI-REGIMES: PP>1 (the delayed cadence is the correctness contract across stages); batch builders that cannot consume the early retire (their scheduling assumes the FIFO order). Source: cloudflareresearch/infire @ eab00796fc483c44d02a6d22a938896f872643e2 (Apache-2.0, decision content — single squashed commit, never outbound-PR); every quote byte-verified at the pin this session. Batch 580 / Plan 579 / Research 585.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -180,7 +180,7 @@ impl Loop {
 fn penalty_history_clone_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![512, 4096, 16384],
-        harness: r#"
+        harness: r"
 const ROWS: usize = 8;
 
 pub struct Input {
@@ -273,6 +273,6 @@ pub fn run_fixed(input: &Input) {
     // return the maps to the slot (same O(1) hand-back the executor pays)
     SLOTS.with(|cell| *cell.borrow_mut() = Some((input.histories.first().map_or(1, |h| h.len()), maps)));
 }
-"#.to_string(),
+".to_string(),
     }
 }

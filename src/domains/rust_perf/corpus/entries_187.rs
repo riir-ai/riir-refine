@@ -106,7 +106,7 @@ fn the_summed_ranking_sends_you_to_the_wrong_stage() {
     assert_eq!(hot_list(&spans), vec![Stage::Consume, Stage::Produce]);
     // the consumers read "hotter" — and optimizing them moves nothing.
 }"#.into(),
-            fixed_code: r#"// FIXED: the report computes BOTH readings from the same event log —
+            fixed_code: r"// FIXED: the report computes BOTH readings from the same event log —
 // the summed CPU column (attribution) AND the timeline reading (the
 // lever) — where the lever is the stage whose halving moves the wall,
 // and a stage whose summed share outranks its wall lever is flagged
@@ -201,7 +201,7 @@ fn the_report_names_the_lever_not_the_sum() {
     assert!(r.summed[0].1 > r.summed[1].1);
     assert_eq!(r.lever, Stage2::Produce);
     assert_eq!(r.parallel_idle, vec![Stage2::Consume]);
-}"#.into(),
+}".into(),
             context_notes: Some("SUGGESTION-ONLY NotBenchable-by-domain (measurement-practice class — the defect is a REPORT ranking stages by summed CPU and emitting targets from it; the dial9/Batch-136 annotation class). SOURCE: Maya Janzen's TPDE blog, technop.org/blog/tpde ('Making rustc faster with TPDE', 2026-12-08; POST-ONLY — the URL is the pin per the B353/B363/B413 live-fetch precedent; quotes read first-hand at the live page this window). THE BLOG'S CENTRAL LESSON, paraphrase-anchored: per-thread flame shares SUMMED across a parallel pipeline do not predict wall-time share — the serial producer hides ('the compiler's serial frontend generates LLVM IR for each module one at a time; the coordinator would just spend longer waiting'), and the deciding read is a span TIMELINE (Perfetto), never the summed flame. THE LAW: a report over a parallel pipeline must compute BOTH readings from ONE event log — the summed CPU column (attribution) and the timeline reading (the lever: the stage whose halving moves the wall, from busy/idle per stage + the wall-sensitivity probe) — and must NEVER emit the summed ranking as the target list; a stage whose summed share outranks its wall lever is flagged parallel-idle. THE FALSIFIER (pre-registered, PASSED — the fixture's f537_fb_i arm): summed-CPU ordering INVERTED vs timeline ordering on a 1-producer/8-consumer workload (24 items, P=50 serial per item, C=90 on one of 8 consumers: consumers out-sum 2160:1200 → the summed read ranks consumers first; the producer owns 93% of the wall, consumers are 79% idle, halving the producer moves the wall >=10x more than halving the consumers) — the inversion EXISTS, so the rule stands (a fail would have demoted it to a face on entries_125 R2). KINSHIPS (adjudicated both directions, 3+ vocabularies: flamegraph / summed across threads / timeline view / span / wall sensitivity / parallel idle / work share): `entries_125` cpu-flamegraph-allocator-frames-understate-parked-contention owns the PARKED-TIME axis (parked threads are de-scheduled, a --minwidth-0 flame understates them; THIS owns the SUMMED-ACROSS-STAGES axis — even a perfect per-thread flame sums to the wrong target on a pipelined workload; compose both directions: the parked-time blindness survives the timeline fix and vice versa); `entries_80` spawn-blocking-queue-wait-split-from-compute owns the AGGREGATE-DURATION axis (one span reporting pool contention as kernel slowness; THIS owns the CROSS-STAGE AGGREGATION axis — compose); `entries_05` instrumented-attribution-not-production-times owns the INSTRUMENT-COST axis; `entries_94` measured-round-cost-spec-controller composes (the contamination side); the zero-owner greps at HEAD `c0ff1a00`: `flamegraph|perfetto|staircase|summed across` hit ONLY entries_125's own rule (the compose target, never an owner of this axis) + `timeline view|wall sensitivity|parallel idle|work share` zero. REGIME: any pipelined or fan-out/fan-in workload profiled per thread (1-producer/N-consumer lanes, staged compilers, batch pipelines); flamegraph/perfetto-class reports over spans. ANTI-REGIMES: single-threaded or stage-isolated workloads (the summed ranking IS the wall ranking — no divergence, the flag never fires); already-parallel stages with no idle (a saturated N-stage pipeline's summed shares track the wall); timelines with no wall-sensitivity replay available (report the busy/idle occupancy alone, never a lever). THE FIXTURE: fixtures/b537_perf_fixtures.rs f537_fb_i (the inversion, the occupancy reads, the sensitivity probe) + f537_rb1 (the practice arm: both readings from one log, the divergence flag, the typed unlabeled refusal). Plan 537 T2 bullet 1 / Research 537 §2 (R-blog-1, settled B− per verdict amendment 1) / falsifier (i) PASSED. Batch 537.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -482,7 +482,7 @@ fn the_open_regime_never_inlines() {
             rule_id: "two-level-parallelization-when-outer-fan-out-concentrated".into(),
             name: "A walk parallelized only at the outer level collapses when the outer fan-out is concentrated — one entry point serializes the whole inner walk — so when an inner worklist batch is large enough (the >= 8 gate), the inner walk parallelizes too: per-task depth snapshots (cloned, never shared mutable recursion state), a cooperative cancel flag (Relaxed, best-effort: later chunks stop issuing, completed chunks stay kept), and the merged result equals the serial walk exactly.".into(),
             category: "concurrency".into(),
-            buggy_code: r#"//! ANTI-PATTERN: the reachability walk parallelizes ONLY the outer
+            buggy_code: r"//! ANTI-PATTERN: the reachability walk parallelizes ONLY the outer
 //! loop over entry points. A binary with one entry point (fn main)
 //! gets ONE outer task — the whole 800-node inner walk runs serially
 //! on one thread while seven lanes idle.
@@ -510,8 +510,8 @@ fn one_entry_point_serializes_the_walk() {
     assert_eq!(walk_outer_only(&spread, 8), 100);
     // the concentrated fan-out: 8x the wall for the same total work.
     assert_eq!(walk_outer_only(&concentrated, 8), 800);
-}"#.into(),
-            fixed_code: r#"// FIXED: the two-level walk. The outer level stays parallel; when an
+}".into(),
+            fixed_code: r"// FIXED: the two-level walk. The outer level stays parallel; when an
 // entry's inner worklist is large enough (the >= 8 batch gate — below
 // it the batching overhead outweighs the parallelism, the source's own
 // Icount rationale), the inner walk CHUNKS across the lanes. Each
@@ -601,7 +601,7 @@ fn two_level_recovers_the_concentrated_walk() {
     assert_eq!(snaps[1][1], 1); // chunk 1's clone: untouched outside its range
     // the cancel: set after chunk 3 -> 4 chunks issued, 4 kept.
     assert_eq!(cancel_walk(800, 8, 3), (400, 4));
-}"#.into(),
+}".into(),
             context_notes: Some("SUGGESTION-ONLY NotBenchable-by-domain (concurrency-lane class — the wall metric is the walk's own runtime; the dial9/B136 annotation class). SOURCE: rust-lang/rust PR #166732 @ `8a6be58ea7b9` (OPEN at T0 2026-12-17, +61/−18; collector.rs:603-606 — 166732's diff carries 166685's hunk, the stacked branches disclosed) + the blog's framing: parallelized 'at the outermost level (find all entry points…), but not at the innermost level… particularly egregious for binaries, since they typically only have fn main as the entry point'. THE LAW: outer-only parallelism collapses on a concentrated fan-out (one entry point = one outer task = the whole inner walk serial); the two-level walk parallelizes the INNER worklist when the batch is large enough — the `>= 8` batch gate ('Checking >= 8 still gives enough parallelism' + the author's Icount-regression rationale: below the gate the batching overhead outweighs the parallelism) — with the three mechanism pieces as CONTRACT: (a) per-task depth snapshots — each chunk worker clones the depth state (`next_depths.clone()`), never shared mutable recursion state (the entries_06 nested-par-deadlock hazard's positive answer); (b) the cooperative cancel — an `AtomicBool` (`unwinded`, Relaxed) checked per batch member: best-effort (a later-discovered unwind stops REMAINING members from ISSUING work; completed members' results are KEPT — never a correctness contract, never a rollback); (c) the merged result equals the serial walk exactly (determinism preserved — the chunk-ordered merge is the serial order). THE FALSIFIER (pre-registered (iv), PASSED — the fixture's f537_fb_iv arm): concentrated outer-only wall 800 >= 6x the spread wall 100; two-level recovers to 100 + merge tax; the gate refuses the 4-node batch (serial, chunks == 0); the snapshot independence + merged==serial pinned; the cancel arm pins 400 issued / 4 kept. THE >= 8 GATE RIDES AS THE SIZE-GATED-PARALLEL FACE'S SECOND INSTANCE (count-neutral, entries_06 `dynamic-work-parallelism-ladder` — the per-item size gate's batch-size sibling, folded T2b). KINSHIPS (3+ vocabularies: outer fan-out / two-level / inner walk / batch gate / depth snapshot / cooperative cancel / entry point): `entries_06` dynamic-work-parallelism-ladder owns the PER-ITEM size gate (should_parallelize per work item; THIS owns the BATCH-SIZE gate on the inner walk of a concentrated outer task — the face, cited never re-owned); `entries_06` nested-par-deadlock-avoidance owns the HAZARD (shared mutable recursion state in nested parallel scopes — THIS carries the cloned-snapshot positive answer, compose); `entries_109` atomic-span-aware-chunk-placement owns the chunk PLACEMENT axis (extend/truncate/refuse under a budget — THIS chunks a walklist across lanes, compose); `entries_111` merge-returning-batch-sorted-into-aged-queue is the merge-order kin (cited); the zero-owner greps at HEAD `c0ff1a00`: `two-level parallel|outer fan|entry-point.*concentr` zero. REGIME: graph/reachability walks parallelized at the outer level (call-graph reachability, dependency walks, module-level analysis over few roots — binaries with one entry point, configs with one root target); any outer/inner nest where the outer count can drop to one. ANTI-REGIMES: uniformly spread fan-outs (the outer level already saturates — the gate never arms); inner walks too small to chunk (the gate refuses — serial is correct); shared mutable recursion state that cannot be cloned cheaply (the snapshot tax — the hazard stays, the two-level form needs a cloneable state); walks whose merge is order-sensitive beyond the chunk order (the determinism contract breaks). SOURCE: rust-lang/rust PR #166732 (OPEN, @ZuseZ4 + Janzen; head SHA pinned Research 537 §3; T0 re-verified 2026-12-17, quotes re-read at the diff + blog). UPSTREAM-ABSENT: an OPEN PR — laws graded, never PR fates. Fixture: fixtures/b537_perf_fixtures.rs f537_fb_iv. Plan 537 T2 bullet 4 / Research 537 §3 (R4, the B− LEAD) / falsifier (iv) PASSED. Batch 537.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -610,7 +610,7 @@ fn two_level_recovers_the_concentrated_walk() {
             rule_id: "producer-side-unit-size-cap-at-eligibility".into(),
             name: "An eligibility policy that makes a whole work class unconditional inflates unit sizes until one giant unit serializes the parallel tail — cap the class by member size at ELIGIBILITY time (before the unit is queued): members at or under the cap stay in the class, over-cap members leave it and codegen through the ordinary path, the binary-size trade is counted and disclosed, and the dispatcher never queues the ballooned unit.".into(),
             category: "concurrency".into(),
-            buggy_code: r#"//! ANTI-PATTERN: the eligibility policy makes the whole class
+            buggy_code: r"//! ANTI-PATTERN: the eligibility policy makes the whole class
 //! unconditional — every closure is inlined into its unit. One unit
 //! carries a 5000-statement closure and the parallel compile tail
 //! waits serially on it.
@@ -645,7 +645,7 @@ fn the_unconditional_class_serializes_the_tail() {
         (0..12).map(|i| CompileUnit { members: vec![150 + i * 10, 120 + i * 5] }).collect();
     units[3] = CompileUnit { members: vec![5000, 2000, 800] };
     assert_eq!(makespan(&units, 200, 4), 8000); // the giant pins it
-}"#.into(),
+}".into(),
             fixed_code: r#"// FIXED: the eligibility cap. The class is gated by member size AT
 // ELIGIBILITY time (before the unit is queued): members at or under
 // the cap (2 x the size threshold) stay in the class; over-cap

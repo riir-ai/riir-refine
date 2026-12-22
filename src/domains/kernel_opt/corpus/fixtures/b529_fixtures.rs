@@ -1,4 +1,4 @@
-//! Batch 529 kernel_opt fixture preflight — the mlx-serve PR #1692
+//! Batch 529 `kernel_opt` fixture preflight — the mlx-serve PR #1692
 //! delta batch (Plan 526 / Research 526). Source: ddalcu/mlx-serve
 //! PR #1692 @ pin 77306c71d3e6b85711c0fe2f8af35250b40ffc76 (MIT
 //! in-tree; T0 re-clone 2026-12-15, all ten verdict quote sites
@@ -13,24 +13,24 @@
 //! at the standalone gate.
 //!
 //! Arms (R-B the KV-address-range SLC partition):
-//! - f529_k1  the range arithmetic partitions [0, tot) EXACTLY — no
+//! - `f529_k1`  the range arithmetic partitions [0, tot) EXACTLY — no
 //!   overlap, no gap at every NSPLIT boundary, at both even and ragged
 //!   spans (the falsifier: any off-by-one at a boundary breaks the
 //!   exact-cover assert).
-//! - f529_k2  the engage threshold is the regime law: below MIN_KV
-//!   (or MIN_Q) the split count reads 1 — single-pass stays untouched,
+//! - `f529_k2`  the engage threshold is the regime law: below `MIN_KV`
+//!   (or `MIN_Q`) the split count reads 1 — single-pass stays untouched,
 //!   no transient memory, no softmax reordering; at/above it the split
 //!   engages with NSPLIT slices.
-//! - f529_k3  empty slices are legal and carry (-inf, 0) partials the
+//! - `f529_k3`  empty slices are legal and carry (-inf, 0) partials the
 //!   combine ignores (the ragged-span arm: NSPLIT=4 over a span not
 //!   divisible by 4 leaves the tail slices empty or short — both
 //!   combine to the single-pass sum).
-//! - f529_k4  the split path's result EQUALS the single-pass sum under
+//! - `f529_k4`  the split path's result EQUALS the single-pass sum under
 //!   the combine (per-partition exact arithmetic on the same inputs —
 //!   the modeled combine is exact for these integer-representable
 //!   values, so the equality is bit-strict here and the REAL reordering
 //!   disclosure rides the rule, never the fixture).
-//! - f529_k5  the probe latch: a first-eval mismatch latches the range
+//! - `f529_k5`  the probe latch: a first-eval mismatch latches the range
 //!   arm OFF (subsequent calls read 1 slice — the failed cell), and the
 //!   latch is INDEPENDENT of the single-pass arm's own latch.
 
@@ -204,7 +204,7 @@ fn f529_k3() {
     let kv: Vec<f32> = (0..2usize)
         .flat_map(|t| [(t as f32) + 1.0, (t as f32) + 2.0])
         .collect();
-    let mut partials = Vec::new();
+    let mut partials = Vec::with_capacity(bounds.len());
     for (lo, hi) in &bounds {
         partials.push(slice_partial(&q_row, &kv, *lo, *hi));
     }
@@ -226,7 +226,7 @@ fn f529_k4() {
 
     let whole = slice_partial(&q_row, &kv, 0, kv_len);
     let bounds = slice_bounds(kv_len, NSPLIT);
-    let mut partials = Vec::new();
+    let mut partials = Vec::with_capacity(bounds.len());
     for (lo, hi) in &bounds {
         partials.push(slice_partial(&q_row, &kv, *lo, *hi));
     }

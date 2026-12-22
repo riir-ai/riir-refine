@@ -29,7 +29,7 @@ pub fn entries() -> Vec<PerfRule> {
             rule_id: "replay-checksum-canonicalizes-nan-bits".into(),
             name: "a cross-platform replay/checksum comparison hashes float BITS after mapping every NaN payload to ONE canonical value — which payload an operation produces is platform-ordered ('0/0 is positive on Arm, negative on x86, either in WebAssembly'), so a raw-bits hash makes two runs of the same game disagree".into(),
             category: "measurement-honesty".into(),
-            buggy_code: r#"//! ANTI-PATTERN: the replay checksum folds each float's raw bits.
+            buggy_code: r"//! ANTI-PATTERN: the replay checksum folds each float's raw bits.
 //! Two machines computed the SAME result but their NaN payloads differ
 //! (sign/payload bits are platform-ordered), so the checksums differ
 //! and every replay comparison between them false-positives a desync.
@@ -63,9 +63,9 @@ fn same_result_different_sum_across_platforms() {
     // false-positive the raw-bits fold manufactures.
     assert_ne!(arm, x86);
 }
-"#
+"
             .into(),
-            fixed_code: r#"// optimized: every not-a-number is ONE value — the canonical quiet
+            fixed_code: r"// optimized: every not-a-number is ONE value — the canonical quiet
 // NaN with no sign and no payload — BEFORE its bits enter the hash.
 // The save writes every NaN as `nan`; the checksum, and every compare
 // of kept data, reads them alike. Sequential fold, low byte first
@@ -119,7 +119,7 @@ fn compare_site_reads_payload_flip_as_no_change() {
     // contradiction (each site picks the equality its decision needs).
     assert_ne!(a.to_bits(), b.to_bits());
 }
-"#
+"
             .into(),
             context_notes: Some("SUGGESTION-ONLY, NotBenchable-by-domain (a determinism/correctness law — the fixture-falsification proof path, no Pareto bench; the dial9/Batch-136 annotation class). THE SOURCE LAW VERBATIM (Coldwave-Engine/coldwave @ pin `3b7ef0aeff2dcfa2c81be47e9258709f6439642f`, Coldwave License — transcription-only; T0 re-clone HEAD == pin EXACT 2026-12-19): `data.rs` — 'The bits the world reads a 64-bit number by: its own, except that every not-a-number is one value, the quiet one with no sign and no payload. Machines disagree on which not-a-number an operation makes (0/0 is positive on Arm, negative on x86, either in WebAssembly), and a save writes every one as nan; so the checksum, and every compare of kept data, reads them alike.'; `column.rs::hash_into` — 'Every not-a-number as one value: see data::bits.' — the fold is FNV-1a over the CANONICAL bits, low byte first; `world/checksum.rs` (enum Part :14, fn hashed :69) folds per-step column hashes into the world checksum; `project/replay.rs` folds the per-step world checksums into the run sum — 'Two runs have the same sum only if their worlds were the same at every step.' THE FULL CHAIN VERIFIED AT THE PIN (the reader sheet). THE WRITEBACK SECOND SITE (`frost_physics/src/sim.rs`): the canonicalizing compare 'reads every not-a-number as one', so a NaN-payload writer falls back to `was.to_bits() != value.to_bits()` + a raw put when it must know the value MOVED — the two spellings coexist BY SITE: canonical for hashes/compares of kept data, bits for the writer deciding whether to put. THE PLATFORM CLAIM IS A VERIFIED FACT CLASS, not this fixture's invention: 0/0 sign across Arm/x86/Wasm is the source's own comment and the known IEEE behavior (Wasm NaN-canonicalization leaves payload freedom to engines). KINSHIPS (adjudicated 3+ vocabularies at claim HEAD: canonical NaN / NaN payload / quiet NaN / checksum / replay determinism): `ane-host-lut-bridge-replays-chain-nan-narrowing` (ane corpus, Batch 530 D3) is the ADJACENT named owner — compose, never merge: THAT owns what a fused replacement must REPLACE the payload WITH (narrow like the library chain it replays, never the hardware's canonical qNaN); THIS owns the CHECKSUM/compare side (one canonical value before hashing so cross-platform replays agree). The kernel `decision-bits-identical-across-shards-fixed-order-on-reduced-stats` (gpu_173) owns cross-shard decision determinism — compose (this is the state-hash spelling of the same determinism instinct); the Issue-940 sync-crossing reduction law composes (the fold ORDER is pinned here beside the mapping — an unpinned sequential order is the same hole; the FNV-1a fold is sequential, low byte first, in this fixture and in the source). REGIME: any replay/rollback/checksum comparison of numeric state that crosses platforms or processes — deterministic-replay test harnesses, rollback-netcode state hashing, save/load round-trip equality, distributed state-sync diffing. ANTI-REGIMES: single-platform same-binary comparisons (the payload is stable there — canonicalizing is harmless but unneeded); compares that MUST distinguish payloads (the writeback site — use the bit spelling, not this one). Fixture: `fixtures/b558_fixtures.rs` f558_r2_nan (three simulated platforms diverge on raw bits and agree on canonical) + f558_r2_fold_order_is_deterministic. Plan 572 / Research 578. Batch 558.".to_string()),
             #[cfg(feature = "rust_perf_bench")]

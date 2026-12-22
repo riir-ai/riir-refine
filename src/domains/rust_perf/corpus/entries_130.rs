@@ -1,7 +1,7 @@
 //! Batch 462 — the vLLM KV-offload distill pool, Batch 2 (Plan 445;
 //! Research 478; the delegated-verdict AGREE round 1 session
 //! `88118368-86da-4d22-b0cd-a6a0b33ca909` recorded the YES B+ verdict and
-//! gated this authoring batch). SEVEN rules, ``entries_130``, the
+//! gated this authoring batch). SEVEN rules, ```entries_130```, the
 //! backpressure trio + the async-generation family, all from ONE source:
 //!
 //! vllm-project/vllm @ `a43016526` (the LIVE tip at the T0 re-clone
@@ -64,7 +64,7 @@ pub fn b462_rules() -> Vec<PerfRule> {
             rule_id: "failure-pressure-ema-injection-probe-store-recovery".to_string(),
             name: "a storage tier whose stores FAIL has no completions to update its pressure EMA, so a latency-only detector never learns the tier died — after N consecutive failures the detector INJECTS pressure (the EMA raised to a fixed multiple of the high watermark, enough that a proportional policy drops every store), and recovery is by PROBE: idle decay clears the injected pressure, one probe store is admitted, a FAILED probe re-enters pressure at once (the failure streak resets only on a successful completion), and a successful probe lets the EMA recover organically; failure-induced pressure is carved out of the warmup gate so a tier that never succeeded stays probeable".to_string(),
             category: "caching".to_string(),
-            buggy_code: r#"// The detector reads only store-completion latency. A tier whose
+            buggy_code: r"// The detector reads only store-completion latency. A tier whose
 // stores fail fast (ENOSPC on a full filesystem) produces NO
 // completions: the EMA never moves, `is_under_pressure` stays false,
 // and every store is submitted into the failing tier forever — the
@@ -106,7 +106,7 @@ impl Tier {
         }
     }
 }
-"#.to_string(),
+".to_string(),
             fixed_code: r#"// THE LAW: failures ARE pressure. A consecutive-failure threshold
 // arms injection: ema = max(ema, high * FAILURE_EMA_FACTOR) — the
 // factor (4x here) is chosen so the PROPORTIONAL policy's
@@ -344,7 +344,7 @@ fn failure_pressure_decays_during_warmup_and_none_ignores_failures() {
             rule_id: "proportional-drop-accumulator-fractional-carry".to_string(),
             name: "a throttling gate that answers admit/drop per decision realizes a fractional drop rate with a DETERMINISTIC ACCUMULATOR, never sampling: rate = min(1, overshoot/ramp) where overshoot = (ema - high)/high; each fractional decision adds the rate and drops when the accumulator reaches one, carrying the remainder into the next decision — so the realized drop count tracks the target rate within one decision over any window; the carried fraction is POLICY STATE distinct from the drop counter: it survives healthy fast-paths, metric pops and pressure ends (untouched at rate 0 and rate 1), and only reset clears it".to_string(),
             category: "caching".to_string(),
-            buggy_code: r#"// Two classic defects beside the accumulator:
+            buggy_code: r"// Two classic defects beside the accumulator:
 // 1. The rate is applied by SAMPLING (rand below rate) — the realized
 //    count drifts O(sqrt(N)) from the target and the sequence is
 //    unreproducible across runs.
@@ -388,7 +388,7 @@ impl Gate {
         n
     }
 }
-"#.to_string(),
+".to_string(),
             fixed_code: r#"// THE LAW: the accumulator is policy state, separate from the drop
 // counter. The rate is computed from severity; a fractional rate is
 // realized by adding it to the accumulator and dropping when the
@@ -525,7 +525,7 @@ fn the_carry_survives_healthy_endpoints_and_metric_pops() {
             rule_id: "idle-decay-half-life-lazy-on-read".to_string(),
             name: "pressure state that recovers by decay computes the decay LAZILY at the pressure read — ema *= 0.5^(dt/half_life) with the anchor timestamp advanced so repeated reads never re-decay the same silence — never on a timer thread, and never on the sample path: a fresh completion is newer information and blends against the un-decayed stale value (decaying first would dilute the new sample's weight); the decay is gated on warmup completion, a non-positive half-life disables it entirely, and reset clears the anchor".to_string(),
             category: "caching".to_string(),
-            buggy_code: r#"// Two classic decay defects beside the lazy fold:
+            buggy_code: r"// Two classic decay defects beside the lazy fold:
 // 1. A TIMER decays the EMA on a fixed tick — a background thread,
 //    wakeups for a state nobody is reading, and (worse) the decay
 //    runs while a completion is in flight, so the blend can mix a
@@ -571,7 +571,7 @@ impl Detector {
         self.last_update = now;
     }
 }
-"#.to_string(),
+".to_string(),
             fixed_code: r#"// THE LAW: the decay is a LAZY READ-TIME fold. `_apply` runs only
 // inside the pressure read, advances the anchor, and is skipped when
 // dt <= 0 or the half-life is non-positive. The sample path blends
@@ -710,7 +710,7 @@ fn the_gates_hold() {
             rule_id: "store-supersedes-pending-probe-failed-load-marks-resolved-only".to_string(),
             name: "invalidating a cached async verdict is asymmetric BY INFORMATION PRECEDENCE: a failed load is evidence about the OLD probe's generation, so it may only force an already-RESOLVED entry to false — a newer pending or in-flight probe keeps its phase and lands its own result (forcing it would trip the phase asserts); a store completion is NEWER than every probe started before it, so it SUPERSEDES them — the generation token bumps, the verdict answers true now, and the stale batch entry plus the stale in-flight result die on the generation check before any assert; an entry whose requests all finished is dropped by the store, an unknown key never plants one, and the corrected miss is served from cache with no re-probe".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"// Two invalidation defects beside the asymmetry:
+            buggy_code: r"// Two invalidation defects beside the asymmetry:
 // 1. The failed-load handler forces EVERY cached state to false —
 //    including a newer probe still PENDING/IN_FLIGHT. Forcing its
 //    phase to a verdict corrupts the newer probe's landing: its own
@@ -763,7 +763,7 @@ impl Cache {
         }
     }
 }
-"#.to_string(),
+".to_string(),
             fixed_code: r#"// THE LAW: the failed load marks RESOLVED entries only; the store
 // supersedes by bumping the generation. The pinned tests name both
 // halves: mark_miss leaves 'a newer probe still PENDING or IN_FLIGHT'
@@ -944,7 +944,7 @@ fn the_store_supersedes_both_stale_halves() {
             rule_id: "generation-token-invalidates-stale-async-results".to_string(),
             name: "an async result carries the generation token of the state it was produced for: application time compares tokens and DROPS a mismatched result silently (a late result for a deleted-and-recreated state is expected, never an error), the token is opaque identity compared for equality only so bumping one key's token cannot touch another key's, and each generation is enqueued exactly once — a second result for an already-decided generation trips the assert, because a silent overwrite could flip a corrected miss back and reopen the livelock".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"// The stale-result defect: results are keyed by the key alone, so
+            buggy_code: r"// The stale-result defect: results are keyed by the key alone, so
 // a result produced for a DELETED state lands into the RECREATED
 // state — the recreated key inherits a verdict a probe it never
 // issued delivered (and a corrected miss can flip back to true).
@@ -987,7 +987,7 @@ impl Cache {
         }
     }
 }
-"#.to_string(),
+".to_string(),
             fixed_code: r#"// THE LAW: the token rides the result; the drain compares and DROPS
 // a mismatch (counted, never an error); the token is opaque equality-
 // compared identity; and the enqueue-once invariant is ASSERTED — a
@@ -1116,7 +1116,7 @@ fn enqueue_once_trips_loud() {
             rule_id: "lookup-pending-deadline-force-miss-fall-forward".to_string(),
             name: "a lookup fan-out that defers its aggregate response until every key settles bounds the wait by a DEADLINE fixed at enqueue time: at the deadline the still-pending keys are force-resolved to MISS and never pinned, the single aggregate response fires in the original wire order with the misses included, and the consumer falls forward (recompute or fallback) instead of waiting on a stuck producer — exactly one response per request, however many re-polls settled the rest".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"// The unbounded deferral: the aggregate response waits until every
+            buggy_code: r"// The unbounded deferral: the aggregate response waits until every
 // key resolves. A producer that never answers one key (a stuck peer,
 // a lost HIT_PENDING) parks the whole lookup forever — the consumer
 // never gets its response, the synthetic request never finishes, and
@@ -1149,7 +1149,7 @@ impl ActiveLookup {
         }
     }
 }
-"#.to_string(),
+".to_string(),
             fixed_code: r#"// THE LAW: the deadline is fixed at ENQUEUE time (enqueued_at +
 // _LOOKUP_PENDING_TIMEOUT_S — 5.0 s in the source); a re-poll settles
 // what it can; at the deadline the remaining pending keys are

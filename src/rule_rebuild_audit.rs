@@ -314,7 +314,7 @@ pub fn load_input_from(json: &str, expected_blake3: &str) -> Result<AuditInput, 
         .iter()
         .map(|(d, r)| ((*d).to_string(), (*r).to_string()))
         .collect();
-    let mut missing = Vec::new();
+    let mut missing = Vec::with_capacity(want.len());
     let mut extra = Vec::new();
     for row in &file.rows {
         let key = (row.domain.clone(), row.rule_id.clone());
@@ -729,11 +729,9 @@ fn collect_sig_item(item: &Item, out: &mut Vec<String>) {
                 }
             }
         }
-        Item::Mod(m) => {
-            if let Some((_, items)) = &m.content {
-                for item in items {
-                    collect_sig_item(item, out);
-                }
+        Item::Mod(m) if let Some((_, items)) = &m.content => {
+            for item in items {
+                collect_sig_item(item, out);
             }
         }
         _ => {}

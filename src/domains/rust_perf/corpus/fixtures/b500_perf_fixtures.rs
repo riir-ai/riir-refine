@@ -1,4 +1,4 @@
-//! Batch 500 rust_perf fixture preflight — the tensorfold KV
+//! Batch 500 `rust_perf` fixture preflight — the tensorfold KV
 //! grow-on-demand transcription (Plan 477). Source: github.com/ashhart/
 //! tensorfold @ `77d744d3` ('xpu: LFM3 KV grown on demand at the
 //! default context, Qwen3-ASR checkpoint unmapped tensor by tensor',
@@ -11,21 +11,21 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f500_r1a  the grown() model: doubles from `have` to ≥ `need`,
+//! - `f500_r1a`  the `grown()` model: doubles from `have` to ≥ `need`,
 //!   capped at `cap` (never exceeds it), starts at 4096, `grown(0,1,c)`
 //!   == 1, and a non-power-of-two cap is respected (5000 stays 5000).
-//! - f500_r2a  the fit() ordering: the old buffer is freed only AFTER
+//! - `f500_r2a`  the `fit()` ordering: the old buffer is freed only AFTER
 //!   its copy + sync lands (a recording device model counts
 //!   freed-while-pending; the planted skip-the-sync mutation is
 //!   detected; the honest posture never trips it).
-//! - f500_r3a  the named refusal: the allocation that fails returns
+//! - `f500_r3a`  the named refusal: the allocation that fails returns
 //!   the typed error, `slots` is unchanged, and every surviving buffer
 //!   holds at least its old slot count.
-//! - f500_r4a  ring stability: slot indices held across a growth still
+//! - `f500_r4a`  ring stability: slot indices held across a growth still
 //!   address the same logical positions (the copy preserves the
 //!   written prefix byte-for-byte; the kernels' ring stays the
 //!   context); a fitting need is a no-op (no growth, no copy).
-//! - f500_r5a  the unmap-once arm: the wrapper drops the transient
+//! - `f500_r5a`  the unmap-once arm: the wrapper drops the transient
 //!   mapping at EVERY put (views return to zero; most-mapped ≤ 3
 //!   while the eager whole-file loader's watermark is the whole
 //!   checkpoint); the planted hold-the-map mutation is detected.
@@ -58,7 +58,7 @@ impl Device {
     }
 
     /// alloc: counts; the armed failure panics (the caller checks
-    /// would_fail() first and refuses BEFORE taking this)
+    /// `would_fail()` first and refuses BEFORE taking this)
     fn alloc(&mut self, n: usize) -> Vec<u8> {
         self.allocs += 1;
         if self.fail_at == Some(self.allocs) {
@@ -126,7 +126,7 @@ mod grown_kv {
         while n < need as u64 {
             n *= 2;
         }
-        (n.min(cap as u64)) as u32
+        (n.min(u64::from(cap))) as u32
     }
 
     #[derive(Debug, PartialEq, Eq)]
@@ -239,7 +239,7 @@ mod pre_fix {
 
     /// THE PLANT (fit ordering): free the old buffer while its copy is
     /// still pending — the skip-the-sync twin. Detected by the
-    /// device's freed_pending flag.
+    /// device's `freed_pending` flag.
     pub fn fit_plant_free_before_sync(m: &Model, q: &mut Stream, dev: &mut Device, need: u32) {
         if need <= q.slots {
             return;

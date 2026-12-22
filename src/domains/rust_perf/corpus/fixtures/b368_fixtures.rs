@@ -1,9 +1,9 @@
-//! Batch 368 rust_perf fixtures — the kache build-cache distill (Plan 382 /
+//! Batch 368 `rust_perf` fixtures — the kache build-cache distill (Plan 382 /
 //! Research 414): `kunobi-ninja/kache` @
 //! `da717cb9b105df795a369d5b6511bf61597f4c58` (Apache-2.0). ORIGINAL plain-Rust
 //! stand-ins — zero kache source pasted (the MECHANISMS are re-authored with
 //! our own constants and a MODEL filesystem; the upstream's in-source quotes
-//! stay in the corpus context_notes, never re-typed here). Compiled AND
+//! stay in the corpus `context_notes`, never re-typed here). Compiled AND
 //! executed BEFORE entry:
 //! `rustc --edition 2021 --test b368_fixtures.rs && ./b368_fixtures`
 //! (the b363/b365/b366/b367 pre-entry discipline).
@@ -21,7 +21,7 @@
 //!   claim the same content key — the work closure executes EXACTLY once,
 //!   followers receive the leader's bytes; the leader-panic arm wakes
 //!   waiters to a miss (no failure inheritance) and a re-claim elects a
-//!   new leader (exactly one); the AtCapacity arm degrades typed;
+//!   new leader (exactly one); the `AtCapacity` arm degrades typed;
 //!   the tampered arm (claim released mid-flight so a second writer
 //!   enters) reds on the one-execution census;
 //! - F3 the R3 FACE law (key-normalization EXCLUDE axis): two machine
@@ -248,15 +248,16 @@ fn census_pair() -> (Census, Census) {
 
 #[test]
 fn f2_n_waiters_join_one_flight_one_execution() {
-    let (executions, leaders) = census_pair();
     use std::sync::atomic::{AtomicUsize, Ordering as O};
+
+    let (executions, leaders) = census_pair();
     // the expensive-work premise is MODELED: the leader's work holds until
     // every requester has claimed — otherwise an instant completion lets
     // late claimers become NEW leaders (the flight dedups CONCURRENT
     // demand; sequential demand is honestly N executions).
     let claimed: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let map = Arc::new(FlightMap { slots: Mutex::new(HashMap::new()), max_entries: 4096 });
-    let mut handles = Vec::new();
+    let mut handles = Vec::with_capacity(8);
     for _ in 0..8 {
         let map = map.clone();
         let executions = executions.clone();
@@ -304,6 +305,8 @@ fn f2_n_waiters_join_one_flight_one_execution() {
 
 #[test]
 fn f2_leader_panic_wakes_waiters_to_miss_then_elects_one() {
+    use std::sync::atomic::Ordering;
+
     let (executions, leaders) = census_pair();
     let map = Arc::new(FlightMap { slots: Mutex::new(HashMap::new()), max_entries: 4096 });
     // leader claims then drops without completing (the panic stand-in).
@@ -322,7 +325,6 @@ fn f2_leader_panic_wakes_waiters_to_miss_then_elects_one() {
         }
         _ => panic!("after the drop the key must be free for the next leader"),
     }
-    use std::sync::atomic::Ordering;
     assert_eq!(executions.load(Ordering::SeqCst), 1, "exactly one successful execution");
     assert_eq!(leaders.load(Ordering::SeqCst), 2, "two leaders: the failed one + the elected one");
 }
@@ -331,10 +333,7 @@ fn f2_leader_panic_wakes_waiters_to_miss_then_elects_one() {
 fn f2_at_capacity_degrades_typed() {
     let map = Arc::new(FlightMap { slots: Mutex::new(HashMap::new()), max_entries: 1 });
     // fill the one slot with an uncompleted flight (held leader)
-    let held = match map.claim("k1") {
-        Claim::Leader(l) => l,
-        _ => panic!("first claim must lead"),
-    };
+    let Claim::Leader(held) = map.claim("k1") else { panic!("first claim must lead") };
     let outcome = match map.claim("k2") {
         Claim::AtCapacity => "typed-degradation",
         Claim::Leader(_) => panic!("capacity must refuse a new leader"),
@@ -344,7 +343,7 @@ fn f2_at_capacity_degrades_typed() {
     // the degraded caller does its OWN work — never blocks, never wedges
     let (exec, _ldr) = census_pair();
     let own = do_counted_work("k2-own", &exec);
-    assert!(!own.is_empty());
+    assert_ne!(own, [] as [u8; 0]);
     let _ = held; // keep the leader alive to the end of the test
 }
 

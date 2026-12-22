@@ -1,4 +1,4 @@
-//! Batch 545 rust_perf fixture preflight — the oxil T2 residue head row
+//! Batch 545 `rust_perf` fixture preflight — the oxil T2 residue head row
 //! (Plan 542 T1). Source: zach0028/oxil @
 //! `6d55885b5cc81beb4a5ec89e7634f7aef266ea13` (Apache-2.0; quotes read
 //! first-hand AT THE PIN this window — the tip has drifted past the pin and
@@ -16,20 +16,20 @@
 //! Arms (per rule, the four-arm discipline; the pre-registration verdict's
 //! three fixes are pinned as explicit sub-arms):
 //! R1 busy-actor-defers-synchronous-recovery-to-job-boundary —
-//!   f545_t1a  the DEFER arm: Soft stamps the flag + admits; Hard WITH a
+//!   `f545_t1a`  the DEFER arm: Soft stamps the flag + admits; Hard WITH a
 //!             queued job stamps + answers admission on the CURRENT
 //!             numbers (that answer can REFUSE — pinned both ways); NO
 //!             recovery runs inline under queued work;
-//!   f545_t1b  the ONCE + TWO-TRIGGERS arm: two stamps between boundaries
+//!   `f545_t1b`  the ONCE + TWO-TRIGGERS arm: two stamps between boundaries
 //!             consume exactly ONE recovery at the next boundary; a clear
 //!             flag over Ok pressure runs nothing; a CLEAR flag over live
 //!             (Soft/Hard) pressure STILL reclaims at the boundary (the
 //!             verdict's two-trigger fix, pinned as its own sub-arm);
-//!   f545_t1c  the IDLE-INLINE arm: Hard while idle runs the bounded
+//!   `f545_t1c`  the IDLE-INLINE arm: Hard while idle runs the bounded
 //!             inline recovery; post-recovery Soft RE-STAMPS, post-recovery
 //!             Hard does NOT (the verdict's Soft-only fix, both cases); a
 //!             TIMEOUT re-stamps and admits on PRE-recovery numbers;
-//!   f545_t1d  the STALENESS arm (the companion face's model): an
+//!   `f545_t1d`  the STALENESS arm (the companion face's model): an
 //!             admission decided after a staging wait reads FRESH
 //!             pressure — a stale pre-wait bar admit would have admitted
 //!             what fresh numbers refuse, and vice versa; the fresh read

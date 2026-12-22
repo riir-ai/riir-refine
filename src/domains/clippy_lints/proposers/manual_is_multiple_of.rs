@@ -116,14 +116,10 @@ fn collect_unsigned_idents(
 fn collect_unsigned_lets(stmts: &[syn::Stmt], set: &mut std::collections::HashSet<String>) {
     for stmt in stmts {
         match stmt {
-            syn::Stmt::Local(local) => {
-                // `let k: u64 = ..` — the annotation is part of the PATTERN
-                // in syn 2.x (Local has no ty field).
-                if let syn::Pat::Type(pt) = &local.pat {
-                    if is_unsigned_path(&pt.ty) {
-                        if let syn::Pat::Ident(pi) = &*pt.pat {
-                            set.insert(pi.ident.to_string());
-                        }
+            syn::Stmt::Local(local) if let syn::Pat::Type(pt) = &local.pat => {
+                if is_unsigned_path(&pt.ty) {
+                    if let syn::Pat::Ident(pi) = &*pt.pat {
+                        set.insert(pi.ident.to_string());
                     }
                 }
             }

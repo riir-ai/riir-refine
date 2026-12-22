@@ -19,7 +19,7 @@
 //! - r1d THE KEYED POSTURE keeps its scope rules — the keyless gate
 //!   never fires; a non-admin key stays insufficient (and a destructive
 //!   route without the admin scope is refused the keyed way, not 403
-//!   loopback_only).
+//!   `loopback_only`).
 //! - r1e THE CLIENT-API DELETE stays open at every posture (ownership-
 //!   scoped — not in the destructive table).
 //! - r1f THE BOUNDED DRAIN: the unread ≤ 64 KiB body is taken; a larger
@@ -33,8 +33,8 @@
 //! - r5d a hostname on a link address binds it.
 //! - r5e the override env ALWAYS wins (an address, or 0.0.0.0 on
 //!   purpose).
-//! - r5f a bind on a non-local address is AddressNotLocal (typed), not
-//!   InUse.
+//! - r5f a bind on a non-local address is `AddressNotLocal` (typed), not
+//!   `InUse`.
 //! - r5g TAMPER: the silent wildcard — a fallback without the loud flag
 //!   is the defect (the loudness is load-bearing).
 

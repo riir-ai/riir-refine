@@ -1072,7 +1072,7 @@ fn debug_level_gate_bench_spec() -> BenchSpec {
 fn atomic_vec_zero_cost_convert_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 100_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -1131,7 +1131,7 @@ pub fn run_fixed(input: &Input) {
     let owned = input.b.clone();
     std::hint::black_box(fixed::convert(owned));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1147,7 +1147,7 @@ pub fn run_fixed(input: &Input) {
 fn vec_reuse_across_lifetime_change_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 100_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     // Fresh vec of row refs per call: one malloc + fill + consume.
     pub fn row_lens(rows: &[Vec<u32>]) -> u64 {
@@ -1220,7 +1220,7 @@ pub fn run_buggy(input: &Input) {
 pub fn run_fixed(input: &Input) {
     std::hint::black_box(fixed::row_lens(input.rows));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1236,7 +1236,7 @@ pub fn run_fixed(input: &Input) {
 fn partitioned_mut_slices_zero_sync_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1, 2, 4, 8],
-        harness: r#"
+        harness: r"
 use std::sync::Mutex;
 
 const CELLS: usize = 4_096;
@@ -1312,7 +1312,7 @@ pub fn run_fixed(input: &Input) {
     debug_assert_eq!(cs, expected());
     std::hint::black_box(cs);
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1334,7 +1334,7 @@ pub fn run_fixed(input: &Input) {
 fn bounded_batch_buffer_pool_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 4_000, 16_000],
-        harness: r#"
+        harness: r"
 pub const TARGET: usize = 64; // records per batch (fixed shape)
 pub const CAP: usize = 1024; // MAX_RECYCLED — the pool's hard bound
 
@@ -1454,7 +1454,7 @@ pub fn run_fixed(input: &Input) {
     debug_assert_eq!(total, input.expected);
     std::hint::black_box(total);
 }
-"#
+"
         .to_string(),
     }
 }

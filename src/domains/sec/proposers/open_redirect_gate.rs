@@ -152,10 +152,8 @@ fn scan_fn(source: &str, block: &syn::Block, findings: &mut Vec<RedirectFinding>
 fn scan_stmts(stmts: &[syn::Stmt], source: &str, findings: &mut Vec<RedirectFinding>) {
     for stmt in stmts {
         match stmt {
-            syn::Stmt::Local(l) => {
-                if let Some(init) = &l.init {
-                    scan_expr(&init.expr, source, findings);
-                }
+            syn::Stmt::Local(l) if let Some(init) = &l.init => {
+                scan_expr(&init.expr, source, findings);
             }
             syn::Stmt::Item(Item::Fn(f)) => scan_stmts(&f.block.stmts, source, findings),
             // Block descent FIRST (issue 227 D1): a redirect site inside
@@ -194,10 +192,8 @@ fn descend_block_expr(e: &Expr, source: &str, findings: &mut Vec<RedirectFinding
         }
         Expr::Block(b) => scan_stmts(&b.block.stmts, source, findings),
         Expr::Unsafe(u) => scan_stmts(&u.block.stmts, source, findings),
-        Expr::Return(r) => {
-            if let Some(ret) = &r.expr {
-                scan_expr(ret, source, findings);
-            }
+        Expr::Return(r) if let Some(ret) = &r.expr => {
+            scan_expr(ret, source, findings);
         }
         _ => {}
     }

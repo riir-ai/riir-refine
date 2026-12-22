@@ -1,4 +1,4 @@
-//! Batch 552 rust_perf fixture preflight — the metal-virtio R5 row
+//! Batch 552 `rust_perf` fixture preflight — the metal-virtio R5 row
 //! (Plan 535 / Research 535). Source: defilantech/metal-virtio @
 //! `39d1bfc63f68147bc8406a56539e09e96a97c8c1` (Apache-2.0; T0 clone
 //! HEAD == pin EXACT 2026-12-17, quotes byte-verified at the pin by the
@@ -15,18 +15,18 @@
 //! Arms (the four-arm discipline; the decision-content counts are the
 //! measurement, never a timing claim):
 //! R5 directional-dirty-flag-window-coherence —
-//!   f552_r5a  the GATE arm: a CPU write with the consumer not-yet-used
+//!   `f552_r5a`  the GATE arm: a CPU write with the consumer not-yet-used
 //!             performs ZERO window copies; the copy happens ONCE at
 //!             the consumer's read (used ∧ dirty — the intersection);
-//!   f552_r5b  the COALESCING arm: N producer writes between consumer
+//!   `f552_r5b`  the COALESCING arm: N producer writes between consumer
 //!             reads collapse into ONE staged copy (copy count == 1);
-//!   f552_r5c  the RECLAIM arm: a full-range flush stages every dirty
+//!   `f552_r5c`  the RECLAIM arm: a full-range flush stages every dirty
 //!             region and DROPS the shadow (allocation count back to
 //!             zero; the next dirty re-allocates lazily);
-//!   f552_r5d  the LADDER arm: the staging blob try-descends (16 MiB →
+//!   `f552_r5d`  the LADDER arm: the staging blob try-descends (16 MiB →
 //!             1 MiB → 64 KiB → page floor) and keeps the SMALLEST
 //!             workable size — the pool never over-holds;
-//!   f552_r5e  the FIRST-USE arm: the consumer's first read marks the
+//!   `f552_r5e`  the FIRST-USE arm: the consumer's first read marks the
 //!             used bit (the `!(af & GPU_USED) → set` arm) so a
 //!             not-yet-used region stages nothing.
 
@@ -60,7 +60,7 @@ struct CoherentWindow {
     window: Vec<u8>,
     shadow: Option<Vec<u8>>,
     state: [State; 4],
-    /// The consumer-used bit (the GPU_USED analog).
+    /// The consumer-used bit (the `GPU_USED` analog).
     used: [bool; 4],
 }
 

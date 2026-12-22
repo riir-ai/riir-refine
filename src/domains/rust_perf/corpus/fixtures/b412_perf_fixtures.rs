@@ -1,5 +1,5 @@
-//! Batch 412 rust_perf fixture preflight — the mlxfast staged pool's
-//! rust_perf half (Plan 411 / Research 445, the Research 437 staged
+//! Batch 412 `rust_perf` fixture preflight — the mlxfast staged pool's
+//! `rust_perf` half (Plan 411 / Research 445, the Research 437 staged
 //! candidates, Layr-Labs/mlxfast-bonsai2-27b-engine @ 0c7c3923, MIT)
 //! as ONE standalone file (4 rules, the four-arm discipline).
 //!

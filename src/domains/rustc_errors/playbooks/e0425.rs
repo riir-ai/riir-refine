@@ -206,7 +206,7 @@ fn binding_declared_in(name: &str, src: &str, start: usize, end: usize) -> bool 
             .is_none_or(|c| !(c.is_alphanumeric() || c == '_'))
     };
     let after_ok = |pos: usize| {
-        src.get(pos..pos + 1).is_none_or(|c| {
+        src.get(pos..=pos).is_none_or(|c| {
             let ch = c.chars().next();
             !ch.is_some_and(|x| x.is_alphanumeric() || x == '_')
         })
@@ -265,6 +265,7 @@ fn decl_offsets(name: &str, src: &str) -> Vec<usize> {
     }
     out.sort_unstable();
     out.dedup();
+    out.shrink_to_fit();
     out
 }
 

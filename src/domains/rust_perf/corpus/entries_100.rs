@@ -91,7 +91,7 @@ fn memory_bound_ok(resident_from_allocator: u64, max_memory: u64) -> bool {
     resident_from_allocator < max_memory
 }"#
         .to_string(),
-        fixed_code: r#"// FIXED: the unprefixed-interposition feature ON (the platform gate
+        fixed_code: r"// FIXED: the unprefixed-interposition feature ON (the platform gate
 // the crate names) + the boot canary that PROVES the interposition
 // before any census-derived number is served.
 fn interposition_canary(census: &mut Census, c_dep: &mut CompressionDep, probe: usize) -> Result<(), Boot> {
@@ -106,7 +106,7 @@ fn interposition_canary(census: &mut Census, c_dep: &mut CompressionDep, probe: 
         // allocator-stat-derived bound undercounts — refuse at boot
         Err(Boot::CensusBlindToCDeps)
     }
-}"#
+}"
         .to_string(),
         context_notes: Some(notes),
         // Not benchable: census-coverage honesty; no validator hosts it.
@@ -126,7 +126,7 @@ fn r2_thp_mappings_invisible_to_allocator_resident() -> PerfRule {
         rule_id: "thp-mappings-invisible-to-allocator-resident".to_string(),
         name,
         category: "measurement-honesty".to_string(),
-        buggy_code: r#"// NAIVE: calibrate the memory bound from the allocator's resident
+        buggy_code: r"// NAIVE: calibrate the memory bound from the allocator's resident
 // counter and trust RSS to follow the load — on a THP=always host the
 // counter is blind and the RSS is pinned.
 fn max_memory(resident: u64, limit: u64, base: u64, factor: f64) -> u64 {
@@ -134,7 +134,7 @@ fn max_memory(resident: u64, limit: u64, base: u64, factor: f64) -> u64 {
     // sees the consolidated pages, so the calibration undercounts AND
     // the RSS refuses to fall after the load ends
     ((limit - base) as f64 * factor) as u64 + resident
-}"#
+}"
         .to_string(),
         fixed_code: r#"// FIXED: the boot check refuses the `always` posture fail-loud; the
 // allocator's own mappings are demoted (its thp knob); the bound is
@@ -167,7 +167,7 @@ fn r3_sampled_gauge_extremum_between_sparse_exports() -> PerfRule {
         rule_id: "sampled-gauge-extremum-between-sparse-exports".to_string(),
         name,
         category: "measurement-honesty".to_string(),
-        buggy_code: r#"// NAIVE: sample into one cell, export whatever it holds — the spike
+        buggy_code: r"// NAIVE: sample into one cell, export whatever it holds — the spike
 // between two exports is gone.
 struct Gauge {
     current: AtomicU64,
@@ -180,9 +180,9 @@ fn sample(g: &Gauge, value: u64) {
 fn export(g: &Gauge) -> u64 {
     g.current.load(Ordering::Relaxed) // the 9,999 spike at t+1s is
                                       // invisible at the t+60s export
-}"#
+}"
         .to_string(),
-        fixed_code: r#"// FIXED: the window carries last/min/max (atomics; read-and-reset);
+        fixed_code: r"// FIXED: the window carries last/min/max (atomics; read-and-reset);
 // an empty window falls back to LAST, never the sentinel.
 struct GaugeWindow {
     last: AtomicU64,
@@ -209,7 +209,7 @@ fn export(g: &GaugeWindow) -> (u64, u64, u64) {
         take(&g.min, u64::MAX, &g.last),
         take(&g.max, 0, &g.last),
     )
-}"#
+}"
         .to_string(),
         context_notes: Some(notes),
         // Not benchable: window-retention honesty; no validator hosts it.
@@ -229,7 +229,7 @@ fn r4_reactive_memory_gate_needs_hard_backstop() -> PerfRule {
         rule_id: "reactive-memory-gate-needs-hard-backstop".to_string(),
         name,
         category: "measurement-honesty".to_string(),
-        buggy_code: r#"// NAIVE: one reactive gate, sampled, margin tuned — nothing else.
+        buggy_code: r"// NAIVE: one reactive gate, sampled, margin tuned — nothing else.
 async fn memory_limiter(req: Request, next: Next) -> Response {
     if RESIDENT.last() > MAX_MEMORY {
         return service_unavailable_with_retry_after();
@@ -238,9 +238,9 @@ async fn memory_limiter(req: Request, next: Next) -> Response {
 }
 // the burst: 30 requests inside one sample interval, each legal
 // against the stale sample — the gate closes one sample too late;
-// after the load ends, dirty pages keep it shut while it starves."#
+// after the load ends, dirty pages keep it shut while it starves."
             .to_string(),
-        fixed_code: r#"// FIXED: the reactive gate AND a hard byte budget — each request
+        fixed_code: r"// FIXED: the reactive gate AND a hard byte budget — each request
 // reserves its bytes BEFORE the work (no lag), the gate handles the
 // global posture, the budget caps the burst the sample cannot see.
 async fn memory_limiter(req: Request, next: Next) -> Response {
@@ -254,7 +254,7 @@ async fn memory_limiter(req: Request, next: Next) -> Response {
     next.run(req).await // the permit drops with the request
 }
 // the margin DERIVES from the sample interval: margin >= worst
-// between-sample growth; a tuned constant is a burst you have not met."#
+// between-sample growth; a tuned constant is a burst you have not met."
             .to_string(),
         context_notes: Some(notes),
         // Not benchable: gate-posture honesty; no validator hosts it.
@@ -274,18 +274,18 @@ fn r5_jemalloc_narenas_scales_with_host_not_cgroup_quota() -> PerfRule {
         rule_id: "jemalloc-narenas-scales-with-host-not-cgroup-quota".to_string(),
         name,
         category: "measurement-honesty".to_string(),
-        buggy_code: r#"// NAIVE: default sizing in a container — the census's own cost is
+        buggy_code: r"// NAIVE: default sizing in a container — the census's own cost is
 // whatever the host has.
 #[global_allocator]
 static GLOBAL: AllocatorCrateDefault = AllocatorCrateDefault::default();
 // host = 64 cores, cgroup quota = 1 CPU:
 //   default narenas = 4 x 64 = 256 (quota-blind)
-//   every stats refresh walks 256 arenas — on a 1-CPU budget"#
+//   every stats refresh walks 256 arenas — on a 1-CPU budget"
             .to_string(),
-        fixed_code: r#"// FIXED: explicit narenas sized from the quota (or the container's
+        fixed_code: r"// FIXED: explicit narenas sized from the quota (or the container's
 // own CPU count), not from the host mask.
 // allocator config (env or compiled): narenas=4  (4 x 1 quota CPU)
-// the census cost is now bounded by the quota, not the host."#
+// the census cost is now bounded by the quota, not the host."
             .to_string(),
         context_notes: Some(notes),
         // Not benchable: census-cost honesty; no validator hosts it.

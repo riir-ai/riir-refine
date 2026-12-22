@@ -55,7 +55,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
             rule_id: "queued-timeout-parks-place-for-idempotent-retry".to_string(),
             name: "an admission queue whose entries carry client retries treats a queue TIMEOUT as a PARK, not a dequeue: the entry keeps its original queue position for a bounded retry grace, admission SKIPS parked entries (a parked entry holds up nobody), a retry carrying the same request id resumes AT THE ORIGINAL POSITION — the position order is never rewritten — and an entry nobody retries in grace is dropped; the two-regime boundary is the source's own: only the retrying client contract parks (a contract whose timeout deletes the create is not parked), and one slot per job keeps the queue free of head-of-line blocking by large requests".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"//! ANTI-PATTERN: a queue timeout DEQUEUES — the client that retries
+            buggy_code: r"//! ANTI-PATTERN: a queue timeout DEQUEUES — the client that retries
 //! (the normal behavior for a 503-with-retry-after) enters at the BACK
 //! and waits a second time; FIFO admission order is broken for every
 //! retried request, and the wait tail stretches.
@@ -84,7 +84,7 @@ impl Queue {
         self.waiting.iter().min_by_key(|(_, o)| *o).map(|(r, _)| *r)
     }
 }
-"#
+"
             .to_string(),
             fixed_code: r#"//! THE LAW: timeout PARKS (skipped by admission, position kept for the
 //! grace); a same-request-id retry resumes AT THE ORIGINAL POSITION; an
@@ -168,7 +168,7 @@ fn park_resume_keeps_fifo_and_the_park_holds_up_nobody() {
             rule_id: "deadline-enforcer-runs-out-of-process".to_string(),
             name: "a deadline-critical enforcement monitor (a memory limiter, a watchdog that must kill past a limit, a lease expirer) runs as its OWN PROCESS with a parent-liveness exit — never as a thread or task on the supervised runtime's own scheduler: the supervised system CAN starve its shared pool exactly when enforcement matters (every thread busy on the workload that is breaching the limit), and a restarted supervisor's fresh enforcer takes over cleanly because the stale one exited when the parent's pid died".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"//! ANTI-PATTERN: the enforcement monitor shares the supervised
+            buggy_code: r"//! ANTI-PATTERN: the enforcement monitor shares the supervised
 //! runtime's scheduler — a spawn/task on the same pool it polices.
 //!
 //! ORIGINAL machinery (never source paste); the law it demonstrates is
@@ -196,7 +196,7 @@ impl Runtime {
 struct Worker { job: Job }
 struct Job { bytes: u64 }
 const LIMIT: u64 = 1 << 30;
-"#
+"
             .to_string(),
             fixed_code: r#"//! THE LAW: the enforcer is a PROCESS of its own (its own scheduler,
 //! uninterruptible by the supervised workload) with a parent-liveness
@@ -249,7 +249,7 @@ fn the_process_boundary_enforces_through_saturation_and_exits_with_the_parent() 
             rule_id: "enforcement-effect-latch-blocks-retrigger-until-release".to_string(),
             name: "after an enforcement action (a kill, an eviction, a cancel) the subject is NOT re-judged until the action's EFFECT is observed — a latch set by the action, released by one of the effect conditions derived from what the action should have done (the charge back under a line the action implies — the source derives it as half the limit — or the charge measurably stopped falling, or every live process accounted for holds less than the limit) — because the poller's next tick arrives long before the victim's resources finish draining, and re-judging on a timer kills bystanders through the whole process tree; one action in flight per subject (the busy flag) and the poller WITHOUT the latch kills more than one process per breach".to_string(),
             category: "dispatch".to_string(),
-            buggy_code: r#"//! ANTI-PATTERN: the poller re-judges the breach every tick while the
+            buggy_code: r"//! ANTI-PATTERN: the poller re-judges the breach every tick while the
 //! previous action's effect is still draining — the kill cascades.
 //!
 //! ORIGINAL machinery (never source paste); the law it demonstrates is
@@ -263,7 +263,7 @@ impl Poller {
         self.charge_mb > self.limit_mb // the victim's pages are still draining!
     }
 }
-"#
+"
             .to_string(),
             fixed_code: r#"//! THE LAW: the action latches; the release conditions are DERIVED from
 //! the action's expected effect (the source's: back under HALF the limit
@@ -322,7 +322,7 @@ fn one_action_per_breach_the_cascade_is_the_falsifier() {
             rule_id: "idempotency-pin-released-on-route-failure".to_string(),
             name: "an idempotency pin (a request-id-to-route binding that keeps a retried request on its first node, so an in-flight or finished request is never made twice) guards ONLY the concurrent-retry window: ANY failed attempt releases the pin, because the pin's guarantee is never-made-twice on the SUCCESS path, never route affinity for retries after failure — a pin held across a route failure keeps sending every retry to the node that is failing, for as long as the pin lives (the measured incident: one hour)".to_string(),
             category: "dispatch".to_string(),
-            buggy_code: r#"//! ANTI-PATTERN: the pin survives failure — every retry is forced back
+            buggy_code: r"//! ANTI-PATTERN: the pin survives failure — every retry is forced back
 //! to the failing node until the pin expires on its own.
 //!
 //! ORIGINAL machinery (never source paste); the law it demonstrates is
@@ -344,7 +344,7 @@ impl Router {
 
     // settle(): no failure arm — the pin never releases
 }
-"#
+"
             .to_string(),
             fixed_code: r#"//! THE LAW: pin on first route; unpin on ANY failed attempt (the retry
 //! may route anywhere); the pin's guarantee lives only on the success
@@ -403,7 +403,7 @@ fn failure_unpins_and_success_keeps_the_never_made_twice_guarantee() {
             rule_id: "polled-counter-reconciles-only-post-write-rounds".to_string(),
             name: "a local fast-path counter corrected by POLLED remote snapshots reconciles ONLY from a probe round that STARTED AFTER the counter's last local write — the round's start time (not its end) is the watermark, because a snapshot that began before a local write predates it and would write the stale count back — and the reconcile takes max(remote_sum, local_in_flight) so creates the snapshot cannot see yet are never dropped; a round without the watermark guard resurrects just-freed state and double-admits".to_string(),
             category: "io".to_string(),
-            buggy_code: r#"//! ANTI-PATTERN: the polled reconcile is unconditional — whatever the
+            buggy_code: r"//! ANTI-PATTERN: the polled reconcile is unconditional — whatever the
 //! last health snapshot saw becomes the truth, even when it predates a
 //! local write that is newer.
 //!
@@ -425,7 +425,7 @@ impl Counters {
         // free writes the stale count back — the freed slot double-admits
     }
 }
-"#
+"
             .to_string(),
             fixed_code: r#"//! THE LAW: reconcile only from a round that STARTED after the last
 //! local write; the watermark is the round's START; the reconciled value

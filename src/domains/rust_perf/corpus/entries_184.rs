@@ -9,7 +9,7 @@ pub fn entries() -> Vec<PerfRule> {
         rule_id: "kv-quantization-recursion-covers-nested-containers".into(),
         name: "Quantize eligible KV cache leaves inside hybrid prompt containers while preserving bounded windows and recurrent state.".into(),
         category: "caching".into(),
-        buggy_code: r#"fn quantize_prompt(layers: &mut [Cache], start: usize, bits: u8) {
+        buggy_code: r"fn quantize_prompt(layers: &mut [Cache], start: usize, bits: u8) {
     for layer in layers {
         if let Cache::Leaf(kv) = layer {
             if kv.bits.is_none() && kv.sink_limit.is_none() && kv.offset >= start {
@@ -17,8 +17,8 @@ pub fn entries() -> Vec<PerfRule> {
             }
         }
     }
-}"#.into(),
-        fixed_code: r#"fn quantize(cache: &mut Cache, start: usize, bits: u8) {
+}".into(),
+        fixed_code: r"fn quantize(cache: &mut Cache, start: usize, bits: u8) {
     match cache {
         Cache::CacheList(children) | Cache::List(children) => {
             for child in children {
@@ -35,7 +35,7 @@ pub fn entries() -> Vec<PerfRule> {
         }
         Cache::Leaf(_) | Cache::Rotating(_) | Cache::BatchRotating(_) | Cache::Recurrent(_) => {}
     }
-}"#.into(),
+}".into(),
         context_notes: Some("Grade B-. UPSTREAM: present (mlx-vlm #2941). Plan 543 R2. SUGGESTION-ONLY NotBenchable-by-domain. A flat pass silently skips global attention KV inside hybrid CacheList, list and tuple layers. Call quantize on every root in a bounded-depth cache tree. Delegate packing to the leaf converter so specialized indexer state survives. Leave rotating windows, bounded sinks, recurrent state and previously packed leaves intact. Check offset at each leaf, including the start boundary. Pin packed bytes against the model converter and check a second pass is a no-op. Measure allocator peak and time to first token on device. The Rust fixture tests traversal with toy packing only.".into()),
         #[cfg(feature = "rust_perf_bench")]
         bench_spec: None,

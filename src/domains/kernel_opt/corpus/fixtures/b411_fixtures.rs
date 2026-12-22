@@ -9,11 +9,11 @@
 //! `rustc --edition 2021 --test b411_fixtures.rs`
 //! at debug AND -O. Each arm names the honest and the adversary half;
 //! a defect caught here is fixed HERE first, then synced into
-//! entries_gpu_167.rs in the same landing commit.
+//! `entries_gpu_167.rs` in the same landing commit.
 //!
 //! Arms:
 //! - S1 per-row-bounds-bitmask-hoisted-loader: the closed-form masks
-//!   (mask_h/mask_w = 6/7/7/3); the hot-path arithmetic census (720
+//!   (`mask_h/mask_w` = 6/7/7/3); the hot-path arithmetic census (720
 //!   bound checks + 576 coordinate ops naive vs 60 build comparisons,
 //!   zero in the load); the bit-identity (fixed == naive); the
 //!   all-interior pole (all-ones masks — the compose seam with the
@@ -35,7 +35,7 @@
 //!   the 11-shape pinned table (boundary-exact rows); the widening
 //!   rider (longcolumn 32→128 at total ≥ 32768, 2pass NEVER widens);
 //!   the one-predicate naive misroutes; the reordered-ladder tamper
-//!   routes shape 3 (and 9) out of LongColumn.
+//!   routes shape 3 (and 9) out of `LongColumn`.
 
 // ═══════════ S1 — per-row bounds bitmask ═══════════
 
@@ -233,13 +233,13 @@ fn gcd(a: i32, b: i32) -> i32 {
 }
 
 /// The host solve, verbatim in i32 (Rust's % keeps the dividend's
-/// sign — the negative ih_loop steps mirror the C++ exactly).
+/// sign — the negative `ih_loop` steps mirror the C++ exactly).
 fn host_base(w_s: i32, str_: i32, pad: i32, kdil: i32, idil: i32) -> Vec<BaseInfo> {
     let f_wgt_jump = lcm(idil, kdil) / kdil;
     let f_out_jump = lcm(idil, str_) / str_;
     let jump = kdil; // flip = false
     let init = 0; // flip = false
-    let mut base = Vec::new();
+    let mut base = Vec::with_capacity(f_out_jump);
     for i in 0..f_out_jump {
         let mut ih_loop = i * str_ - pad + init;
         let mut wh_base = 0;
@@ -260,7 +260,7 @@ fn host_base(w_s: i32, str_: i32, pad: i32, kdil: i32, idil: i32) -> Vec<BaseInf
 /// wrap to the BASE (never zero). `ok_wrap_to_zero` models the defect.
 fn odometer(base: &BaseInfo, w_s: i32, jump: i32, trips: usize, ok_wrap_to_zero: bool) -> Vec<i32> {
     let mut t = base.weight_base;
-    let mut visited = Vec::new();
+    let mut visited = Vec::with_capacity(trips);
     for _ in 0..trips {
         visited.push(t);
         t += jump;

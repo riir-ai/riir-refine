@@ -180,7 +180,7 @@ fn admit(env: &Envelope, raw: &str) -> Admit {
         ));
     };
     if tokens < 0 {
-        return Admit::Refused(format!("negative depth refused"));
+        return Admit::Refused("negative depth refused".to_string());
     }
     // layer 1: the structural ceiling (outer guard)
     if tokens > i64::try_from(env.structural_ceiling).unwrap_or(i64::MAX) {

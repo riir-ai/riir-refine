@@ -1,5 +1,5 @@
-//! Batch 474 tranche 2 rust_perf fixture preflight — the PcificLtd/perence
-//! serving-scheduler + cache half (Plan 452 T2.2 + the T2.3 rust_perf face
+//! Batch 474 tranche 2 `rust_perf` fixture preflight — the PcificLtd/perence
+//! serving-scheduler + cache half (Plan 452 T2.2 + the T2.3 `rust_perf` face
 //! adjudication; Research 486). Source: PcificLtd/perence @
 //! `72e5739f161b5900a9305ee667d2bcfee42be761` (MIT — Pcific Marketplaces
 //! Ltd; T0 re-clone `.raw/perence` 2026-12-08: HEAD == pin EXACT, `72e5739
@@ -16,76 +16,76 @@
 //! 2026-12-08 before the entries were finalized).
 //!
 //! Arms (4-arm discipline: buggy / fixed / positive + tamper-or-anti-regime):
-//! - f474_r13a  `chunked-prefill-stall-isolation-cadence`: the aging
+//! - `f474_r13a`  `chunked-prefill-stall-isolation-cadence`: the aging
 //!   ladder — idle full chunk; lone long prompt into 2+ decoding short
 //!   streams starts (128, 20), ages (256, 4) at 5 s, (512, 1) at 10 s;
 //!   a queued second long prompt collapses the ladder to (base, 1);
 //!   discrete-GPU boots keep the plain active-chunk posture every tick.
-//! - f474_r13b  the decayed stall-share EWMA: admissions add stall,
+//! - `f474_r13b`  the decayed stall-share EWMA: admissions add stall,
 //!   decode ticks decay both sums; the share reads
 //!   stall/(stall+decode); the gate arms on it.
-//! - f474_r13c  the starvation-escape + once-per-tick clauses: a
+//! - `f474_r13c`  the starvation-escape + once-per-tick clauses: a
 //!   background job past the 1,500 ms wait admits whatever the share;
 //!   the second background admission in the same tick refuses.
-//! - f474_r13d  tamper: the UNGATED background arm admits the whole
+//! - `f474_r13d`  tamper: the UNGATED background arm admits the whole
 //!   burst back-to-back and drives the stall share far past the bar
 //!   (live streams freeze), while the gated arm holds the share under
 //!   it — the ITL-inflation the budget exists to bound.
-//! - f474_r14a  `budgeted-queue-drain-min-one-floor`: the honest
+//! - `f474_r14a`  `budgeted-queue-drain-min-one-floor`: the honest
 //!   budgeted drain — per tick min(budget, queued) items, never zero
 //!   work on a non-empty queue; a deep queue drains over bounded
 //!   ticks with the last tick exact (no over-drain).
-//! - f474_r14b  the time-derived budget for expensive items — the
+//! - `f474_r14b`  the time-derived budget for expensive items — the
 //!   budget is derived from remaining stall-budget milliseconds minus
 //!   the fixed floor, divided by per-item cost, aligned + capped, and
 //!   the loop still applies the min-1 floor: expensive items shrink
 //!   the budget but never to zero.
-//! - f474_r14c  THE DEMOTE-CLAUSE ARM: the bare-if arm (one item per
-//!   tick — the source's exp-009 `4.15 s` queue_wait failure) starves
+//! - `f474_r14c`  THE DEMOTE-CLAUSE ARM: the bare-if arm (one item per
+//!   tick — the source's exp-009 `4.15 s` `queue_wait` failure) starves
 //!   a deep queue 4x longer than the budgeted drain; the unbounded
 //!   while arm is the anti-regime (drains the whole queue in one tick,
 //!   work 10x the cap — the decode stall the budget bounds). The
 //!   bounded-drain content carries honestly, so the pre-registered
 //!   demote-to-face clause does NOT fire.
-//! - f474_r16a  `auto-prefix-pin-tenant-scoped-claims`: leading system
+//! - `f474_r16a`  `auto-prefix-pin-tenant-scoped-claims`: leading system
 //!   block(s) auto-detection — minimum prompt length, one-or-more
 //!   consecutive system turns through their close tokens, whole-page
 //!   rounding DOWN, image-token veto; user-first, short-system and
 //!   image-bearing prompts decline.
-//! - f474_r16b  the tenant-scoped key domain — the same system tokens
+//! - `f474_r16b`  the tenant-scoped key domain — the same system tokens
 //!   fold to a DIFFERENT key in every tenant scope (and the anonymous
 //!   one) because the scope is length-prefixed and tagged; and a
 //!   PLANTED key collision (two prefixes folded to one key at the map
 //!   layer — with a real fold collisions are rare; the law is the
 //!   lookup's exact-token verify catching one when it happens) never
 //!   aliases: the verify arm refuses the colliding tokens.
-//! - f474_r16c  the claim/TTL/free-page gate — a pin is only created
+//! - `f474_r16c`  the claim/TTL/free-page gate — a pin is only created
 //!   while the pool holds the minimum free pages; a run's re-claim
 //!   replaces its own earlier claim (latest request's deadline wins);
 //!   an expired claim stops aliasing while another run's live claim
 //!   still matches.
-//! - f474_r16d  tamper: cross-tenant aliasing refused (tenant scope is
+//! - `f474_r16d`  tamper: cross-tenant aliasing refused (tenant scope is
 //!   part of the match), and the deleted-run arm — the deletion
 //!   generation stamped at admission refuses a run deleted mid-prefill.
-//! - f474_r17a  `admission-completion-headroom-checked-not-reserved`:
+//! - `f474_r17a`  `admission-completion-headroom-checked-not-reserved`:
 //!   the admit gate counts prompt pages PLUS min(headroom cap,
-//!   ceil(max_tokens/pages)) answer pages; the check is NOT a
+//!   `ceil(max_tokens/pages`)) answer pages; the check is NOT a
 //!   reservation — free pages after admission reflect only the prompt.
-//! - f474_r17b  the burst arm — prompt-only admission (the buggy arm)
+//! - `f474_r17b`  the burst arm — prompt-only admission (the buggy arm)
 //!   overcommits a pool until answers truncate mid-generation; the
 //!   headroom-checked posture admits fewer and truncates none.
-//! - f474_r17c  tamper (the polarity contrast): RESERVING the answer
+//! - `f474_r17c`  tamper (the polarity contrast): RESERVING the answer
 //!   headroom at admission over-accounts during generation and refuses
 //!   an admission whose real eventual usage fits — the checked posture
-//!   admits it. The WRITE-path reserve law is entries_58's, a
+//!   admits it. The WRITE-path reserve law is `entries_58`'s, a
 //!   different surface (compose, never merge).
 
 #![allow(dead_code)]
 
 fn lcg(state: &mut u64) -> u64 {
     *state = state
-        .wrapping_mul(6364136223846793005)
-        .wrapping_add(1442695040888963407);
+        .wrapping_mul(6_364_136_223_846_793_005)
+        .wrapping_add(1_442_695_040_888_963_407);
     *state
 }
 
@@ -618,9 +618,9 @@ fn f474_r16a_system_prefix_autodetection() {
     // a long system block: 600 tokens of system then user content
     let mut prompt = vec![IM_START];
     prompt.extend_from_slice(&system_role);
-    prompt.extend(std::iter::repeat(42).take(600));
+    prompt.extend(std::iter::repeat_n(42, 600));
     prompt.push(IM_END);
-    prompt.extend(std::iter::repeat(7).take(64));
+    prompt.extend(std::iter::repeat_n(7, 64));
     let tokens = auto_system_prefix_tokens(&prompt, &system_role);
     let expect = (1 + system_role.len() + 600 + 1) / PAGE_TOKENS * PAGE_TOKENS;
     assert_eq!(tokens, Some(expect), "whole-page rounding DOWN, block kept");
@@ -628,41 +628,41 @@ fn f474_r16a_system_prefix_autodetection() {
     // The tail is long enough to clear the minimum-prompt gate too.
     let mut two = vec![IM_START];
     two.extend_from_slice(&system_role);
-    two.extend(std::iter::repeat(42).take(200));
+    two.extend(std::iter::repeat_n(42, 200));
     two.push(IM_END);
     two.push(9); // the separator token
     two.push(IM_START);
     two.extend_from_slice(&system_role);
-    two.extend(std::iter::repeat(43).take(200));
+    two.extend(std::iter::repeat_n(43, 200));
     two.push(IM_END);
-    two.extend(std::iter::repeat(7).take(128));
+    two.extend(std::iter::repeat_n(7, 128));
     let got = auto_system_prefix_tokens(&two, &system_role);
     let block = 1 + system_role.len() + 200 + 1 + 1 + 1 + system_role.len() + 200 + 1;
     assert_eq!(got, Some(block / PAGE_TOKENS * PAGE_TOKENS));
     // a user-first prompt: no leading system block
     let mut user_first = vec![IM_START, 8, IM_END];
-    user_first.extend(std::iter::repeat(7).take(600));
+    user_first.extend(std::iter::repeat_n(7, 600));
     assert_eq!(auto_system_prefix_tokens(&user_first, &system_role), None);
     // too-short prompt
     let mut short = vec![IM_START];
     short.extend_from_slice(&system_role);
-    short.extend(std::iter::repeat(42).take(300));
+    short.extend(std::iter::repeat_n(42, 300));
     short.push(IM_END);
-    short.extend(std::iter::repeat(7).take(64));
+    short.extend(std::iter::repeat_n(7, 64));
     assert_eq!(auto_system_prefix_tokens(&short, &system_role), None);
     // image tokens inside the block veto the pin
     let mut imaged = vec![IM_START];
     imaged.extend_from_slice(&system_role);
-    imaged.extend(std::iter::repeat(42).take(300));
+    imaged.extend(std::iter::repeat_n(42, 300));
     imaged.push(IMAGE_PAD);
-    imaged.extend(std::iter::repeat(42).take(300));
+    imaged.extend(std::iter::repeat_n(42, 300));
     imaged.push(IM_END);
-    imaged.extend(std::iter::repeat(7).take(64));
+    imaged.extend(std::iter::repeat_n(7, 64));
     assert_eq!(auto_system_prefix_tokens(&imaged, &system_role), None);
     // the pin never covers the whole prompt (tokens < prompt.len())
     let mut whole = vec![IM_START];
     whole.extend_from_slice(&system_role);
-    whole.extend(std::iter::repeat(42).take(600));
+    whole.extend(std::iter::repeat_n(42, 600));
     whole.push(IM_END);
     let aligned_whole = (1 + system_role.len() + 600 + 1) / PAGE_TOKENS * PAGE_TOKENS;
     assert_eq!(
@@ -673,7 +673,7 @@ fn f474_r16a_system_prefix_autodetection() {
 
 #[test]
 fn f474_r16b_tenant_scoped_keys_and_the_collision_verify() {
-    let prefix: Vec<i32> = std::iter::repeat(42).take(256).collect();
+    let prefix: Vec<i32> = std::iter::repeat_n(42, 256).collect();
     let anon = auto_prefix_key(None, &prefix);
     let team_a = auto_prefix_key(Some("team-a"), &prefix);
     let team_b = auto_prefix_key(Some("team-b"), &prefix);
@@ -690,7 +690,7 @@ fn f474_r16b_tenant_scoped_keys_and_the_collision_verify() {
     // layer (with a real fold collisions are rare; the law is the lookup's
     // exact-token verify catching one when it happens).
     let mut pins: std::collections::HashMap<u64, AutoPin> = std::collections::HashMap::new();
-    let owner_tokens: Vec<i32> = std::iter::repeat(42).take(256).collect();
+    let owner_tokens: Vec<i32> = std::iter::repeat_n(42, 256).collect();
     let key = auto_prefix_key(Some("team-a"), &owner_tokens);
     pins.insert(
         key,
@@ -705,7 +705,7 @@ fn f474_r16b_tenant_scoped_keys_and_the_collision_verify() {
         },
     );
     // a colliding lookup: same key, DIFFERENT tokens, same tenant
-    let colliding_tokens: Vec<i32> = std::iter::repeat(43).take(256).collect();
+    let colliding_tokens: Vec<i32> = std::iter::repeat_n(43, 256).collect();
     let hit = pins.get(&key);
     if let Some(pin) = hit {
         // the verify arm: exact tokens must match, or the pin never aliases
@@ -718,7 +718,7 @@ fn f474_r16b_tenant_scoped_keys_and_the_collision_verify() {
 
 #[test]
 fn f474_r16c_claims_ttl_and_the_free_page_gate() {
-    let tokens: Vec<i32> = std::iter::repeat(42).take(256).collect();
+    let tokens: Vec<i32> = std::iter::repeat_n(42, 256).collect();
     let mut pin = AutoPin {
         tenant: Some("team-a".to_string()),
         tokens: tokens.clone(),
@@ -760,7 +760,7 @@ fn f474_r16c_claims_ttl_and_the_free_page_gate() {
 
 #[test]
 fn f474_r16d_tamper_cross_tenant_and_deleted_run() {
-    let tokens: Vec<i32> = std::iter::repeat(42).take(256).collect();
+    let tokens: Vec<i32> = std::iter::repeat_n(42, 256).collect();
     let pin = AutoPin {
         tenant: Some("team-a".to_string()),
         tokens: tokens.clone(),
@@ -791,7 +791,7 @@ const KV_PAGE_TOKENS: usize = 16;
 const ADMISSION_OUTPUT_HEADROOM_MAX_PAGES: usize = 256;
 
 /// Pages an admission must find free: its prompt pages plus the answer
-/// headroom min(cap, ceil(max_tokens / page)) — the pages are CHECKED,
+/// headroom min(cap, `ceil(max_tokens` / page)) — the pages are CHECKED,
 /// not reserved.
 fn admission_pages_needed(prompt_tokens: usize, max_tokens: usize) -> usize {
     prompt_tokens.div_ceil(KV_PAGE_TOKENS).saturating_add(

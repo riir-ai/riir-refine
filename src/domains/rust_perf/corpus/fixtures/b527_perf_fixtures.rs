@@ -1,4 +1,4 @@
-//! Batch 527 rust_perf fixture preflight — the qwen-native distill
+//! Batch 527 `rust_perf` fixture preflight — the qwen-native distill
 //! (Plan 523 / Research 523). Source: bebuu-998/qwen-native @
 //! ce0214f16deff5eb6283b1edd25f9423c3daa486 (NO LICENSE —
 //! transcription-only; T0 re-clone HEAD == pin EXACT 2026-12-14):
@@ -13,7 +13,7 @@
 //! at the standalone gate.
 //!
 //! Arms:
-//! - f527_p1  R1 the ±127 headroom law: the saturation tamper (BOTH
+//! - `f527_p1`  R1 the ±127 headroom law: the saturation tamper (BOTH
 //!   operands ±128 → the widened i16 pair wraps vs the exact i64), the
 //!   sign-wrap tamper (activation −128 × any negative weight → a
 //!   wrong-sign contribution, NO saturation involved), the exhaustive
@@ -21,7 +21,7 @@
 //!   (the identity is FALSE by construction at −128 — what the tamper
 //!   arms prove; the exhaustive arm never touches that corner), and
 //!   the clamp law (the quantizer never emits ±128).
-//! - f527_p2  R2 the batch-keyed U-tier: per-form determinism (the
+//! - `f527_p2`  R2 the batch-keyed U-tier: per-form determinism (the
 //!   same form twice → bit-identical), the cross-form rel-error gate
 //!   (U=4 vs U=1 ≤ 1e-5 relative — U changes the float fold order, the
 //!   weight-tile-consumption-order gate shape), the tier law pinned
@@ -29,7 +29,7 @@
 //!   table printed at -O (U1 vs U4, interleaved best-of — NEVER
 //!   asserted; the Pareto record belongs to the bench validator + the
 //!   T4 cell routed amo/bmo exclusive).
-//! - f527_p3  R3 the matched-output control: two arms with endogenous
+//! - `f527_p3`  R3 the matched-output control: two arms with endogenous
 //!   output lengths (78 vs 66) — the raw-elapsed comparison
 //!   misattributes (the flip arm: the longer reply belongs to the
 //!   FASTER per-token engine), the matched-budget comparison collapses
@@ -63,9 +63,9 @@ fn lcg_vec_f32(n: usize, seed: u64, scale: f32) -> Vec<f32> {
     (0..n)
         .map(|_| {
             s = s
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
-            (((s >> 33) as f32 - 8388608.0) / 8388608.0) * scale
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (((s >> 33) as f32 - 8_388_608.0) / 8_388_608.0) * scale
         })
         .collect()
 }
@@ -111,7 +111,7 @@ fn dot_raw(w: &[i8], x: &[i8]) -> i64 {
 }
 
 /// the lawful consumer, modeled in i8 lane arithmetic: acc += |w| ·
-/// sign_epi8(x, w) — the sign FLIPS x by w's sign (the intrinsic: b<0
+/// `sign_epi8(x`, w) — the sign FLIPS x by w's sign (the intrinsic: b<0
 /// → -a, b==0 → 0, b>0 → a), and i8 negation of -128 WRAPS (the
 /// sign-wrap failure mode); in the clamped domain the wrap is
 /// unreachable.
@@ -160,7 +160,7 @@ fn f527_p1() {
     }
     report(
         "f527_p1_saturation_tamper",
-        exact == 524288 && modeled != exact && wrapped != exact,
+        exact == 524_288 && modeled != exact && wrapped != exact,
         "both operands at -128 must wrap the widened pair (exact 524288)",
     );
 
@@ -408,8 +408,8 @@ fn f527_p3() {
     // per-token engine wrote the LONGER reply (Neon 78 tok @ 54.1
     // ms/tok = 4.217 s vs Astra 66 tok @ 59.5 ms/tok = 3.929 s) — the
     // raw-elapsed comparison hands the win to the slower engine.
-    let a = Reply { elapsed_s: 78.0 * 0.0541, tokens: 78, per_token_ms: 54.1 }; // fast/token, long reply
-    let b = Reply { elapsed_s: 66.0 * 0.0595, tokens: 66, per_token_ms: 59.5 }; // slow/token, short reply
+    let a = Reply { elapsed_s: 78.0 * 0.054_1, tokens: 78, per_token_ms: 54.1 }; // fast/token, long reply
+    let b = Reply { elapsed_s: 66.0 * 0.059_5, tokens: 66, per_token_ms: 59.5 }; // slow/token, short reply
 
     // the raw comparison: B looks faster (1.584 < 1.560? — compute
     // exactly) — the misattribution arm: B wins on raw elapsed despite

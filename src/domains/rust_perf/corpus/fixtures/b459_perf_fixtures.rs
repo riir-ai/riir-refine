@@ -1,7 +1,7 @@
-//! Batch 459 rust_perf fixture preflight — the 12-02 delta-sweep staged
-//! pool's rust_perf slice (Plan 443; the pool record in
+//! Batch 459 `rust_perf` fixture preflight — the 12-02 delta-sweep staged
+//! pool's `rust_perf` slice (Plan 443; the pool record in
 //! `.distill/001_mining_queue_snapshot.md`). Source: ml-explore/mlx @
-//! `b16ae445` ("Make config::get faster" #5024, MIT — the lead commit IS
+//! `b16ae445` ("Make `config::get` faster" #5024, MIT — the lead commit IS
 //! the pool pin; T0 re-clone 2026-12-07, tip drift +16 disclosed, quotes
 //! byte-verified at the pin). Original plain-Rust synthesis — the
 //! three-tier shadow LAW re-authored as a neutral config machine, never
@@ -12,20 +12,20 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R3 `global-config-read-through-thread-local-shadow`):
-//! - f459_r3a THE READ-THROUGH PROMOTION: the second same-name read on
+//! - `f459_r3a` THE READ-THROUGH PROMOTION: the second same-name read on
 //!   the thread never touches the lock (the lock's acquisition count is
 //!   1 after N reads between writes); the enum-slot hit beats the
 //!   scoped list (the hot tier answers without string work).
-//! - f459_r3b THE WHOLESALE INVALIDATION: a write drops the WHOLE
+//! - `f459_r3b` THE WHOLESALE INVALIDATION: a write drops the WHOLE
 //!   shadow — the next read re-locks and observes the new value (and
 //!   the enum slot AND the promoted list row both drop).
-//! - f459_r3c THE ENUM SLOT: a hot key survives interleaved reads of
-//!   other names (N-slot, not a one-slot streak memo — the entries_66
+//! - `f459_r3c` THE ENUM SLOT: a hot key survives interleaved reads of
+//!   other names (N-slot, not a one-slot streak memo — the `entries_66`
 //!   adjudication's fixture half).
-//! - f459_r3d THE TAMPER (the falsifier): a write path that forgets the
+//! - `f459_r3d` THE TAMPER (the falsifier): a write path that forgets the
 //!   invalidation serves a STALE value — the soundness half is
 //!   load-bearing.
-//! - f459_r3e THE SMALL-MAP SWAP: the linear-compare dict answers the
+//! - `f459_r3e` THE SMALL-MAP SWAP: the linear-compare dict answers the
 //!   handful-entry lookup and matches the reference map on every name.
 
 use std::cell::RefCell;

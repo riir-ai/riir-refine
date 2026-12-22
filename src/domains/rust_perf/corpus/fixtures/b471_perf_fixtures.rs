@@ -1,4 +1,4 @@
-//! Batch 471 rust_perf fixture preflight — the Slint SoftwareRenderer
+//! Batch 471 `rust_perf` fixture preflight — the Slint `SoftwareRenderer`
 //! batch (Plan 449; Research 483). Source: slint-ui/slint
 //! `internal/renderers/software/` @
 //! `5be8ace9d017fca5527bf98d444715538b254fc6` (triple license
@@ -7,7 +7,7 @@
 //! 2026-12-08: HEAD == pin EXACT, no drift, no re-pin; clone removed
 //! at landing). TRANSCRIPTION-ONLY posture — every LAW re-authored
 //! here as a neutral original model, never upstream code (no slint
-//! crates, no fearless_simd — std spellings only).
+//! crates, no `fearless_simd` — std spellings only).
 //!
 //! THE BATCH'S HEADLINE FINDING, pinned here as gates: the source's
 //! word-lane scale-and-add form
@@ -28,28 +28,28 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f471_r1a  their exhaustive 256x256 uniform gate, mirrored for
+//! - `f471_r1a`  their exhaustive 256x256 uniform gate, mirrored for
 //!   the source form AND the corrected form, at BOTH word widths
 //!   (u32-lane usize and u64 words) vs the scalar semantic.
-//! - f471_r1b  the mixed-byte cross-check their test cannot
+//! - `f471_r1b`  the mixed-byte cross-check their test cannot
 //!   express: corrected forms EXACT over a seeded tuple walk (both
 //!   widths); the source form's divergence COUNTED on the same
 //!   walk (disclosed, never asserted zero — the finding is that it
 //!   is NOT zero).
-//! - f471_r1c  the corner pinned deterministically: construct the
+//! - `f471_r1c`  the corner pinned deterministically: construct the
 //!   carry (neighbor t-sum low byte 255 + this lane's div+add
 //!   wraps) and assert the source form corrupts by +1 while the
 //!   corrected form is exact — reproducible forever.
-//! - f471_r1d  word-width equivalence: corrected-u32 and
+//! - `f471_r1d`  word-width equivalence: corrected-u32 and
 //!   corrected-u64 agree byte-for-byte on mixed inputs.
-//! - f471_r3   `sort-key-fn-pointer-shared-instantiation`: the
+//! - `f471_r3`   `sort-key-fn-pointer-shared-instantiation`: the
 //!   fn-pointer-keyed sort answers identically to the per-site
 //!   closures (the SIZE claim is decision content, not priced
 //!   here).
-//! - f471_r4   `painter-occlusion-truncate-front-most`: truncation
+//! - `f471_r4`   `painter-occlusion-truncate-front-most`: truncation
 //!   at the frontmost full-cover opaque span == the full paint
 //!   (and the None arm keeps the background).
-//! - f471_r5   `dirty-region-alignment-over-inflate`: the full-
+//! - `f471_r5`   `dirty-region-alignment-over-inflate`: the full-
 //!   alignment inflate stays a superset under a ceil-conversion +
 //!   floor-snap sweep where the alignment-1 inflate provably
 //!   loses coverage (the constructed case).
@@ -120,12 +120,12 @@ swar_fixed!(swar_fixed_u64, u64);
 
 fn lcg(state: &mut u64) -> u64 {
     *state = state
-        .wrapping_mul(6364136223846793005)
-        .wrapping_add(1442695040888963407);
+        .wrapping_mul(6_364_136_223_846_793_005)
+        .wrapping_add(1_442_695_040_888_963_407);
     *state
 }
 
-/// f471_r1a — the source's own exhaustive gate, mirrored, BOTH forms,
+/// `f471_r1a` — the source's own exhaustive gate, mirrored, BOTH forms,
 /// BOTH word widths.
 #[test]
 fn f471_r1a_uniform_exhaustive_all_forms() {
@@ -149,7 +149,7 @@ fn f471_r1a_uniform_exhaustive_all_forms() {
     }
 }
 
-/// f471_r1b — the mixed-byte cross-check their test cannot express.
+/// `f471_r1b` — the mixed-byte cross-check their test cannot express.
 /// Corrected forms: EXACT (asserted). Source form: divergence count
 /// DISCLOSED (must fire on this walk — a zero here would mean the
 /// corner vanished, which is itself a finding).
@@ -198,7 +198,7 @@ fn f471_r1b_mixed_byte_cross_check() {
     );
 }
 
-/// f471_r1c — the corner pinned deterministically. Build a 16-byte
+/// `f471_r1c` — the corner pinned deterministically. Build a 16-byte
 /// buffer (u32 words on the usize width = 4 lanes... the deterministic
 /// construction works at the u64 width): lane k's t-sum low byte must
 /// be 255 while lane k's own div+add wraps, corrupting lane k+1.
@@ -282,7 +282,7 @@ fn f471_r1c_carry_corner_deterministic() {
     assert!(found, "the carry corner must be constructible");
 }
 
-/// f471_r1d — word-width equivalence: corrected-u32(usize when 32) —
+/// `f471_r1d` — word-width equivalence: corrected-u32(usize when 32) —
 /// verified through the u64 form vs a u32-typed twin on the same
 /// inputs (both corrected forms agree byte-for-byte).
 #[test]
@@ -376,12 +376,11 @@ fn draw_truncated(items: &[Span], range: (i16, i16), bg: u8, out: &mut Vec<u8>) 
     let first_cover = items
         .iter()
         .position(|s| s.x <= range.0 && s.x + s.width >= range.1 && s.opaque);
-    let items = match first_cover {
-        Some(i) => &items[..=i],
-        None => {
-            out.push(bg);
-            items
-        }
+    let items = if let Some(i) = first_cover {
+        &items[..=i]
+    } else {
+        out.push(bg);
+        items
     };
     for s in items {
         out.push(s.color);

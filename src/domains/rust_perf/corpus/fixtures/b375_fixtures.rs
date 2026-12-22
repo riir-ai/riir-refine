@@ -1,10 +1,10 @@
-//! Batch 375 rust_perf fixture preflight — the laya round-2 (the staged
+//! Batch 375 `rust_perf` fixture preflight — the laya round-2 (the staged
 //! unread-sweep candidates, Plan 391 / Research 425): `NandhaKishorM/laya`
 //! @ `416dd9ed20da2d43fc40e23712e9adceefabf634` (Apache-2.0; still the
 //! remote tip at the 2026-11-20 clone). ORIGINAL plain-Rust
 //! reproductions — zero repo source pasted (the MECHANISMS are
 //! re-authored with our own constants and model harnesses; the source
-//! quotes stay in the corpus context_notes). Compiled AND executed
+//! quotes stay in the corpus `context_notes`). Compiled AND executed
 //! BEFORE entry (the b363..b374 pre-entry discipline):
 //! `rustc --edition 2021 --test b375_fixtures.rs && ./b375_fixtures`
 //!
@@ -24,8 +24,8 @@
 //!   rounding must round the EXACT binary value in integer arithmetic
 //!   (one half-even decision on the exact scaled rational + a sticky-bit
 //!   single-rounding conversion back), never scale-multiply-and-round in
-//!   f64 — the oracle is a GENERATED CPython table (151 rows, seed 375,
-//!   gen_oracle.py; the tie specimens are the source's own 0.00625 →
+//!   f64 — the oracle is a GENERATED `CPython` table (151 rows, seed 375,
+//!   `gen_oracle.py`; the tie specimens are the source's own 0.00625 →
 //!   0.0063 / 0.03125 → 0.0312): the integer arm matches ALL rows
 //!   bit-for-bit, the naive scale-and-round arm diverges on exactly the
 //!   tie-adjacent class (the pinned negative), and most ordinary values
@@ -82,7 +82,7 @@ fn serve_rep(conf: f64) -> f64 {
 }
 
 /// Fit the abstention cut: the smallest cut reaching the error target at
-/// the max coverage. Returns (cut, covered_count, errors_at_cut).
+/// the max coverage. Returns (cut, `covered_count`, `errors_at_cut`).
 fn fit_cut(recs: &[Rec], rep: fn(f64) -> f64, target_err: f64) -> (f64, usize, usize) {
     // candidate cuts on the representation the gate will compare
     let mut cands: Vec<f64> = recs.iter().map(|r| rep(r.conf)).collect();
@@ -142,11 +142,12 @@ fn cohort(n_correct: usize, n_wrong: usize, seed: &mut u64) -> Vec<Rec> {
     for i in 0..n_wrong {
         let t = i as f64 / n_wrong as f64;
         recs.push(Rec {
-            conf: 0.55375 + t * 0.00124 + 0.000001,
+            conf: 0.553_75 + t * 0.001_24 + 0.000_001,
             correct: false,
         });
     }
     *seed += 1;
+    recs.shrink_to_fit();
     recs
 }
 
@@ -163,9 +164,7 @@ fn f1_gate_cut_fitted_on_serving_representation() {
     let err_rate_fixed = err_f as f64 / cov_f as f64;
     assert!(
         err_rate_fixed <= target,
-        "fixed arm must hold its target on the serving rep: {} > {}",
-        err_rate_fixed,
-        target
+        "fixed arm must hold its target on the serving rep: {err_rate_fixed} > {target}"
     );
 
     // BUGGY: fit at full precision (the identity "representation"), serve
@@ -184,17 +183,14 @@ fn f1_gate_cut_fitted_on_serving_representation() {
     let fit_err_rate = fc_err as f64 / fc_cov as f64;
     assert!(
         fit_err_rate == 0.0,
-        "the full-precision fit must LOOK perfect at fit time: {}",
-        fit_err_rate
+        "the full-precision fit must LOOK perfect at fit time: {fit_err_rate}"
     );
     let (cov_b, err_b) = gate(&recs, serve_rep, cut_buggy);
     assert!(cov_b > 0, "the buggy arm must admit something to measure");
     let err_rate_buggy = err_b as f64 / cov_b as f64;
     assert!(
         err_rate_buggy > target * 2.0,
-        "the naive arm must blow past twice the target on the serving rep: {} (fixed {})",
-        err_rate_buggy,
-        err_rate_fixed
+        "the naive arm must blow past twice the target on the serving rep: {err_rate_buggy} (fixed {err_rate_fixed})"
     );
 
     // TAMPER (the order reversed): a cut fitted ON the binned rep, served
@@ -204,9 +200,7 @@ fn f1_gate_cut_fitted_on_serving_representation() {
     let (cov_r, _) = gate(&recs, |c| c, cut_rev);
     assert!(
         cov_r != cov_fit_rev,
-        "the reversed order's fit-time coverage must not transfer: fit {} vs served {}",
-        cov_fit_rev,
-        cov_r
+        "the reversed order's fit-time coverage must not transfer: fit {cov_fit_rev} vs served {cov_r}"
     );
 }
 
@@ -278,7 +272,7 @@ fn f1_length_face_measure_the_serialized_text() {
 // F2 — reference-round-replicated-in-integer-arithmetic
 // ═══════════════════════════════════════════════════════════════════════
 
-/// The reference replica: CPython's `round(x, 4)`, exactly — the EXACT
+/// The reference replica: `CPython`'s `round(x, 4)`, exactly — the EXACT
 /// binary value is rounded half-to-even at four decimals in INTEGER
 /// arithmetic (no `x * 10_000.0`, whose product is itself rounded), and
 /// the result is the double nearest that decimal via a single-rounding
@@ -325,10 +319,11 @@ fn round4_reference(value: f64) -> f64 {
 /// bits and fold the remainder into a sticky bit so the conversion
 /// rounds ONCE (converting first would round twice).
 fn quotient_to_f64_once(quotient: u128) -> f64 {
+    const EXTRA: u32 = 40;
+
     if quotient < (1u128 << 53) {
         return quotient as f64 / 10_000.0;
     }
-    const EXTRA: u32 = 40;
     let numerator = quotient << EXTRA;
     let mut q = numerator / 10_000;
     if numerator % 10_000 != 0 {
@@ -347,178 +342,178 @@ fn f64_bits(x: f64) -> u64 {
     x.to_bits()
 }
 
-/// The generated CPython oracle (gen_oracle.py, python3 seed 375): rows
+/// The generated `CPython` oracle (`gen_oracle.py`, python3 seed 375): rows
 /// of (input bits, round(x, 4) output bits).
 // generated by gen_oracle.py (python3 seed 375) - 151 rows
 const ORACLE: [(u64, u64); 151] = [
-    (0x3f7999999999999a, 0x3f79ce075f6fd220),
-    (0x3fa0000000000000, 0x3f9ff2e48e8a71de),
-    (0xbf7999999999999a, 0xbf79ce075f6fd220),
-    (0xbfa0000000000000, 0xbf9ff2e48e8a71de),
-    (0x3f0a36e2eb1c432d, 0x3f1a36e2eb1c432d),
-    (0x3f23a92a30553261, 0x3f1a36e2eb1c432d),
-    (0x3f799999a078d190, 0x3f79ce075f6fd220),
-    (0x3f79999992ba61a3, 0x3f79652bd3c36113),
-    (0x4004001a36e2eb1c, 0x4004000000000000),
-    (0x4003ffe5c91d14e4, 0x4004000000000000),
-    (0x3bc79ca10c924223, 0x0000000000000000),
-    (0x3b90000000000000, 0x0000000000000000),
-    (0x3c22725dd1d243ac, 0x0000000000000000),
-    (0x3c20000000000000, 0x0000000000000000),
-    (0x3c30000000000000, 0x0000000000000000),
-    (0x0000000000000001, 0x0000000000000000),
-    (0x0000000000000005, 0x0000000000000000),
-    (0x41c0624dd2f1a9fc, 0x41c0624dd2f1a9fc),
-    (0x41c0624dd2f1ad43, 0x41c0624dd2f1ad43),
-    (0x41c1e1a300000000, 0x41c1e1a300000000),
-    (0x41cdcd6500000000, 0x41cdcd6500000000),
-    (0x41d26580b487e5c9, 0x41d26580b487e5c9),
-    (0xc1c65a0bc0000000, 0xc1c65a0bc0000000),
-    (0x4200000000000000, 0x4200000000000000),
-    (0x426d1a94a2000000, 0x426d1a94a2000000),
-    (0xc204b230cac00000, 0xc204b230cac00000),
-    (0x42026580b757e69b, 0x42026580b757e69b),
-    (0x0000000000000000, 0x0000000000000000),
-    (0x8000000000000000, 0x8000000000000000),
-    (0x4008000000000000, 0x4008000000000000),
-    (0xc045000000000000, 0xc045000000000000),
-    (0x4090000000000000, 0x4090000000000000),
-    (0x7ff0000000000000, 0x7ff0000000000000),
-    (0xfff0000000000000, 0xfff0000000000000),
-    (0x7ff8000000000000, 0x7ff8000000000000),
-    (0xc080a4980665a21a, 0xc080a497f62b6ae8),
-    (0xc07f508b202f2ef8, 0xc07f508b43958106),
-    (0xc05f473a0dd65ce0, 0xc05f4739c0ebedfa),
-    (0x40814f3ae577e280, 0x40814f3afb7e9100),
-    (0xc07d4f02ae128c9c, 0xc07d4f02de00d1b7),
-    (0x4043cce2eb173900, 0x4043cce3bcd35a86),
-    (0x408db3112afedbf6, 0x408db3113404ea4b),
-    (0x406cf58f4f9a4878, 0x406cf58ef34d6a16),
-    (0x4087cb1574fb8ba4, 0x4087cb15810624dd),
-    (0xc06c045c92000134, 0xc06c045c91d14e3c),
-    (0x407578dfb097e9f8, 0x407578dfa43fe5c9),
-    (0x407a5e47d952f638, 0x407a5e47ae147ae1),
-    (0x4085a5eeb753de2c, 0x4085a5eecbfb15b5),
-    (0xc068e50c9b124310, 0xc068e50cb295e9e2),
-    (0xc089f616a6af0d22, 0xc089f616bb98c7e3),
-    (0xc054279d73be3258, 0xc054279db22d0e56),
-    (0xc07920fb7cadde3a, 0xc07920fb7e90ff97),
-    (0xc0888819de7a0ee0, 0xc0888819ce075f70),
-    (0xc030b826177e1a00, 0xc030b8240b780347),
-    (0xc08169b2973fb18c, 0xc08169b295e9e1b1),
-    (0x407b8758f9e44d1c, 0x407b8758e219652c),
-    (0xc07544ddec69d97a, 0xc07544de00d1b717),
-    (0x404f512ff8010f40, 0x404f5130be0ded29),
-    (0x408222fe34be09cc, 0x408222fe28240b78),
-    (0xc06b1f715e19e868, 0xc06b1f71758e2196),
-    (0xc06482be1bbcfb3c, 0xc06482be0ded288d),
-    (0xc08b734696f07aa5, 0xc08b7346a7ef9db2),
-    (0xc0874c4d16f2ed5c, 0xc0874c4d013a92a3),
-    (0xc08686cefd559478, 0xc08686cf0d844d01),
-    (0x407b788ce91e72d8, 0x407b788ce703afb8),
-    (0x408a4a4f1e58c2c8, 0x408a4a4f0d844d01),
-    (0xc089a61d3df69e1c, 0xc089a61d495182aa),
-    (0xc06a49bb8f3d0c8c, 0xc06a49bb2fec56d6),
-    (0x4082ed5b7624435a, 0x4082ed5b8bac710d),
-    (0xc0843705fbad20a4, 0xc0843705f06f6944),
-    (0xc07b30319c978f90, 0xc07b30318fc50481),
-    (0xbff38e1bfc6b7400, 0xbff38e219652bd3c),
-    (0xc088663868533e40, 0xc088663851eb851f),
-    (0xc082ee607b9f9e89, 0xc082ee6075f6fd22),
-    (0xc064456e6999a2bc, 0xc064456e2eb1c433),
-    (0xc08e1df6073f429a, 0xc08e1df5f6fd21ff),
-    (0xc08ba1128ff405a2, 0xc08ba112a3055326),
-    (0x4089eded20b52e9a, 0x4089eded288ce704),
-    (0x40847d862c7b50bc, 0x40847d8624dd2f1b),
-    (0x4089f0b1a1ca52d8, 0x4089f0b18fc50481),
-    (0x40689fefc7a588f8, 0x40689fef9db22d0e),
-    (0xc080803f40a9f680, 0xc080803f487fcb92),
-    (0x4080183a37c07d18, 0x4080183a29c779a7),
-    (0xc00886c96041e300, 0xc00886c226809d49),
-    (0x40875873af811ba2, 0x40875873b645a1cb),
-    (0x408baac1951321a8, 0x408baac189374bc7),
-    (0xc080488657dbc543, 0xc0804886594af4f1),
-    (0xc07cbbef9b18dc9e, 0xc07cbbef9db22d0e),
-    (0x4085ee085191d830, 0x4085ee086594af4f),
-    (0xc062202e1f7fb2f4, 0xc062202de00d1b71),
-    (0x4084ae1d1eee4320, 0x4084ae1d14e3bcd3),
-    (0xc0867f61b4188a96, 0xc0867f61b089a027),
-    (0x408b628805d60802, 0x408b6287fcb923a3),
-    (0x4052259338726a40, 0x405225930be0ded3),
-    (0xc0828698368589b4, 0xc08286982a9930be),
-    (0x3fd43f351c2dbf64, 0x3fd43fe5c91d14e4),
-    (0x3fd83156dc2d03ba, 0x3fd83126e978d4fe),
-    (0x3fad1170d6ff2530, 0x3fad14e3bcd35a86),
-    (0x3fe7ee8b68904b44, 0x3fe7eecbfb15b574),
-    (0x3fd6f0514e2b96f0, 0x3fd6f0068db8bac7),
-    (0x3fe30fd7a52d9b17, 0x3fe30ff972474539),
-    (0x3fe1833a53a7aa11, 0x3fe1837b4a2339c1),
-    (0x3fea78717f500956, 0x3fea786c226809d5),
-    (0x3fc8f31fa06cdd18, 0x3fc8f27bb2fec56d),
-    (0x3fead37b731d8fa6, 0x3fead35a858793de),
-    (0x3fe5acce9208887c, 0x3fe5ac710cb295ea),
-    (0x3fe7550bc953a7db, 0x3fe754c985f06f69),
-    (0x3fe28928ff2b4201, 0x3fe288ce703afb7f),
-    (0x3fce777e23f6ef98, 0x3fce76c8b4395810),
-    (0x3fd12158b60691da, 0x3fd121ff2e48e8a7),
-    (0x3fdacef756326964, 0x3fdacf41f212d773),
-    (0x3fe1cd76974a50f3, 0x3fe1cd35a858793e),
-    (0x3fd31aeee89051ac, 0x3fd31a9fbe76c8b4),
-    (0x3fcfff22fb3cf13c, 0x3fd0000000000000),
-    (0x3fec9f5fd50f798d, 0x3fec9fbe76c8b439),
-    (0x3fee4db26d45bef4, 0x3fee4dd2f1a9fbe7),
-    (0xbfcb9275bcad73b8, 0xbfcb923a29c779a7),
-    (0xbfe95109d8afe316, 0xbfe950b0f27bb2ff),
-    (0x3fb8580c417f7130, 0x3fb858793dd97f63),
-    (0xbfdbc82330f833dc, 0xbfdbc84b5dcc63f1),
-    (0xbfee7816842a8a56, 0xbfee786c226809d5),
-    (0x3fe20584ee1ccda6, 0x3fe205bc01a36e2f),
-    (0xbfdcfb6390196cbc, 0xbfdcfaacd9e83e42),
-    (0xbfeaab4a6dd6a806, 0xbfeaab367a0f9097),
-    (0x3faf2efa92fe84c0, 0x3faf2e48e8a71de7),
-    (0xbfe3722625a9b8ea, 0xbfe372474538ef35),
-    (0x3fe399e30e51656c, 0x3fe399999999999a),
-    (0x42537fb9321a5ff8, 0x42537fb9321a5ff8),
-    (0xc2438f0e5bb8f108, 0xc2438f0e5bb8f109),
-    (0x425e73d733ae9ee0, 0x425e73d733ae9ee0),
-    (0x425e7ba660e2bf74, 0x425e7ba660e2bf75),
-    (0x4261a0cb5180ea84, 0x4261a0cb5180ea84),
-    (0xc25b8b176772ce82, 0xc25b8b176772ce82),
-    (0x42241e78b2d04720, 0x42241e78b2d0471e),
-    (0x42637c9f074f2f58, 0x42637c9f074f2f58),
-    (0xc23be2b66c444bc0, 0xc23be2b66c444bc0),
-    (0xc2575f700a374bb0, 0xc2575f700a374bb0),
-    (0x4247bb932151de28, 0x4247bb932151de28),
-    (0xc26b65b3a98c5a3c, 0xc26b65b3a98c5a3c),
-    (0x40204ced916872b0, 0x40204ce703afb7e9),
-    (0xc040952a30553261, 0xc04095288ce703b0),
-    (0x402fd88ce703afb8, 0x402fd89374bc6a7f),
-    (0xc0283e5604189375, 0xc0283e5c91d14e3c),
-    (0xc03d66c56d5cfaad, 0xc03d66c8b4395810),
-    (0x402795aee631f8a1, 0x402795b573eab368),
-    (0xc03e33ac710cb296, 0xc03e33afb7e90ff9),
-    (0x404164346dc5d639, 0x40416436113404ea),
-    (0x40372d182a9930be, 0x40372d14e3bcd35b),
-    (0xc03e6ce3bcd35a86, 0xc03e6ce703afb7e9),
-    (0x4039e4ac083126e9, 0x4039e4a8c154c986),
-    (0xc043c303afb7e910, 0xc043c305532617c2),
+    (0x3f79_9999_9999_999a, 0x3f79_ce07_5f6f_d220),
+    (0x3fa0_0000_0000_0000, 0x3f9f_f2e4_8e8a_71de),
+    (0xbf79_9999_9999_999a, 0xbf79_ce07_5f6f_d220),
+    (0xbfa0_0000_0000_0000, 0xbf9f_f2e4_8e8a_71de),
+    (0x3f0a_36e2_eb1c_432d, 0x3f1a_36e2_eb1c_432d),
+    (0x3f23_a92a_3055_3261, 0x3f1a_36e2_eb1c_432d),
+    (0x3f79_9999_a078_d190, 0x3f79_ce07_5f6f_d220),
+    (0x3f79_9999_92ba_61a3, 0x3f79_652b_d3c3_6113),
+    (0x4004_001a_36e2_eb1c, 0x4004_0000_0000_0000),
+    (0x4003_ffe5_c91d_14e4, 0x4004_0000_0000_0000),
+    (0x3bc7_9ca1_0c92_4223, 0x0000_0000_0000_0000),
+    (0x3b90_0000_0000_0000, 0x0000_0000_0000_0000),
+    (0x3c22_725d_d1d2_43ac, 0x0000_0000_0000_0000),
+    (0x3c20_0000_0000_0000, 0x0000_0000_0000_0000),
+    (0x3c30_0000_0000_0000, 0x0000_0000_0000_0000),
+    (0x0000_0000_0000_0001, 0x0000_0000_0000_0000),
+    (0x0000_0000_0000_0005, 0x0000_0000_0000_0000),
+    (0x41c0_624d_d2f1_a9fc, 0x41c0_624d_d2f1_a9fc),
+    (0x41c0_624d_d2f1_ad43, 0x41c0_624d_d2f1_ad43),
+    (0x41c1_e1a3_0000_0000, 0x41c1_e1a3_0000_0000),
+    (0x41cd_cd65_0000_0000, 0x41cd_cd65_0000_0000),
+    (0x41d2_6580_b487_e5c9, 0x41d2_6580_b487_e5c9),
+    (0xc1c6_5a0b_c000_0000, 0xc1c6_5a0b_c000_0000),
+    (0x4200_0000_0000_0000, 0x4200_0000_0000_0000),
+    (0x426d_1a94_a200_0000, 0x426d_1a94_a200_0000),
+    (0xc204_b230_cac0_0000, 0xc204_b230_cac0_0000),
+    (0x4202_6580_b757_e69b, 0x4202_6580_b757_e69b),
+    (0x0000_0000_0000_0000, 0x0000_0000_0000_0000),
+    (0x8000_0000_0000_0000, 0x8000_0000_0000_0000),
+    (0x4008_0000_0000_0000, 0x4008_0000_0000_0000),
+    (0xc045_0000_0000_0000, 0xc045_0000_0000_0000),
+    (0x4090_0000_0000_0000, 0x4090_0000_0000_0000),
+    (0x7ff0_0000_0000_0000, 0x7ff0_0000_0000_0000),
+    (0xfff0_0000_0000_0000, 0xfff0_0000_0000_0000),
+    (0x7ff8_0000_0000_0000, 0x7ff8_0000_0000_0000),
+    (0xc080_a498_0665_a21a, 0xc080_a497_f62b_6ae8),
+    (0xc07f_508b_202f_2ef8, 0xc07f_508b_4395_8106),
+    (0xc05f_473a_0dd6_5ce0, 0xc05f_4739_c0eb_edfa),
+    (0x4081_4f3a_e577_e280, 0x4081_4f3a_fb7e_9100),
+    (0xc07d_4f02_ae12_8c9c, 0xc07d_4f02_de00_d1b7),
+    (0x4043_cce2_eb17_3900, 0x4043_cce3_bcd3_5a86),
+    (0x408d_b311_2afe_dbf6, 0x408d_b311_3404_ea4b),
+    (0x406c_f58f_4f9a_4878, 0x406c_f58e_f34d_6a16),
+    (0x4087_cb15_74fb_8ba4, 0x4087_cb15_8106_24dd),
+    (0xc06c_045c_9200_0134, 0xc06c_045c_91d1_4e3c),
+    (0x4075_78df_b097_e9f8, 0x4075_78df_a43f_e5c9),
+    (0x407a_5e47_d952_f638, 0x407a_5e47_ae14_7ae1),
+    (0x4085_a5ee_b753_de2c, 0x4085_a5ee_cbfb_15b5),
+    (0xc068_e50c_9b12_4310, 0xc068_e50c_b295_e9e2),
+    (0xc089_f616_a6af_0d22, 0xc089_f616_bb98_c7e3),
+    (0xc054_279d_73be_3258, 0xc054_279d_b22d_0e56),
+    (0xc079_20fb_7cad_de3a, 0xc079_20fb_7e90_ff97),
+    (0xc088_8819_de7a_0ee0, 0xc088_8819_ce07_5f70),
+    (0xc030_b826_177e_1a00, 0xc030_b824_0b78_0347),
+    (0xc081_69b2_973f_b18c, 0xc081_69b2_95e9_e1b1),
+    (0x407b_8758_f9e4_4d1c, 0x407b_8758_e219_652c),
+    (0xc075_44dd_ec69_d97a, 0xc075_44de_00d1_b717),
+    (0x404f_512f_f801_0f40, 0x404f_5130_be0d_ed29),
+    (0x4082_22fe_34be_09cc, 0x4082_22fe_2824_0b78),
+    (0xc06b_1f71_5e19_e868, 0xc06b_1f71_758e_2196),
+    (0xc064_82be_1bbc_fb3c, 0xc064_82be_0ded_288d),
+    (0xc08b_7346_96f0_7aa5, 0xc08b_7346_a7ef_9db2),
+    (0xc087_4c4d_16f2_ed5c, 0xc087_4c4d_013a_92a3),
+    (0xc086_86ce_fd55_9478, 0xc086_86cf_0d84_4d01),
+    (0x407b_788c_e91e_72d8, 0x407b_788c_e703_afb8),
+    (0x408a_4a4f_1e58_c2c8, 0x408a_4a4f_0d84_4d01),
+    (0xc089_a61d_3df6_9e1c, 0xc089_a61d_4951_82aa),
+    (0xc06a_49bb_8f3d_0c8c, 0xc06a_49bb_2fec_56d6),
+    (0x4082_ed5b_7624_435a, 0x4082_ed5b_8bac_710d),
+    (0xc084_3705_fbad_20a4, 0xc084_3705_f06f_6944),
+    (0xc07b_3031_9c97_8f90, 0xc07b_3031_8fc5_0481),
+    (0xbff3_8e1b_fc6b_7400, 0xbff3_8e21_9652_bd3c),
+    (0xc088_6638_6853_3e40, 0xc088_6638_51eb_851f),
+    (0xc082_ee60_7b9f_9e89, 0xc082_ee60_75f6_fd22),
+    (0xc064_456e_6999_a2bc, 0xc064_456e_2eb1_c433),
+    (0xc08e_1df6_073f_429a, 0xc08e_1df5_f6fd_21ff),
+    (0xc08b_a112_8ff4_05a2, 0xc08b_a112_a305_5326),
+    (0x4089_eded_20b5_2e9a, 0x4089_eded_288c_e704),
+    (0x4084_7d86_2c7b_50bc, 0x4084_7d86_24dd_2f1b),
+    (0x4089_f0b1_a1ca_52d8, 0x4089_f0b1_8fc5_0481),
+    (0x4068_9fef_c7a5_88f8, 0x4068_9fef_9db2_2d0e),
+    (0xc080_803f_40a9_f680, 0xc080_803f_487f_cb92),
+    (0x4080_183a_37c0_7d18, 0x4080_183a_29c7_79a7),
+    (0xc008_86c9_6041_e300, 0xc008_86c2_2680_9d49),
+    (0x4087_5873_af81_1ba2, 0x4087_5873_b645_a1cb),
+    (0x408b_aac1_9513_21a8, 0x408b_aac1_8937_4bc7),
+    (0xc080_4886_57db_c543, 0xc080_4886_594a_f4f1),
+    (0xc07c_bbef_9b18_dc9e, 0xc07c_bbef_9db2_2d0e),
+    (0x4085_ee08_5191_d830, 0x4085_ee08_6594_af4f),
+    (0xc062_202e_1f7f_b2f4, 0xc062_202d_e00d_1b71),
+    (0x4084_ae1d_1eee_4320, 0x4084_ae1d_14e3_bcd3),
+    (0xc086_7f61_b418_8a96, 0xc086_7f61_b089_a027),
+    (0x408b_6288_05d6_0802, 0x408b_6287_fcb9_23a3),
+    (0x4052_2593_3872_6a40, 0x4052_2593_0be0_ded3),
+    (0xc082_8698_3685_89b4, 0xc082_8698_2a99_30be),
+    (0x3fd4_3f35_1c2d_bf64, 0x3fd4_3fe5_c91d_14e4),
+    (0x3fd8_3156_dc2d_03ba, 0x3fd8_3126_e978_d4fe),
+    (0x3fad_1170_d6ff_2530, 0x3fad_14e3_bcd3_5a86),
+    (0x3fe7_ee8b_6890_4b44, 0x3fe7_eecb_fb15_b574),
+    (0x3fd6_f051_4e2b_96f0, 0x3fd6_f006_8db8_bac7),
+    (0x3fe3_0fd7_a52d_9b17, 0x3fe3_0ff9_7247_4539),
+    (0x3fe1_833a_53a7_aa11, 0x3fe1_837b_4a23_39c1),
+    (0x3fea_7871_7f50_0956, 0x3fea_786c_2268_09d5),
+    (0x3fc8_f31f_a06c_dd18, 0x3fc8_f27b_b2fe_c56d),
+    (0x3fea_d37b_731d_8fa6, 0x3fea_d35a_8587_93de),
+    (0x3fe5_acce_9208_887c, 0x3fe5_ac71_0cb2_95ea),
+    (0x3fe7_550b_c953_a7db, 0x3fe7_54c9_85f0_6f69),
+    (0x3fe2_8928_ff2b_4201, 0x3fe2_88ce_703a_fb7f),
+    (0x3fce_777e_23f6_ef98, 0x3fce_76c8_b439_5810),
+    (0x3fd1_2158_b606_91da, 0x3fd1_21ff_2e48_e8a7),
+    (0x3fda_cef7_5632_6964, 0x3fda_cf41_f212_d773),
+    (0x3fe1_cd76_974a_50f3, 0x3fe1_cd35_a858_793e),
+    (0x3fd3_1aee_e890_51ac, 0x3fd3_1a9f_be76_c8b4),
+    (0x3fcf_ff22_fb3c_f13c, 0x3fd0_0000_0000_0000),
+    (0x3fec_9f5f_d50f_798d, 0x3fec_9fbe_76c8_b439),
+    (0x3fee_4db2_6d45_bef4, 0x3fee_4dd2_f1a9_fbe7),
+    (0xbfcb_9275_bcad_73b8, 0xbfcb_923a_29c7_79a7),
+    (0xbfe9_5109_d8af_e316, 0xbfe9_50b0_f27b_b2ff),
+    (0x3fb8_580c_417f_7130, 0x3fb8_5879_3dd9_7f63),
+    (0xbfdb_c823_30f8_33dc, 0xbfdb_c84b_5dcc_63f1),
+    (0xbfee_7816_842a_8a56, 0xbfee_786c_2268_09d5),
+    (0x3fe2_0584_ee1c_cda6, 0x3fe2_05bc_01a3_6e2f),
+    (0xbfdc_fb63_9019_6cbc, 0xbfdc_faac_d9e8_3e42),
+    (0xbfea_ab4a_6dd6_a806, 0xbfea_ab36_7a0f_9097),
+    (0x3faf_2efa_92fe_84c0, 0x3faf_2e48_e8a7_1de7),
+    (0xbfe3_7226_25a9_b8ea, 0xbfe3_7247_4538_ef35),
+    (0x3fe3_99e3_0e51_656c, 0x3fe3_9999_9999_999a),
+    (0x4253_7fb9_321a_5ff8, 0x4253_7fb9_321a_5ff8),
+    (0xc243_8f0e_5bb8_f108, 0xc243_8f0e_5bb8_f109),
+    (0x425e_73d7_33ae_9ee0, 0x425e_73d7_33ae_9ee0),
+    (0x425e_7ba6_60e2_bf74, 0x425e_7ba6_60e2_bf75),
+    (0x4261_a0cb_5180_ea84, 0x4261_a0cb_5180_ea84),
+    (0xc25b_8b17_6772_ce82, 0xc25b_8b17_6772_ce82),
+    (0x4224_1e78_b2d0_4720, 0x4224_1e78_b2d0_471e),
+    (0x4263_7c9f_074f_2f58, 0x4263_7c9f_074f_2f58),
+    (0xc23b_e2b6_6c44_4bc0, 0xc23b_e2b6_6c44_4bc0),
+    (0xc257_5f70_0a37_4bb0, 0xc257_5f70_0a37_4bb0),
+    (0x4247_bb93_2151_de28, 0x4247_bb93_2151_de28),
+    (0xc26b_65b3_a98c_5a3c, 0xc26b_65b3_a98c_5a3c),
+    (0x4020_4ced_9168_72b0, 0x4020_4ce7_03af_b7e9),
+    (0xc040_952a_3055_3261, 0xc040_9528_8ce7_03b0),
+    (0x402f_d88c_e703_afb8, 0x402f_d893_74bc_6a7f),
+    (0xc028_3e56_0418_9375, 0xc028_3e5c_91d1_4e3c),
+    (0xc03d_66c5_6d5c_faad, 0xc03d_66c8_b439_5810),
+    (0x4027_95ae_e631_f8a1, 0x4027_95b5_73ea_b368),
+    (0xc03e_33ac_710c_b296, 0xc03e_33af_b7e9_0ff9),
+    (0x4041_6434_6dc5_d639, 0x4041_6436_1134_04ea),
+    (0x4037_2d18_2a99_30be, 0x4037_2d14_e3bc_d35b),
+    (0xc03e_6ce3_bcd3_5a86, 0xc03e_6ce7_03af_b7e9),
+    (0x4039_e4ac_0831_26e9, 0x4039_e4a8_c154_c986),
+    (0xc043_c303_afb7_e910, 0xc043_c305_5326_17c2),
 ];
 
 // generated by gen_oracle.py — the reporting-round face vector (seed 9375):
 // two summation orders that differ in raw bits by 1 ulp but agree at the
 // pinned 4-decimal reporting width.
 const FACE_VECTOR: [u64; 8] = [
-    0x401917a3a256cb72,
-    0x4005c26c5d8cd8e6,
-    0x40227de2bab11ac4,
-    0x3fff41a886b51c62,
-    0x4017906c965ae732,
-    0x4010ab40871de04c,
-    0x4002c6647916aedc,
-    0x4012daa043c030f4,
+    0x4019_17a3_a256_cb72,
+    0x4005_c26c_5d8c_d8e6,
+    0x4022_7de2_bab1_1ac4,
+    0x3fff_41a8_86b5_1c62,
+    0x4017_906c_965a_e732,
+    0x4010_ab40_871d_e04c,
+    0x4002_c664_7916_aedc,
+    0x4012_daa0_43c0_30f4,
 ];
-const FACE_SUMS: (u64, u64) = (0x4042a7d120be208c, 0x4042a7d120be208d);
-const FACE_ROUNDED: (u64, u64) = (0x4042a7d21ff2e48f, 0x4042a7d21ff2e48f);
+const FACE_SUMS: (u64, u64) = (0x4042_a7d1_20be_208c, 0x4042_a7d1_20be_208d);
+const FACE_ROUNDED: (u64, u64) = (0x4042_a7d2_1ff2_e48f, 0x4042_a7d2_1ff2_e48f);
 
 #[test]
 fn f2_round4_matches_the_python_oracle_bit_for_bit() {
@@ -565,7 +560,7 @@ fn f2_naive_diverges_reference_agrees() {
         "naive diverged on {naive_div}/{finite_rows} — that is not the tie class"
     );
     // the tie specimen must be among the divergent rows
-    let tie = f64::from_bits(0x3f7999999999999a); // 0.00625
+    let tie = f64::from_bits(0x3f79_9999_9999_999a); // 0.00625
     assert_ne!(
         f64_bits(round4_naive(tie)),
         f64_bits(round4_reference(tie)),
@@ -1071,9 +1066,8 @@ fn f5_lower_bound_understates_never_fabricates() {
     // proven (the walk saw enough), the reported number UNDERSTATES.
     let big = big_state(2000, 40); // ~90k chars
     let mut census = 0usize;
-    let reported = match gate_fixed(&big, &mut census) {
-        Err(n) => n,
-        Ok(_) => panic!("an oversized state must refuse"),
+    let Err(reported) = gate_fixed(&big, &mut census) else {
+        panic!("an oversized state must refuse")
     };
     let true_len = wire_len(&big);
     assert!(

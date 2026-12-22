@@ -204,10 +204,8 @@ fn scan_stmts(
 ) {
     for stmt in stmts {
         match stmt {
-            syn::Stmt::Local(l) => {
-                if let Some(init) = &l.init {
-                    scan_expr(&init.expr, source, const_names, findings);
-                }
+            syn::Stmt::Local(l) if let Some(init) = &l.init => {
+                scan_expr(&init.expr, source, const_names, findings);
             }
             syn::Stmt::Item(Item::Fn(f)) => {
                 scan_stmts(&f.block.stmts, source, const_names, findings);
@@ -253,10 +251,8 @@ fn descend_block_expr(
         }
         Expr::Block(b) => scan_stmts(&b.block.stmts, source, const_names, findings),
         Expr::Unsafe(u) => scan_stmts(&u.block.stmts, source, const_names, findings),
-        Expr::Return(r) => {
-            if let Some(ret) = &r.expr {
-                scan_expr(ret, source, const_names, findings);
-            }
+        Expr::Return(r) if let Some(ret) = &r.expr => {
+            scan_expr(ret, source, const_names, findings);
         }
         _ => {}
     }

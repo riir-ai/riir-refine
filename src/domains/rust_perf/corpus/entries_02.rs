@@ -566,7 +566,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
 fn retain_inplace_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 100_000, 1_000_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn filter_out_multiples(data: &[u32]) -> Vec<u32> {
         data.iter().copied().filter(|&x| x % 3 != 0).collect()
@@ -593,7 +593,7 @@ pub fn run_fixed(input: &[u32]) {
     fixed::filter_out_multiples(&mut data);
     std::hint::black_box(data);
 }
-"#
+"
         .to_string(),
     }
 }
@@ -647,7 +647,7 @@ pub fn run_fixed(input: &[String]) {
 fn avoid_clone_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 100_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn process(data: Vec<u8>) -> u64 {
         data.iter().map(|&b| b as u64).sum()
@@ -671,7 +671,7 @@ pub fn run_buggy(input: &[u8]) {
 pub fn run_fixed(input: &[u8]) {
     std::hint::black_box(fixed::process(input));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -726,7 +726,7 @@ pub fn run_fixed(input: &Input) {
 fn reuse_allocation_clear_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 100_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn build_temp(n: usize) -> u64 {
         let mut v: Vec<u32> = Vec::new();
@@ -759,7 +759,7 @@ pub fn run_fixed(input: &usize) {
     let mut buf: Vec<u32> = Vec::with_capacity(*input);
     std::hint::black_box(fixed::build_temp(*input, &mut buf));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -772,7 +772,7 @@ pub fn run_fixed(input: &usize) {
 fn box_avoid_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 100_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn build(n: usize) -> Vec<Box<i64>> {
         let mut v = Vec::with_capacity(n);
@@ -804,7 +804,7 @@ pub fn run_fixed(input: &usize) {
     let total: i64 = v.iter().copied().sum();
     std::hint::black_box(total);
 }
-"#
+"
         .to_string(),
     }
 }
@@ -817,7 +817,7 @@ pub fn run_fixed(input: &usize) {
 fn smallvec_stack_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1, 4, 8],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn sum_small(n: usize) -> u64 {
         let mut v: Vec<u64> = Vec::new();
@@ -851,7 +851,7 @@ pub fn run_buggy(input: &usize) {
 pub fn run_fixed(input: &usize) {
     std::hint::black_box(fixed::sum_small(*input));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -979,7 +979,7 @@ pub fn run_fixed(input: &[u64]) {
 fn sort_unstable_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 100_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn sort(scores: &mut Vec<u32>) { scores.sort(); }
 }
@@ -1016,7 +1016,7 @@ pub fn run_fixed(input: &Input) {
     fixed::sort(&mut data);
     std::hint::black_box(&data);
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1034,7 +1034,7 @@ pub fn run_fixed(input: &Input) {
 fn sort_by_key_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 50_000, 100_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn sort_by_score(items: &mut Vec<(String, u32)>) {
         items.sort_by(|a, b| a.1.cmp(&b.1));
@@ -1079,7 +1079,7 @@ pub fn run_fixed(input: &Input) {
     fixed::sort_by_score(&mut items);
     std::hint::black_box(&items);
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1165,7 +1165,7 @@ pub fn run_fixed(input: &Input) {
 fn copy_from_slice_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![64, 256, 1_024, 4_096],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn copy_data(dst: &mut [u8], src: &[u8]) {
         for i in 0..src.len() {
@@ -1208,7 +1208,7 @@ pub fn run_fixed(input: &Input) {
     fixed::copy_data(&mut dst, &input.src);
     std::hint::black_box(&dst);
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1222,7 +1222,7 @@ pub fn run_fixed(input: &Input) {
 fn vec_remove_front_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 50_000],
-        harness: r#"
+        harness: r"
 mod buggy {
     pub fn drain_queue(queue: &mut Vec<u32>) -> u64 {
         let mut sum = 0u64;
@@ -1264,7 +1264,7 @@ pub fn run_fixed(input: &Input) {
     let mut queue = input.deque.clone();
     std::hint::black_box(fixed::drain_queue(&mut queue));
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1278,7 +1278,7 @@ pub fn run_fixed(input: &Input) {
 fn btreemap_sorted_iteration_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 50_000],
-        harness: r#"
+        harness: r"
 use std::collections::{BTreeMap, HashMap};
 
 mod buggy {
@@ -1331,7 +1331,7 @@ pub fn run_fixed(input: &Input) {
         std::hint::black_box(fixed::sorted_keys(&input.btreemap));
     }
 }
-"#
+"
         .to_string(),
     }
 }
@@ -1562,7 +1562,7 @@ pub fn run_fixed(input: &Input) {
 fn align_64_false_sharing_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![2, 4, 8, 12],
-        harness: r#"
+        harness: r"
 mod buggy {
     use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -1686,7 +1686,7 @@ pub fn run_fixed(input: &Input) {
     let cs = fixed::run(&slots, input.n_threads, ITERS);
     std::hint::black_box(cs);
     debug_assert_eq!(cs, expected(input.n_threads));
-}"#
+}"
         .to_string(),
     }
 }

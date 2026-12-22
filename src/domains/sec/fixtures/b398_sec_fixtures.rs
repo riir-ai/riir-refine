@@ -1,4 +1,4 @@
-//! Batch 398 sec fixture preflight — the DiscoveryEgress family seed
+//! Batch 398 sec fixture preflight — the `DiscoveryEgress` family seed
 //! (Plan 398 / Research 432, ddalcu/mlx-serve @ 96311b26 MIT) as ONE
 //! standalone file (1 rule, 4 arms).
 //!

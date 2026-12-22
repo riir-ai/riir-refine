@@ -1,5 +1,5 @@
-//! Batch 407 rust_perf fixture preflight — the vLLM GDN decode-fusion
-//! family's rust_perf half (Plan 406 / Research 441, vLLM @ 92b52792d
+//! Batch 407 `rust_perf` fixture preflight — the vLLM GDN decode-fusion
+//! family's `rust_perf` half (Plan 406 / Research 441, vLLM @ 92b52792d
 //! #67733, Apache-2.0) as ONE standalone file (1 rule, the four-arm
 //! discipline: buggy / fixed / all-safe / tamper).
 //!
@@ -11,16 +11,16 @@
 //! Arms:
 //! - F1 (prezero-when-kernel-writes-all-rows):
 //!   (a) the parity arm — buggy (pre-zeroed) and fixed (uninitialized)
-//!       produce IDENTICAL overwritten values, bit for bit;
+//!   produce IDENTICAL overwritten values, bit for bit;
 //!   (b) the poison canary — the coverage falsifier: a buffer poisoned
-//!       with NaN bits and read after the full overwrite reads no NaN
-//!       (every row written); the TAMPER arm plants a partial write and
-//!       the canary MUST fail — the regime condition is load-bearing;
+//!   with NaN bits and read after the full overwrite reads no NaN
+//!   (every row written); the TAMPER arm plants a partial write and
+//!   the canary MUST fail — the regime condition is load-bearing;
 //!   (c) the anti-regime arm — an ACCUMULATION target (reads the zeros
-//!       as zeros) keeps its pre-zeroing; dropping it changes results
-//!       (the entries_05 matvec class this rule must never touch);
+//!   as zeros) keeps its pre-zeroing; dropping it changes results
+//!   (the `entries_05` matvec class this rule must never touch);
 //!   (d) the padding-boundary arm — a padding row feeding a max
-//!       reduction reads the poison (the named anti-regime boundary).
+//!   reduction reads the poison (the named anti-regime boundary).
 
 // ══════════════ F1 — output-buffer-prezero-when-kernel-writes-all-rows ══════════════
 
@@ -58,6 +58,7 @@ fn decode_rows_uninit() -> Vec<f32> {
         }
     }
     debug_assert_eq!(out.len(), n);
+    out.shrink_to_fit();
     out
 }
 

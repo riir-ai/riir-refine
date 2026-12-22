@@ -1,5 +1,5 @@
-//! Batch 503 shader_perf fixture preflight — the SmartImposter impostor
-//! family transcription (Plan 481 / Research 509, slice 1 shader_perf).
+//! Batch 503 `shader_perf` fixture preflight — the `SmartImposter` impostor
+//! family transcription (Plan 481 / Research 509, slice 1 `shader_perf`).
 //! Source: github.com/SamG-Coder/SmartImposter-WebGPU @
 //! `a7097fd7947a1d15a3873a9575be92decb92c033` (MIT; LICENSE in-tree; T0
 //! clone HEAD == pin EXACT 2026-12-12; T0b body reads done —
@@ -18,24 +18,24 @@
 //! annotation class).
 //!
 //! Arms:
-//! - f503_sp1a  the stochastic-pick law: the blended-2-views arm costs
+//! - `f503_sp1a`  the stochastic-pick law: the blended-2-views arm costs
 //!   2 marches per pixel ALWAYS (counter) and mixes two depth fields
 //!   (the ghost mass measured as the views' spread at every pixel);
 //!   the pick arm costs ONE march and answers from a single view.
-//! - f503_sp1b  the draw distribution: over 20k draws the pick arm's
+//! - `f503_sp1b`  the draw distribution: over 20k draws the pick arm's
 //!   per-cell empirical frequency tracks the normalized w^4 weight
 //!   (tolerance 0.02); w^4 sharpens the dominant view; the planted
 //!   0.5-constant draw (the deterministic shape) reads away from the
 //!   weights — the falsified shape, recorded not landed.
-//! - f503_sp2a  the coverage-once law: per-step testing admits on the
+//! - `f503_sp2a`  the coverage-once law: per-step testing admits on the
 //!   FIRST grazing step (the max-along-path bias, hit-depth measured)
 //!   and spends a fetch per step; the crossing+refine arm admits at
 //!   the true canopy after FEWER fetches; a low per-frame draw thins
 //!   into the graze run (the intended stochastic variance).
-//! - f503_sp2b  the one-threshold law: one stochastic threshold drawn
+//! - `f503_sp2b`  the one-threshold law: one stochastic threshold drawn
 //!   per pixel per frame and consumed at the crossing — never a
 //!   constant (the m16 REJECTED arm is recorded in-rule, not landed).
-//! - f503_sp3a  the pinned-mip FACE decision content (on
+//! - `f503_sp3a`  the pinned-mip FACE decision content (on
 //!   loop-carried-sample-to-explicit-lod — the rule promotion was
 //!   REFUSED at verdict r1, the write-down law holds): the mixed-level
 //!   arm derives a level per fetch (counter > 1) while the pinned arm
@@ -44,12 +44,12 @@
 //!   inferred-unmeasured mechanism — recorded as decision content,
 //!   never a measured defect class); the consumed fetch takes the
 //!   exact level, a separate spend.
-//! - f503_sp4a  the slab-clamp law: the clamped walk's hit verdicts
+//! - `f503_sp4a`  the slab-clamp law: the clamped walk's hit verdicts
 //!   are IDENTICAL to the full walk over a planted sparse field (the
 //!   0.00-against law at the decision layer); the full walk touches
 //!   every step while the clamp walks the slab span (+/-1 margin);
 //!   the parallel-axis-outside case refuses in ONE comparison.
-//! - f503_sp5a  the shared-channel law: two passes flipping on the
+//! - `f503_sp5a`  the shared-channel law: two passes flipping on the
 //!   SAME per-pixel channel answer EXACTLY ONE representation per
 //!   pixel over an exhaustive share sweep (0 double-draws, 0 drops);
 //!   per-pass channels double-draw and drop (the swimming seam,
@@ -72,7 +72,7 @@ fn take() -> [u64; 5] {
     COUNTERS.with(|c| std::mem::replace(&mut *c.borrow_mut(), [0; 5]))
 }
 
-/// SplitMix64 — deterministic, dependency-free.
+/// `SplitMix64` — deterministic, dependency-free.
 fn sm64(x: &mut u64) -> u64 {
     *x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
     let mut z = *x;
@@ -108,7 +108,7 @@ impl std::fmt::Debug for View {
 /// view agrees with itself (the consistency precondition).
 fn make_views(seed: u64) -> [View; N] {
     let mut s = seed;
-    let mut views = Vec::new();
+    let mut views = Vec::with_capacity(N);
     for v in 0..N {
         let mut depth = [0.0f32; STEPS + 1];
         for (i, slot) in depth.iter_mut().enumerate() {
@@ -376,7 +376,7 @@ fn f503_sp3a() {
     // MIXED: derive a level per fetch (the coarse quantization varies
     // per step) — the band answers vary step to step.
     let mut mixed_derived = 0;
-    let mut mixed_answers = Vec::new();
+    let mut mixed_answers = Vec::with_capacity(STEPS + 1);
     for i in 0..=STEPS {
         bump(2); // per-fetch derivation
         mixed_derived += 1;

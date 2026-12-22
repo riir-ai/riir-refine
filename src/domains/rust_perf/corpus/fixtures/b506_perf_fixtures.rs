@@ -1,4 +1,4 @@
-//! Batch 506 rust_perf fixture preflight — the ryhl.io "Async: What is
+//! Batch 506 `rust_perf` fixture preflight — the ryhl.io "Async: What is
 //! blocking?" RE-DISTILL (Plan 484 / Research 512). Source: ryhl.io/blog/
 //! async-what-is-blocking/ ("Async: What is blocking?", Alice Ryhl,
 //! 2020-12-21) — POST-ONLY, the URL is the pin, no license on the page:
@@ -12,20 +12,20 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f506_r1a  the R1 TEST-posture DECISION TABLE over modelled posture
+//! - `f506_r1a`  the R1 TEST-posture DECISION TABLE over modelled posture
 //!   rows (the rule is decision content — the fixture models the verdict
 //!   predicate as data): completion-only under the multi-threaded flavor
 //!   reads BLIND (never a pass posture); the exposure flavor declared
-//!   (current_thread) reads EXPOSED; an interleaving witness present reads
+//!   (`current_thread`) reads EXPOSED; an interleaving witness present reads
 //!   OBSERVABLE regardless of flavor; a subject INSIDE a blocking context
 //!   reads OUT-OF-SCOPE (the fourth anti-regime); the hand-built multi-
 //!   threaded runtime arm reads BLIND too (the second sub-shape — same
 //!   blindness with no flavor attribute anywhere on the test).
-//! - f506_r1b  the FLAVOR MATRIX as data (C1: #[tokio::test]'s DEFAULT
+//! - `f506_r1b`  the FLAVOR MATRIX as data (C1: #[`tokio::test`]'s DEFAULT
 //!   flavor IS current-thread — the trap is an explicit-opt-in shape):
-//!   the four cells {#[tokio::test] default, #[tokio::test(flavor =
-//!   "multi_thread")], #[tokio::main] default, hand-built Runtime with
-//!   multi_thread} × {worker count under #cores, blocking absorption,
+//!   the four cells {#[`tokio::test`] default, #[`tokio::test(flavor` =
+//!   "`multi_thread`")], #[`tokio::main`] default, hand-built Runtime with
+//!   `multi_thread`} × {worker count under #cores, blocking absorption,
 //!   visibility of a park to a completion-only assertion}.
 
 #![allow(dead_code)]
@@ -55,14 +55,14 @@ enum PostureVerdict {
     /// Completion-only assertion + absorbing runtime: the hazard is
     /// present but the assertion cannot see it — never a pass posture.
     Blind,
-    /// The exposure flavor declared (current_thread): the park
+    /// The exposure flavor declared (`current_thread)`: the park
     /// serializes and shows as stall/timeout/broken interleaving.
     Exposed,
     /// An interleaving/latch/barrier witness asserts the concurrency
     /// itself: the hazard prevents the witness from completing —
     /// observable under ANY flavor.
     Observable,
-    /// The subject lives inside a blocking context (spawn_blocking /
+    /// The subject lives inside a blocking context (`spawn_blocking` /
     /// dedicated thread): blocking is CORRECT there — the rule does
     /// not fire.
     OutOfScope,
@@ -87,9 +87,9 @@ enum RuntimeFlavor {
 fn flavor_workers(f: RuntimeFlavor) -> Workers {
     match f {
         RuntimeFlavor::TestDefault => Workers::Single,
-        RuntimeFlavor::TestMultiThread => Workers::PerCore,
-        RuntimeFlavor::MainDefault => Workers::PerCore,
-        RuntimeFlavor::HandBuiltMulti => Workers::PerCore,
+        RuntimeFlavor::TestMultiThread
+        | RuntimeFlavor::MainDefault
+        | RuntimeFlavor::HandBuiltMulti => Workers::PerCore,
     }
 }
 
@@ -117,7 +117,7 @@ enum TestPosture {
 enum SubjectContext {
     /// The blocking hazard runs inside the async task on the runtime.
     OnRuntime,
-    /// The blocking hazard is already inside spawn_blocking / a
+    /// The blocking hazard is already inside `spawn_blocking` / a
     /// dedicated thread — blocking is correct there.
     InBlockingContext,
 }

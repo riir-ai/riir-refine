@@ -164,7 +164,7 @@ fn the_await_free_span_commits_whole_or_neither() {
             rule_id: "idle-detector-renewed-by-outbound-traffic-never-expires".to_string(),
             name: "an idle/eviction clock must renew on INBOUND (client-originated) activity only: a clock renewed by SERVICING OUTBOUND traffic — periodic pushes, keepalive writes, relay frames the server emits, `inflightRequests` the server itself keeps non-zero — never expires a dead client population, because the server's own work reads as activity forever; the fix feeds the clock from inbound events (a client request, a received frame, an ack) and lets silence expire the entry".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"//! ANTI-PATTERN: the idle clock renews on the server's OWN outbound
+            buggy_code: r"//! ANTI-PATTERN: the idle clock renews on the server's OWN outbound
 //! work — a dead client population is never expired because the
 //! periodic push keeps reading as activity.
 //!
@@ -206,7 +206,7 @@ impl Registry {
         self.tick += 1;
     }
 }
-"#
+"
             .to_string(),
             fixed_code: r#"//! THE LAW: renewal keys on INBOUND events only; outbound servicing
 //! is not activity. The periodic push rides its own budget/queue —

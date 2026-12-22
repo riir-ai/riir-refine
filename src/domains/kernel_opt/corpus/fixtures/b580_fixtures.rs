@@ -24,7 +24,7 @@
 //! - FLATTEN empty-expert: zero-count experts occupy zero blocks in the
 //!   flattened shape (prefix neighbours); the per-group shape still launches
 //!   their blocks.
-//! - FLATTEN over-provision: grid_y over-provisioned to min(rows,
+//! - FLATTEN over-provision: `grid_y` over-provisioned to min(rows,
 //!   E+(rows-E)/16) — past-tail blocks early-exit (the source's bound).
 
 #![allow(dead_code)]

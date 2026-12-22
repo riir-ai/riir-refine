@@ -1,4 +1,4 @@
-//! Batch 499 rust_perf fixture preflight — the llama.cpp scheduler
+//! Batch 499 `rust_perf` fixture preflight — the llama.cpp scheduler
 //! grow-in-place transcription (Plan 476 / the 12-12 delta-sweep staged
 //! pool). Source: github.com/ggml-org/llama.cpp @
 //! `2ce91a907516f72be176f3bd9eb39a578b033060` (#34398, MIT; quotes
@@ -11,25 +11,25 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f499_r1a  grow-in-place keeps assignments: a scheduler sized for
+//! - `f499_r1a`  grow-in-place keeps assignments: a scheduler sized for
 //!   16 nodes takes a bigger graph without asserting, grows to ≥ 2n,
 //!   and a tensor assigned to backend B before the growth still
 //!   answers B after (the re-insertion law — backend id AND copy flag
 //!   carried); the naive grow-and-reset twin loses the assignment
 //!   (shown + detected).
-//! - f499_r2a  policy-vs-size reuse predicate: the fixed can_reuse
+//! - `f499_r2a`  policy-vs-size reuse predicate: the fixed `can_reuse`
 //!   admits a graph larger than the scheduler was sized for (size
 //!   never forces recreation — the dropped `max_nodes <= other`
 //!   clause); the pre-fix twin refuses it; flipping parallel or
-//!   op_offload refuses under BOTH.
-//! - f499_r3a  copies-not-kept: a reserve WITHOUT reset after a split —
+//!   `op_offload` refuses under BOTH.
+//! - `f499_r3a`  copies-not-kept: a reserve WITHOUT reset after a split —
 //!   the split's copies (which lived in the context buffer the growth
 //!   frees) are NOT reused (fresh copy slots) while assignments ARE
 //!   kept; the stale-copy-reuse twin is detected as the defect.
-//! - f499_r4a  half-full + sync: repeated grows keep size == 2n with
+//! - `f499_r4a`  half-full + sync: repeated grows keep size == 2n with
 //!   the hash at most half full (live*2 ≤ size every time); a growth
 //!   with a previous graph in flight synchronizes the backends once
-//!   and leaves cur_copy untouched; a fitting graph neither grows nor
+//!   and leaves `cur_copy` untouched; a fitting graph neither grows nor
 //!   syncs.
 
 #![allow(dead_code)]

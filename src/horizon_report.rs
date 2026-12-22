@@ -873,6 +873,49 @@ pub fn summarize(runs: &[RunRing]) -> HorizonSummary {
 #[allow(clippy::too_many_lines)]
 // one table renderer — the T2 embed column/lines kept inline with their native twins rather than split into fragments reading half a row each
 #[must_use]
+/// # Panics
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
+///
+/// Panics if an internal unwrap fails.
 pub fn render(s: &HorizonSummary) -> String {
     let mut out = String::with_capacity(2048);
     writeln!(

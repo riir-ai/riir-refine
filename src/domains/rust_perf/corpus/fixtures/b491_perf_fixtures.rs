@@ -1,4 +1,4 @@
-//! Batch 491 rust_perf fixture preflight — the forge window-pool batch
+//! Batch 491 `rust_perf` fixture preflight — the forge window-pool batch
 //! (Plan 470 / Research 501's window rows). Source: 0xtlt/forge @
 //! `e4b785bd` (MIT OR Apache-2.0; the tip moved past Batch 489's pin
 //! `dd88c427`, the drift adjudicated per row in the plan — the two rows'
@@ -11,34 +11,34 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f491_r1a  the ctime-tolerance law: a peer's link(2)/unlink(2) on the
-//!   shared inode legitimately advances st_ctime — the naive verifier that
+//! - `f491_r1a`  the ctime-tolerance law: a peer's link(2)/unlink(2) on the
+//!   shared inode legitimately advances `st_ctime` — the naive verifier that
 //!   reads ctime false-fails a healthy shared blob; the tolerant verifier
 //!   (dev/ino/len/uid/gid/mtime/mode, ctime EXCLUDED) accepts it.
-//! - f491_r1b  the tolerance is SCOPED: a genuinely modified blob (bytes
+//! - `f491_r1b`  the tolerance is SCOPED: a genuinely modified blob (bytes
 //!   changed → len/mtime move; mode widened) still fails the tolerant
 //!   verifier — tolerance never covers real drift.
-//! - f491_r1c  the serialized first-claim: two concurrent claimers race the
-//!   (touch-mtime + chmod-0444 + hard_link) transition on an nlink == 1
+//! - `f491_r1c`  the serialized first-claim: two concurrent claimers race the
+//!   (touch-mtime + chmod-0444 + `hard_link`) transition on an nlink == 1
 //!   blob — serialized under the exclusive claim lock, exactly one claims,
 //!   the loser links AFTER the mode/mtime transition (never a writable
 //!   link, never a double-touch); the unserialized control shows the race
 //!   window (a writable link observed).
-//! - f491_r1d  the bounded wait + copy fallback: a claim lock held past the
+//! - `f491_r1d`  the bounded wait + copy fallback: a claim lock held past the
 //!   budget makes the second claimer COPY instead of hanging; an
 //!   unsupported-filesystem error makes it copy immediately.
-//! - f491_r1e  the gc-unlink re-check: a blob unlinked between the claimer's
+//! - `f491_r1e`  the gc-unlink re-check: a blob unlinked between the claimer's
 //!   open and its lock acquisition is detected (dev/ino mismatch vs the
 //!   live path) and retried/copied — never a claim on a dead inode.
-//! - f491_r2a  the reconstruction-availability eviction order: a store over
+//! - `f491_r2a`  the reconstruction-availability eviction order: a store over
 //!   budget evicts final links FIRST even when a library is the least
 //!   recently used entry — the final link is re-derivable from the stored
 //!   libraries (relink), the library is not.
-//! - f491_r2b  LRU WITHIN class: two final links evict least-recently-used
+//! - `f491_r2b`  LRU WITHIN class: two final links evict least-recently-used
 //!   first; evicting a final link frees only it (its libraries stay), and
 //!   a library evicted first (the recency-only control) makes the program
 //!   unlinkable — the defect the ordering prevents.
-//! - f491_r2c  the refcount: a blob shared by two units leaves with the
+//! - `f491_r2c`  the refcount: a blob shared by two units leaves with the
 //!   LAST referencing unit — evicting one decrements, evicting both frees;
 //!   a record shared the same way follows the same law.
 
@@ -106,7 +106,7 @@ mod r1 {
 
     /// The serialized first-claim transition over a simulated blob store.
     /// The claim lock is exclusive per blob key; the transition (touch
-    /// mtime + chmod 0444 + hard_link) runs INSIDE it; the live-path
+    /// mtime + chmod 0444 + `hard_link`) runs INSIDE it; the live-path
     /// (dev, ino) is re-checked after acquiring the lock.
     pub struct Blob {
         pub meta: Meta,
@@ -218,6 +218,12 @@ mod r1 {
                 false;
             }
             ClaimOutcome::Claimed
+        }
+    }
+
+    impl Default for StoreSim {
+        fn default() -> Self {
+            Self::new()
         }
     }
 

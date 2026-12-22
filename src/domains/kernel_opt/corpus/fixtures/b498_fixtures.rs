@@ -1,4 +1,4 @@
-//! Batch 498 kernel_opt fixture preflight — the in-graph moe-cache
+//! Batch 498 `kernel_opt` fixture preflight — the in-graph moe-cache
 //! slice (Plan 475). Source: ggml-org/llama.cpp @ `ade310008` (#33963,
 //! tag b13146, merged 2026-12-10), MIT; the T0 clone
 //! `.raw/b498-llamacpp` 2026-12-12, every quote byte-verified at the
@@ -13,10 +13,10 @@
 //!   Hadamard exclusions + the exact-literal env demote), the
 //!   host/device ownership handoff (upload-before-device-graph,
 //!   download-before-host-graph, the copy-callback refusal while
-//!   dev_newer, the destructor download), the victim ballot (empty
+//!   `dev_newer`, the destructor download), the victim ballot (empty
 //!   first, per-class max age/2^class, lower class on ties, same-layer
 //!   SELECTED entries skipped — unselected entries of other layers, the two-pass
-//!   zero-rows contract (a bias or LoRA refuses the two-pass arm),
+//!   zero-rows contract (a bias or `LoRA` refuses the two-pass arm),
 //!   the join/capture ordering (a reader joins an open fill; an
 //!   overlapping destination serializes; the capture chunk cannot
 //!   end over an open op), and the parity tables (fma decay == table
@@ -473,7 +473,7 @@ fn lookup_in_graph(
 // ── the two-pass consumer (the zero-rows contract) ──────────────────
 
 /// expert output = dot(row, x) + bias; a skipped pass contributes the
-/// bias — legal as zero ONLY while bias == 0 (and no LoRA delta).
+/// bias — legal as zero ONLY while bias == 0 (and no `LoRA` delta).
 fn expert_out(row: &[f32], x: &[f32], bias: f32) -> f32 {
     let dot: f32 = row.iter().zip(x).map(|(a, b)| a * b).sum();
     dot + bias
@@ -844,7 +844,7 @@ fn f6_parity_tables() {
         let a = table_class_of(&tables, x);
         let b = class_of_crf_floor(x);
         assert_eq!(a, b, "x = {x}");
-        x = f32::mul_add(x, 1.0113, 0.0007); // wander upward past 2^8
+        x = f32::mul_add(x, 1.011_3, 0.000_7); // wander upward past 2^8
         if !x.is_finite() || x <= 0.0 {
             break;
         }

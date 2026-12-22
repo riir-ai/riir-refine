@@ -20,7 +20,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
             rule_id: "online-cost-fit-thread-ladder-reopen-hysteresis".to_string(),
             name: "a pipeline whose parallelism mode switch rebuilds the consumer (a thread-count change reopens the encoder/pool/worker set) runs on a static knob -> an online exponentially-weighted least-squares cost fit over (work, ms) pairs selects the mode: UP only after sustained budget pressure (N consecutive frames past the bar), DOWN only when the fit PREDICTS the cheaper mode fits with room to spare SUSTAINED past the reopen cost - the asymmetric bars are the hysteresis that keeps a brief lull from paying the reopen penalty".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r#"// NAIVE (always-max): the mode is a static config constant. The
+            buggy_code: r"// NAIVE (always-max): the mode is a static config constant. The
 // threaded mode pays its dispatch/reopen overhead on quiet input
 // forever - the source's anchor: sliced threading ~3x the CPU of one
 // thread on desktop content, and SLOWER still on small updates.
@@ -48,9 +48,9 @@ pub fn run_frames(frames: &[Vec<u32>]) -> (usize, usize) {
     }
     (frames_out, missed)
 }
-"#
+"
             .to_string(),
-            fixed_code: r#"// GOVERNED: one thread while it fits; fan out only after sustained
+            fixed_code: r"// GOVERNED: one thread while it fits; fan out only after sustained
 // pressure; fall back only when the ONLINE cost fit predicts one thread
 // would fit with room to spare, SUSTAINED - because the mode switch
 // itself reopens the consumer (a fresh encoder opens with a keyframe).
@@ -168,7 +168,7 @@ pub fn run_frames(frames: &[Vec<u32>]) -> (usize, usize) {
     }
     (frames.len(), missed)
 }
-"#
+"
             .to_string(),
             context_notes: Some(
                 "THE LAW: per-partition parallelism whose MODE SWITCH rebuilds the consumer \

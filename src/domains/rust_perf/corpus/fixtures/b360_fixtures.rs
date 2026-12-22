@@ -38,8 +38,8 @@ fn hit_stream(n: usize, keys_active: usize, seed: u64) -> Vec<u32> {
     let mut hits = Vec::with_capacity(n);
     for _ in 0..n {
         state = state
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         hits.push(((state >> 33) as usize % keys_active) as u32);
     }
     hits
@@ -257,8 +257,8 @@ fn r4_all_safe_random_word_pairs_across_the_domain() {
     let mut state = 0xABCD_1234_5678_EF90u64;
     let mut next = || {
         state = state
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         state
     };
     for _ in 0..2_000 {
@@ -276,7 +276,7 @@ fn r4_tampered_clamp_heal_returns_the_wrong_window() {
     // window than the law's answer (bit 0 is dropped, bit 1 doubled).
     // The funnel never needs the heal: s=0 is exact by construction.
     let (lo, hi) = (0x8000_0000_0000_0001u64, 0xFFFF_FFFF_FFFF_FFFEu64);
-    let clamped = combine_two_shift(lo, hi, 0u32.max(1)); // the naive heal
+    let clamped = combine_two_shift(lo, hi, 1); // the naive heal
     let lawful = combine_funnel(lo, hi, 0);
     assert_ne!(
         clamped, lawful,

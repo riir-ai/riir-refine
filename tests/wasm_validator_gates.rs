@@ -43,6 +43,7 @@ fn uleb(mut n: u64) -> Vec<u8> {
         }
         out.push(b | 0x80);
     }
+    out.shrink_to_fit();
     out
 }
 

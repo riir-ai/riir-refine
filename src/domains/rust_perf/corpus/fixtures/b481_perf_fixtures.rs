@@ -1,4 +1,4 @@
-//! Batch 481 rust_perf fixture preflight — the magnitude tiered-MoE
+//! Batch 481 `rust_perf` fixture preflight — the magnitude tiered-MoE
 //! streamed-serving distill (Plan 460 / Research 494). Source:
 //! magnitudedev/magnitude @
 //! `328b2962a82bd199ff9a14c27915c971b7458e64` (Apache-2.0; T0 detached at
@@ -14,42 +14,42 @@
 #![allow(dead_code)]
 //!
 //! Arms (the four-arm discipline per rule):
-//! - f481_r1a  the TWO-REGIME PAIR arm: a regime-epoch price window
+//! - `f481_r1a`  the TWO-REGIME PAIR arm: a regime-epoch price window
 //!   refuses a read at a newer regime (None BY CONSTRUCTION) while a
 //!   content-keyed derived artifact SURVIVES the same sweep when its
 //!   content key still holds (kwemu's pole) — both correct, disjoint
 //!   regimes (G1 the pair).
-//! - f481_r1b  the fresh-window arm: a count at a newer regime starts a
+//! - `f481_r1b`  the fresh-window arm: a count at a newer regime starts a
 //!   fresh window (the stale samples never blend into the new regime).
-//! - f481_r1c  the tamper: a price table keyed WITHOUT the regime leaks
+//! - `f481_r1c`  the tamper: a price table keyed WITHOUT the regime leaks
 //!   a pre-resize price across a capacity resize (the defect arm — the
 //!   stale read must be OBSERVED, never clamped away).
-//! - f481_r2a  the raw-f64 reproducer: one advance across power-of-two
+//! - `f481_r2a`  the raw-f64 reproducer: one advance across power-of-two
 //!   steps loses 1 ULP in the difference (0.9999999999998863) while the
 //!   whole+frac shape stays exact — the source's own F-049 trick.
-//! - f481_r2b  the exactness arm: add's fractional carry + from_ratio's
+//! - `f481_r2b`  the exactness arm: add's fractional carry + `from_ratio`'s
 //!   whole/remainder composition stay exact; the whole-token invariant
 //!   holds through a mixed advance sequence.
-//! - f481_r2c  the tamper: a normalized-only frac clock (whole folded
+//! - `f481_r2c`  the tamper: a normalized-only frac clock (whole folded
 //!   into the fraction) drifts the same invariant (the defect arm).
-//! - f481_r3a  the one-shot prior arm: unmeasured reads the bound 1,
+//! - `f481_r3a`  the one-shot prior arm: unmeasured reads the bound 1,
 //!   the first outcome MEASURES it, and the row never returns to
 //!   unjudged across many empty epochs (rate + growing age held).
-//! - f481_r3b  the caller-bound arm: the unmeasured read is OPTION-
+//! - `f481_r3b`  the caller-bound arm: the unmeasured read is OPTION-
 //!   valued — the caller applies the bound, so a measured 0.0 and an
 //!   unmeasured key are distinguishable (the never silently-filled
 //!   contract).
-//! - f481_r3c  the tamper: the lazy silent-fallback resurrects the
+//! - `f481_r3c`  the tamper: the lazy silent-fallback resurrects the
 //    optimistic bound after measurement (the defect arm — the resurrected
 //!   prior is OBSERVED as the wrong live value).
-//! - f481_r4a  the expiry + two-sided read arm: the live read expires
+//! - `f481_r4a`  the expiry + two-sided read arm: the live read expires
 //!   to None past the staleness window while the raw judged history
 //!   stays readable (the honesty half).
-//! - f481_r4b  the reprobe arm: the fresh probe stands on its own
+//! - `f481_r4b`  the reprobe arm: the fresh probe stands on its own
 //!   verdict (no frozen-tally blend), the window backs off x2 clamped
 //!   [base, 8x base] while probes fall, and resets to base when one
 //!   stands.
-//! - f481_r4c  the tamper: a never-expiring table serves a frozen 0.0
+//! - `f481_r4c`  the tamper: a never-expiring table serves a frozen 0.0
 //!   live forever (the defect arm — the trap is OBSERVED).
 
 // ── f481_r1 models ──────────────────────────────────────────────────────

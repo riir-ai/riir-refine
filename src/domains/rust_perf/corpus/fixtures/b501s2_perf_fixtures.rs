@@ -1,4 +1,4 @@
-//! Batch 501 slice 2 rust_perf fixture preflight — the webgpu-virtual-
+//! Batch 501 slice 2 `rust_perf` fixture preflight — the webgpu-virtual-
 //! mesh transcription (Plan 479 / Research 507). Source: github.com/
 //! ericflo/webgpu-virtual-mesh @ `563e2b04` (Apache-2.0; LICENSE
 //! verified in-tree; quotes byte-verified at the clone 2026-12-12,
@@ -10,17 +10,17 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - f501s2_r1a  the header-cost model: 18 streams x 85 B of dynamic
+//! - `f501s2_r1a`  the header-cost model: 18 streams x 85 B of dynamic
 //!   table ≈ 1.5 KB per page vs the 42 B codebook-index record — the
 //!   ratio, the byte math over a 1000-page asset (the static posture
 //!   saves > 1 MB), and the cold single-page crossover honest (the
 //!   dynamic twin is smaller for a one-page asset).
-//! - f501s2_r1b  the two-regime gate: pages sampled around the
+//! - `f501s2_r1b`  the two-regime gate: pages sampled around the
 //!   training distribution keep the static codebook's escape rate
 //!   low; a drifting distribution (mass shifting to an
 //!   under-allocated symbol) drives the escape rate up ~10x and the
 //!   per-page escapes grow across the drift — the honest boundary.
-//! - f501s2_r2a  the coalescing model: the Skilling 3D Hilbert
+//! - `f501s2_r2a`  the coalescing model: the Skilling 3D Hilbert
 //!   transform self-checked over the 8^3 cube (roundtrip both
 //!   directions, bijection, every consecutive pair of ranks
 //!   grid-adjacent), then a free-camera diagonal walk's frustum fetch
@@ -31,43 +31,43 @@
 //!   SAME model): bridged totals 102 vs 193 and per-frustum max 8 vs
 //!   13, the per-frustum count inside the source's cited 11–17
 //!   ballpark.
-//! - f501s2_r2b  the self-contained slice: slots sized in O(1) from
+//! - `f501s2_r2b`  the self-contained slice: slots sized in O(1) from
 //!   the pre-declared decoded length BEFORE decode and decode fills
 //!   exactly it; mutating every OTHER page leaves page k's decode
 //!   unchanged; the planted cross-page-state decoder (page k's length
 //!   read from page k-1's record) is caught by the independence
 //!   oracle.
-//! - f501s2_r3a  the exact subset: the planner admits exactly what
+//! - `f501s2_r3a`  the exact subset: the planner admits exactly what
 //!   lands (the in-flight reserve + the peeled dead subtree + the
 //!   3.5x active swaps — 0 drops); the planted over-admitting
 //!   headroom guess (evictor's bar, no reserve) approves 6 where only
 //!   4 land — counted drops.
-//! - f501s2_r3b  the stricter-thresholds asymmetry: the evictor
+//! - `f501s2_r3b`  the stricter-thresholds asymmetry: the evictor
 //!   reclaims slot X (age 3/load 4 flight, age 2/load 3 cut) while
 //!   the admitter refuses to count it — both postures, the strictness
 //!   invariant exhaustively over age x loadAge x posture; the
 //!   per-block-size failure memo keeps a failed 5-block alloc from
 //!   poisoning a 4-block request (the one-global-flag plant caught).
-//! - f501s2_r3c  the posture table: the 2x2 fromPrevCam x isCut
+//! - `f501s2_r3c`  the posture table: the 2x2 fromPrevCam x isCut
 //!   stale-mark pair, the one-step looser cut admit pair, and the
 //!   1-wave teleport peel vs the per-level flight peel (a 3-level
 //!   dead subtree: 3 waves flight, 1 wave cut).
-//! - f501s2_r4a  the ping-pong model: a demand signal dipping every
+//! - `f501s2_r4a`  the ping-pong model: a demand signal dipping every
 //!   3rd frame over a stationary 24-frame window refetches the unit
 //!   8x un-pinned; with the epoch pin exactly one fetch; the
 //!   remove-the-pin mutation (stamp kept, guard removed) is caught by
 //!   the fetch counter.
-//! - f501s2_r4b  the epoch advance: the pin releases the moment the
+//! - `f501s2_r4b`  the epoch advance: the pin releases the moment the
 //!   camera genuinely moves (notify → epoch++ → the pinned unit
 //!   fetchable again — the pin is not a tombstone); the 24-frame
 //!   defer ladder precedes the stamp (stamped at exactly defer 24,
 //!   never earlier).
-//! - f501s2_r5a  the ring model: ONE map begin per frame for the
+//! - `f501s2_r5a`  the ring model: ONE map begin per frame for the
 //!   whole world vs N per-asset maps; the triple-buffer rotation
 //!   0/1/2; the offset slices verified (each asset's req/use at its
 //!   offsets); a mapping begun BEFORE the clear is discarded by the
 //!   epoch check; the keep-the-stale-map plant caught.
-//! - f501s2_r5b  the header-gated skip: an asset reporting zero
+//! - `f501s2_r5b`  the header-gated skip: an asset reporting zero
 //!   missing groups skips the dead req copy (its region stays zero,
 //!   the copied-words counter carries only the non-skipped assets);
 //!   the always-copy plant caught copying the stale garbage.
@@ -132,8 +132,8 @@ mod codec_r1 {
         pub fn next(&mut self) -> u64 {
             self.0 = self
                 .0
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             self.0 >> 33
         }
         pub fn below(&mut self, n: u32) -> u32 {
@@ -146,9 +146,9 @@ mod codec_r1 {
 mod hilbert_r2 {
     /// Skilling's transform — (x, y, z) -> distance along the 3D
     /// Hilbert curve (the galtay/hilbertcurve package's
-    /// distance_from_point, n = 3: inverse-undo excess work, gray
+    /// `distance_from_point`, n = 3: inverse-undo excess work, gray
     /// encode, MSB-first bit transpose). Self-checked exhaustively by
-    /// f501s2_r2a before it prices anything.
+    /// `f501s2_r2a` before it prices anything.
     pub fn rank_of(p: u32, x: u32, y: u32, z: u32) -> u32 {
         let mut pt = [x, y, z];
         let m = 1u32 << (p - 1);
@@ -193,7 +193,7 @@ mod hilbert_r2 {
         h
     }
 
-    /// the inverse: distance -> (x, y, z) (point_from_distance)
+    /// the inverse: distance -> (x, y, z) (`point_from_distance`)
     pub fn point_of(p: u32, h: u32) -> [u32; 3] {
         let total = 3 * p;
         let mut x = [0u32; 3];
@@ -346,9 +346,9 @@ mod slice_r2 {
     impl Pages {
         pub fn build(n: usize) -> Self {
             let mut bytes = Vec::new();
-            let mut off = Vec::new();
-            let mut len = Vec::new();
-            let mut dl = Vec::new();
+            let mut off = Vec::with_capacity(n);
+            let mut len = Vec::with_capacity(n);
+            let mut dl = Vec::with_capacity(n);
             for k in 0..n {
                 let payload_len = 20 + k;
                 off.push(bytes.len());
@@ -433,8 +433,7 @@ mod planner_r3 {
     pub fn stale_mark(from_prev_cam: bool, is_cut: bool) -> (u32, u32) {
         match (from_prev_cam, is_cut) {
             (true, true) => (1, 1),
-            (true, false) => (2, 3),
-            (false, true) => (2, 3),
+            (true, false) | (false, true) => (2, 3),
             (false, false) => (3, 4),
         }
     }
@@ -963,8 +962,7 @@ mod r2 {
             "f501s2_r2a the camera frustum coalesces under the Hilbert order",
             ok,
             &format!(
-                "roundtrip={} bounds={} bijective={} adjacent={} steps={steps} bridged_total(h={h_total},r={r_total}) bridged_max(h={h_max},r={r_max})",
-                roundtrip_ok, in_bounds, bijection, adjacent
+                "roundtrip={roundtrip_ok} bounds={in_bounds} bijective={bijection} adjacent={adjacent} steps={steps} bridged_total(h={h_total},r={r_total}) bridged_max(h={h_max},r={r_max})"
             ),
         );
     }
