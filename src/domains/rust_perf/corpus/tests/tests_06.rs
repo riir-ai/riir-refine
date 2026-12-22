@@ -831,6 +831,79 @@ fn batch365_goat_cells() {
     }
 }
 
+/// Batch 478 (Plan 457 T4b / Research 491) — the R1 GOAT cell, landed here
+/// AFTER the original queue (job 01a25987) died at rig worktree setup —
+/// submitted without the sprint!326 mirror declaration and never ran; the
+/// pre-registered ladder had no result to bind. THE PRE-REGISTERED LADDER
+/// (verdict session 04b7dde9, C2/C3 binding): dyadic values keep the sum
+/// exact in any addition order; bars = win-or-tie at the >=4-thread arms
+/// (the CAS-retry contention point — erosion there lands TWO-REGIME per
+/// C2, never silently) + single-thread no-regression; outcomes
+/// BENCHABLE / two-regime (C2) / NotBenchable-by-model (the Batch-136
+/// class). The single-thread arm asserts the no-regression floor; the
+/// >=4-thread arms print the ladder and assert only win-or-tie — a loss
+/// there is a VERDICT (two-regime, recorded in the rule's notes by the
+/// landing lane), not a test failure. SLOW (spawns a cargo build + run
+/// per size x2 for the determinism leg):
+/// `cargo test -p riir-refine --lib --features rust_perf_bench batch478_r1_goat
+/// -- --ignored --nocapture` on the QUIET EXCLUSIVE rig (C3; bench_preflight
+/// PROVENANCE quoted beside the numbers).
+#[cfg(feature = "rust_perf_bench")]
+#[test]
+#[ignore = "slow: spawns cargo build+run per size x2 (temp bench crates); quiet-exclusive rig only (C3)"]
+fn batch478_r1_goat_cell() {
+    let corpus = build_perf_seed_corpus();
+    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
+    let rid = "histogram-observe-atomic-cells-cas-sum";
+    let e = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == rid)
+        .unwrap_or_else(|| panic!("batch-478 rule '{rid}' missing"));
+    let spec = e.bench_spec.as_ref().expect(
+        "batch-478 R1 carries its pre-registered spec (sizes are THREAD counts; C2's >=16 arm in)",
+    );
+    let (results, deterministic) = validator
+        .run_bench_with_determinism(rid, spec, 2)
+        .unwrap_or_else(|err| panic!("batch-478 '{rid}' bench failed: {err}"));
+    assert!(
+        deterministic,
+        "batch-478 '{rid}' alloc axis must be two-run stable"
+    );
+    let mut contented_win_or_tie = 0;
+    let mut contented_loss = 0;
+    let mut single_thread_no_regression = true;
+    for r in &results {
+        println!(
+            "batch-478 {rid}: threads={:>3} buggy={:>10}ns fixed={:>10}ns speedup={:.2}x allocs {}->{} outcome={:?}",
+            r.size, r.buggy_ns, r.fixed_ns, r.speedup, r.buggy_allocs, r.fixed_allocs, r.outcome
+        );
+        if r.size == 1 {
+            // The no-regression floor: the atomic shape must not LOSE on a
+            // single observer (the uncontended arm).
+            if r.outcome == crate::domains::rust_perf::bench::SizeOutcome::Slower {
+                single_thread_no_regression = false;
+            }
+        } else if r.size >= 4 {
+            match r.outcome {
+                crate::domains::rust_perf::bench::SizeOutcome::Faster
+                | crate::domains::rust_perf::bench::SizeOutcome::Tie => contented_win_or_tie += 1,
+                crate::domains::rust_perf::bench::SizeOutcome::Slower => contented_loss += 1,
+            }
+        }
+    }
+    let contented_total = contented_win_or_tie + contented_loss;
+    println!(
+        "batch-478 ladder: contented arms win-or-tie {contented_win_or_tie}/{contented_total} (>=4 threads), single-thread no-regression={single_thread_no_regression} — BENCHABLE iff all-win-or-tie + floor; any contented loss = the C2 two-regime verdict, recorded never asserted-away"
+    );
+    assert!(
+        single_thread_no_regression,
+        "batch-478 '{rid}' floor: single-thread no-regression (the uncontended arm must not lose)"
+    );
+    // C2's two-regime class is a VERDICT the landing lane records — the
+    // cell prints it and only the floor is a hard failure.
+}
+
 /// Batch 368 (Plan 382 / Research 414) — the GOAT cell for the batch's
 /// benchable lead, at the plan's pre-registered bar: `ParetoDominant` (the
 /// bytes-written/alloc axis is the claimed axis — the clone arm models the
