@@ -19042,7 +19042,7 @@ fn batch249_slice3_rust_perf_riders() {
     let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
     assert_eq!(
         corpus.entries.len(),
-        736, // Batch 598 adds two anemll rules in entries_199 (Plan 592 / Research 598); Batch 565's two NeuralSplice rules (entries_198), Batch 580's two infire rules (entries_197) and Batch 564's two tokenizer rules (entries_196) landed before them.
+        738, // Batch 599 adds two vLLM-eviction rules in entries_200 (Plan 591 / Research 597); Batch 598's two anemll rules (entries_199), Batch 565's two NeuralSplice rules (entries_198), Batch 580's two infire rules (entries_197) and Batch 564's two tokenizer rules (entries_196) landed before them.
         "unexpected rust_perf corpus size while checking the three riders"
     );
     let riders: [(&str, &[&str]); 3] = [

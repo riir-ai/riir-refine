@@ -1,6 +1,6 @@
 # Research 597: vLLM PR #75697 reasoning-aware Mamba prefix-cache eviction — distill verdict
 
-**Status:** DISTILLED — pending owner decision
+**Status:** RECORD — LANDED as Batch 599 (plan 591, the landing commit carries the record; T0 re-pin HEAD == `1c17655286` EXACT two-pin delta empty, 17/17 quotes byte-verified, `template_reasoning.py` read in full C2-clean, P113 OPEN-draft unchanged, C3 fold test run: R2 survives separate — pool landed 2 rules + 2 faces)
 
 > **Source:** [vLLM PR #75697](https://github.com/vllm-project/vllm/pull/75697) "[Core][Mamba] Reasoning-aware eviction for Mamba prefix caching" — **DRAFT**, author Thomas Parnell (tdoublep, IBM Research Zurich), RFC [#75847](https://github.com/vllm-project/vllm/pull/75847) the design record. **Pinned at PR head `1c17655286c6096fbf3070a3d382099858a05d2f`** (base `e96f2ae0`; 16 files, +1241/−81; `mergeable_state: dirty` / needs-rebase at verdict time; created 2026-12-18, updated 2026-12-21). Apache-2.0.
 > **Inspected:** 2026-12-23 — the full patch read via the GitHub files API at the pinned head: `vllm/v1/core/block_pool.py` (+14/−6, `refresh_blocks`), `vllm/v1/core/single_type_kv_cache_manager.py` (+265/−70, the policy + `_lineage`), `vllm/entrypoints/openai/chat_completion/template_reasoning.py` (+253 new, the probe — body UNREAD at verdict, plan T0 row), plumbing (sampling_params, protocols, parser adapters). No `.raw` clone this pass — the batch T0 re-clones at the pin for byte-verify per the standing law.
@@ -89,6 +89,10 @@ The rust_perf caching family deepens by one axis (eviction re-prioritization bes
 4. `template_reasoning.py` body UNREAD at verdict (the probe's 253 lines) — plan T0 row; nothing cites it in fixed_code.
 5. Chain-base generality: tool-loop vocabulary is chat-specific — C3 forces the general first-divergence-point form; if the T0 read finds R2 inseparable from MambaManager, it folds into R1 and the batch becomes 1 rule + faces.
 6. python3.12-class `hash(tuple(...))` tail_hash is a PYTHON-hash equality check inside an exact-prefix protocol (the block-hash chain carries the load; the tail hash is a cheap reject) — the Rust fixture must not present it as cryptographic; noted for the authoring lane.
+
+## Landing (Batch 599)
+
+LANDED 2026-12-23 (zed-e64126d0@amo): rust_perf 736→738 (`entries_200` — R1 + R2, both caching, suggestion-only NotBenchable-by-domain; F1 count-neutral face folded on R1; F2 count-neutral face on entries_129's host); fixtures b591 16/16 standalone debug AND -O; count web one-landing; retrieval floors HELD; `.raw/vllm-pr75697` torn down at landing.
 
 ## Queue slot
 
