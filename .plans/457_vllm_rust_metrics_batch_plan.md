@@ -1,6 +1,6 @@
 # Plan 457 — Batch 478: the vllm Rust metrics write-path transcription
 
-**Status:** EXECUTED — batch landed; the R1 GOAT cell QUEUED on bmo (job 01a25987, exclusive lane behind the foreign i1272 exclusive; the pre-registered ladder binds at its result)
+**Status:** EXECUTED — batch landed; the R1 GOAT cell RE-QUEUED on bmo (job **01a29fe0-5764-74f0-a2d5-87d85b93e657**, 2026-12-23T22:5x+07, exclusive + mirror declared + notify wired; the original 01a25987 died at worktree setup — submitted WITHOUT the sprint!326 mirror declaration, never ran, no result to bind; the cell now exists as the landed #[ignore]d test `batch478_r1_goat_cell` at `70a27929`, the batch365/368 pattern; the ladder binds at 01a29fe0's result)
 
 - [x] T0 — re-clone `.raw/vllm` (blobless sparse `rust/` subtree) at the CURRENT tip; **re-pin**: tip == the verdict pin `2ef14f90f01ff9db39141c957f6935e6480ea898` EXACT (EMPTY two-pin diff on `rust/src/metrics` — upstream unmoved); license re-verified (Apache-2.0); every Research-491 quote byte-verified at the pin (the verbatim blocks); T0b residue READ (offloading.rs L136-443 the 49-entry static DEFINITIONS table + L655-859 tests — mechanism-light, nothing new; the offloading tests' doc comment confirms F2's drop semantics).
 - [x] T1 — dedup re-verification at landing HEAD, 3+ vocabularies per candidate (all zero-owner re-confirmed; entries_88's staged bool-impostor row still staged — R2's adjacent-cite stands).
