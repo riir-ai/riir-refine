@@ -2,7 +2,8 @@
 
 **Status:** OPEN — the fix-lane stores went cold before the December corpus growth; the sweep is unstarted. Owner ask 2026-12-20 ("the corpus grew so it should re-refine fix all over the repo").
 
-**Claimed:** zed@amo (GLM 5.3 Flash), 1797735710, expires 2026-12-22T03:01:50+00:00
+**Claimed:** zed@amo (GLM 5.3 Flash), 1797898533, expires 2026-12-24T00:42:13+00:00
+**Claim renewal 1 (sweep resume, post-299-gate):** zed@amo (GLM 5.3 Flash), was epoch 1797735710 exp 2026-12-22T03:01:50+00:00 — renewed UNEXPIRED 2026-12-22T00:45Z as the sweep resumes: the Issue 299 gate cleared (T2/T3 rollback test f530e515, parent guard 4c5347c0, amo job e9568cb4 passed, three pruner paths clean; 299 CLOSED 826f492a with pruner files verified restored). Sweep binary verified post-guard: cargo-refine 0.6.0 build 3f1dcbad2f14 (2026-12-21, contains f530e515). Box gate at booking: amo load 9.4/30 with 4 managed jobs live + disk 44 GB free (<100 GB floor, SDXC1TB unmounted) — the fix legs run under `--exclusive` (waits for quiet) with one repo's isolated target at a time torn down per repo; the dry leg is shared-class.
 
 ## The finding (evidence, measured 2026-12-20 on amo)
 
@@ -39,7 +40,7 @@ Every repo in the order above has a same-day fix commit (or a filed residue issu
 
 ## Progress
 
-- [ ] riir-infer — dry + fix + residue — job `01a29180-7406` CANCELLED before start (2026-12-20 ~04:20Z): **sweep GATED on Issue 299 T2+T3** — the fix lane writes into path-dep siblings (`../katgpt-rs` live) and its compile gate did not revert them; re-queue only after the scope guard lands + cargo-refine reinstalled, and still run under `--mirror katgpt-rs@<sha>` as belt-and-braces
+- [ ] riir-infer — dry + fix + residue — job `01a29180-7406` CANCELLED before start (2026-12-20 ~04:20Z): **sweep GATED on Issue 299 T2+T3** — the fix lane writes into path-dep siblings (`../katgpt-rs` live) and its compile gate did not revert them; re-queue only after the scope guard lands + cargo-refine reinstalled, and still run under `--mirror katgpt-rs@<sha>` as belt-and-braces. **GATE CLEARED 2026-12-22T00:12Z (299 holder codex-315fca73c257@m3): T2/T3 rollback f530e515 + guard 4c5347c0 + amo job e9568cb4 PASS — sweep RESUMING under the same `--mirror katgpt-rs@<sha>` belt-and-braces; dry leg booked first (shared), fix leg `--exclusive` after adjudication.**
 - [ ] riir-train — dry + fix + residue
 - [ ] riir-ai — dry + fix + residue
 - [ ] riir-rethink — dry + fix + residue
