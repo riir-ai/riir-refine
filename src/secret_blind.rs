@@ -739,7 +739,14 @@ fn is_env_name_value(span: &str, f: &Finding) -> bool {
     let Some(eq) = head.rfind('=') else {
         return false;
     };
-    declaration_ident(&head[..eq]).is_some_and(|lower| lower.ends_with("_env"))
+    declaration_ident(&head[..eq]).is_some_and(|lower| {
+        lower.ends_with("_env")
+            // The `ENV_*`-prefix / `*_ENV_*` naming convention (measured:
+            // riir-ai `ENV_API_KEY: &str = "CWM_GEMINI_API_KEY"`, the i1369
+            // triage) — same env-contract class as the `_env` suffix.
+            || lower.starts_with("env_")
+            || lower.contains("_env_")
+    })
 }
 
 /// Blind a file's text: every finding's bytes replaced by the scanner's
@@ -1319,17 +1326,20 @@ mod tests {
     const RANDOM_HEX_64: &str = "9f2c7a4e1b8d3f6a0c5e2b9d7f4a1c8e3b6d9f2c7a4e1b8d3f6a1b2c3d4e5f60";
     const RANDOM_B64: &str = "qP7mZ2xQvN4kR9tLwY3jH6sD1fG5aX0bE8cU2iO4pT7nM9rK";
 
-    /// (i) env-name-value consts — the four live lane sites' shape.
+    /// (i) env-name-value consts — the four live lane sites' shape, plus
+    /// the `ENV_*`-prefix naming convention (the i1369 triage's
+    /// `ENV_API_KEY` class).
     #[test]
     fn p75_env_name_consts_are_suppressed() {
         let t = concat!(
             "pub const TOKEN_ENV: &str = \"PPLX_API_KEY\";\n",
             "pub const API_KEY_ENV: &str = \"PAW_API_KEY\";\n",
             "pub const TOKEN_ENV: &str = \"CLEF_API_TOKEN\";\n",
+            "pub const ENV_API_KEY: &str = \"CWM_GEMINI_API_KEY\";\n",
         );
         let out = scan_file_with_pins(t);
         assert!(out.findings.is_empty(), "{:?}", out.findings);
-        assert_eq!(out.digest_pins.len(), 3);
+        assert_eq!(out.digest_pins.len(), 4);
     }
 
     /// (i) negatives: the AND must hold both ways.
@@ -1342,6 +1352,13 @@ mod tests {
         // end _env (the scanner needs a secret segment to fire at all).
         let t2 = "pub const TOKEN_NAME: &str = \"ADMIN_ACCESS_LEVEL_9\";\n";
         assert!(!scan_file(t2).is_empty(), "non-_env binding must fire");
+        // Lowercase value on an ENV_-prefix binding — the binding arm's
+        // widening never suppresses a non-NAME value (the AND holds).
+        let t3b = "pub const ENV_API_KEY: &str = \"pplx-live-key-01\";\n";
+        assert!(
+            !scan_file(t3b).is_empty(),
+            "lowercase value on ENV_ binding must fire"
+        );
         // Lowercase value on an _env binding.
         let t3 = "pub const TOKEN_ENV: &str = \"pplx-live-key-01\";\n";
         assert!(!scan_file(t3).is_empty(), "lowercase value must fire");
