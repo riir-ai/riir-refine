@@ -1,5 +1,7 @@
 # Plan 592 — anemll-forge qwen4-35B mining batch (Research 598)
 
+**Claimed:** zed@amo, 1797969998, expires 2026-12-24T20:06:00Z
+
 - [ ] Batch 598 authoring — `Anemll/anemll-forge @ 3a819580db328afd434e47f4c13a9ceea9d0c07e` (MIT, branch `qwen4-35B`, 350-commit delta past the B376 pin `fe8de185`). Verdict: YES B− multi-domain (kernel_opt ×3, rust_perf ×2, ane ×2) + 9 faces + 1 kin note, all suggestion-only. Claude verdict **AGREE r1 w/ conditions, folded** (session `cabddffb-d2cf-422d-ace1-02a38c6c7fce`, 2026-12-23; recorded, no owner gate). Research note: `.research/598_anemll_forge_qwen4_35b.md`. Docs LANDED one commit `5a8a96ed` (note + plan + highwaters + queue row, 2026-12-22T18:01Z); T1 first-pass re-grep + the three cousin reads DISCHARGED 2026-12-23 (see T1 sub-items — all 7 candidates CLEAN, 4 new kins named, gpu_184 R5 adjudication RULE-STANDS); clone `.raw/anemll-forge-q4` KEPT until batch landing (T10), then `rm`.
 
 ## Tasks
