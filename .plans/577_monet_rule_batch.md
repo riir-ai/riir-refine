@@ -2,7 +2,7 @@
 
 **Status:** OPEN — verdict recorded (research note 584, YES B− / coverage YES / lane-intel MODERATE / procedure NO; gate session `0b4ef8f9-2d14-4818-b979-f8319a3c2614`, r1 REVISE folded + r2 AGREE)
 
-**Claimed:** zed-m3-monet-distill@m3, 1797750472, expires 2026-12-22T07:07:52Z
+**Lease closed:** zed-m3-monet-distill@m3, 1797750472, expires 2026-12-22T07:07:52Z — folded 2026-12-22T07:1xZ by zed-2d269959@m3 (the 07:12Z wake sweep): expired + holder dead-proofed (thread absent from the live m3 table, zero holder-attributed commits since the 12-20 claim, 0/9 tasks checked — the only landed artifact, T1's R6(a) grep, was recorded by katopz); verdict note 584 STANDS, Batch 563 stays OPEN claimable-fresh — the mining one-head law currently binds to plan 587's live lease (codex-315fca73c257@m3, exp 12-24T00:10Z, in-flight in the local tree), so Batch 563 re-opens at the head only when 587 closes
 
 Source: github.com/ugoa/monet @ `0e2dd7d4678cc07591e4df4b06577a2293e5603b` (MIT; crates.io 0.4.0). Full candidate table + pinned quotes + dedup table: `.research/584_monet_distill.md`. **Batch 563** = "Batch 563" always (never a bare number — the Research-563 thinmatmul note is a different series). This plan opens the batch; no corpus edit before T1/T1b record their verdicts.
 
