@@ -1,6 +1,6 @@
 # Issue 304 — the sweep lane's toolchain-relative no-op revert needs a compile-check gate before the verdict
-
 **Status:** OPEN — filed 2026-12-22 (zed-4b8c4af7@amo, from katgpt-rs-cd@amo's intake routing; filer zed-636779ab@amo the i1351 lane). The intake row lives in `.distill/001_mining_queue_snapshot.md` §Post-mining intake (2026-12-22T21:2xZ, row 2).
+**Claimed:** codex-5af589a1e592@amo, 1798003589, expires 2026-12-25T05:26:29Z
 
 ## The defect (measured, riir-ai `deeb046232` 00:15Z today)
 
