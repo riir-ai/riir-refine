@@ -1996,7 +1996,14 @@ fn gate_allows(b: &LoadBill, free_ram_now: u64, wired_floor: u64) -> Result<(), 
                  shape class entirely. ANE-side notes: sub-byte ANE weights are a NO-GO on the \
                  compile path (int4/sub-byte constexpr forms fail on macOS 26.x aned, bisected) \
                  so the copy is int8 by construction and the growth is structural; probe convs \
-                 need ROWS>=32. Regime: accelerator load/build admission gates (ANE/CoreML, \
+                 need ROWS>=32. DATED ANNOTATION 2026-12-23: REGIME-SCOPED — the NO-GO binds \
+                 the macOS 26.x compile path + third-party conversion routes; Google's \
+                 first-party LiteRT-LM Core AI ANE-dispatch backend ran an INT4 per-channel \
+                 QAT build whole-graph on ANE under macOS 27.2.1 (pratikgx/local-ai-field-notes \
+                 notes/2026-12-22-gemma-4-e2b-coreai.md, CC BY 4.0; ane prefill 1.86x / \
+                 decode ~0.5x GPU) — a dated annotation, never a corroboration (the \
+                 conversion-route negative — plain PTQ int4 left 386 of 464 ops on the CPU — \
+                 still binds those). Regime: accelerator load/build admission gates (ANE/CoreML, \
                  NPU containers, quantized-pack loaders). ANTI-REGIME: a runtime that serves \
                  shards in place with no conversion and no per-slot KV (the shard IS the \
                  footprint — then file sizing is exact); budgets with an external hard floor \
