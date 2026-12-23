@@ -1,6 +1,7 @@
 # 305 — track the three pre-existing all-features clippy reds
 
 **Status:** OPEN — filed by the Batch 601 authoring lane (the landing verdict's condition: "file or cite an issue for them").
+**Claimed:** zed-amo-i305-clippy@amo, 1798039284, expires 2026-12-25T15:21:24Z
 
 - [ ] T1 fix `collapsible_if` ×2 in `src/domains/sec/proposers/secret_file_create.rs:172` + `src/domains/unbounded_read.rs:785` (the `if` inside the outer `match` arm collapses; mechanical).
 - [ ] T2 fix the third red (the doc-quote line without `>` marker class in `tests_06.rs:845` — the batch478 doc-comment continuation; a `>` prefix or reflow).
