@@ -781,17 +781,16 @@ impl<'ast> Visit<'ast> for ReadScout<'_> {
                     }
                 }
             }
-            Expr::Call(c) if let Expr::Path(p) = c.func.as_ref() => {
-                if p.path
-                    .segments
-                    .last()
-                    .is_some_and(|s| matches!(s.ident.to_string().as_str(), "read" | "read_exact"))
-                {
-                    if let Some(first) = c.args.first() {
-                        if let Some(id) = strip_refs_to_ident(first) {
-                            if self.state.untrusted.contains(&id) && self.found.is_none() {
-                                *self.found = Some(id);
-                            }
+            Expr::Call(c)
+                if let Expr::Path(p) = c.func.as_ref()
+                    && p.path.segments.last().is_some_and(|s| {
+                        matches!(s.ident.to_string().as_str(), "read" | "read_exact")
+                    }) =>
+            {
+                if let Some(first) = c.args.first() {
+                    if let Some(id) = strip_refs_to_ident(first) {
+                        if self.state.untrusted.contains(&id) && self.found.is_none() {
+                            *self.found = Some(id);
                         }
                     }
                 }

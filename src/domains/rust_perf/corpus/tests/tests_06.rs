@@ -841,12 +841,12 @@ fn batch365_goat_cells() {
 /// C2, never silently) + single-thread no-regression; outcomes
 /// BENCHABLE / two-regime (C2) / NotBenchable-by-model (the Batch-136
 /// class). The single-thread arm asserts the no-regression floor; the
-/// >=4-thread arms print the ladder and assert only win-or-tie — a loss
+/// \>=4-thread arms print the ladder and assert only win-or-tie — a loss
 /// there is a VERDICT (two-regime, recorded in the rule's notes by the
 /// landing lane), not a test failure. SLOW (spawns a cargo build + run
 /// per size x2 for the determinism leg):
 /// `cargo test -p riir-refine --lib --features rust_perf_bench batch478_r1_goat
-/// -- --ignored --nocapture` on the QUIET EXCLUSIVE rig (C3; bench_preflight
+/// -- --ignored --nocapture` on the QUIET EXCLUSIVE rig (C3; `bench_preflight`
 /// PROVENANCE quoted beside the numbers).
 #[cfg(feature = "rust_perf_bench")]
 #[test]
