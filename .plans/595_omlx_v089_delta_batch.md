@@ -1,6 +1,8 @@
 # Plan 595 — omlx v0.8.9 delta batch (Research 601)
 
-**Status:** STAGED — UNCLAIMED (authoring lane claims per the lease law before the first corpus edit; the push is the arbiter)
+**Status:** CLAIMED — authoring (T0–T8) in flight on amo
+
+**Claimed:** zed-amo-i595-author@amo, 1798033606, expires 2026-12-25T13:46:46+00:00
 
 Source: jundot/omlx `v0.8.9` = `7053ba8ec993290e17856c317e184a20a4a016f7`, Apache-2.0. Controlling record: `.research/601_omlx_v089_delta_distill.md` (verdict gate session `6bcf8e17-c123-44c6-b2db-4780f2df8b04`, round 1 AGREE). 6th window on the family — prior coverage B84/B94/B114/B543 (see 601 §prior coverage).
 
