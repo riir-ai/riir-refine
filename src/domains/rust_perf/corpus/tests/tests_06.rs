@@ -7996,3 +7996,104 @@ fn batch565_faces_land_on_owners() {
         );
     }
 }
+
+/// Batch 601 — the omlx v0.8.9 delta `rust_perf` half (Plan 595 /
+/// Research 601): the three rules land with their categories, notes and
+/// parse; all decision-content (`bench_spec` None). Source:
+/// jundot/omlx tag v0.8.9 @ 7053ba8ec993290e17856c317e184a20a4a016f7
+/// (Apache-2.0, clone verified at the pin this batch).
+#[test]
+fn batch601_rules_present_and_parse() {
+    let corpus = build_perf_seed_corpus();
+    for (id, category) in [
+        (
+            "persistent-chain-store-evicts-leaves-child-count-gated",
+            "caching",
+        ),
+        ("stream-copy-piecewise-ends-before-next-piece", "io"),
+        ("copy-window-scales-with-verifier-capacity", "caching"),
+    ] {
+        let mut matches = corpus.entries.iter().filter(|r| r.rule_id == id);
+        let rule = matches.next().expect("missing Plan 595 rule");
+        assert!(matches.next().is_none(), "duplicate {id}");
+        assert_eq!(rule.category, category);
+        let notes = rule.context_notes.as_deref().unwrap_or_default();
+        for needle in [
+            "NotBenchable-by-domain",
+            "7053ba8ec993290e17856c317e184a20a4a016f7",
+            "Batch 601 / Plan 595 / Research 601",
+        ] {
+            assert!(
+                notes.contains(needle),
+                "batch-601 {id} missing needle: {needle}"
+            );
+        }
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(rule.bench_spec.is_none(), "{id} is decision-content");
+    }
+    // R2's mandatory adjudication names + the #6677 compose cite
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "persistent-chain-store-evicts-leaves-child-count-gated")
+        .expect("R2 present");
+    let notes = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "evict-running-request-tail-first-protect-prefix",
+        "two-class-eviction-unleased-before-leased",
+        "cache-restore-adopt-or-drop-whole-entry",
+        "popitem(last=False)",
+    ] {
+        assert!(notes.contains(needle), "R2 missing adjudication: {needle}");
+    }
+    // R3's two-regime pair names
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "stream-copy-piecewise-ends-before-next-piece")
+        .expect("R3 present");
+    let notes = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "copy-plan-coalesces-contiguous-regions",
+        "io-completion-batch-padded-to-interrupt-threshold",
+    ] {
+        assert!(notes.contains(needle), "R3 missing regime pair: {needle}");
+    }
+    // R4's fallback-did-not-fire read + the host cites
+    let r4 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "copy-window-scales-with-verifier-capacity")
+        .expect("R4 present");
+    let notes = r4.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "copy-drafts-verified-never-trusted-single-request-steps",
+        "verify-width-named-scalars-supported-width-list",
+        "FALLBACK DID NOT FIRE",
+    ] {
+        assert!(notes.contains(needle), "R4 missing adjudication: {needle}");
+    }
+}
+
+/// Batch 601 — the `rust_perf` face host keeps its face token (F1 on the
+/// `entries_171` transform-settings owner).
+#[test]
+fn batch601_face_lands_on_owner() {
+    let corpus = build_perf_seed_corpus();
+    let host = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "transform-settings-in-content-cache-key")
+        .expect("face host present");
+    let notes = host.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("FACE (Batch 601, Plan 595 / Research 601, count-neutral"),
+        "the numerics-revision face must ride the transform-settings host"
+    );
+    assert!(
+        notes.contains("compute_block_hash"),
+        "the face must cite the omlx site"
+    );
+}

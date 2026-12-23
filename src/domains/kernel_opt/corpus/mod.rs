@@ -2031,6 +2031,7 @@ mod entries_gpu_22;
 mod entries_gpu_220;
 mod entries_gpu_221;
 mod entries_gpu_222;
+mod entries_gpu_223;
 mod entries_gpu_23;
 mod entries_gpu_24;
 mod entries_gpu_25;
@@ -2309,6 +2310,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_220::entries());
     entries.extend(entries_gpu_221::entries());
     entries.extend(entries_gpu_222::entries());
+    entries.extend(entries_gpu_223::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -2424,17 +2426,30 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
     (
         KernelCategory::MemoryAccess,
         "A: memory access patterns",
-        // Batch 598 (Plan 592 / Research 598, the anemll qwen4-35B batch):
-        // va-boundary-guard-band-buffer-placement — the 2 GiB VA-boundary
-        // guard-band law: Apple7 MPSMatrixMultiplication silently corrupts
-        // (NaNs) when any input/output MTLBuffer crosses or nears a 2 GiB
-        // GPU VA boundary; the guard tests (a0>>31)!=(a1>>31) (crossing
-        // span), masks 0x7fffffff, refuses hi > 0x80000000 − kGuard with
-        // kGuard = 32 MiB, applies ONLY to buffers len < 512 MiB (larger
-        // spans disclosed unguarded), the !TARGET_OS_IPHONE realloc loop
-        // capped at 16 tries; silent-wrong class, NotBenchable (correctness
-        // at vendor-driver VA layout), fixture = placement-refusal G1.
+        // Batch 601 (Plan 595 / Research 601, the omlx v0.8.9 delta):
+        // group-chunk-layer-sweep-amortizes-streamed-weight-loads — the
+        // chunk-group weight-load amortization law: hold the K chunk
+        // activation states, sweep streamed layers LAYER-MAJOR over the
+        // group ('Run consecutive chunks, each layer on all of them
+        // before the next layer'), so each streamed layer's weights move
+        // once per group instead of once per chunk; the group width is
+        // derived from measured per-token activation growth against the
+        // stage budget (`job.group = fits`), never a constant; output
+        // bit-identical by construction (the schedule moved, not the ops);
+        // NotBenchable-by-domain (streamed-prefill wall clock), fixture =
+        // move-count amortization G1.
         &[
+            "group-chunk-layer-sweep-amortizes-streamed-weight-loads",
+            // Batch 598 (Plan 592 / Research 598, the anemll qwen4-35B batch):
+            // va-boundary-guard-band-buffer-placement — the 2 GiB VA-boundary
+            // guard-band law: Apple7 MPSMatrixMultiplication silently corrupts
+            // (NaNs) when any input/output MTLBuffer crosses or nears a 2 GiB
+            // GPU VA boundary; the guard tests (a0>>31)!=(a1>>31) (crossing
+            // span), masks 0x7fffffff, refuses hi > 0x80000000 − kGuard with
+            // kGuard = 32 MiB, applies ONLY to buffers len < 512 MiB (larger
+            // spans disclosed unguarded), the !TARGET_OS_IPHONE realloc loop
+            // capped at 16 tries; silent-wrong class, NotBenchable (correctness
+            // at vendor-driver VA layout), fixture = placement-refusal G1.
             "va-boundary-guard-band-buffer-placement",
             // Batch 558 (Plan 572 / Research 578): the coldwave engine
             // transcription — order-preserving compaction (the prefix-scan

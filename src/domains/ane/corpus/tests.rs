@@ -1257,3 +1257,29 @@ fn b530_omarchy_ane_rules_present() {
         assert!(notes.contains("@ "));
     }
 }
+
+/// Batch 601 — the CUDA-upload-ring sibling face lands on the
+/// iosurface mutable-weights owner (Plan 595 / Research 601, the omlx
+/// v0.8.9 delta, #6925's `take()` in-place rebind + the `begin()` guard).
+#[test]
+fn batch601_face_present_on_iosurface_owner() {
+    let corpus = build_ane_seed_corpus();
+    let host = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "iosurface-variable-weights-mutable-without-recompile")
+        .expect("iosurface owner present");
+    let notes = host.context_notes().expect("iosurface notes");
+    assert!(
+        notes.contains("FACE (Batch 601, Plan 595 / Research 601, count-neutral"),
+        "the upload-ring sibling face must ride the iosurface owner"
+    );
+    assert!(
+        notes.contains("reading an upload buffer on the CPU moved it"),
+        "the face must carry the begin() exactness guard quote"
+    );
+    assert!(
+        notes.contains("array[...] = weights"),
+        "the face must carry the in-place rebind quote"
+    );
+}

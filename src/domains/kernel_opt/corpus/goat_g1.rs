@@ -167,8 +167,10 @@ pub fn expected_corpus_files() -> Vec<String> {
     // holding); the range bumps with the module. Batch 565 (Plan 588 /
     // Research 594): entries_gpu_221 joins AT LANDING (the NeuralSplice
     // kernel half — the capability-delegation rule). Batch 598 (Plan 592 / Research 598):
-    // entries_gpu_222 joins AT LANDING — the discipline holding.
-    for n in 1..=222 {
+    // entries_gpu_222 joins AT LANDING — the discipline holding. Batch
+    // 601 (Plan 595 / Research 601): entries_gpu_223 joins AT LANDING
+    // (the omlx v0.8.9 delta — the discipline holding).
+    for n in 1..=223 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -559,6 +561,9 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         // LANDING (the anemll qwen4-35B kernel half — the discipline
         // holding).
         entries_gpu_222,
+        // Batch 601 (Plan 595 / Research 601): entries_gpu_223 joins AT
+        // LANDING (the omlx v0.8.9 delta — the discipline holding).
+        entries_gpu_223,
         entries_gpu_217,
         entries_gpu_37,
         entries_gpu_36,
@@ -1485,7 +1490,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 223); // Numbered modules plus popcorn (222 numbered + popcorn; entries_gpu_222 at Batch 598 — the discipline holding).
+        assert_eq!(names.len(), 224); // Numbered modules plus popcorn (223 numbered + popcorn; entries_gpu_223 at Batch 601 — the discipline holding).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));

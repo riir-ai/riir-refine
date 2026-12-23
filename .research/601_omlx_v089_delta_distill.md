@@ -1,6 +1,6 @@
 # Research 601 — jundot/omlx v0.8.9 delta distill (return visit #6)
 
-**Status:** DISTILLED — Claude verdict **AGREE r1** (delegated-owner verdict session `6bcf8e17-c123-44c6-b2db-4780f2df8b04`, 2026-12-23; recorded per the 2026-11-11 gating law — no owner gate; batch proceeds via `.plans/595`, claimed by the authoring lane `zed-amo-i595-author@amo`).
+**Status:** LANDED — Claude verdict **AGREE r1** (delegated-owner verdict session `6bcf8e17-c123-44c6-b2db-4780f2df8b04`, 2026-12-23; recorded per the 2026-11-11 gating law — no owner gate) + the landing verdict **AGREE r1** (session `b601-landing`; the landing folded the staged pool: 4 rules — R1 kernel `entries_gpu_223` + R2/R3/R4 rust_perf `entries_201` — + faces F1–F5/F7 on their owners + the F6 staged-feed row; the thin rows C+/drop-lean resolved KEEP-LEAN-as-evidence, never rules; the pre-registered R4 face fallback did NOT fire — the T0 read found the capacity coupling separable from B427's single-request scoping). Landing record: the batch commit on develop; `.plans/595` closed.
 
 - **Source:** https://github.com/jundot/omlx/releases/tag/v0.8.9 — tag pin `v0.8.9` = commit `7053ba8ec993290e17856c317e184a20a4a016f7` (lightweight tag → commit object; verified via ls-remote + clone checkout). Apache-2.0, LICENSE verified at the pin.
 - **Inspected:** 2026-12-23, amo, zero cargo, zero GPU. Blobless clone `.raw/omlx`, checkout at `7053ba8e`; teardown at the recording commit (re-clone + re-pin at the authoring lane's T0 — the repo moves fast, ~263 non-merge commits landed in the 10 days to this tag).

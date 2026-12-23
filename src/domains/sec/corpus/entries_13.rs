@@ -209,7 +209,7 @@ fix shape named (\"bound the transmit buffer in `Socket::new` as the receive buf
 intake, the inbound-request expiry computation panics; the fixed twin bounds at intake with a \
 typed rejection; the asymmetric arm — the rx-bounded/tx-unbounded sibling — is the tell). \
 Plan 541 / Research 541 (reflex-prover/reflex @ e244672c, MIT; original Rust twins, zero \
-source pasted). Batch 542.".to_string(),
+source pasted). Batch 542. FACE (Batch 601, Plan 595 / Research 601, count-neutral — the RANGE-TABLE second engine instance, feeds the staged Locals-revisit R16 isolation row): jundot/omlx tag v0.8.9 @ 7053ba8ec993290e17856c317e184a20a4a016f7 (Apache-2.0; clone `.raw/omlx`, checkout verified at the pin THIS batch) — omlx/server.py `_validate_sampling_params` (:2261-2281, PR #6846) walks a DECLARED range table `_SAMPLING_NUMBER_RANGES` (:2249, min_p/xtc_probability/xtc_threshold/repetition_penalty with per-field bounds), refuses at INTAKE with a typed field-named envelope (InvalidRequestError with `field=name` and the rendered expected bound 'a number between {low} and {high}'), rejecting THAT request only — the engine never dies on a caller's out-of-range temperature; the conditional-field guard (xtc_threshold skipped unless xtc_probability set) is the intake-coupling clause. The face's second-instance evidence for the staged Locals-revisit R16 (request-isolation): the intake bound is what makes the failure PER-REQUEST instead of engine-wide. Batch 601.".to_string(),
             buggy_code: r#"// libp2p KAD-12 + smoltcp TCP-03 twin (original reproduction): the
 // setter stores the knob unchecked; the use site's arithmetic panics later.
 #[derive(Default)]

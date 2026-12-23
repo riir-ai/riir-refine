@@ -3013,7 +3013,13 @@ struct F16(u16);
                  weights (bind once as constants — the weight-blob dedup + constant-bytes census \
                  plane); runtimes with no caller-addressable storage (the host-side budget/recycle \
                  law of ane-host-output-pool-unbounded-call-bound is the fallback). {ANNOTATION}. \
-                 Sources: {ANE_CG} (examples/mutable_matmul.rs:76,81-83,118-123; \
+                 FACE (Batch 601, Plan 595 / Research 601, count-neutral — the CUDA-upload-ring SIBLING of the mutable-weights law): jundot/omlx tag v0.8.9 @ \
+                 7053ba8ec993290e17856c317e184a20a4a016f7 (Apache-2.0; clone `.raw/omlx`, checkout verified at the pin THIS batch; PR #6925's CUDA helper) — the rotating \
+                 upload-buffer ring's `take()` rebinds a held layer's parameters IN PLACE (`array[...] = weights` over the layer object's own arrays, streaming.py:325-342), the docstring \
+                 verbatim 'The layer object stays, and with it the kernels it takes.' — the Metal/CUDA mirror of THIS rule's IOSurface law (rewrite the bound storage between runs, no recompile, the \
+                 object + its compiled kernels survive the rotation; `next_turn()` recycles buffers, `free_weights` zeroes in place keeping shapes). The exactness guard is the same discipline \
+                 as THIS rule's to_bits proof: `begin()` re-reads every upload buffer's GPU address and refuses loud on drift — 'reading an upload buffer on the CPU moved it' \
+                 (RuntimeError, streaming.py:223-224) — rewrite-by-surface-id is safe ONLY while the storage did not silently move. Sources: {ANE_CG} (examples/mutable_matmul.rs:76,81-83,118-123; \
                  src/tensor_data/tensor_data.rs:66-77; src/request.rs:93; \
                  src/ops/memory_ops.rs variable_with_tensor_data doc)."
             )),
