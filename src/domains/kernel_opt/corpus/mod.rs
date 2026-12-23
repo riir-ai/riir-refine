@@ -2032,6 +2032,7 @@ mod entries_gpu_220;
 mod entries_gpu_221;
 mod entries_gpu_222;
 mod entries_gpu_223;
+mod entries_gpu_224;
 mod entries_gpu_23;
 mod entries_gpu_24;
 mod entries_gpu_25;
@@ -2311,6 +2312,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_221::entries());
     entries.extend(entries_gpu_222::entries());
     entries.extend(entries_gpu_223::entries());
+    entries.extend(entries_gpu_224::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -2439,6 +2441,17 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         // NotBenchable-by-domain (streamed-prefill wall clock), fixture =
         // move-count amortization G1.
         &[
+            // Batch 602 (Plan 596 / Research 580, the Locals v0.2.2 delta-revisit):
+            // admission-bills-per-request-fixed-state-not-just-kv — the fixed-state
+            // admission bill; kv-preallocated-to-target-stops-transient-double-cache —
+            // the per-layer KV pre-growth; prefill-chunk-width-shrinks-as-score-buffer-grows
+            // — the score-budgeted width ladder; prompt-pass-eval-cadence-bounds-transient-
+            // when-headroom-short — the eval-cadence transient bound (the new-at-tip
+            // surface: READ_WAIT + block-boundary async + the PLE gate slice).
+            "prompt-pass-eval-cadence-bounds-transient-when-headroom-short",
+            "prefill-chunk-width-shrinks-as-score-buffer-grows",
+            "kv-preallocated-to-target-stops-transient-double-cache",
+            "admission-bills-per-request-fixed-state-not-just-kv",
             "group-chunk-layer-sweep-amortizes-streamed-weight-loads",
             // Batch 598 (Plan 592 / Research 598, the anemll qwen4-35B batch):
             // va-boundary-guard-band-buffer-placement — the 2 GiB VA-boundary
@@ -3462,6 +3475,22 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         // thresholds, gpu_184 owns the FIXED-chain-length pricing — R5
         // owns gate-adaptive device-side truncation (compose).
         &[
+            // Batch 602 (Plan 596 / Research 580, the Locals v0.2.2 delta-revisit) —
+            // the constrained-decoding + serving-control tier: certification of
+            // assembled parallel branches (sequential masked argmax), the OS-watchdog
+            // dropped-chunk recovery, the decode+prefill mixed pass, the budget
+            // completability mask, the exact finite-region enumeration, the
+            // batch-invariance audit kit, per-row seeded sampling, and the shared-engine
+            // failure isolation; ALL NotBenchable-by-domain (MLX serving metrics),
+            // fixtures are counted G1s.
+            "one-request-failure-must-not-poison-shared-engine",
+            "per-row-sampling-one-pass-seeded-noise-key-isolated",
+            "batch-invariance-audited-solo-identity-f32-reference-near-tie",
+            "exact-few-path-regions-enumerate-argmax-truncation-certified",
+            "budget-aware-mask-shortest-completions-bellman-ford",
+            "decode-and-prefill-mixed-one-pass-weights-read-once",
+            "metal-watchdog-dropped-chunk-rewind-reread-from-marks",
+            "parallel-branch-certified-by-sequential-argmax-recompute-on-disagree",
             "indirect-dispatch-gate-stops-draft-chain-device-side",
             "indirect-encoder-primed-per-pipeline-threadgroup-pair",
             "chunk-cut-invariant-kernel-choice-opt-in",
@@ -4467,6 +4496,12 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::LinearAttnRecurrence,
         "G: linear-attn recurrence",
         &[
+            // Batch 602 +1 (Plan 596 / Research 580): parked-row-held-flags-
+            // keep-state-bit-exact — the in-batch held-row law over the fused
+            // GDN step (a held row keeps conv+recurrent state, output 0; the
+            // other rows bit-identical to a held-free batch; the template-arm
+            // discipline beside the whole-step owner's states arm).
+            "parked-row-held-flags-keep-state-bit-exact",
             // Batch 337 +1 (Plan 346 / Research 376): the jitengine GDN
             // per-position state snapshots — the speculation early-exit
             // substrate; bit-identical to the chained single-position
