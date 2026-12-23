@@ -48,6 +48,18 @@ Phase 1 needs NO new domain if `dist`'s charter extends to build-SCRIPT advice (
 - G3: feature-off / pass-off byte-identity disclosed (the incumbent posture).
 - G4: the gate is a script/test that runs in the owning repo's CI posture, never prose.
 
+## 2026-12-23 empirical cells (the V1 pre-measure, run same day as filing — m3, interactive laptop, ratios not absolutes)
+
+wasmshake 0.10.2 (npm engine, `shake` + fallback `inspect` only — the heavier passes need the native Odin binary) + binaryen wasm-opt, on a copy of the shipped bundle (`assets/browser/webgpu/seal_view_wasm_bg.wasm`, 69,251,201 B, 628 imports / 45 exports, keep-list = the 44 glue-referenced exports extracted from `seal_view_wasm.js`):
+
+| posture | raw B | gzip −9 B | delta vs incumbent |
+|---|---|---|---|
+| incumbent (`wasm-opt --strip-dwarf` only) | 69,251,201 | 18,682,295 | — |
+| wasmshake static shake (44-export keep-list) | 69,250,963 | 18,680,699 | **−238 B (0.0003%) — the static-shake negative** |
+| wasm-opt `-Oz --converge` (9m32s wall) | 55,413,830 | 18,320,297 | raw −20%, gzip −1.9% — **R1's two-regime confirmed at the big bundle: the -Oz ladder is raw-only territory** |
+
+Third finding: the npm `inspect` reports **brotli 12,089,531 B** — the served-wire size of the 66 MiB bundle is ~11.5 MiB; the raw 66 MiB is a V8-compile/parse cost, not a transfer cost. Verification: the shaken output validated clean under `wasmtime compile` (exit 0). Unexplored lever (expensive): profile-guided `wasmshake auto` — needs a `--run` harness driving real gameplay to record a V8 profile; today's static evidence (fully-reachable bundle) sets LOW prior. Dispositions: R1 gains its second measured pole at scale; **new anti-regime clause for the lane — profile/static shaking on SELF-AUTHORED wasm measures ~zero (the ffmpeg-class iceberg is a vendor-binary phenomenon)**; the bundle's real levers are Bevy feature-trim + lazy-split (P6 ticket), not post-hoc shaking. A rust-port of wasmshake is NOT recommended on this evidence (0.0003% on the primary consumer); the portable parts worth keeping alive if the lane ever needs them: the keep-list-from-glue extraction (one grep), the fail-stop attest class, the bloat census (native build required).
+
 ## Provenance
 
 - wasmshake product page + repo tree @ `dac09a63e2488b656cf53aeb6db553993897c25c` (MIT, 212★, Odin+TS — no Rust source; the earlier NO verdict session `7198b863-d489-4e8b-8654-e5e8f38df1e9` AGREE r1 covers the batch question, not this one).
