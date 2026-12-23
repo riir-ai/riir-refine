@@ -1,6 +1,6 @@
 # Plan 595 — omlx v0.8.9 delta batch (Research 601)
 
-**Status:** CLOSED — LANDED as Batch 601 (all gates green; the landing commit carries the record). Verdict: YES B− (`.research/601`, gate session `6bcf8e17-c123-44c6-b2db-4780f2df8b04` AGREE r1) + the landing verdict AGREE r1 (session `b601-landing` — the staged pool folded: 4 rules + faces, the thin rows resolved, the R4 pre-registered face fallback did not fire). Source: jundot/omlx `v0.8.9` = `7053ba8ec993290e17856c317e184a20a4a016f7`, Apache-2.0. Controlling record: `.research/601_omlx_v089_delta_distill.md`. 6th window on the family — prior coverage B84/B94/B114/B543 (see 601 §prior coverage).
+**Status:** CLOSED — LANDED as Batch 601, commit `64b83271` (all gates green). Verdict: YES B− (`.research/601`, gate session `6bcf8e17-c123-44c6-b2db-4780f2df8b04` AGREE r1) + the landing verdict AGREE r1 (session `b601-landing` — the staged pool folded: 4 rules + faces, the thin rows resolved, the R4 pre-registered face fallback did not fire). Source: jundot/omlx `v0.8.9` = `7053ba8ec993290e17856c317e184a20a4a016f7`, Apache-2.0. Controlling record: `.research/601_omlx_v089_delta_distill.md`. 6th window on the family — prior coverage B84/B94/B114/B543 (see 601 §prior coverage).
 
 **Lease closed:** zed-amo-i595-author@amo, epoch 1798033606, expiry 2026-12-25T13:46:46+00:00 — discharged by the Batch 601 landing (T0–T8 all executed; the claim lint reads this row as history).
 
