@@ -8511,3 +8511,75 @@ fn batch607_rules_present_and_parse() {
         "path-ord-sort is decision-content"
     );
 }
+
+#[test]
+fn batch610_rules_present_and_parse() {
+    let corpus = build_perf_seed_corpus();
+    let mut matches = corpus
+        .entries
+        .iter()
+        .filter(|r| r.rule_id == "involutory-xor-overlay-undo");
+    let rule = matches.next().expect("missing Plan 594 rule");
+    assert!(matches.next().is_none(), "duplicate xor-overlay rule");
+    assert_eq!(rule.category, "allocation");
+    let notes = rule.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        // C1: the unmount-XOR half only — the mount-side disclosure in-rule
+        "unmount-XOR half",
+        "zero-base",
+        "O(base)-storage disclosure",
+        "DISTILLED GENERALIZATION",
+        // the two-regime honesty: the anti-regime disclosed, not hidden
+        "2R+1W",
+        "memcpy checkpoint",
+        // the adjudications the plan recorded
+        "lazy-rollback-journaled-window-replay",
+        "capacity-gated-exact-undo-loud-degrade",
+        "7c6ca829",
+        "Batch 610 / Plan 594",
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-610 xor rule missing needle: {needle}"
+        );
+    }
+    syn::parse_file(&rule.buggy_code).expect("original pattern");
+    syn::parse_file(&rule.fixed_code).expect("suggestion");
+    #[cfg(feature = "rust_perf_bench")]
+    assert!(
+        rule.bench_spec.is_none(),
+        "xor-overlay-undo is decision-content"
+    );
+
+    let mut matches = corpus
+        .entries
+        .iter()
+        .filter(|r| r.rule_id == "iouring-registered-fixed-buffers-unprivileged");
+    let rule = matches.next().expect("missing Plan 594 rule");
+    assert!(matches.next().is_none(), "duplicate iouring rule");
+    assert_eq!(rule.category, "io");
+    let notes = rule.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        // the platform lock + the family owner (the B446 annotation class)
+        "NotBenchable-by-platform",
+        "sq-overflow-lane-drains-before-next-submit",
+        "RLIMIT_MEMLOCK",
+        "plain-READ fallback",
+        // the io_uring family coverage pool
+        "tokio-uring, monoio, glommio",
+        "7c6ca829",
+        "Batch 610 / Plan 594",
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-610 iouring rule missing needle: {needle}"
+        );
+    }
+    syn::parse_file(&rule.buggy_code).expect("original pattern");
+    syn::parse_file(&rule.fixed_code).expect("suggestion");
+    #[cfg(feature = "rust_perf_bench")]
+    assert!(
+        rule.bench_spec.is_none(),
+        "iouring-fixed-buffers is decision-content"
+    );
+}

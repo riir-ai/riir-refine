@@ -9,7 +9,15 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 756 entries across 15 categories as of Batch 609 (Plan 602, Research
+//! 758 entries across 15 categories as of Batch 610 (Plan 594, Research
+//! 600, `entries_207`). The softspace-local-ai batch: TWO rules —
+//! `involutory-xor-overlay-undo` [allocation, the unmount-XOR involutory
+//! undo law — composable overlays at O(base+Σδ) vs N×base snapshots,
+//! the delta≈base memcpy anti-regime disclosed] +
+//! `iouring-registered-fixed-buffers-unprivileged` [io, the ≤`RLIMIT_MEMLOCK`
+//! fixed-slab sizing law with the plain-READ fallback; NotBenchable-by-
+//! platform Linux, the B446 annotation class]. Prior 756 entries across
+//! 15 categories as of Batch 609 (Plan 602, Research
 //! 607, `entries_206`). The anemll v0.2.5 delta: TWO measurement-honesty
 //! rules — `benchmark-no-cache-mutation-fails-closed` [the harness-hygiene
 //! axis: explicit opt-in guard, every mutation site refuses typed, the
@@ -1312,6 +1320,7 @@ mod entries_203;
 mod entries_204;
 mod entries_205;
 mod entries_206;
+mod entries_207;
 mod entries_21;
 mod entries_22;
 mod entries_23;
@@ -1724,6 +1733,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_204::entries());
     entries.extend(entries_205::entries());
     entries.extend(entries_206::entries());
+    entries.extend(entries_207::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
