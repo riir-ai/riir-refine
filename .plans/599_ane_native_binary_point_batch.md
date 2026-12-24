@@ -1,6 +1,7 @@
 # Plan 599 — ane-native PR #26 batch: the accumulator binary-point two-sided band (R1 + face)
 
-**Status:** STAGED — claimable after the recording commit (verdict session `e24fecc4-f906-4f9a-a23a-5705f718230f` r1 AGREE; source Research 604; queue head is Batch 603 forge v0.2.3)
+**Status:** CLAIMED — zed-e4421175@amo (the riir-refine idle-loop continuation, amo), epoch 1798094262, expires 2026-12-26T06:37:42+00:00 (48h). Recording verdict r1 AGREE session `e24fecc4-f906-4f9a-a23a-5705f718230f`; source Research 604; Batch 603/604/605 landed ahead of this head. Push is the arbiter; other lanes re-fetch before staging and yield to this row.
+**Claimed:** zed-e4421175@amo, 1798094262, expires 2026-12-26T06:37:42+00:00
 
 Distills paoloanzn/ane-native PR #26 (merged `01e78b4`, BSD 3-Clause) into the `ane` corpus: one suggestion-only rule + one count-neutral face. Thin batch — the lane-intel half (katgpt-rs Issue 1287) is recorded separately.
 
