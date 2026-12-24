@@ -1,6 +1,6 @@
 # Research 609 — microgpt-blood distill verdict (1 rule + 5 faces; the B62 lineage adjudication)
 
-**Status:** DISTILLED — pending owner decision (batch plan `.plans/604_microgpt_blood_mining_batch.md`, nominal Batch 611; verdict-gate session `97c00830-dbe1-46c2-ab91-5c0782ff6f3f` r1 REVISE → r2 AGREE, both rounds folded below).
+**Status:** RECORD — Batch 611 landed (rust_perf 759; A/B cell of record: bmo quiet 'slower' q1 13.7351/q3 14.7547, the demote clause UNFIRED; batch plan `.plans/604_microgpt_blood_mining_batch.md` all tasks checked; verdict-gate session `97c00830-dbe1-46c2-ab91-5c0782ff6f3f` r1 REVISE → r2 AGREE, both rounds folded below).
 
 ## Source
 

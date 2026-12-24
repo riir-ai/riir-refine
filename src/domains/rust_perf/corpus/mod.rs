@@ -20,9 +20,9 @@
 //! both-quartiles A/B; the branchless-enables-SIMD owners
 //! (branchless-conditional / sortedness-check-branchless-accumulate /
 //! filter-count-to-any) cited, opposite direction] + 5 count-neutral faces
-//! on their owners same commit (kernel gpu_02 R1 second instance,
-//! gpu_195 F3 CPU-scalar twin; rust_perf entries_03 R2 attention-score
-//! member, entries_01 F2 prefix-table member, entries_142 F1 direct-exp
+//! on their owners same commit (kernel `gpu_02` R1 second instance,
+//! `gpu_195` F3 CPU-scalar twin; `rust_perf` `entries_03` R2 attention-score
+//! member, `entries_01` F2 prefix-table member, `entries_142` F1 direct-exp
 //! member). Prior 758 entries across 15 categories as of Batch 610 (Plan
 //! 594, Research
 //! 600, `entries_207`). The softspace-local-ai batch: TWO rules —

@@ -24,6 +24,10 @@
 //! - The branchless-SIMD arm is PRESENT and correct, DISCLOSED-NOT-GRADED:
 //!   it carries no timing claim (the branchless-enables-SIMD trade named
 //!   in-rule; the chained sum means it buys none of it here).
+//! - F1 arms (the direct-exp member face): f611_f1a re-derives the ratio
+//!   band on OUR pinned inputs (one-way ceiling, never their 7%); f611_f1b
+//!   pins the saturation-vs-wrap domain guard (Rust `as i32` saturates,
+//!   the source's `@overflow(wrap)` wraps — the guard |x·scale| < 2³¹).
 //! - MEASUREMENT POSTURE: the official cell runs on a QUIET rig (bmo) —
 //!   m3 was contended at batch time (load 37/16, 21 contenders). The
 //!   binary prints `rig-provenance:` with RIG_NAME (set via `--cfg` or
@@ -267,7 +271,12 @@ fn both_quartiles_verdict(ratios: &[f64]) -> &'static str {
 /// chunk runs alternating on the same fixed draw stream. Returns the
 /// per-pair ratio branchless/branchful (chunk-time ratio), median-of-pairs
 /// taken later across sessions.
-fn one_interleave_session(weights: &[f32], draws: &[f32], pairs: usize, chunk_draws: usize) -> Vec<f64> {
+fn one_interleave_session(
+    weights: &[f32],
+    draws: &[f32],
+    pairs: usize,
+    chunk_draws: usize,
+) -> Vec<f64> {
     let mut ratios = Vec::with_capacity(pairs);
     for _ in 0..pairs {
         // warm both arms on the same slice once (JIT-irrelevant, but
@@ -333,8 +342,10 @@ fn f611_r3c_branchful_wins_ab() {
     // decision, not a fixture panic: this assert pins the claim, and a
     // red here is the honest ungoat signal (the rule re-lands as
     // decision-content annotation, faces-only batch).
-    assert_eq!(verdict, "slower",
-        "R3 demotes: both-quartiles verdict was '{verdict}' (q1={q1:.4} q3={q3:.4}) — the branchless twin did not lose on both quartiles");
+    assert_eq!(
+        verdict, "slower",
+        "R3 demotes: both-quartiles verdict was '{verdict}' (q1={q1:.4} q3={q3:.4}) — the branchless twin did not lose on both quartiles"
+    );
 }
 
 // ───────────────────── f611_r3d the SIMD twin disclosed ──────────────
@@ -354,5 +365,99 @@ fn f611_r3d_simd_arm_disclosed() {
                 "simd twin identity n={n} r={r}"
             );
         }
+    }
+}
+
+// ════════════════ F1 arms — the direct-exp member (face) ═════════════
+// The exponent-bit exp of the microgpt-blood face (entries_142 R6's F1
+// member), re-modeled as ORIGINAL Rust (the Blood source is
+// `@overflow(wrap)`; the Rust `as i32` cast saturates — the domain guard
+// is the fixture's second arm). Ratio band RE-DERIVED on our pinned
+// inputs as a one-way ceiling — their (0.99, 1.07) is provenance, never
+// our bar (the entries_142 one-way-ceiling discipline).
+
+const EXP_SCALE: f32 = 12_102_203.161_561_4; // 2^23 · log2(e)
+const EXP_BIAS: i32 = 1_065_353_216; // 2^23 · 127
+
+/// The direct-exp bit trick, UNGUARDED (the Rust `as` saturation class).
+fn fast_exp_unguarded(x: f32) -> f32 {
+    f32::from_bits(((x * EXP_SCALE) as i32).wrapping_add(EXP_BIAS) as u32)
+}
+
+/// The GUARDED form the law pins: |x·scale| < 2³¹ = 2_147_483_648 (the
+/// i32 boundary — outside it, `as i32` saturates to ±2³¹−1 and the
+/// from_bits read is garbage — the call site must refuse or clamp BEFORE
+/// the cast).
+fn fast_exp_guarded(x: f32) -> Option<f32> {
+    let scaled = x * EXP_SCALE;
+    if !(scaled > -(214_748_3648.0f32) && scaled < 214_748_3648.0f32) {
+        return None; // the domain guard: refuse rather than saturate
+    }
+    Some(f32::from_bits((scaled as i32).wrapping_add(EXP_BIAS) as u32))
+}
+
+#[test]
+fn f611_f1a_fast_exp_band() {
+    // Re-derive the ratio band on OUR pinned inputs: the softmax-negative
+    // domain x ∈ [-20, 0), the same class the source's own test sweeps.
+    let mut worst_ratio_hi = 0.0f32;
+    let mut worst_ratio_lo = f32::INFINITY;
+    let mut n = 0u32;
+    let mut xs: Vec<f32> = Vec::new();
+    let mut r = XorShift(0x6115_7EA5_0000_0011);
+    // a deterministic lattice + seeded jitter over [-20, 0)
+    for i in 0..2000u32 {
+        let base = -20.0 + 20.0 * (i as f32) / 1999.0;
+        xs.push(base - r.unit() * 0.001);
+    }
+    for &x in &xs {
+        let approx = fast_exp_unguarded(x);
+        let truth = x.exp();
+        let ratio = approx / truth;
+        n += 1;
+        worst_ratio_hi = worst_ratio_hi.max(ratio);
+        worst_ratio_lo = worst_ratio_lo.min(ratio);
+    }
+    println!(
+        "rig-provenance: f1a band n={n} ratio=[{worst_ratio_lo:.4}, {worst_ratio_hi:.4}] (their provenance: 0.99..1.07)"
+    );
+    // ONE-WAY CEILING pinned slightly above the measured band (the
+    // entries_142 discipline): the member is a band contract, re-derived
+    // here, never copied from their 7%.
+    assert!(worst_ratio_hi < 1.08, "upper band {worst_ratio_hi}");
+    assert!(worst_ratio_lo > 0.98, "lower band {worst_ratio_lo}");
+}
+
+#[test]
+fn f611_f1b_overflow_guard() {
+    // The saturation-vs-wrap arm: at x = −200, x·scale ≈ −2.42e9 exceeds
+    // i32 range — Blood wraps (their constants assume it), Rust `as i32`
+    // SATURATES to i32::MIN. The wrapped and saturated bit patterns
+    // DIVERGE; the guard refuses instead of answering either.
+    let x = -200.0f32;
+    let scaled = x * EXP_SCALE;
+    assert!(
+        !(scaled > -214_748_3648.0f32 && scaled < 214_748_3648.0f32),
+        "the guard domain reached"
+    );
+    let sat: i32 = scaled as i32; // Rust saturates
+    assert_eq!(sat, i32::MIN, "Rust `as i32` saturates, never wraps");
+    // the WRAP the Blood semantics would produce (two's-complement on
+    // the integer value) lands at a DIFFERENT bit pattern than the
+    // saturation — the silent-wrong divergence the guard closes.
+    let wrapped = (scaled as i64) as i32; // the Blood @overflow(wrap) model
+    assert_ne!(wrapped, sat, "wrap and saturation must diverge here");
+    assert!(fast_exp_guarded(x).is_none(), "the guard refuses loud");
+    // and the UNguarded form's answer at that x is garbage-class bits
+    // (−1.0, NOT exp(−200) ≈ 1.4e−87) — the silent-wrong class the
+    // guard exists to close.
+    let unguarded = fast_exp_unguarded(x);
+    assert!(
+        unguarded.abs() > 1e30 || unguarded.is_nan() || unguarded < 0.0,
+        "unguarded saturation is not a small denormal: {unguarded}"
+    );
+    // inside the domain the guarded and unguarded forms agree bit-exact
+    for &x in &[0.0f32, -1.0, -5.0, -20.0, -177.0] {
+        assert_eq!(fast_exp_guarded(x), Some(fast_exp_unguarded(x)));
     }
 }
