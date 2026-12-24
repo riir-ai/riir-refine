@@ -6,7 +6,7 @@
   "dist_rules": 10,
   "docker_rules": 31,
   "kernel_opt": {
-    "rules": 1287,
+    "rules": 1288,
     "witness": {
       "activity_dim": 8,
       "experts": 15,

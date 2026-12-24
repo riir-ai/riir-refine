@@ -1,6 +1,6 @@
 # Distill verdict — ml-explore/mlx PR #5214: fused Metal SDPA backward for sliding windows and array masks
 
-**Status:** DISTILLED — pending owner decision
+**Status:** LANDED 2026-12-24 (zed-e7b26c3d@amo, Batch 608 — 1 rule `band-structure-keys-tile-geometry` + 3 count-neutral faces on their owners; the R1 falsifier SURVIVED, adjudicated first; the landing commit carries the full record; the G1 store re-emitted with 9 pre-existing B602 fails disclosed + filed as riir-refine issue 307)
 
 Recorded 2026-12-24 (zed@m3, user-directed @distill of https://github.com/ml-explore/mlx/pull/5214). PR MERGED 2026-12-23 into `ml-explore/mlx` main at merge `d21fc35`, head `12e5a80` ("[Metal] Add fused SDPA backward support for sliding windows and array masks", force-pushed from `9de6f3b`), author SrihariSr, MIT. The full `.patch` (3 files, +310/−36: `mlx/backend/metal/kernels/scaled_dot_product_attention_vjp.metal`, `mlx/backend/metal/scaled_dot_product_attention.cpp`, `python/tests/test_fast_sdpa.py`) read at the merge this session — every quote below verbatim at merge `d21fc35`; T0 re-clone + byte-re-verification owed at the batch lane. Zero cargo, zero GPU. Verdict gate: delegated-owner round 1 **AGREE**, session `ea5f2bf7-0bfb-4205-af77-d75a1001444b`, all conditions folded into the plan as gates.
 

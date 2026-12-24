@@ -2033,6 +2033,7 @@ mod entries_gpu_221;
 mod entries_gpu_222;
 mod entries_gpu_223;
 mod entries_gpu_224;
+mod entries_gpu_225;
 mod entries_gpu_23;
 mod entries_gpu_24;
 mod entries_gpu_25;
@@ -2313,6 +2314,10 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_222::entries());
     entries.extend(entries_gpu_223::entries());
     entries.extend(entries_gpu_224::entries());
+    // Batch 608 (Plan 601 / Research 606): entries_gpu_225 joins AT
+    // LANDING (the mlx PR #5214 fused SDPA backward transcription — the
+    // band-geometry rule; the discipline holding).
+    entries.extend(entries_gpu_225::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -4436,7 +4441,7 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             "green-context-sm-partition-safety-gates",
         ],
     ),
-    // F: Flash-attention tiling (27 rules; Batch 339 +1: diagonal-boundary-pair-o1-policy-storage (the TriAttention prefill_sm89.cu:303+315-317 O(1) boundary-pair policy law -- a per-head attention precision policy monotone in diagonal tile distance collapses to TWO integer boundaries, expanded in-kernel by closed-form col_at into the three-region traversal; O(1) storage per head independent of context length, the per-tile mask/table shape replaced where monotonicity holds; the NEAR_V8 recency arm rides in-rule: the latest 16 decode rows PLUS row 0 stay 8-bit inside the 4-bit field, decode.py:9+:20), Plan 348 / Research 380); Batch 297 +1: swa-evicted-prefix-tile-analytic-skip (the vLLM #60317 SWA start-tile clamp, Plan 303 / Research 338); Batch 275 +1: query-blocked-prefill-score-span-bound (Plan 279 / Research 313); Batch 257 +1: cluster-dsmem-shared-head-one-row-decode-attention (01b7f3bb — one decode head spread across a thread-block CLUSTER, scores gathered over distributed shared memory, one-CTA-order replay); Batch 256 +1: attention-softmax-state-exchange-once-per-block — the softmax-STATE exchange frequency axis (c05ce72c+80d1aba4); Batch 252 +1: oob-free-loop-inclusive-of-last-full-tile (fattn-tile #30572 @ 5aeac37a — the oob_check=false fast arm's loop bound is INCLUSIVE of the last fully-covered tile, `<` → `<=`, the one-character silent-perf-tax repair); Batch 205 +1: the too-few-channels token-tile broadcast ownership (the lightning-indexer 4-head face); Batch 194 +1: the deferred-permutation bitmask; was 17; Batch 189 +1: the ancestor-mask
+    // F: Flash-attention tiling (28 rules; Batch 608 +1: band-structure-keys-tile-geometry (the mlx PR #5214 fused SDPA backward tile-geometry law — the tile SIZE derived from the window band, floor/cap/doubling ladder, the ≈half-window constant source-asserted never measured, Plan 601 / Research 606); prior  Batch 339 +1: diagonal-boundary-pair-o1-policy-storage (the TriAttention prefill_sm89.cu:303+315-317 O(1) boundary-pair policy law -- a per-head attention precision policy monotone in diagonal tile distance collapses to TWO integer boundaries, expanded in-kernel by closed-form col_at into the three-region traversal; O(1) storage per head independent of context length, the per-tile mask/table shape replaced where monotonicity holds; the NEAR_V8 recency arm rides in-rule: the latest 16 decode rows PLUS row 0 stay 8-bit inside the 4-bit field, decode.py:9+:20), Plan 348 / Research 380); Batch 297 +1: swa-evicted-prefix-tile-analytic-skip (the vLLM #60317 SWA start-tile clamp, Plan 303 / Research 338); Batch 275 +1: query-blocked-prefill-score-span-bound (Plan 279 / Research 313); Batch 257 +1: cluster-dsmem-shared-head-one-row-decode-attention (01b7f3bb — one decode head spread across a thread-block CLUSTER, scores gathered over distributed shared memory, one-CTA-order replay); Batch 256 +1: attention-softmax-state-exchange-once-per-block — the softmax-STATE exchange frequency axis (c05ce72c+80d1aba4); Batch 252 +1: oob-free-loop-inclusive-of-last-full-tile (fattn-tile #30572 @ 5aeac37a — the oob_check=false fast arm's loop bound is INCLUSIVE of the last fully-covered tile, `<` → `<=`, the one-character silent-perf-tax repair); Batch 205 +1: the too-few-channels token-tile broadcast ownership (the lightning-indexer 4-head face); Batch 194 +1: the deferred-permutation bitmask; was 17; Batch 189 +1: the ancestor-mask
     // bit-visibility block-skip tree attention with its measured
     // dispatch cross-over)
     (
@@ -4455,6 +4460,11 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             // count clamps at zero (totality over degenerate feeds), and the
             // 3D->2D posture switches at num_seqs * num_kv_heads >= 128.
             "swa-evicted-prefix-tile-analytic-skip",
+            // Batch 608 +1 (Plan 601 / Research 606): the band-geometry
+            // tile-planning law — the SIZE choice keyed on the band
+            // (the skip-floor/start-tile atoms above shrink the loop
+            // DOMAIN; this chooses what the domain runs on).
+            "band-structure-keys-tile-geometry",
             // Batch 256 +1 (the TensorFold +988 campaign, Plan 260 / Research
             // 291): the softmax-STATE exchange frequency axis — once per
             // block, not per key step (c05ce72c + 80d1aba4).

@@ -171,8 +171,10 @@ pub fn expected_corpus_files() -> Vec<String> {
     // 601 (Plan 595 / Research 601): entries_gpu_223 joins AT LANDING
     // (the omlx v0.8.9 delta — the discipline holding). Batch 602
     // (Plan 596 / Research 580): entries_gpu_224 joins AT LANDING —
-    // the discipline holding.
-    for n in 1..=224 {
+    // the discipline holding. Batch 608 (Plan 601 / Research 606):
+    // entries_gpu_225 joins AT LANDING (the mlx PR #5214 fused SDPA
+    // backward transcription — the discipline holding).
+    for n in 1..=225 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -570,6 +572,10 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         // LANDING (the Locals v0.2.2 delta-revisit — the discipline
         // holding).
         entries_gpu_224,
+        // Batch 608 (Plan 601 / Research 606): entries_gpu_225 joins AT
+        // LANDING (the mlx PR #5214 fused SDPA backward transcription —
+        // the discipline holding).
+        entries_gpu_225,
         entries_gpu_217,
         entries_gpu_37,
         entries_gpu_36,
@@ -1496,7 +1502,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 225); // Numbered modules plus popcorn (224 numbered + popcorn; entries_gpu_224 at Batch 602 — the discipline holding).
+        assert_eq!(names.len(), 226); // Numbered modules plus popcorn (225 numbered + popcorn; entries_gpu_225 at Batch 608 — the discipline holding).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));
