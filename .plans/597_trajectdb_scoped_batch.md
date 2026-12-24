@@ -11,6 +11,6 @@ Source: github.com/future-agi/trajectdb @ `9b7ff1a96ddf279cfa58acbcebea02cca4e0d
 - [x] Fixtures `b<batch>_perf_fixtures.rs` — original minimal Rust reproductions (never paste source), standalone-compiled AND executed, debug AND -O, zero warnings.
 - [x] Standing gates: clippy -D ×3 postures (default / rust_perf / no-default), `cargo test -p riir-refine --lib` + rust_perf corpus lane, fmt bare-per-file on touched files.
 - [x] `scripts/pins_manifest.py --write` + the count web one-landing (health_views, README, AGENTS, .docs/11_domains, rust_perf mod.rs head).
-- [ ] Retrieval floors (the Issue-170 lane) + score-bench appended.
-- [ ] `py ../katgpt-rs/scripts/dual_allocation_gate.py` before push; numbering gate green.
-- [ ] Commit+push on develop (shared-tree law: stage named files only; sibling dirty hunks untouched). Teardown: `.raw/trajectdb` removed at the landing commit.
+- [x] Retrieval floors (the Issue-170 lane) + score-bench appended. (executed at the B604 landing per the status line — the boxes lagged the landing, stale-tick repair at B610)
+- [x] `py ../katgpt-rs/scripts/dual_allocation_gate.py` before push; numbering gate green. (executed at the B604 landing; stale-tick repair at B610)
+- [x] Commit+push on develop (shared-tree law: stage named files only; sibling dirty hunks untouched). Teardown: `.raw/trajectdb` removed at the landing commit. (the B604 landing commit is the record; stale-tick repair at B610)
