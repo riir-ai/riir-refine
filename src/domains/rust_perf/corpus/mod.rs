@@ -9,8 +9,22 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 732 entries across 15 categories as of Batch 580 (Plan 579, Research
-//! 585, `entries_197`). The infire suggestions cover the penalty-history
+//! 756 entries across 15 categories as of Batch 609 (Plan 602, Research
+//! 607, `entries_206`). The anemll v0.2.5 delta: TWO measurement-honesty
+//! rules — `benchmark-no-cache-mutation-fails-closed` [the harness-hygiene
+//! axis: explicit opt-in guard, every mutation site refuses typed, the
+//! harness refuses a guard-less binary and verifies the marker by
+//! observable output] + `persistent-residency-default-gates-on-system-ram`
+//! [the boot-default axis: a large persistent residency set arms from
+//! total-system-RAM headroom, never a chip-class list alone — the cliff
+//! fires on the first chip that passes the class check with less RAM]
+//! plus 6 count-neutral faces on their OWNERS (kernel: `gpu_18` mode-gated
+//! barriers + `gpu_222` cycle-gate extension + `gpu_184` chain pricing +
+//! `gpu_185` conv-fuse + `gpu_222` scratch WAR + `gpu_63` drain twin;
+//! `rust_perf`: `entries_95` delta suppression). Prior 754 entries across
+//! 15 categories as of Batch 607 (Plan 603, issue 306, `entries_205`).
+//! The infire
+//! suggestions cover the penalty-history
 //! per-row clone and the PP1 pre-retirement hook. Batch 565 (Plan 588,
 //! Research 594, `entries_198`): the `NeuralSplice` rules —
 //! `staged-batch-send-capacity-adapts-to-socket-split` [io, suggestion-tier
@@ -1297,6 +1311,7 @@ mod entries_202;
 mod entries_203;
 mod entries_204;
 mod entries_205;
+mod entries_206;
 mod entries_21;
 mod entries_22;
 mod entries_23;
@@ -1708,6 +1723,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_203::entries());
     entries.extend(entries_204::entries());
     entries.extend(entries_205::entries());
+    entries.extend(entries_206::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
