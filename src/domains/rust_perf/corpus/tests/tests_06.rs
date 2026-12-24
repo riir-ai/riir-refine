@@ -8226,3 +8226,114 @@ fn batch603_faces_land_on_owners() {
         "the F2 face must cite the forge commit + the remap mechanism"
     );
 }
+
+/// Batch 604 — the trajectdb scoped distill `rust_perf` half (Plan 597 /
+/// Research 602): the four rules land with their categories, notes and
+/// parse; all decision-content (`bench_spec` None). Source:
+/// `future-agi/trajectdb` pin `9b7ff1a96ddf279cfa58acbcebea02cca4e0d761`
+/// (Apache-2.0, clone verified at the pin this batch).
+#[test]
+fn batch604_rules_present_and_parse() {
+    let corpus = build_perf_seed_corpus();
+    for (id, category) in [
+        ("trigger-gated-recorder-ring-pre-post-clip-merge", "io"),
+        ("prolly-tree-key-hash-delta-sync", "io"),
+        ("compaction-ledger-rehydration-at-turn-n", "caching"),
+        ("cow-branch-fork-structural-sharing", "allocation"),
+    ] {
+        let mut matches = corpus.entries.iter().filter(|r| r.rule_id == id);
+        let rule = matches.next().expect("missing Plan 597 rule");
+        assert!(matches.next().is_none(), "duplicate {id}");
+        assert_eq!(rule.category, category);
+        let notes = rule.context_notes.as_deref().unwrap_or_default();
+        for needle in [
+            "NotBenchable-by",
+            "9b7ff1a96ddf279cfa58acbcebea02cca4e0d761",
+            "Batch 604 / Plan 597 / Research 602",
+        ] {
+            assert!(
+                notes.contains(needle),
+                "batch-604 {id} missing needle: {needle}"
+            );
+        }
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(rule.bench_spec.is_none(), "{id} is decision-content");
+    }
+    // R1's mandatory adjudications: the dual-bound law, the merge law, the
+    // versioned-DATA trigger policy + the state-ring compose cites.
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "trigger-gated-recorder-ring-pre-post-clip-merge")
+        .expect("R1 present");
+    let notes = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "max_ring_duration_ms",
+        "priority promotion",
+        "anti-rollback",
+        "gpu_110",
+        "9b7ff1a9",
+    ] {
+        assert!(notes.contains(needle), "R1 missing: {needle}");
+    }
+    // R2's mandatory needles: history-independence + the namespaces + the
+    // provenance-not-a-bar honesty clause.
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "prolly-tree-key-hash-delta-sync")
+        .expect("R2 present");
+    let notes = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in ["History-independent", "cturn:", "96.6%"] {
+        assert!(notes.contains(needle), "R2 missing: {needle}");
+    }
+    // R3's mandatory needles: the iterative walk, the 1024 depth guard, the
+    // three view modes, the typed-refusal clause.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "compaction-ledger-rehydration-at-turn-n")
+        .expect("R3 present");
+    let notes = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in ["1024", "AtTurn", "ExactLlmView", "FullLossless"] {
+        assert!(notes.contains(needle), "R3 missing: {needle}");
+    }
+    // R4's mandatory needles: zero base bytes, the overlay, the registry
+    // cap + the branch-by-recompute compose cite.
+    let r4 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "cow-branch-fork-structural-sharing")
+        .expect("R4 present");
+    let notes = r4.context_notes.as_deref().unwrap_or_default();
+    for needle in ["0 bytes", "overlay", "MAX_BRANCHES", "gpu_105"] {
+        assert!(notes.contains(needle), "R4 missing: {needle}");
+    }
+}
+
+/// Batch 604's F1 face lands on the two-class-eviction host (count-neutral,
+/// compose-never-merge): the PRIORITY-CLASS instance beside the LEASE axis.
+#[test]
+fn batch604_face_lands_on_owner() {
+    let corpus = build_perf_seed_corpus();
+    let host = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "two-class-eviction-unleased-before-leased")
+        .expect("entries_133 host present");
+    let notes = host.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "FACE (Batch 604",
+        "PRIORITY-CLASS instance",
+        "low-priority-first eviction",
+        "admission-completion-headroom",
+        "9b7ff1a96ddf279cfa58acbcebea02cca4e0d761",
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-604 face missing needle: {needle}"
+        );
+    }
+}

@@ -1,6 +1,6 @@
 # TrajectDB distill — vibe tracing / time travel for AI players
 
-**Status:** DISTILLED — pending owner decision (owner-asked lane; batch plan 597 filed, concept promote filed as riir-game-sdk issue 072)
+**Status:** DISTILLED — Batch 604 LANDED 2026-12-24 (the 4 rules + the F1 face transcribed into `entries_203` + the face folded on entries_133 two-class-eviction; claim `b3daf150` → landing commit this file's sibling; fixtures b604 7/7 standalone debug AND −O; the plan-597 gates all green)
 
 - **Source:** https://github.com/future-agi/trajectdb — pin `9b7ff1a96ddf279cfa58acbcebea02cca4e0d761` (clone `.raw/trajectdb`, REMOVED at the recording commit; batch re-clones at this pin)
 - **License:** Apache-2.0 · v1.12.0 · 1504 files / ~1.18M lines Rust · last commit 2026-12-24 (today) · CI green, fuzz targets, `[profile.release]` lto/opt3 (they benchmark)
