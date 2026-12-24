@@ -52,6 +52,7 @@ const OMARCHY_ANE: &str = "joshuaswarren/omarchy-ane @ 8d5850662 (re-pinned at t
 const MLXSM: &str = "ddalcu/mlx-serve @ 96311b26 (docs/gotchas/models-media.md)";
 const MLXSV3: &str = "ddalcu/mlx-serve @ 00687aaa2703aab2ca285a3a7a0182584ada8dbb (tag v26.12.3, MIT in-tree; the B515/B517 pin; src/sdk/quant/fp4.zig)";
 const ANEM_Q4: &str = "Anemll/anemll-forge @ 3a819580db328afd434e47f4c13a9ceea9d0c07e (branch qwen4-35B; MIT in-tree; the Batch 598 pin — the research/qwen4/ subtree NEW since the B376 pin fe8de185, a 350-commit delta; blobless clone .raw/anemll-forge-q4 KEPT until batch landing, then rm)";
+const ANE_NATIVE: &str = "paoloanzn/ane-native PR #26 @ merge pin 01e78b4677671ba520e9d916c2db669f06d3ab29 (2026-12-23; BSD 3-Clause in-tree, license-clean — PR-able unlike the B449 oracle source; verified config M4 + macOS 26.7.1 (25G241), Apple clang 21.0.0; the Batch 606 pin)";
 const ANNOTATION: &str = "suggestion-only, NotBenchable-by-domain (the win metric lives in the CoreML/ANE runtime; no validator on this box hosts it) — measure on the target host before adopting";
 
 #[must_use]
@@ -560,7 +561,16 @@ enum ChipModelUnused {}
                  one generation apart, different arithmetic'); the repo's own open question is
                  whether the M2 accumulator holds on M3/M4/M5 — an M1-class or unverified-silicon
                  parity claim using these rules is the MISUSE class; re-pin per generation before
-                 trusting the reference. ADJUDICATIONS: compose with ane-stage-parity-gate-
+                 trusting the reference. FACE (Batch 606, the PARTIAL M4 answer — paoloanzn/ane-native
+                 PR #26 @ 01e78b4 BSD-3, M4 + macOS 26.7.1): the M4 accumulator is 32-bit fixed
+                 point with the binary point PROGRAMMABLE 4..=31 via the private MIL attribute
+                 ANEBinaryPoint — increment 2^-B, sticky overflow at 2^(31-B), so B=16 reproduces
+                 THIS pin's contract exactly (2^-16 grid, sticky at 2^15); the mechanism generalizes
+                 with B as the parameter and this rule is the B=16 point. PARTIAL only: the
+                 product-drop rule, NaN-own-sign, denormal-keep, ties-away and the fp16-output
+                 conversion are UNMEASURED on M4, and the M4 compiler DEFAULT binary point is
+                 UNKNOWN — never imply 16. The variant follow-up rides katgpt-rs Issue 1287
+                 (open at the batch). ADJUDICATIONS: compose with ane-stage-parity-gate-
                  cpu-vs-ane-same-model (A1 — THAT owns WHEN to tap stages and the magnitude/
                  subnormal checks; THIS supplies WHAT the comparison reference is for the MAC
                  class; a stage tap whose oracle is host IEEE mis-classifies exact chip behavior
@@ -4827,6 +4837,134 @@ fn ane40l_decode(_prompt: &[u8], _budget: usize) -> Vec<u8> {
                  proactive-before-floor arm, the no-flip-back arm, the idle refill). \
                  {ANNOTATION}. Sources: {ANEM_Q4} (docs/SHARED_EXPERTS_ANE_VS_GPU_STUDY.md \
                  :11-20, :46-63, :83-107)."
+            )),
+        },
+        // ── Batch 606 (Plan 599 / Research 604) — the ane-native binary-point wave:
+        // paoloanzn/ane-native PR #26 @ 01e78b4 (BSD 3-Clause — license-clean).
+        // The M4-measured accumulator binary-point band: the fixed-point
+        // accumulator's precision lever WITHIN fp16 matmul. 1 rule + 1
+        // count-neutral face (the face rides B449's notes in-place).
+        // ── R1 — the two-sided accumulator band ────────────────
+        AneRule {
+            rule_id: "ane-accumulator-binary-point-two-sided-band".to_string(),
+            ane_concept: "the ANE fixed-point accumulator's binary point is a programmable per-program \"
+                          private MIL attribute (ANEBinaryPoint), and it is a TWO-SIDED band: \"
+                          increment 2^-B (products below round to zero BEFORE addition) vs overflow \"
+                          threshold 2^(31-B) (partial sums past stick at +/-Inf even when later terms \"
+                          cancel) — each +1 bit halves BOTH, so the fit is a band [ceil(-log2 p_min), \"
+                          31 - ceil(log2 s_max)] over the workload's smallest retained product p_min \"
+                          and largest partial sum s_max; outside the band the remedy DIFFERS by side: \"
+                          overflow-no-fit partitions the accumulation dimension, underflow-no-fit \"
+                          PRESCALES the operand (partitioning does nothing below the 2^-31 floor)"
+                .to_string(),
+            trigger: "an ANE fp16 matmul whose accumulated rows lose small products to rounding or \"
+                      whose sums saturate to inf mid-accumulation — any precision plan that moves \"
+                      the accumulator binary point, or that answers an overflow or underflow loss \"
+                      with a single-side remedy"
+                .to_string(),
+            buggy_code: r#"// The accumulation plan is ONE-SIDED: overflow is answered by
+// partitioning the reduction, and underflow is answered the
+// same way — but products below the 2^-31 floor are
+// unrepresentable at ANY binary point, so the partition arm
+// silently rounds them to zero regardless; and the overflow
+// arm clamps instead of refusing, hiding the stick-at-inf.
+fn plan_accumulation(products: &[f16], partials: &[f16]) -> Plan {
+    let p_min = products.iter().cloned().fold(f16::MAX, f16::min);
+    let s_max = partials.iter().cloned().fold(f16::ZERO, f16::max);
+    if s_max > f16::from_f32(2f32.powi(15)) {
+        // overflow: split the reduction (clamp the rest)
+        return Plan::Partition { chunks: 4, clamp: true };
+    }
+    if p_min < f16::from_f32(2f32.powi(-15)) {
+        // underflow: ALSO partition (wrong side — does nothing)
+        return Plan::Partition { chunks: 4, clamp: false };
+    }
+    Plan::Single
+}
+
+enum Plan {
+    Single,
+    Partition { chunks: u32, clamp: bool },
+}
+"#
+            .to_string(),
+            fixed_code: r#"// FIXED: the plan derives the band FIRST, then routes by the side
+// that has no fit — overflow-no-fit partitions the accumulation
+// dimension; underflow-no-fit prescales the operand; the refuse
+// path is TYPED so underflow can never quietly ride the
+// partition arm.
+fn plan_accumulation(products: &[f16], partials: &[f16]) -> Result<Plan, NoFit> {
+    let p_min = min_abs(products);
+    let s_max = max_abs(partials);
+    let lo = ceil_log2_inv(p_min); // smallest B that keeps p_min off the floor
+    let hi = 31 - ceil_log2(s_max); // largest B whose 2^(31-B) clears s_max
+    if lo <= hi {
+        return Ok(Plan::BinaryPoint { bits: pick_in(lo, hi) });
+    }
+    if s_max > threshold_at(lo) {
+        return Err(NoFit::Overflow); // -> partition the accumulation dimension
+    }
+    Err(NoFit::Underflow) // -> prescale the operand; never partition
+}
+
+enum NoFit {
+    Overflow,
+    Underflow,
+}
+"#
+            .to_string(),
+            family: AneFamily::Numerics,
+            notes: Some(format!(
+                "THE LAW, verbatim at the pin (docs/api-guide.md 'Set the accumulator binary point'): \
+                 'The private MIL attribute ANEBinaryPoint requests B fractional bits in the ANE \
+                 fixed-point accumulator. Operands and outputs remain FP16.' 'On this M4, each step \
+                 halves both the accumulation increment (2^-B) and the positive overflow threshold \
+                 (2^(31-B)). At B = 20, summing 64 products of 2^-10 x 2^-10 gives 2^-14. At B = 16, \
+                 the same products round to zero. At B = 31, even a partial sum of 1 can overflow \
+                 before later terms cancel it.' VERIFIED BAND 4..=31 (all 28 integers on M4 + \
+                 macOS 26.7.1); emission rides the program(1.3) header as ANEBinaryPoint = int32(B), \
+                 ONLY when requested (unset = compiler default, byte-identical MIL — their preflight \
+                 asserts the attribute is absent and the exact program(1.3) prefix for unset graphs); \
+                 one setting covers the WHOLE program including every row/width partition; \
+                 out-of-range -> ANE_ARGUMENT leaving the prior setting intact; sealed graph -> \
+                 ANE_STATE. PUBLISHED PROBE ROWS (license-clean goldens): row mean of four 0.0625 \
+                 products at B=4/6/31 -> 0, 0.0625, 0.0625; row mean of [0,1,1,2] at B=4/6/31 -> \
+                 1, 1, inf; products alternating 2^-13/2^-20 -> B=4 both vanish, B>=20 both exact; \
+                 the exact sum 64x16x2^-10 = 1 fits FP16 but overflows the B=31 accumulator (inf, \
+                 both rows). THE B=16 INSTANCE REPRODUCES THE M2 PIN (B449's rule_id: \
+                 ane-mac-parity-reference-is-chip-model-not-host-ieee): increment 2^-16, \
+                 threshold 2^15 — the M2 contract exactly; the accumulator MECHANISM generalizes \
+                 with B as the parameter. FACE on B449 (in-place, this batch): the generation-pin \
+                 open question now carries a PARTIAL M4 answer (32-bit fixed point, B programmable \
+                 4..31, B=16 = the M2 point); the UNMEASURED halves are named (product-drop rule, \
+                 NaN-own-sign, denormal-keep, ties-away, fp16-output conversion) and the M4 \
+                 compiler DEFAULT B is UNKNOWN — never imply 16. THREE-REGIME DECISION CONTENT per \
+                 verdict condition 1: (a) B fits the band [ceil(-log2 p_min), 31 - ceil(log2 \
+                 s_max)] -> set it; (b) overflow side no-fit -> PARTITION the accumulation \
+                 dimension; (c) underflow side no-fit -> PRESCALE the operand (products below the \
+                 2^-31 floor are unrepresentable at ANY B; partitioning does nothing for them — \
+                 the refuse path must be TYPED so underflow cannot quietly ride the partition arm; \
+                 prescale composes ane-fp16-range-scale-folds-into-linear-operand). Dedup at \
+                 authoring HEAD (2026-12-24, batch lane): binary.point|BinaryPoint + 2^(31|overflow \
+                 -threshold vocabulary over src/domains/ — ZERO owners; cousins COMPOSE: B449 (the \
+                 M2 instance at B=16), kernel_opt deterministic-moe-accumulate-fixed-point-atomic \
+                 (the HOST fixed-point grid as the determinism lever vs THIS the HARDWARE band \
+                 attribute — grid-vs-band, compose), ane-fp16-range-scale-folds-into-linear-operand \
+                 (regime (c)'s prescale), B517 single-flight-decode-spin (unrelated axis). REGIME: \
+                 fp16 ANE matmul accumulation whose workload's p_min/s_max sit outside the \
+                 compiler's default point; device/OS support is PRIVATE-ATTRIBUTE dependent \
+                 (Apple may remove; other compilers reject or ignore). ANTI-REGIME: workloads \
+                 already inside the default band (omit the attribute — the ordinary calls are \
+                 byte-identical); hosts without the attribute (report, don't tune). M4-ONLY \
+                 MEASUREMENT: n=1 device class, the bands are that config's — the LAW is the \
+                 two-sided band + the side-differentiated remedy, the numbers re-derive per host. \
+                 No home firing until a first-hand cell on our M1-class/M5-Ultra fleet (the \
+                 generation-pin open question rides katgpt-rs Issue 1287, OPEN/UNCLAIMED at \
+                 authoring — left to its own lane). Fixture: \
+                 src/domains/ane/corpus/fixtures/b606_ane.rs (f606_r1_band — regime (a) fit, \
+                 regime (b) overflow falsifier, regime (c) underflow falsifier). {ANNOTATION}. \
+                 Sources: {ANE_NATIVE} (docs/api-guide.md :98-118; include/ane/ane.h :94-104; \
+                 src/ane.cpp :938-945; examples/graph/binary_point.{{c,cpp}})."
             )),
         },
     ]

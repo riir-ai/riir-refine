@@ -53,7 +53,7 @@ fn seed_corpus_has_expected_entry_count() {
     // `scripts/pins_manifest.py` reconcile-checks this count against the
     // committed manifest at every posture, so a drift reds the gate —
     // never a silent count change.
-    assert_eq!(corpus.entries.len(), 40);
+    assert_eq!(corpus.entries.len(), 41);
 }
 
 #[test]
@@ -1281,5 +1281,81 @@ fn batch601_face_present_on_iosurface_owner() {
     assert!(
         notes.contains("array[...] = weights"),
         "the face must carry the in-place rebind quote"
+    );
+}
+
+/// Batch 606 — the ane-native binary-point rule + the B449 M4 face
+/// (Plan 599 / Research 604, paoloanzn/ane-native PR #26 @ 01e78b4,
+/// BSD 3-Clause; the THREE-regime decision content + the typed refuse
+/// path + the count-neutral face riding the M2 owner).
+#[test]
+fn b606_ane_native_binary_point_present() {
+    let corpus = build_ane_seed_corpus();
+    // R1: the two-sided band — the fit window, the side-differentiated
+    // no-fit remedies (partition vs prescale), the typed refuse path,
+    // and the B=16 == M2 instance all in-rule.
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-accumulator-binary-point-two-sided-band")
+        .expect("R1 present");
+    assert_eq!(r1.family, AneFamily::Numerics);
+    let r1_notes = r1.context_notes().expect("R1 notes");
+    assert!(
+        r1_notes.contains("2^(31-B)"),
+        "the overflow threshold law in-rule"
+    );
+    assert!(
+        r1_notes.contains("two-sided band"),
+        "the two-sided band named"
+    );
+    assert!(r1_notes.contains("4..=31"), "the verified band pinned");
+    assert!(
+        r1_notes.contains("B=16"),
+        "the M2 instance instance in-rule"
+    );
+    assert!(
+        r1_notes.contains("ane-mac-parity-reference-is-chip-model-not-host-ieee"),
+        "the B449 compose"
+    );
+    assert!(
+        r1_notes.contains("deterministic-moe-accumulate-fixed-point-atomic"),
+        "the host-grid cousin compose"
+    );
+    assert!(
+        r1_notes.contains("ane-fp16-range-scale-folds-into-linear-operand"),
+        "the prescale compose"
+    );
+    assert!(r1_notes.contains("prescale"), "regime (c) remedy named");
+    assert!(r1_notes.contains("partition"), "regime (b) remedy named");
+    assert!(
+        r1_notes.contains("Issue 1287"),
+        "the katgpt-rs follow-through pointer"
+    );
+    assert!(r1_notes.contains("corpus/fixtures/b606_ane.rs"));
+    assert!(r1_notes.contains("NotBenchable-by-domain"));
+    assert!(r1_notes.contains("@ "));
+    // The F1 face: the M4 datapoint rides the B449 owner's notes in-place.
+    let b449 = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "ane-mac-parity-reference-is-chip-model-not-host-ieee")
+        .expect("B449 owner present");
+    let b449_notes = b449.context_notes().expect("B449 notes");
+    assert!(
+        b449_notes.contains("FACE (Batch 606"),
+        "the M4 face must ride the B449 owner"
+    );
+    assert!(
+        b449_notes.contains("PARTIAL only"),
+        "the face must name the unmeasured halves"
+    );
+    assert!(
+        b449_notes.contains("UNKNOWN"),
+        "the face must disclose the unknown default B"
+    );
+    assert!(
+        b449_notes.contains("Issue 1287"),
+        "the face must point at the variant follow-up"
     );
 }
