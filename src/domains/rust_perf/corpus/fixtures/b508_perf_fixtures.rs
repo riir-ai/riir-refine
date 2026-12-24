@@ -1,4 +1,4 @@
-//! Batch 508 `rust_perf` fixture preflight — the mlx-serve v26.12.3 delta
+//! Batch 508 rust_perf fixture preflight — the mlx-serve v26.12.3 delta
 //! (Plan 487 / Research 515). Source: ddalcu/mlx-serve @
 //! 00687aaa2703aab2ca285a3a7a0182584ada8dbb (tag v26.12.3, MIT; delta
 //! window 96311b26..00687aa; T0 re-clone HEAD == pin EXACT):
@@ -10,7 +10,7 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - `f508_r1a`  the R1 admission-bill DECISION TABLE over modelled rows:
+//! - f508_r1a  the R1 admission-bill DECISION TABLE over modelled rows:
 //!   a 0 sentinel bills the static figure; measured < static bills the
 //!   measured figure (admission widens); measured > static bills the
 //!   static figure (never narrows a published default). The two-sizer
@@ -18,7 +18,7 @@
 //!   static figure fires the #1694 shrink hazard; both billing the same
 //!   figure is clean. The provenance arm: the load's own delta is the
 //!   admissible clamp source; a sampled estimate is refused.
-//! - `f508_r2a`  the R2 scoped-allocator DECISION TABLE: a bulk transient
+//! - f508_r2a  the R2 scoped-allocator DECISION TABLE: a bulk transient
 //!   owner at/over the 256 KiB threshold on a retaining host allocator
 //!   routes page-backed (free returns pages); a hot per-step buffer
 //!   stays on the fast allocator; Debug/test builds fall back so leak
@@ -27,7 +27,7 @@
 //!   sides priced — at-threshold routes page-backed). The misroute arm:
 //!   a hot per-step buffer routed page-backed reads MISROUTED — the
 //!   mmap-per-step cost the scope exists to avoid.
-//! - `f508_r4a`  the R4 compat-fallback observability DECISION TABLE:
+//! - f508_r4a  the R4 compat-fallback observability DECISION TABLE:
 //!   first sight logs info + the counter increments; a repeat demotes
 //!   to debug + the counter STILL increments; metrics absent skips the
 //!   counter but the first-sight log stays info; the strict opt-out
@@ -124,7 +124,7 @@ enum OwnerClass {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum HostAllocator {
     /// macOS libmalloc-class: keeps freed large regions as dirty pages
-    /// (even across `malloc_zone_pressure_relief`).
+    /// (even across malloc_zone_pressure_relief).
     RetainsLargeFrees,
     /// returns large frees to the OS anyway — no retention to fix.
     ReturnsLargeFrees,
@@ -138,7 +138,7 @@ enum BuildMode {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Route {
-    /// page-backed: `free()` unmaps and returns the pages to the OS.
+    /// page-backed: free() unmaps and returns the pages to the OS.
     PageBacked,
     /// the fast allocator (under-threshold bulk + hot per-step).
     Fast,

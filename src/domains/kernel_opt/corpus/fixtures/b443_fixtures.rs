@@ -1,4 +1,4 @@
-//! Batch 443 kernel fixture preflight — the uzu `exp/ane` `kernel_opt` tranche
+//! Batch 443 kernel fixture preflight — the uzu `exp/ane` kernel_opt tranche
 //! (Plan 423, Research 455; trymirai/uzu `exp/ane` @
 //! `f1968388b7e64ba45df218083c3c603b45899084`, tip == pin at the T0 clone,
 //! MIT; the ane dep @ fc5f226 MIT verified).
@@ -10,7 +10,7 @@
 //! the rule prices (the basis decision table, the single-rotation contract
 //! on both arms, the double-rotation corrupt, the typed refusal, the
 //! neither-rotation silent wrong, and the chunk-pair pipelining license
-//! that faces F1), never the hardware's numbers (`NotBenchable`).
+//! that faces F1), never the hardware's numbers (NotBenchable).
 //!
 //! Compiled AND executed BEFORE entry:
 //! `rustc --edition 2021 --test b443_fixtures.rs`
@@ -63,7 +63,6 @@ impl Layer {
             out.push(s0 * c[0] + s1 * c[1]);
             out.push(s0 * c[0] - s1 * c[1]);
         }
-        out.shrink_to_fit();
         out
     }
 
@@ -174,7 +173,7 @@ fn r1_rotate_on_neither_is_silent_wrong() {
 
 // ── F1 arm — the chunk-pair pipelining license ─────────────────────────
 
-/// uzu's `pipelined_chunk_lengths` law on an independent model: an EVEN
+/// uzu's pipelined_chunk_lengths law on an independent model: an EVEN
 /// number of near-equal chunks, each bounded by the per-call width, the
 /// sum EXACTLY the prompt; a short prompt stays one chunk.
 fn chunk_pairs(prompt: usize, max_tokens: usize, min_tokens: usize) -> Vec<usize> {

@@ -213,8 +213,10 @@ fn all_let_names(file: &File) -> Vec<String> {
             // binding of the name, not just the bare-ident ones.
             match &l.pat {
                 Pat::Ident(pi) => self.0.push(pi.ident.to_string()),
-                Pat::Type(pt) if let Pat::Ident(pi) = &*pt.pat => {
-                    self.0.push(pi.ident.to_string());
+                Pat::Type(pt) => {
+                    if let Pat::Ident(pi) = &*pt.pat {
+                        self.0.push(pi.ident.to_string());
+                    }
                 }
                 _ => {}
             }

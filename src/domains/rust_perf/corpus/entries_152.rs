@@ -71,7 +71,7 @@ pub fn b492_rules() -> Vec<PerfRule> {
             rule_id: "write-once-state-nontemporal-store-skips-rfo".to_string(),
             name: "state written once per step and not read again until a later step (write-once recurrent/stepped state — cache-slot chains, ring write cursors, checkpoint slots) stores NON-TEMPORALLY (cache-bypass) when the destination is 64-byte aligned, falling back to the plain store when it is not — the ordinary store's RFO (read-for-ownership) fetch of the destination line is pure waste when nothing reads the line before the next writer; the independent dimensions of the state fan out for parallelism while the per-item recurrence loop stays sequential".to_string(),
             category: "io".to_string(),
-            buggy_code: r"// The stepped state is stored with an ordinary store: every
+            buggy_code: r#"// The stepped state is stored with an ordinary store: every
 // destination cache line is first FETCHED (RFO) even though this
 // step never reads it — the next writer is a later step.
 #![allow(dead_code)]
@@ -90,8 +90,8 @@ pub fn run_chain(steps: usize, slots: &mut [Vec<f32>], decay: f32) {
         let (a, b) = slots.split_at_mut(s);
         step_state(&mut b[0], &a[a.len() - 1], decay);
     }
-}".to_string(),
-            fixed_code: r"// The write-once step stores through the cache (non-temporal
+}"#.to_string(),
+            fixed_code: r#"// The write-once step stores through the cache (non-temporal
 // store): the destination line is written without fetching it.
 // The spelling is ISA-asymmetric — the x86_64 arm uses the
 // std::arch stream intrinsic under runtime feature detection;
@@ -124,7 +124,7 @@ pub fn step_state(state: &mut [f32], src: &[f32], decay: f32) {
             *d = *s * decay;
         }
     }
-}".to_string(),
+}"#.to_string(),
             context_notes: Some("SUGGESTION-ONLY NotBenchable-by-platform (the win lives in the ISA's cache-bypass store; the portable Rust surface has no stable non-temporal store — x86_64's `std::arch` stream intrinsics are the real fix-space behind a runtime feature gate, aarch64 needs inline asm (`stnp`), so the validator's generic-Rust bench cannot express the delta — the B475/B486 annotation class). THE LAW, verbatim at the pin (vllm csrc/cpu/sgl-kernels/fla.cpp @ b4dffa50 #64829, the stream_state_vec2 comment): 'Like store_state_vec2, but bypasses the cache when possible: for state that will not be read again until a later step, this saves the RFO read.' THE GATE IS IN-SOURCE, verbatim (the code): `if ((reinterpret_cast<std::uintptr_t>(dst) & 63) == 0)` — aligned destinations take `_mm512_stream_ps`/`_mm512_stream_si512`, ANY other address falls back to the plain store (store_state_vec2) — and their test suite arms the fallback deliberately ('Shift by one element so no state row is 64-byte aligned'). THE WRITE-ONCE PREDICATE IS DECISION CONTENT: the state's comment pins the consumer contract ('for state that will not be read again until a later step') — a line that IS re-read within the step must keep the plain store (the stream store evicts it for nothing); the sync-boundary carve-out composes the house determinism law (Issue 940): state that crosses a sync/quorum/replay boundary is never routed through a lossy-primitive lane on the word of a cache hint — stream stores are value-identical, but the carve-out keeps synced reductions on the pinned-order plain path. THE SECOND ATOM, verbatim (the same commit): 'Parallelized over (sequence, v_head, value-column block); the per-sequence token loop is sequential as required by the recurrence.' — the independent dimensions fan out (their block_v = 2 × vector width per work item, carried in fp32 scratch across the draft tokens), the recurrence's sequential dimension never does. KINSHIP (both LOAD-side, cited never merged): kernel_opt gpu_07 `weight-stream-non-temporal-loads` (the L2 evict-first LOAD policy for once-read weight streams — this is the STORE-side twin on write-once state; a kernel can need both) and gpu_147 (the L1 no-allocate policy keyed on reuse) — the corpus's cache-policy family owns load policies; the store axis was unowned (live greps at this landing HEAD: `non-temporal|nontemporal|_mm512_stream|mm_stream|stnp|write-combining` = zero rust_perf/sec owners; the broad `RFO` grep is false-positive-poisoned exactly as the 11-13 sweep disclosed — case-insensitive `rfo` matches `before`/`performance`). REGIME: stepped/rolled state written per tick and consumed per later tick (recurrent-slot chains, write cursors, checkpoint slots), large enough that the RFO traffic matters (KiB+ per step). ANTI-REGIMES: state re-read within the same step (the eviction wastes the reuse); small state (the fetch amortizes); platforms without a cheap stream-store primitive (the fallback is the whole rule there — which is why it is suggestion-only). UPSTREAM: present at the pin (their landed decision). Fixture b492_perf_fixtures f492_r1a/r1b. Source: vllm-project/vllm @ b4dffa5095ffa673ed1530524a503b168f5b611c #64829 (Apache-2.0, SPDX header verified at T0), csrc/cpu/sgl-kernels/fla.cpp. Plan 471 / the 11-13 delta-sweep staged pool (rust_perf row 1). Batch 492.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -133,7 +133,7 @@ pub fn step_state(state: &mut [f32], src: &[f32], decay: f32) {
             rule_id: "zero-fill-resize-touches-unused-reserve-pages".to_string(),
             name: "a buffer whose whole span is zero-FILLED at construction/resize makes every page of the span resident (a written page is a resident page — demand-zero only spares pages nobody writes), so an over-reserved metadata/scratch buffer the consumer reads only a fraction of is allocated UNINITIALIZED and zero-filled only where used; the `vec![0; n]` macro spelling rides `alloc_zeroed` (calloc — demand-zero pages, no write pass) and is NOT the trap; the trap spelling is the explicit fill that memsets the whole span (`resize(n, 0)` on a grown buffer, `extend_with`, a `fill(0)` over the spare)".to_string(),
             category: "allocation".to_string(),
-            buggy_code: r"// The metadata buffer is zero-filled across its WHOLE capacity
+            buggy_code: r#"// The metadata buffer is zero-filled across its WHOLE capacity
 // on every reset, though a typical graph touches a fraction of it:
 // the fill's write pass makes every page of the span resident.
 #![allow(dead_code)]
@@ -156,8 +156,8 @@ impl GraphMeta {
         self.buf[self.len..self.len + bytes.len()].copy_from_slice(bytes);
         self.len += bytes.len();
     }
-}".to_string(),
-            fixed_code: r"// The reserve is allocated uninitialized; only the bytes the
+}"#.to_string(),
+            fixed_code: r#"// The reserve is allocated uninitialized; only the bytes the
 // consumer actually writes (and any zero-region semantics need)
 // are ever touched — untouched pages stay demand-zero and
 // non-resident. The size is cached so an unchanged capacity does
@@ -187,7 +187,7 @@ impl GraphMeta {
     pub fn push(&mut self, bytes: &[u8]) {
         self.buf.extend_from_slice(bytes);
     }
-}".to_string(),
+}"#.to_string(),
             context_notes: Some("SUGGESTION-ONLY NotBenchable-by-platform (the honest grade follows the B407 platform precedent — in Rust the COMMON zero-fill spelling `vec![0; n]` rides `alloc_zeroed`/calloc, whose demand-zero pages make the write pass the rule deletes ALREADY ABSENT on this platform posture for that spelling; the trap is specifically the EXPLICIT value fill — `resize(n, 0)` on a grown/existing buffer, `extend_with(0)`, a `fill(0)` over the reserve — which is a real memset WRITE pass over the whole span and makes every page resident; the validator's generic-Rust bench measures the fill spelling but the win is platform-mechanism-flavored (page-cache/demand-zero behavior), the B407 annotation class). THE LAW, verbatim at the pin (llama.cpp src/llama-graph.cpp @ 4fffab6 #32043, the commit body): 'Each graph result reserves metadata for max_nodes, but many graphs use only a fraction of that capacity. The vector resize initializes the whole reserve and makes otherwise unused pages resident. Allocate the reserve with new uint8_t[] instead.' + the in-code comment: 'not make_unique: it would zero the whole reserve and make its pages resident' — and the fix carries the SECOND ATOM: the size is cached (`buf_compute_meta_size`) so an unchanged capacity re-allocates NOTHING ('if (meta_size != buf_compute_meta_size)'). THE MECHANISM: a written page is a resident page — demand-zero spares only UNTOUCHED pages; the fill's write pass touches them all (RSS = the whole reserve, the fill's wall = the memset). DEDUP (live greps at this landing HEAD, 3+ vocabularies): `untouched|page.{0,10}resident|demand.?zero|spare_capacity` — entries_02 `reuse-allocation-clear` owns the RECYCLE axis (clear-reuse of a live pool between uses; the B486 face there records the macOS demand-zero geometry for the CALLOC path — this rule's mechanism note, not a duplicate: the recycle law clears a USED buffer, this law declines to FILL a reserve) + entries_70 (the footprint-measurement axis: pressure reads phys_footprint not RSS — kin as the measurement twin); entries_03 `vec-macro-zero-fill` is the OPPOSITE POLE (zeros that ARE read: uninit+memset vs alloc_zeroed — its own regime is 'the zeroes are data'; this rule's regime is 'the zeroes are never read'); kernel_opt B407's demoted `output-buffer-prezero-when-kernel-writes-all-rows` is the DEVICE-side prezero pole (its platform demote — alloc_zeroed's absent pass — is the precedent this grade follows); the untouched-reserve axis itself: zero owners (grep evidence recorded at T1). REGIME: over-reserved metadata/scratch whose consumer touches a fraction (graph metadata sized for max_nodes, session state sized for max sessions, arena scratch sized for worst case). ANTI-REGIMES: the consumer reads/writes the full span (the fill IS required work — the raw arm then zero-fills exactly the same span and wins nothing); the zero bytes are data consumed by the reader (entries_03's regime — keep the macro spelling, alloc_zeroed gives them demand-zero for free); small spans (page effects amortize to noise). UPSTREAM: present at the pin (their landed decision). Fixture b492_perf_fixtures f492_r2a/r2b. Source: ggml-org/llama.cpp @ 4fffab623eb37ca13a220489970b8915d5a5233c #32043 (MIT — the repo license re-verified at T0), src/llama-graph.cpp + llama-graph.h. Plan 471 / the 11-13 delta-sweep staged pool (rust_perf row 2). Batch 492.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,

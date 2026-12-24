@@ -131,7 +131,7 @@ pub fn b416_rules() -> Vec<PerfRule> {
 fn sort_key_lazy_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![8_192, 32_768, 131_072],
-        harness: r"
+        harness: r#"
 struct Xs(u64);
 impl Xs {
     fn next(&mut self) -> u64 {
@@ -220,7 +220,7 @@ pub fn run_fixed_entry(input: &[Vec<Vec<u8>>]) {
     let out = run_fixed(input);
     std::hint::black_box(&out);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -229,7 +229,7 @@ pub fn run_fixed_entry(input: &[Vec<Vec<u8>>]) {
 fn interior_fold_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 16_384, 262_144],
-        harness: r"
+        harness: r#"
 struct Xs(u64);
 impl Xs {
     fn next(&mut self) -> u64 {
@@ -304,7 +304,7 @@ pub fn run_fixed_entry(input: &[Range]) {
     let out = run_fixed(input);
     std::hint::black_box(&out);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -313,7 +313,7 @@ pub fn run_fixed_entry(input: &[Range]) {
 fn opaque_ool_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![65_536, 262_144],
-        harness: r"
+        harness: r#"
 #[inline(never)]
 fn opaque_write(sink: &mut Vec<u8>, b: u8) {
     if b == 0xFF {
@@ -371,7 +371,7 @@ pub fn run_fixed_entry(input: &[u8]) {
     run_fixed(input, &mut sink);
     std::hint::black_box(&sink);
 }
-"
+"#
         .to_string(),
     }
 }

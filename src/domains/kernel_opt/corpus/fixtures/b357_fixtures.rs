@@ -2,12 +2,12 @@
 //!
 //! Compiled AND executed BEFORE entry: `rustc --edition 2021 --test
 //! b357_fixtures.rs` (the B336/B338/B339/B341 discipline). Each rule's ref/opt
-//! arms in `entries_gpu_155.rs` (`kernel_opt`) embed the same executed code.
+//! arms in `entries_gpu_155.rs` (kernel_opt) embed the same executed code.
 //! ORIGINAL Rust throughout (the source is MIT; the fixtures are still
 //! original syntheses, never pasted source).
 //!
-//! F1 = readiness-partitioned-expert-resident-missing-submit (`kernel_opt`)
-//! F2 = protected-tier-score-gated-admission (`kernel_opt`, drop-allowed)
+//! F1 = readiness-partitioned-expert-resident-missing-submit (kernel_opt)
+//! F2 = protected-tier-score-gated-admission (kernel_opt, drop-allowed)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // F1 — the readiness-partitioned expert submit: selected experts split by
@@ -209,7 +209,7 @@ fn f1_fixed_all_phase_is_the_ordinary_path() {
     // is visible in the canary (never silently consumed).
     assert_eq!(subs.resident_order.len(), 2);
     assert_eq!(subs.pending_computed_early, vec![4]);
-    assert_eq!(subs.missing_order, [] as [(u32 , usize); 0]);
+    assert!(subs.missing_order.is_empty());
 }
 
 #[test]

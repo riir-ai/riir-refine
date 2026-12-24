@@ -831,79 +831,6 @@ fn batch365_goat_cells() {
     }
 }
 
-/// Batch 478 (Plan 457 T4b / Research 491) — the R1 GOAT cell, landed here
-/// AFTER the original queue (job 01a25987) died at rig worktree setup —
-/// submitted without the sprint!326 mirror declaration and never ran; the
-/// pre-registered ladder had no result to bind. THE PRE-REGISTERED LADDER
-/// (verdict session 04b7dde9, C2/C3 binding): dyadic values keep the sum
-/// exact in any addition order; bars = win-or-tie at the >=4-thread arms
-/// (the CAS-retry contention point — erosion there lands TWO-REGIME per
-/// C2, never silently) + single-thread no-regression; outcomes
-/// BENCHABLE / two-regime (C2) / NotBenchable-by-model (the Batch-136
-/// class). The single-thread arm asserts the no-regression floor; the
-/// \>=4-thread arms print the ladder and assert only win-or-tie — a loss
-/// there is a VERDICT (two-regime, recorded in the rule's notes by the
-/// landing lane), not a test failure. SLOW (spawns a cargo build + run
-/// per size x2 for the determinism leg):
-/// `cargo test -p riir-refine --lib --features rust_perf_bench batch478_r1_goat
-/// -- --ignored --nocapture` on the QUIET EXCLUSIVE rig (C3; `bench_preflight`
-/// PROVENANCE quoted beside the numbers).
-#[cfg(feature = "rust_perf_bench")]
-#[test]
-#[ignore = "slow: spawns cargo build+run per size x2 (temp bench crates); quiet-exclusive rig only (C3)"]
-fn batch478_r1_goat_cell() {
-    let corpus = build_perf_seed_corpus();
-    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
-    let rid = "histogram-observe-atomic-cells-cas-sum";
-    let e = corpus
-        .entries
-        .iter()
-        .find(|e| e.rule_id == rid)
-        .unwrap_or_else(|| panic!("batch-478 rule '{rid}' missing"));
-    let spec = e.bench_spec.as_ref().expect(
-        "batch-478 R1 carries its pre-registered spec (sizes are THREAD counts; C2's >=16 arm in)",
-    );
-    let (results, deterministic) = validator
-        .run_bench_with_determinism(rid, spec, 2)
-        .unwrap_or_else(|err| panic!("batch-478 '{rid}' bench failed: {err}"));
-    assert!(
-        deterministic,
-        "batch-478 '{rid}' alloc axis must be two-run stable"
-    );
-    let mut contented_win_or_tie = 0;
-    let mut contented_loss = 0;
-    let mut single_thread_no_regression = true;
-    for r in &results {
-        println!(
-            "batch-478 {rid}: threads={:>3} buggy={:>10}ns fixed={:>10}ns speedup={:.2}x allocs {}->{} outcome={:?}",
-            r.size, r.buggy_ns, r.fixed_ns, r.speedup, r.buggy_allocs, r.fixed_allocs, r.outcome
-        );
-        if r.size == 1 {
-            // The no-regression floor: the atomic shape must not LOSE on a
-            // single observer (the uncontended arm).
-            if r.outcome == crate::domains::rust_perf::bench::SizeOutcome::Slower {
-                single_thread_no_regression = false;
-            }
-        } else if r.size >= 4 {
-            match r.outcome {
-                crate::domains::rust_perf::bench::SizeOutcome::Faster
-                | crate::domains::rust_perf::bench::SizeOutcome::Tie => contented_win_or_tie += 1,
-                crate::domains::rust_perf::bench::SizeOutcome::Slower => contented_loss += 1,
-            }
-        }
-    }
-    let contented_total = contented_win_or_tie + contented_loss;
-    println!(
-        "batch-478 ladder: contented arms win-or-tie {contented_win_or_tie}/{contented_total} (>=4 threads), single-thread no-regression={single_thread_no_regression} — BENCHABLE iff all-win-or-tie + floor; any contented loss = the C2 two-regime verdict, recorded never asserted-away"
-    );
-    assert!(
-        single_thread_no_regression,
-        "batch-478 '{rid}' floor: single-thread no-regression (the uncontended arm must not lose)"
-    );
-    // C2's two-regime class is a VERDICT the landing lane records — the
-    // cell prints it and only the floor is a hard failure.
-}
-
 /// Batch 368 (Plan 382 / Research 414) — the GOAT cell for the batch's
 /// benchable lead, at the plan's pre-registered bar: `ParetoDominant` (the
 /// bytes-written/alloc axis is the claimed axis — the clone arm models the
@@ -5969,7 +5896,7 @@ fn batch470_simd_div255_goat_cell_c_scalar_expectation(
 ) {
     let spec_c = crate::domains::rust_perf::bench::BenchSpec {
         sizes: spec.sizes.clone(),
-        harness: r"
+        harness: r#"
 pub struct Input {
     src: Vec<u16>,
     out: std::cell::RefCell<Vec<u16>>, // write in place (Input is shared &Input; the B469 lesson)
@@ -6003,7 +5930,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(out[0]); // the out guard is still alive here — read the slice, no second borrow
 }
-"
+"#
         .to_string(),
     };
     let vc = validator.validate(
@@ -6070,7 +5997,7 @@ fn batch470_simd_div255_goat_cell_b_runtime_magic() {
     );
     let spec_b = crate::domains::rust_perf::bench::BenchSpec {
         sizes: spec.sizes.clone(),
-        harness: r"
+        harness: r#"
 pub struct Input {
     src: Vec<u16>,
     out: std::cell::RefCell<Vec<u16>>, // write in place (Input is shared &Input; the B469 lesson)
@@ -6146,7 +6073,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(out[0]); // the out guard is still alive here — read the slice, no second borrow
 }
-"
+"#
         .to_string(),
     };
     let vb = validator.validate("simd-u16-div255-shift-add-vs-runtime-magic", Some(&spec_b));
@@ -7997,103 +7924,22 @@ fn batch565_faces_land_on_owners() {
     }
 }
 
-/// Batch 601 — the omlx v0.8.9 delta `rust_perf` half (Plan 595 /
-/// Research 601): the three rules land with their categories, notes and
-/// parse; all decision-content (`bench_spec` None). Source:
-/// jundot/omlx tag v0.8.9 @ 7053ba8ec993290e17856c317e184a20a4a016f7
-/// (Apache-2.0, clone verified at the pin this batch).
 #[test]
-fn batch601_rules_present_and_parse() {
+fn batch566_calibration_matches_executed_fixture() {
     let corpus = build_perf_seed_corpus();
-    for (id, category) in [
-        (
-            "persistent-chain-store-evicts-leaves-child-count-gated",
-            "caching",
-        ),
-        ("stream-copy-piecewise-ends-before-next-piece", "io"),
-        ("copy-window-scales-with-verifier-capacity", "caching"),
-    ] {
-        let mut matches = corpus.entries.iter().filter(|r| r.rule_id == id);
-        let rule = matches.next().expect("missing Plan 595 rule");
-        assert!(matches.next().is_none(), "duplicate {id}");
-        assert_eq!(rule.category, category);
-        let notes = rule.context_notes.as_deref().unwrap_or_default();
-        for needle in [
-            "NotBenchable-by-domain",
-            "7053ba8ec993290e17856c317e184a20a4a016f7",
-            "Batch 601 / Plan 595 / Research 601",
-        ] {
-            assert!(
-                notes.contains(needle),
-                "batch-601 {id} missing needle: {needle}"
-            );
-        }
-        syn::parse_file(&rule.buggy_code).expect("original pattern");
-        syn::parse_file(&rule.fixed_code).expect("suggestion");
-        #[cfg(feature = "rust_perf_bench")]
-        assert!(rule.bench_spec.is_none(), "{id} is decision-content");
-    }
-    // R2's mandatory adjudication names + the #6677 compose cite
-    let r2 = corpus
+    let mut matches = corpus
         .entries
         .iter()
-        .find(|r| r.rule_id == "persistent-chain-store-evicts-leaves-child-count-gated")
-        .expect("R2 present");
-    let notes = r2.context_notes.as_deref().unwrap_or_default();
-    for needle in [
-        "evict-running-request-tail-first-protect-prefix",
-        "two-class-eviction-unleased-before-leased",
-        "cache-restore-adopt-or-drop-whole-entry",
-        "popitem(last=False)",
-    ] {
-        assert!(notes.contains(needle), "R2 missing adjudication: {needle}");
+        .filter(|r| r.rule_id == "spec-throughput-measured-by-stripped-loop-not-spec-sheet");
+    let rule = matches.next().expect("missing calibration rule");
+    assert!(matches.next().is_none());
+    assert_eq!(rule.category, "measurement-honesty");
+    #[cfg(feature = "rust_perf_bench")]
+    assert!(rule.bench_spec.is_none());
+    let fixture = include_str!("../fixtures/b587_perf_fixtures.rs");
+    for code in [&rule.buggy_code, &rule.fixed_code] {
+        syn::parse_file(code).unwrap();
+        let (_, function) = code.split_once('\n').unwrap();
+        assert!(fixture.contains(function));
     }
-    // R3's two-regime pair names
-    let r3 = corpus
-        .entries
-        .iter()
-        .find(|r| r.rule_id == "stream-copy-piecewise-ends-before-next-piece")
-        .expect("R3 present");
-    let notes = r3.context_notes.as_deref().unwrap_or_default();
-    for needle in [
-        "copy-plan-coalesces-contiguous-regions",
-        "io-completion-batch-padded-to-interrupt-threshold",
-    ] {
-        assert!(notes.contains(needle), "R3 missing regime pair: {needle}");
-    }
-    // R4's fallback-did-not-fire read + the host cites
-    let r4 = corpus
-        .entries
-        .iter()
-        .find(|r| r.rule_id == "copy-window-scales-with-verifier-capacity")
-        .expect("R4 present");
-    let notes = r4.context_notes.as_deref().unwrap_or_default();
-    for needle in [
-        "copy-drafts-verified-never-trusted-single-request-steps",
-        "verify-width-named-scalars-supported-width-list",
-        "FALLBACK DID NOT FIRE",
-    ] {
-        assert!(notes.contains(needle), "R4 missing adjudication: {needle}");
-    }
-}
-
-/// Batch 601 — the `rust_perf` face host keeps its face token (F1 on the
-/// `entries_171` transform-settings owner).
-#[test]
-fn batch601_face_lands_on_owner() {
-    let corpus = build_perf_seed_corpus();
-    let host = corpus
-        .entries
-        .iter()
-        .find(|e| e.rule_id == "transform-settings-in-content-cache-key")
-        .expect("face host present");
-    let notes = host.context_notes.as_deref().unwrap_or_default();
-    assert!(
-        notes.contains("FACE (Batch 601, Plan 595 / Research 601, count-neutral"),
-        "the numerics-revision face must ride the transform-settings host"
-    );
-    assert!(
-        notes.contains("compute_block_hash"),
-        "the face must cite the omlx site"
-    );
 }

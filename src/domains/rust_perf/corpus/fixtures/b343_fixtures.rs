@@ -16,10 +16,10 @@
 //! skip, never a second read; (f) the stub arm (a synchronous blocking
 //! fill) FAILS the answer-before-fill pin.
 //! F2 `vanished-entry-tolerant-eviction-panic-else` — (a) the kind split:
-//! `NotFound` tolerates (`PeerEvicted`), any other error panics loud; (b) the
+//! NotFound tolerates (PeerEvicted), any other error panics loud; (b) the
 //! all-fatal naive arm panics on the benign peer event; (c) the all-swallowed
 //! naive arm hides corruption (its ledger over-counts freed bytes);
-//! (d) the tampered predicate (`NotFound` as corruption) fails the peer-race
+//! (d) the tampered predicate (NotFound as corruption) fails the peer-race
 //! input.
 
 use std::cell::Cell;
@@ -41,7 +41,7 @@ struct Parsed(Vec<(String, u64)>);
 
 fn parse(data: &[u8]) -> Parsed {
     let mut records = Vec::new();
-    for c in data.as_chunks::<16>().0 {
+    for c in data.chunks_exact(16) {
         let name = String::from_utf8_lossy(&c[..8]).into_owned();
         let value = u64::from_le_bytes(c[8..16].try_into().unwrap());
         records.push((name, value));
@@ -97,7 +97,7 @@ impl TieredCache {
         Some(Rc::new(bytes))
     }
 
-    /// the source's `get_with_raw` shape: (hit, shared bytes), ONE read
+    /// the source's get_with_raw shape: (hit, shared bytes), ONE read
     fn get_with_raw(&self, key: &str) -> Option<(Parsed, Rc<Vec<u8>>)> {
         if let Some(entry) = self.fast.lock().unwrap().get(key) {
             // level-0 hit: NOTHING faster to fill - the skip arm

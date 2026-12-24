@@ -919,7 +919,7 @@ impl FixVerifier {
         touched: &[&FileEditSet],
         pkgs: &[PathBuf],
     ) -> HashMap<PathBuf, Vec<String>> {
-        let mut out: HashMap<PathBuf, Vec<String>> = HashMap::with_capacity(pkgs.len());
+        let mut out: HashMap<PathBuf, Vec<String>> = HashMap::new();
         let verify_args = self.runner.extra_args().join(" ");
         let fs_args = if verify_args.is_empty() {
             None

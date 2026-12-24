@@ -57,7 +57,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
             rule_id: "degree-gated-probe-with-doubling-retry".to_string(),
             name: "An anchored expand with an edge-property equality checks every neighbor past the scan-vs-probe crossover → read the property's index ONCE instead, admitted at degree >= 64; after a probe overflows at its entry budget W, retry only at degree >= 2W — failed probes then read at most about twice the largest degree in all while a much larger hub still gets its probe (never probe-every-source, never a one-overflow-poisons-all watermark)".to_string(),
             category: "io".to_string(),
-            buggy_code: r"// NAIVE: every anchored expansion checks each neighbor's property,
+            buggy_code: r#"// NAIVE: every anchored expansion checks each neighbor's property,
 // whatever the degree. A hub at degree 8 000 pays 8 000 property reads
 // to find the edges that match, every time the expansion runs — and an
 // eager index (probe everything) pays the seek on the low-degree mass
@@ -90,8 +90,8 @@ fn naive_scan_always() {
     let mut out = Vec::new();
     shard.expand(0, &Prop(7), &mut out);
     assert_eq!(out, vec![0, 2]);
-}".to_string(),
-            fixed_code: r"// OPT: the admission function from the source. A source expansion with
+}"#.to_string(),
+            fixed_code: r#"// OPT: the admission function from the source. A source expansion with
 // an edge property equality reads that property's index ONCE, instead
 // of checking each neighbor, past 64 neighbors; and after a probe
 // overflowed at `overflowed_at` entries, only a source with at least
@@ -184,7 +184,7 @@ fn gated_probe_with_watermark() {
     shard.expand(1, &Prop(7), &mut out);
     assert_eq!(shard.overflowed_at, PROBE_BUDGET);
     assert_eq!(out.len(), 400);
-}".to_string(),
+}"#.to_string(),
             context_notes: Some("Grade B+ — BENCHABLE, the batch's GOAT lead (the pre-registered bar: ParetoDominant on the validator, two-run stable, wins >= 2/3 sizes). SOURCE (hydra-db/hydradb @ 916637477f3f34766b4905b270bd4292109d77e6, tag v0.4.0, ELv2 — TRANSCRIPTION-ONLY per the license law: original fixtures, never pasted source; T0 byte-verified). THE LAW IN-SOURCE (src/shard/query.rs:8628-8646, verbatim): 'A source expansion with an edge property equality reads that property's index once, instead of checking each neighbor, past this many neighbors.' (ANCHORED_EXPAND_PROPERTY_PROBE_MIN_DEGREE = 64) + the retry fn 'anchored_property_probe_due(degree, overflowed_at) { overflowed_at == 0 || degree >= overflowed_at.saturating_mul(2) }' whose doc: 'Only a source with at least twice that degree retries, so on sources of slowly rising degree the failed probes read at most about twice the largest degree in all, while a much larger hub still gets its probe.' REGIME: anchored access-path selection — any property/secondary-index expansion over a fan-out stream with a heavy degree tail; the crossover VALUE is workload-tuned, the ADMISSION SHAPE (gate + doubling watermark, never a poison) is the law. ANTI-REGIMES: uniform low degree (the gate degenerates to scan-all — correct and cheap); no index to probe (the probe half unrepresentable); permanent poison after one overflow (the counter-shape the doubling retry replaces — hubs lose their probe). ADJUDICATION (dedup at authoring HEAD): the 'backoff' family (entries_63/06) owns TRANSPORT retry ladders — no speculative access-path owner; batch-retry-ladder-classifies-failure-before-permanent-state is transport-shaped (its classify-first law is the SPIRIT of the poison-refusal here — compose, different sink); grep 'probe|crossover|overflow watermark' over rust_perf = zero prior owners. Bench harness: eager-probe naive vs the admission fn; skewed degrees (70% tiny 1-16 / 25% mid 48-511 / 5% hubs 512-8191), 1/16 hot overflow sources, probe budget 32, seek cost 16 real table touches; G1 matched-census parity asserted in make_input; alloc-free both arms. Plan 379 / Research 411 (the hydradb object-store-graph-db distill).".to_string()),
             // The batch's GOAT lead: Pareto validator over the degree stream.
             #[cfg(feature = "rust_perf_bench")]
@@ -196,7 +196,7 @@ fn gated_probe_with_watermark() {
             rule_id: "bfs-depth-epoch-marker-dedup".to_string(),
             name: "A bounded-level walk (BFS levels, sweep passes) clears its level-dedup array from scratch before every iteration → allocate ONE u8 stamp array and give each level a monotone marker (the depth): entries from older levels read as stale instead of needing a clear — N levels cost one allocation and zero memsets instead of N clear passes; the u8 wrap resets once per 255 levels, never per level".to_string(),
             category: "complexity".to_string(),
-            buggy_code: r"// NAIVE: the level-dedup array is cleared from scratch before
+            buggy_code: r#"// NAIVE: the level-dedup array is cleared from scratch before
 // collecting each BFS level. On a large-diameter graph the frontier is
 // small and the clear is most of the work: hops * V bytes of memset to
 // dedup a handful of vertices per level.
@@ -243,8 +243,8 @@ impl Graph {
 fn naive_levels() {
     let g = Graph { n: 4, off: vec![0, 2, 4, 6, 8], nbr: vec![1, 3, 0, 2, 1, 3, 0, 2] };
     assert_eq!(g.bfs_levels(0, 8), 4);
-}".to_string(),
-            fixed_code: r"// OPT: one u8 stamp array allocated ONCE, never cleared — each level
+}"#.to_string(),
+            fixed_code: r#"// OPT: one u8 stamp array allocated ONCE, never cleared — each level
 // carries a monotone marker (the depth): entries from older levels read
 // as stale instead of needing a clear. The 255-marker wrap costs ONE
 // clear per 255 levels, never per level.
@@ -295,7 +295,7 @@ impl Graph {
 fn marker_levels_match_naive() {
     let g = Graph { n: 4, off: vec![0, 2, 4, 6, 8], nbr: vec![1, 3, 0, 2, 1, 3, 0, 2] };
     assert_eq!(g.bfs_levels(0, 8), 4);
-}".to_string(),
+}"#.to_string(),
             context_notes: Some("Grade B+ decision-content, landed NotBenchable-BY-MEASUREMENT (the DEMOTE the plan's bar ordered, same-commit): the memset-BYTES axis is real (the fixture censuses it — N clears vs 0, G1 visited-census parity green), but the bench validator MEASURED TIE at every size (n=1024 0.95x, n=16384 1.02x, n=131072 1.00x, allocs 0->0 both arms, two-run stable) — the ring+chords graph saturates by level ~9, so ~9 fills of n bytes land against ~2.4 ms of boundary edge work: the fill is ~1% of the walk on realistic graphs at these scales, and a pure-ring harness that would make the fill dominate is the degenerate-topology trap (the synthetic-model class this batch refused for candidate #4). The law stands on its decision content; the wall-clock claim is WITHDRAWN. SOURCE (hydra-db/hydradb @ 916637477f3f34766b4905b270bd4292109d77e6, tag v0.4.0, ELv2 — transcription-only, original fixtures, never pasted source; T0 byte-verified). THE LAW IN-SOURCE (src/sparse_kernel/graphblas.rs:360-395, verbatim fragments): the bounded BFS allocates 'let mut next_seen = vec![0_u8; dimension]' ONCE and stamps 'let marker = depth' per level — 'if dst >= dimension || seen[dst] || next_seen[dst] == marker { continue; }' + 'next_seen[dst] = marker;' — N levels cost one allocation and ZERO memsets instead of N clear passes. REGIME: any per-iteration dedup/stamp array over a bounded-level walk — BFS levels, sweep passes, per-round dedup, flood fills. ANTI-REGIME: one-shot fills (a single pass has nothing to amortize); walks whose marker domain outgrows u8 (widen the stamp type or reset at the wrap — one clear per 255 levels, the corpus form's reset; the source carries the generation-overflow reset path per Research 411). ADJUDICATION (dedup at authoring HEAD): entries_03 owns alloc_zeroed-vs-resize (the SINGLE-buffer ALLOCATION law — this rule owns the per-ITERATION CLEAR axis, unowned); generation-counter-stale-timer-invalidation (entries_56) owns TIMER staleness by generation — different consumer (timers, not walk dedup); grep 'memset|per-level clear|epoch marker' over rust_perf = zero owners for this axis. Bench: ring+chords graph (large diameter — frontier-bound BFS is the regime where the clear dominates), 16 hops, fill-per-level naive vs the monotone marker; alloc-free both arms (scratch pre-built in Input). Plan 379 / Research 411. FACE (Batch 501 slice 2, Plan 479 / Research 507, count-neutral — the HOT/COLD 2-state generation memo, ericflo/webgpu-virtual-mesh @ `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167` Apache-2.0, quotes byte-verified at the T0 clone 2026-12-12): the 2-STATE GENERATION-STAMP HOT/COLD O(1) MEMO — dag-residency.ts:54 '// 2-state memoized hot-bypass stamp: gen => HOT (protected), gen+1 => COLD (evictable) -> O(1) amortized!' + dag-residency.ts:684-685 'True iff evicting `pid` would invalidate a ghost-bypassed ancestor that still has a HOT sibling!' / 'Amortized O(1) per call via 2-state (HOT/COLD) generation memoization.' THE AXIS: the owner dedups BFS visitation by epoch marker; the face adds the PROTECTION-STATE half — a single generation comparison classifies a unit HOT (stamped this gen, protected) vs COLD (stamped last gen, evictable), amortized O(1), no per-unit queue. Compose, never merge. Batch 501 slice 2.".to_string()),
             // DEMOTED at measurement (the ungoat law): the validator measured
             // Tie at every size — see the notes. The spec fn stays (dead
@@ -420,7 +420,7 @@ fn bimodal_sum_names_neither() {
     m.record(2, true, 50_000); // datafusion write — a different distribution
     let _ = m.export(); // mean 25 050 us: neither population, engine 1: neither
 }"#.to_string(),
-            fixed_code: r"// OPT: one histogram per population, labelled AT THE RECORD SITE from
+            fixed_code: r#"// OPT: one histogram per population, labelled AT THE RECORD SITE from
 // the data the code already holds (the engine the statement was
 // admitted with); the mutation population split out (it carries a
 // commit and can never be served from a cursor — a different
@@ -481,7 +481,7 @@ fn split_reads_labels_and_derived_total() {
     assert_eq!(m.writes[2].total_us, 50_000);
     assert_eq!(m.unattributed_waits, 1);
     assert_eq!(m.execution_duration_us(), 50_100); // the old sum, derived
-}".to_string(),
+}"#.to_string(),
             context_notes: Some("Grade B+ — measurement-honesty co-lead, NotBenchable-by-domain (the win is a metric that NAMES its populations — attribution quality, no validator host); carries FOUR sub-laws. SOURCE (hydra-db/hydradb @ 916637477f3f34766b4905b270bd4292109d77e6, tag v0.4.0, ELv2 — transcription-only, original fixtures, never pasted source; T0 byte-verified). THE LAWS IN-SOURCE (src/client/service.rs:860-905 + crates/graph-slate/src/core/histogram.rs, verbatim fragments): (1) SPLIT AT THE RECORD SITE — 'One histogram per engine rather than one labelled at export time. ... a single population relabelled on a flip would hand the whole history to whichever engine happens to be effective at the next scrape — with the engine comparison these families exist for as the first casualty. Each statement lands in the histogram for the engine it was admitted with, so an export reads the label off the data instead of off the node.' (2) POPULATIONS BY STRUCTURE — reads vs writes: 'a mutation, which is a different distribution entirely: it carries a commit, and it can never be served from a cursor.' (3) GAP-NOT-GUESS — 'The two do not have to sum to bookmark_waits: a client that cannot observe the branch ... increments neither, so the gap is the count of waits nobody could attribute. Guessing would have been the alternative, and a guess in a metric is worse than a gap.' (4) DERIVED TOTALS — 'Retained so nothing that read the old sum has to change. It is derived rather than stored: every execution is recorded into exactly one of the six histograms, so their sums add up to the previous value exactly' + histogram.rs:130: the count 'derived from the buckets rather than stored'. FOLDED FACES (count-neutral, Batch 364): the histogram family's bounds-pinned thresholds + torn-pair bound + derived-count-never-stored ride THIS rule (crates/graph-slate/src/core/histogram.rs:97-130, T0-verified — the family's Research-411 face candidates, no separate host needed). REGIME: any metrics surface where one accumulator feeds structurally different populations (engines, tenants, request kinds) or where a flip/kill-switch can relabel history. ANTI-REGIME: genuinely homogeneous populations (the split is pure overhead); populations the record site cannot discriminate (that is what the gap counter is for). ADJUDICATION (dedup at authoring HEAD): spawn-blocking-queue-wait-split-from-compute (this batch) owns the PHASE split of one operation — COMPOSE (phases vs populations); benchmark-spread-above-threshold-reports-unstable (entries_70) owns run-to-run stability; macos-pressure-reads-footprint-not-rss owns the metric-CHOICE axis; zero histogram-split owners at authoring HEAD. FACE (count-neutral, Batch 368 / Plan 382 / Research 414, kunobi-ninja/kache @ da717cb9 Apache-2.0): the kache stats lane carries the SAME LAW's cost axis — a COUNT hit rate and a COMPILE-TIME-weighted hit rate are published as separate numbers (`count_hit_rate` over events vs `compile_weighted_hit_rate` = hit_compile_time_ms / (hit + miss compile time), src/cli.rs:136-151, both in the stats envelope, docs/commands/report.schema.json hit_rate_pct + weighted_hit_rate_pct), with the doc caveat verbatim (docs/getting-started/comparison.mdx:48): 'A count-based hit rate does not show how much compile time was avoided, so record wall time as well.' — populations whose unit costs differ by orders of magnitude (a 2 s miss vs a 40 ms hit) invert the count verdict; the split-by-STRUCTURE law names the populations, the weighting names WHY one number is not enough. Plan 379 / Research 411. FACE (Batch 398, Plan 398 / Research 432, count-neutral — the serial-reason taxonomy): ddalcu/mlx-serve @ 96311b26 (MIT) ships this rule's split law as the decode path's own labeled counter: the BatchVerdict carries WHY a step went serial — spec_active, head_release_pending, grammar, logprobs, penalty, embedded_engine, arch, pad_waste, speech — emitted as decode_serial_total{reason}; a throughput loss EXPLAINS ITSELF instead of hiding in an aggregate (the structural-population split this rule owns, applied to the serial-reason populations; the gap-not-guess doctrine's counter form).".to_string()),
             // NotBenchable: the metric names populations — no validator host.
             #[cfg(feature = "rust_perf_bench")]

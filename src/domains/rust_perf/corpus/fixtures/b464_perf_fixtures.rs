@@ -1,4 +1,4 @@
-//! Batch 464 `rust_perf` fixture preflight — the vLLM KV-offload distill
+//! Batch 464 rust_perf fixture preflight — the vLLM KV-offload distill
 //! pool's Batch 4 (Plan 445; Research 478; the delegated-verdict AGREE
 //! round 1 session `88118368…` gated this authoring pool). Source:
 //! vllm-project/vllm @ `a43016526` (the LIVE tip at the T0 re-clone
@@ -11,7 +11,7 @@
 //! never-exit law (R4), the paced background registration (R5), the
 //! reaped-id retention window (R6), the withdrawn-supply revocation
 //! (R7), and the cancel-before-materialize window (R8). ALL
-//! suggestion-only `NotBenchable` — no GOAT cell owed by grade.
+//! suggestion-only NotBenchable — no GOAT cell owed by grade.
 //!
 //! Original plain-Rust synthesis — every LAW re-authored as a neutral
 //! model, never upstream code, no external deps.
@@ -21,83 +21,83 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `creator-election-failure-cleanup-joiner-fail-fast`):
-//! - `f464_r1a` THE ELECTION RACE: 8 callers race the exclusive create —
+//! - f464_r1a THE ELECTION RACE: 8 callers race the exclusive create —
 //!   exactly one creator, seven joiners (the pinning test's own shape).
-//! - `f464_r1b` THE CREATOR-FAILURE CLEANUP: the winner's init fails →
+//! - f464_r1b THE CREATOR-FAILURE CLEANUP: the winner's init fails →
 //!   unlink + close before re-raising; the stub is gone (no live link).
-//! - `f464_r1c` THE JOINER FAIL-FAST: the wait loop observes the dropped
+//! - f464_r1c THE JOINER FAIL-FAST: the wait loop observes the dropped
 //!   link in one poll — 'creator failed', never the full timeout.
-//! - `f464_r1d` THE TAMPER: a creator that leaks its stub spins every
+//! - f464_r1d THE TAMPER: a creator that leaks its stub spins every
 //!   joiner to the timeout cap and leaves the stub adoptable.
 //!
 //! Arms (R2 `barrier-join-on-failure-peers-released-error-preserved`):
-//! - `f464_r2a` THE FAILURE ARRIVES AT THE BARRIER: the failed participant
+//! - f464_r2a THE FAILURE ARRIVES AT THE BARRIER: the failed participant
 //!   joins its remaining passes — every parked peer released.
-//! - `f464_r2b` THE ERROR PRESERVED: a barrier error during the release is
+//! - f464_r2b THE ERROR PRESERVED: a barrier error during the release is
 //!   logged, never substituted — the setup error propagates.
-//! - `f464_r2c` THE TAMPER: the skip-the-join arm parks a peer to the
+//! - f464_r2c THE TAMPER: the skip-the-join arm parks a peer to the
 //!   collective timeout; the substitute arm reports the wrong failure.
 //!
 //! Arms (R3 `shutdown-stops-driver-thread-before-tearing-driven-resources`):
-//! - `f464_r3a` THE ORDER: the driven resource sees teardown with the
+//! - f464_r3a THE ORDER: the driven resource sees teardown with the
 //!   driver thread observed stopped.
-//! - `f464_r3b` THE STUCK-THREAD LADDER: the thread ignores the stop → the
+//! - f464_r3b THE STUCK-THREAD LADDER: the thread ignores the stop → the
 //!   teardown runs under the lock, and the lock is released (not leaked).
-//! - `f464_r3c` THE CALLER-HOLDS REFUSAL: shutdown under the non-reentrant
+//! - f464_r3c THE CALLER-HOLDS REFUSAL: shutdown under the non-reentrant
 //!   lock raises a typed refusal — never a silent skip.
-//! - `f464_r3d` THE SECONDARY-ERROR PRESERVED: a failing secondary gates
+//! - f464_r3d THE SECONDARY-ERROR PRESERVED: a failing secondary gates
 //!   the primary (it may still be in use) and the error surfaces.
 //!
 //! Arms (R4 `tier-poll-thread-bounded-lock-yield-never-exit`):
-//! - `f464_r4a` THE BOUNDED ACQUIRE: a held lock costs the poller one
+//! - f464_r4a THE BOUNDED ACQUIRE: a held lock costs the poller one
 //!   bounded attempt + a stride stall warning — never an indefinite park.
-//! - `f464_r4b` THE YIELD AFTER RELEASE: the scheduler thread acquires
+//! - f464_r4b THE YIELD AFTER RELEASE: the scheduler thread acquires
 //!   within one round when the poller waits after release (the unfair-
 //!   lock starvation window bounded).
-//! - `f464_r4c` THE TIME BUDGET: a failure burst past the time threshold
+//! - f464_r4c THE TIME BUDGET: a failure burst past the time threshold
 //!   backs off but the thread NEVER exits; one clean round resumes the
 //!   normal interval.
-//! - `f464_r4d` THE TAMPER: a rounds-based failure budget exits the thread
+//! - f464_r4d THE TAMPER: a rounds-based failure budget exits the thread
 //!   — the peers it served are left unserved (the pinned falsifier).
 //!
 //! Arms (R5 `background-registration-paced-by-own-duration`):
-//! - `f464_r5a` THE PACING: every success sleeps pace × its OWN duration
+//! - f464_r5a THE PACING: every success sleeps pace × its OWN duration
 //!   (the modeled clock); the sleeps list is [duration × pace] per op.
-//! - `f464_r5b` THE ROLLBACK: a `should_stop` trip unwinds every prior
+//! - f464_r5b THE ROLLBACK: a should_stop trip unwinds every prior
 //!   registration in reverse — no partly pinned region.
-//! - `f464_r5c` THE TAMPER: back-to-back ops (no pacing) pile the
+//! - f464_r5c THE TAMPER: back-to-back ops (no pacing) pile the
 //!   foreground's wait debt with the batch position.
 //!
 //! Arms (R6 `reaped-id-retention-exceeds-peer-timeout`):
-//! - `f464_r6a` THE RETENTION WINDOW: RETENTION > the consumer's load
+//! - f464_r6a THE RETENTION WINDOW: RETENTION > the consumer's load
 //!   timeout; a re-store for a reaped id fails WITHOUT parking slots.
-//! - `f464_r6b` THE ONE-TICK REJECT: a late fetch for a reaped id
+//! - f464_r6b THE ONE-TICK REJECT: a late fetch for a reaped id
 //!   finalizes failed this tick — no stall, no abort.
-//! - `f464_r6c` THE LAZY EXPIRY: entries prune at now - retention; the id
+//! - f464_r6c THE LAZY EXPIRY: entries prune at now - retention; the id
 //!   becomes reusable.
-//! - `f464_r6d` THE TAMPER: retention SHORTER than the consumer timeout —
+//! - f464_r6d THE TAMPER: retention SHORTER than the consumer timeout —
 //!   the window lapses while the peer can still be waiting and the late
 //!   fetch parks.
 //!
 //! Arms (R7 `withdrawn-supply-revoked-from-offer`):
-//! - `f464_r7a` THE REVOCATION: the drain clears the offered set; the late
+//! - f464_r7a THE REVOCATION: the drain clears the offered set; the late
 //!   demand fails immediately against the empty offer.
-//! - `f464_r7b` THE ROUND KEPT: the empty round survives its drain so the
+//! - f464_r7b THE ROUND KEPT: the empty round survives its drain so the
 //!   late fetch resolves (never unknown-round).
-//! - `f464_r7c` THE INFIGHT CARVE-OUT: the drain fails queued jobs once
+//! - f464_r7c THE INFIGHT CARVE-OUT: the drain fails queued jobs once
 //!   and cannot release in-flight WRITE pins.
-//! - `f464_r7d` THE TAMPER: a drain that skips the revocation lets the
+//! - f464_r7d THE TAMPER: a drain that skips the revocation lets the
 //!   stale offer match and park the consumer to its load timeout.
 //!
 //! Arms (R8 `cancel-before-materialize-window`):
-//! - `f464_r8a` THE WINDOW: a pre-materialization cancel denies the
-//!   allocation (`alloc_calls` stays 0) and surfaces as a refusal.
-//! - `f464_r8b` THE PAST-WINDOW REFUSAL: a cancel after materialization is
+//! - f464_r8a THE WINDOW: a pre-materialization cancel denies the
+//!   allocation (alloc_calls stays 0) and surfaces as a refusal.
+//! - f464_r8b THE PAST-WINDOW REFUSAL: a cancel after materialization is
 //!   refused — the job completes, its keys stay registered.
-//! - `f464_r8c` THE QUEUED DROP: a finished request's pending submissions
+//! - f464_r8c THE QUEUED DROP: a finished request's pending submissions
 //!   drop outright; unmaterialized in-flight jobs cancel with their keys
 //!   released.
-//! - `f464_r8d` THE TAMPER: a post-window cancel that flips the flag anyway
+//! - f464_r8d THE TAMPER: a post-window cancel that flips the flag anyway
 //!   desyncs the bookkeeping (a live writer's keys removed from the
 //!   inflight set — the source's own assert class).
 
@@ -458,7 +458,7 @@ struct Poller {
 }
 
 /// One poll tick. `lock_available` models the bounded acquire outcome
-/// (the caller waited at most `LOCK_DEADLINE_TICKS` for it).
+/// (the caller waited at most LOCK_DEADLINE_TICKS for it).
 fn tick_fixed(p: &mut Poller, lock_available: bool, now: usize, round_ok: bool, stop_signal: bool) {
     if stop_signal {
         // THE ONLY EXIT: the stop signal. Failures never set `exited`.
@@ -682,7 +682,6 @@ fn register_paced_rollback_witness(
     while let Some(r) = stack.pop() {
         rolled_back.push(r);
     }
-    rolled_back.shrink_to_fit();
     rolled_back
 }
 

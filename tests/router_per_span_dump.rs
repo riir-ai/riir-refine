@@ -152,7 +152,6 @@ fn vocab_membership_probe() {
                 out.push(&text[s..]);
             }
         }
-        out.shrink_to_fit();
         out
     }
 

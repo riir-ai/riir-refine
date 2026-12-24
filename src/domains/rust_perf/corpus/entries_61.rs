@@ -24,7 +24,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
                 .to_string(),
             name: "a change-driven pipeline processes every partition every frame -> an event-sourced per-cell change map (rectangles drained during the event pump, no second pass) drives EVERY stage: whole-partition selection (a partition whose band misses the damage skips; the no-intersection frame early-outs), work budgets from per-partition changed-cell density, and skip-hint FORWARDING into the heavy downstream consumer's own analyzer (one byte per cell, a constant marks 'unchanged', so the consumer's internal analysis elides static areas instead of re-deciding them)".to_string(),
             category: "dispatch".to_string(),
-            buggy_code: r"// NAIVE: the frame pipeline re-decides and re-encodes EVERY cell of
+            buggy_code: r#"// NAIVE: the frame pipeline re-decides and re-encodes EVERY cell of
 // EVERY partition on EVERY frame, and the downstream analyzer re-runs
 // its own per-cell classification over static areas it already saw.
 // Idle frames pay the full frame cost forever (the source anchor: ~9 ms
@@ -71,9 +71,9 @@ pub fn encode(cells: &[Cell], width: usize, height: usize) -> u64 {
     }
     out
 }
-"
+"#
             .to_string(),
-            fixed_code: r"// MAP-DRIVEN: an event-sourced change map (rectangles drained during the
+            fixed_code: r#"// MAP-DRIVEN: an event-sourced change map (rectangles drained during the
 // event pump) marks per-cell change state BETWEEN frames. The map then
 // drives every stage: (1) whole-partition selection - a partition whose
 // band misses every damage rectangle skips, and a frame with no
@@ -170,7 +170,7 @@ pub fn encode(cells: &[Cell], width: usize, height: usize, hints: &[u8]) -> u64 
     }
     out
 }
-"
+"#
             .to_string(),
             context_notes: Some(
                 "THE LAW (one mechanism, three firings - the whole pipeline is the rule): an \
@@ -245,7 +245,7 @@ src/capture.rs (mb_dirty map + take_mb_map), Batch 329 / Plan 337. FACE (Batch 4
 fn event_damage_map_partition_hints_bench_spec() -> BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![256, 4_096, 65_536],
-        harness: r"
+        harness: r#"
 const CELL: usize = 16;
 const UNCHANGED: u8 = 1;
 
@@ -374,7 +374,7 @@ pub fn run_fixed(input: &Input) {
     std::hint::black_box(out);
 }
 
-"
+"#
         .to_string(),
     }
 }

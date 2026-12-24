@@ -14,7 +14,7 @@
 //! (both exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's report name starts f520):
-//! - `f520_r1a`  the DMA retention law — the trap arm: a free during
+//! - f520_r1a  the DMA retention law — the trap arm: a free during
 //!   an unconfirmed batched fill races the in-flight write (the
 //!   record is absent, the buffer is destroyed under it); the
 //!   reserve arm: allocation failure before any queue work leaves
@@ -25,7 +25,7 @@
 //!   later drain adds nothing; the confirmed arm: a clean submit +
 //!   confirmed wait holds nothing; the filter arm: host-coherent
 //!   buffers are cleared on the host, never recorded.
-//! - `f520_r2a`  the readiness-consumed retry law — the trap arm: a
+//! - f520_r2a  the readiness-consumed retry law — the trap arm: a
 //!   correlator eats the POLLIN readiness, the single-shot recv
 //!   raises and the CURRENT reply is lost; the fixed arm: Again →
 //!   re-poll → recv delivers the current reply with exactly ONE
@@ -395,8 +395,8 @@ struct LookupClient {
 }
 
 impl LookupClient {
-    /// POLLIN fires once for the stale reply; `REQ_CORRELATE` drops it
-    /// in `recv()`, AFTER the poll — the readiness was consumed.
+    /// POLLIN fires once for the stale reply; REQ_CORRELATE drops it
+    /// in recv(), AFTER the poll — the readiness was consumed.
     fn poll(&mut self) -> bool {
         if self.stale_in_flight {
             self.stale_in_flight = false;

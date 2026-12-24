@@ -13,25 +13,25 @@
 //! (both exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's name starts f555):
-//! - `f555_a1`  the walk trap — NO ownership gate, every entry
+//! - f555_a1  the walk trap — NO ownership gate, every entry
 //!   `?`-propagates into a strict parser; one foreign marker file in
 //!   the tree hard-fails the whole walk (the intake's demonstrated
 //!   class: our own PR's CACHEDIR.TAG made the debug command exit-2);
-//! - `f555_a2`  the walk fix — gate by ownership, warn per bad entry,
+//! - f555_a2  the walk fix — gate by ownership, warn per bad entry,
 //!   keep going; the outcome is the union of parseable entries, the
 //!   counts name exactly what was skipped/warned;
-//! - `f555_b1`  the hot keyed-read trap — `?` inside the lookup; a
+//! - f555_b1  the hot keyed-read trap — `?` inside the lookup; a
 //!   corrupt entry poisons its key forever (the caller only
 //!   special-cases its own process-error class);
-//! - `f555_b2`  the hot keyed-read fix — a corrupt entry degrades to a
+//! - f555_b2  the hot keyed-read fix — a corrupt entry degrades to a
 //!   typed MISS with a loud log naming the key ("a miss rather than a
 //!   failed compilation; the miss path overwrites it");
-//! - `f555_c1`  the anti-regime (fail-closed boundary) — when the parse
+//! - f555_c1  the anti-regime (fail-closed boundary) — when the parse
 //!   IS the load-bearing decision (a policy gate that must prove every
 //!   file was inspected), a silent skip is a fail-open hole; the strict
 //!   failure is CORRECT there and the unreadable file is its own
 //!   finding, never a warning;
-//! - `f555_c2`  the regime boundary (documented contract) — parsers over
+//! - f555_c2  the regime boundary (documented contract) — parsers over
 //!   caller-SUPPLIED lists may fail the call on an invalid element:
 //!   membership is the caller's contract, not a walked tree.
 

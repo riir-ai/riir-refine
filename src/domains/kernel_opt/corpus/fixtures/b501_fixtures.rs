@@ -1,4 +1,4 @@
-//! Batch 501 `kernel_opt` fixture preflight — the `kernel_opt` WGSL
+//! Batch 501 kernel_opt fixture preflight — the kernel_opt WGSL
 //! `@compute` culling/rasterization slice (Plan 479). Source:
 //! ericflo/webgpu-virtual-mesh @
 //! `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167` (HEAD 2026-12-05 "Add
@@ -23,7 +23,7 @@
 //!   derives its dense ascending slot as below-words popcount +
 //!   below-bits popcount + reserved base, verified against a
 //!   reference two-pass compaction; the single-global-RMW contract
-//!   (one `fetch_add` per nonzero block, zero survivors pay nothing).
+//!   (one fetch_add per nonzero block, zero survivors pay nothing).
 //! - R3 `pre-cached-stage-input-headers-at-cull`: the 24-byte record
 //!   packs the header words exactly (triLodPage bit layout 0..7 tri,
 //!   8..15 lod, 16..31 page) and the downstream decode reads
@@ -58,9 +58,9 @@
 
 fn check(fails: &mut Vec<&'static str>, name: &'static str, r: Result<(), String>) {
     match r {
-        Ok(()) => println!("PASS {name}"),
+        Ok(()) => println!("PASS {}", name),
         Err(why) => {
-            println!("FAIL {name} — {why}");
+            println!("FAIL {} — {}", name, why);
             fails.push(name);
         }
     }
@@ -126,7 +126,7 @@ fn phase2_reocclude(
 }
 
 /// r1a — bounded spill + measured sizing: the cap binds at the WRITE
-/// (spill holds ≤ `CAND_CAP` even when count exceeds it), the sizing
+/// (spill holds ≤ CAND_CAP even when count exceeds it), the sizing
 /// reads count-min (never above the bound), zero count sizes zero
 /// workgroups, and the ceiling division at 64 lanes is exact.
 fn arm_r1a_spill_and_sizing() -> Result<(), String> {
@@ -220,7 +220,7 @@ fn arm_r1b_rescue_dedup() -> Result<(), String> {
     phase2_reocclude(spill[0], false, &mut visible, &mut ctrl); // 101 rescued
     phase2_reocclude(spill[1], true, &mut visible, &mut ctrl); // 102 still occluded
     if visible != vec![100, 101] {
-        return Err(format!("visible {visible:?}"));
+        return Err(format!("visible {:?}", visible));
     }
     if ctrl.occluded_culled != 1 || ctrl.phase2_rescued != 1 {
         return Err(format!(
@@ -318,7 +318,7 @@ fn arm_r2a_slot_lattice() -> Result<(), String> {
 }
 
 /// r2b — the single global RMW: one nonzero block reserves once (one
-/// `fetch_add`); zero survivors pay nothing; the packed record carries
+/// fetch_add); zero survivors pay nothing; the packed record carries
 /// the decoded payload (three 10-bit indices round-trip).
 fn arm_r2b_single_rmw_and_pack() -> Result<(), String> {
     let cursor = GlobalCursor::default();
@@ -390,7 +390,7 @@ impl VisibleCluster {
 
 /// r3a — the record is self-contained: the downstream decode
 /// (tri/lod/page round-trip through the packed triple) reads
-/// register-only — the pool pointer (`data_base_word`) is carried for
+/// register-only — the pool pointer (data_base_word) is carried for
 /// the PAYLOAD stream, never re-read for headers; the byte width is
 /// exactly 24.
 fn arm_r3a_selfcontained_record() -> Result<(), String> {
@@ -475,7 +475,7 @@ fn arm_r4a_layout_and_lines() -> Result<(), String> {
     // disjointness: hot region and cold region never alias.
     let hot_end = meta.cold_base();
     if hot_end != clusters * HOT_WORDS {
-        return Err(format!("cold base {hot_end}"));
+        return Err(format!("cold base {}", hot_end));
     }
     // round-trip: every hot and cold word reads back its tagged value.
     for c in 0..clusters {
@@ -658,7 +658,7 @@ fn arm_r6a_mip_bound_lattice() -> Result<(), String> {
         let mip = select_mip(w, w, 12);
         let span = span_bound(w, mip);
         if span > 3.0 + 1e-4 {
-            return Err(format!("span {span} at mip {mip}"));
+            return Err(format!("span {span} at mip {midi}", midi = mip));
         }
         if w <= 3.0 && mip != 0 {
             return Err(format!("≤3px rect {w} got mip {mip}"));

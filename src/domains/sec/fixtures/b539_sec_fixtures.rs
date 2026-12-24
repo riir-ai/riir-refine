@@ -1,4 +1,4 @@
-//! Batch 539 sec fixture preflight — the `InVeil` sec transcription
+//! Batch 539 sec fixture preflight — the InVeil sec transcription
 //! batch (Plan 536 / Research 536). Source: verse-lab/InVeil @
 //! `42ff1c9e…` (Apache-2.0) + arXiv:2612.22330v1 — the published
 //! PBFT + Tenderbake TLA+ models' in-tree counterexamples, confirmed
@@ -16,7 +16,7 @@
 //! (both exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's report name starts f539):
-//! - `f539_r1`  the quorum-counts-distinct-senders law — the trap arm:
+//! - f539_r1  the quorum-counts-distinct-senders law — the trap arm:
 //!   one Byzantine author's TWO distinct messages fill two slots and
 //!   the message-count quorum passes with only two honest senders
 //!   (bar 3); the fixed arm: the sender-set projection refuses (2 <
@@ -25,19 +25,19 @@
 //!   author cannot buy both cap slots; the anti-regime arm: a vote
 //!   table KEYED by authority cannot double-count (the key IS the
 //!   projection).
-//! - `f539_r2`  the authority-transition adoption law — the trap arm:
+//! - f539_r2  the authority-transition adoption law — the trap arm:
 //!   the handover computes min-s but never installs it, the new
-//!   primary derives `next_seq` from its own stale log and REUSES a
+//!   primary derives next_seq from its own stale log and REUSES a
 //!   committed sequence number; the fixed arm: adopt installs the
-//!   checkpoint, both floors move, `next_seq` derives above the floor;
+//!   checkpoint, both floors move, next_seq derives above the floor;
 //!   the accept-side arm: a peer that adopted refuses the stale
 //!   duplicate while a non-adopting peer accepts it (the two honest
 //!   replicas diverge — the source's 47-step trace); the anti-regime
 //!   arm: a successor built from the shared committed state has no
 //!   stale log to re-derive from — byte-identical acceptance.
-//! - `f539_r3`  THE T3.2 LAW — the effect lands on ONE handling path
+//! - f539_r3  THE T3.2 LAW — the effect lands on ONE handling path
 //!   and NOT another: an observer-phase handler receives the same
-//!   Endorse kind, skips the lock (`locked_value` stays None),
+//!   Endorse kind, skips the lock (locked_value stays None),
 //!   advances, and `get_decision` returns a decision the process's
 //!   own lock does not justify (the unjustified-decision trap,
 //!   reproduced without any faulty action — the source's 26-step
@@ -378,7 +378,8 @@ impl Proc {
                 self.advanced_past_lock = true;
                 Phase::E
             }
-            Phase::E | Phase::E_ => Phase::E_,
+            Phase::E => Phase::E_,
+            Phase::E_ => Phase::E_,
         };
     }
 }

@@ -166,13 +166,8 @@ pub fn expected_corpus_files() -> Vec<String> {
     // entries_gpu_220 joins (the infire kernel half — the discipline
     // holding); the range bumps with the module. Batch 565 (Plan 588 /
     // Research 594): entries_gpu_221 joins AT LANDING (the NeuralSplice
-    // kernel half — the capability-delegation rule). Batch 598 (Plan 592 / Research 598):
-    // entries_gpu_222 joins AT LANDING — the discipline holding. Batch
-    // 601 (Plan 595 / Research 601): entries_gpu_223 joins AT LANDING
-    // (the omlx v0.8.9 delta — the discipline holding). Batch 602
-    // (Plan 596 / Research 580): entries_gpu_224 joins AT LANDING —
-    // the discipline holding.
-    for n in 1..=224 {
+    // kernel half — the capability-delegation rule).
+    for n in 1..=221 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -559,17 +554,6 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         // LANDING (the NeuralSplice kernel half — the capability-delegation
         // rule; the discipline holding).
         entries_gpu_221,
-        // Batch 598 (Plan 592 / Research 598): entries_gpu_222 joins AT
-        // LANDING (the anemll qwen4-35B kernel half — the discipline
-        // holding).
-        entries_gpu_222,
-        // Batch 601 (Plan 595 / Research 601): entries_gpu_223 joins AT
-        // LANDING (the omlx v0.8.9 delta — the discipline holding).
-        entries_gpu_223,
-        // Batch 602 (Plan 596 / Research 580): entries_gpu_224 joins AT
-        // LANDING (the Locals v0.2.2 delta-revisit — the discipline
-        // holding).
-        entries_gpu_224,
         entries_gpu_217,
         entries_gpu_37,
         entries_gpu_36,
@@ -1496,7 +1480,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 225); // Numbered modules plus popcorn (224 numbered + popcorn; entries_gpu_224 at Batch 602 — the discipline holding).
+        assert_eq!(names.len(), 222); // Numbered modules plus popcorn (221 numbered + popcorn; entries_gpu_221 at Batch 565 — the discipline holding).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));

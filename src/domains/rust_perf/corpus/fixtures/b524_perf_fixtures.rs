@@ -1,4 +1,4 @@
-//! Batch 524 fixtures — the 12-14c staged pool HEAD slice, `rust_perf` half.
+//! Batch 524 fixtures — the 12-14c staged pool HEAD slice, rust_perf half.
 //! Standalone: `rustc --edition 2021 -D warnings b524_perf_fixtures.rs`
 //! (debug AND `-C opt-level=3`) — 8 checks, main-report family.
 //! Arms are ORIGINAL CPU models of the two laws (the RAII-pins/release
@@ -44,7 +44,8 @@ fn main() {
                 let ids = self
                     .ids
                     .get_mut()
-                    .map_or_else(|p| std::mem::take(p.into_inner()), std::mem::take);
+                    .map(|v| std::mem::take(v))
+                    .unwrap_or_else(|p| std::mem::take(p.into_inner()));
                 if ids.is_empty() {
                     return;
                 }
@@ -114,7 +115,7 @@ fn main() {
                     inner.writer_flag.get(&11).copied().unwrap_or(0),
                 )
             };
-            let reclaimable = !touched_11 && reader_count >= w_11;
+            let reclaimable = !touched_11 && reader_count >= w_11 * 1;
             assert!(reclaimable, "released + fully read → reclaimable");
             checks += 1;
             // a touched entry is never reclaimable
@@ -155,8 +156,8 @@ fn main() {
             io_config: Option<IoConfig>, // settings that altered the decoded value
         }
         let hash = |b: &[u8]| -> u64 {
-            b.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, x| {
-                (h ^ *x as u64).wrapping_mul(0x100_0000_01b3)
+            b.iter().fold(0xcbf29ce484222325u64, |h, x| {
+                (h ^ *x as u64).wrapping_mul(0x100000001b3)
             })
         };
         let bytes = [1u8, 2, 3, 4];

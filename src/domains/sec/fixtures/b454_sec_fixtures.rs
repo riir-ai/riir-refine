@@ -47,7 +47,6 @@ fn query_words(text: &str) -> Vec<String> {
     if !cur.is_empty() {
         out.push(cur);
     }
-    out.shrink_to_fit();
     out
 }
 

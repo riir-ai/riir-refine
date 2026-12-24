@@ -275,7 +275,6 @@ fn digest_bytes(rep: &AgreementReport) -> Vec<u8> {
     b.extend_from_slice(&(rep.agreements as u64).to_le_bytes());
     b.extend_from_slice(&(rep.flips as u64).to_le_bytes());
     b.extend_from_slice(&rep.mean_conf_gap.to_le_bytes());
-    b.shrink_to_fit();
     b
 }
 
@@ -398,7 +397,6 @@ fn probe_windows(path: &Path, text: &str) -> Vec<ProbeSpan> {
         }
         start += PROBE_WINDOW_LINES;
     }
-    out.shrink_to_fit();
     out
 }
 

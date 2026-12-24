@@ -1,4 +1,4 @@
-//! Batch 510 `rust_perf` fixture preflight — the subrosa distill fixture
+//! Batch 510 rust_perf fixture preflight — the subrosa distill fixture
 //! preflight (Plan 488 / Research 516). Source: rebasedinc/subrosa @
 //! 02146cb950750e4c58e775708b0b5304ec02d020 (v0.2.0, Apache-2.0):
 //! ORIGINAL MODELS ONLY (the transcription law — original reproductions of
@@ -12,31 +12,31 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - `f510_r1a`  the R1 stat-settled ledger cell (bench 187 passed it; ported
+//! - f510_r1a  the R1 stat-settled ledger cell (bench 187 passed it; ported
 //!   VERBATIM-in-semantics): the six-field stat tuple (dev, ino, size,
-//!   `mtime_ns`, `ctime_ns`, mode) is NOT the state identity — the tree folds
+//!   mtime_ns, ctime_ns, mode) is NOT the state identity — the tree folds
 //!   (acc, name, exec-bit, size, content-digest) only, so an mtime touch
 //!   never moves the tree; the coarse-clock floor dance (two
-//!   `set_modified(now`) cycles on the lock, ctime read after each); the
-//!   ledger split — `take()` trusts the record only under the record-tree
+//!   set_modified(now) cycles on the lock, ctime read after each); the
+//!   ledger split — take() trusts the record only under the record-tree
 //!   gate and reuses a digest only on FULL tuple equality (+size match,
-//!   no read), `seal()` carries the taken-set (size,mtime) digest WITHOUT a
+//!   no read), seal() carries the taken-set (size,mtime) digest WITHOUT a
 //!   read (the re-link tolerance AND the residual window) and settles only
-//!   at/below the floor, `verify()` reads every byte and names the first
+//!   at/below the floor, verify() reads every byte and names the first
 //!   digest mismatch. Per run: G3 cold parity (record-less take == the
-//!   incumbent `walk_all` count); seal settles all 64; (c) a clean warm take
+//!   incumbent walk_all count); seal settles all 64; (c) a clean warm take
 //!   hashes 0 bytes (ledger win) while the incumbent still walks all
 //!   262144; (a) an mtime touch re-hashes exactly one file, tree stable;
 //!   (b1) an in-window content write with the mtime restored is CAUGHT at
-//!   the next take by the moved ctime -> `DiscardThenCold`, recovery seals
+//!   the next take by the moved ctime -> DiscardThenCold, recovery seals
 //!   against the fresh-content tree; (b2) the same class INSIDE the
 //!   take->seal window is ABSORBED by the (size,mtime) taken-set key — the
 //!   stale digest carries (seal tree == old tree), the next take is a
-//!   zero-read win, `verify()` names the file, the repair is a full cold
+//!   zero-read win, verify() names the file, the repair is a full cold
 //!   acquire against an independently walked tree. 64 files x 4096 B; the
 //!   suite runs x3, every run re-seeds all files from canonical bodies;
 //!   the per-arm totals are asserted identical across runs and printed.
-//! - `f510_r2a`  the verify-reuse typed split: a recorded pass verdict plus
+//! - f510_r2a  the verify-reuse typed split: a recorded pass verdict plus
 //!   two fresh runs -> Confirmed (fresh agrees; the recorded verdict is
 //!   reused) / Flaky (fresh failed-then-passed; archived, conservative
 //!   no-reuse) / Unobserved (fresh persistently disagrees; the cache entry
@@ -44,25 +44,25 @@
 //!   outputs archived as a side-by-side record. The pseudo-test is
 //!   deterministic in (input, env); the unobserved case is the input
 //!   vector carrying a component (env) the harness never recorded.
-//! - `f510_r5a`  the admission two-regime model: an estimate above capacity
+//! - f510_r5a  the admission two-regime model: an estimate above capacity
 //!   grants RUN-ALONE; an explicit demand above capacity is REFUSED (never
 //!   clamped to the capacity); the ordering law — a pending job holding a
 //!   memory grant that must wait for CPU RELEASES the grant first (the
 //!   pool refills before the wait); a jobserver-shaped local pool serves
 //!   child requests (take N, round-trip).
-//! - `f510_r6a`  the page-delta writer (portable model — the real writer is
+//! - f510_r6a  the page-delta writer (portable model — the real writer is
 //!   per-platform mmap/pwrite; the DECISION is the portable content): 4 KiB
 //!   page compare of old vs new, patch ONLY changed pages into a side
 //!   buffer then move (atomic-swap semantics), budget caps (<= 8 entries
 //!   in the model op AND <= 1/8 of the pages changed) with the dense case
 //!   bailing to a FULL rewrite, and the (mtime, ctime) stamp carried
 //!   through the swap.
-//! - `f510_r7a`  the amortized-clock turn budget: a 10,000-step walk samples
+//! - f510_r7a  the amortized-clock turn budget: a 10,000-step walk samples
 //!   the turn EVERY step but reads the clock only on steps % 128 == 0
 //!   (exactly 78 reads, <= ceil(10000/128)+1 asserted); the expiry wait
 //!   token allocates ONLY on the turn boundary (exactly one expiry fires);
 //!   the fast path allocates nothing.
-//! - `f510_r8a`  the deferred-digest model: the first store of a >64-unit
+//! - f510_r8a  the deferred-digest model: the first store of a >64-unit
 //!   value is Deferred(size) with NO hash computed; a reader compare
 //!   materializes the digest (hasher counter 1) and MEMOIZES (second
 //!   compare stays 1); big values hash on the worker lane (an off-lane
@@ -71,7 +71,7 @@
 //!
 //! Dropped candidates (documented, never asserted):
 //! - team-cache key-derived sampler — a security-flavored surface; routes
-//!   to the sec batch 512 lane, not `rust_perf`.
+//!   to the sec batch 512 lane, not rust_perf.
 //! - peer-metadata speculation + traced-pass two-key — deferred to the
 //!   next slice of this batch.
 
@@ -112,8 +112,8 @@ impl Lcg {
     fn next_u64(&mut self) -> u64 {
         self.0 = self
             .0
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         self.0
     }
     fn next_i32(&mut self) -> i32 {
@@ -126,7 +126,7 @@ impl Lcg {
 // VERBATIM-in-semantics).
 // ════════════════════════════════════════════════════════════════════
 
-/// The six-field stat tuple: (dev, ino, size, `mtime_ns`, `ctime_ns`, mode).
+/// The six-field stat tuple: (dev, ino, size, mtime_ns, ctime_ns, mode).
 /// THE TUPLE IS NOT THE STATE IDENTITY — it is the CHANGE DETECTOR. The
 /// state identity is the tree fold over (name, exec-bit, size,
 /// content-digest), so an mtime touch cannot move the tree.
@@ -176,7 +176,7 @@ fn fold_tree(entries: &[(String, bool, u64, u64)]) -> u64 {
     acc
 }
 
-/// The coarse-clock floor dance: two `set_modified(now`) cycles on the lock
+/// The coarse-clock floor dance: two set_modified(now) cycles on the lock
 /// file, ctime read after each. On a coarse clock a single touch can land
 /// in the same tick as the writes it must dominate; the second cycle
 /// re-reads so the floor is at least as new as the latest tick. Returns
@@ -268,9 +268,9 @@ enum TakeOutcome {
         hashed: u64,
         entries: Vec<TakenEntry>,
     },
-    /// the walk's folded tree disagreed with `saved_tree`: discard, then a
-    /// full cold rebuild (`first_read` = bytes read during the trusting walk,
-    /// `cold_read` = the `walk_all` rebuild).
+    /// the walk's folded tree disagreed with saved_tree: discard, then a
+    /// full cold rebuild (first_read = bytes read during the trusting walk,
+    /// cold_read = the walk_all rebuild).
     DiscardThenCold {
         first_read: u64,
         cold_read: u64,
@@ -292,12 +292,12 @@ struct Ledger {
 }
 
 impl Ledger {
-    /// take(dir, names, `saved_tree`, counters): the record's tree gate first
-    /// (`record_tree` != `saved_tree` -> ignore the record, read all); then per
+    /// take(dir, names, saved_tree, counters): the record's tree gate first
+    /// (record_tree != saved_tree -> ignore the record, read all); then per
     /// file in sorted order, a record hit with FULL tuple equality (+size
     /// match) serves the digest with NO read, else read+hash. The taken set
     /// is built fresh every take. If the walk's folded tree disagrees with
-    /// `saved_tree`, discard and rebuild cold.
+    /// saved_tree, discard and rebuild cold.
     fn take(
         &self,
         dir: &Path,
@@ -319,12 +319,13 @@ impl Ledger {
                     }
                 }
             }
-            let digest = if let Some(d) = served {
-                d
-            } else {
-                let e = read_entry(dir, name, ctr);
-                hashed += e.size;
-                e.digest
+            let digest = match served {
+                Some(d) => d,
+                None => {
+                    let e = read_entry(dir, name, ctr);
+                    hashed += e.size;
+                    e.digest
+                }
             };
             entries.push(TakenEntry {
                 name: name.clone(),
@@ -366,7 +367,7 @@ impl Ledger {
         }
     }
 
-    /// seal(dir, names, `taken_set`, floor, counters): per file, the
+    /// seal(dir, names, taken_set, floor, counters): per file, the
     /// taken-set (size, mtime) match carries the take's digest WITHOUT a
     /// read — that is both the re-link tolerance and the residual window;
     /// else read+hash honestly. A file settles into the NEW record only at
@@ -454,11 +455,10 @@ struct RunTable {
 /// One suite run over a freshly re-seeded tree. Returns the per-arm totals
 /// (the determinism table) and any internal failures.
 fn r1a_run(dir: &Path, lock: &Path, verbose: bool) -> (RunTable, Vec<String>) {
-    const LEN: usize = 4096;
-
     let mut fails: Vec<String> = Vec::new();
     let mut ctr = Counters::default();
     let names: Vec<String> = (0..64usize).map(|i| format!("f{i:03}")).collect();
+    const LEN: usize = 4096;
     let total: u64 = (names.len() * LEN) as u64;
 
     // re-seed all files from canonical bodies (fresh FS state every run)
@@ -819,12 +819,12 @@ fn f510_r1a() {
 
     check(
         "f510_r1a_cold_parity",
-        t.cold_read == t.incumbent_cold && t.cold_read == 262_144,
+        t.cold_read == t.incumbent_cold && t.cold_read == 262144,
         "the record-less cold take must read exactly what the incumbent walk_all reads",
     );
     check(
         "f510_r1a_c_warm_ledger_win",
-        t.warm_hashed == 0 && t.incumbent_warm == 262_144,
+        t.warm_hashed == 0 && t.incumbent_warm == 262144,
         "a clean warm take must serve every digest from the record — zero bytes hashed — while the incumbent still walks everything",
     );
     check(
@@ -834,7 +834,7 @@ fn f510_r1a() {
     );
     check(
         "f510_r1a_b1_discard_then_cold",
-        t.b1_first == 4096 && t.b1_cold == 262_144 && t.b1_tree_moved,
+        t.b1_first == 4096 && t.b1_cold == 262144 && t.b1_tree_moved,
         "an in-window write with the mtime restored is caught by the moved ctime at the next take — discard, then a full cold rebuild",
     );
     check(
@@ -842,7 +842,7 @@ fn f510_r1a() {
         t.b2_seal_tree_eq
             && t.b2_next_hashed == 0
             && t.b2_verify.as_deref() == Some("f011")
-            && t.b2_repair_cold == 262_144,
+            && t.b2_repair_cold == 262144,
         "the same class INSIDE the take->seal window is absorbed by the (size,mtime) taken-set key: the stale digest carries, verify() names the file, the repair is a full cold acquire",
     );
 

@@ -46,7 +46,10 @@ mod f1_sql_identifier {
 
     /// FIXED: the key is checked BEFORE it can interpolate.
     fn gate_sort_key(key: &str) -> KeyVerdict {
-        if SORTABLE.contains(&key) { KeyVerdict::Allowlisted(SORTABLE.iter().find(|s| **s == key).unwrap()) } else { KeyVerdict::Refused }
+        match SORTABLE.contains(&key) {
+            true => KeyVerdict::Allowlisted(SORTABLE.iter().find(|s| **s == key).unwrap()),
+            false => KeyVerdict::Refused,
+        }
     }
 
     /// NAIVE: the key passes through (the `format!` shape).
@@ -193,7 +196,7 @@ mod f3_ecb_structure_leak {
     #[test]
     fn f3_ecb_maps_identical_blocks_to_identical_ciphertext() {
         let key = 0x5au8;
-        let plain = *b"AABAA";
+        let plain = [b'A', b'A', b'B', b'A', b'A'];
         let out: Vec<u8> = plain.iter().map(|&b| ecb_block(key, b)).collect();
         assert_eq!(out[0], out[1], "identical plaintext blocks leak");
         assert_eq!(out[3], out[4], "the pattern is visible in the ciphertext");
@@ -203,7 +206,7 @@ mod f3_ecb_structure_leak {
     #[test]
     fn f3_chained_mode_hides_the_same_pattern() {
         let key = 0x5au8;
-        let plain = *b"AABAA";
+        let plain = [b'A', b'A', b'B', b'A', b'A'];
         let out = chained_blocks(key, &plain);
         assert_ne!(out[0], out[1], "chaining breaks the identical-block tell");
         assert_ne!(out[3], out[4]);
@@ -215,7 +218,7 @@ mod f3_ecb_structure_leak {
         // structure leak needs only TWO aligned equal blocks; a 5-byte
         // input with a repeated block leaks, so the claim is false.
         let key = 0x5au8;
-        let short = *b"xx";
+        let short = [b'x', b'x'];
         let out: Vec<u8> = short.iter().map(|&b| ecb_block(key, b)).collect();
         assert_eq!(out[0], out[1], "two aligned blocks suffice — the naive claim is false");
     }
@@ -243,14 +246,14 @@ mod f4_jwt_alg_confusion {
 
     /// FIXED: ONE family pinned.
     fn verify_pinned(msg: u64, tag: u64, _public_key_material: u64) -> bool {
-        let expected = hmac_secret(0xDEAD_BEEF, msg); // the SHARED secret
+        let expected = hmac_secret(0xDEADBEEF, msg); // the SHARED secret
         tag == expected
     }
 
     /// BUGGY: both families accepted — the verifier falls back to the
     /// public key material as the HMAC secret (the confusion shape).
     fn verify_mixed(msg: u64, tag: u64, public_key_material: u64) -> bool {
-        let via_shared = hmac_secret(0xDEAD_BEEF, msg) == tag;
+        let via_shared = hmac_secret(0xDEADBEEF, msg) == tag;
         let via_public_as_hmac = hmac_secret(public_key_material, msg) == tag;
         via_shared || via_public_as_hmac
     }
@@ -287,7 +290,7 @@ mod f4_jwt_alg_confusion {
     #[test]
     fn f4_legitimate_tokens_verify_under_both() {
         let public_key_material = 0x1122_3344u64;
-        let legit = hmac_secret(0xDEAD_BEEF, 9u64);
+        let legit = hmac_secret(0xDEADBEEF, 9u64);
         assert!(verify_pinned(9, legit, public_key_material));
         assert!(verify_mixed(9, legit, public_key_material));
     }

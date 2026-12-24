@@ -133,7 +133,7 @@ fn g1_lambda_sweep_per_weight() {
     println!(
         "\n  w      λ    blend@1  blend@3  win-skew   per-domain @1 (clippy perf docker dist)"
     );
-    let mut verdicts = Vec::with_capacity(WEIGHTS.len());
+    let mut verdicts = Vec::new();
     for &w in &WEIGHTS {
         let mut rows: Vec<(f32, f32)> = Vec::new();
         for &lambda in &LAMBDAS {

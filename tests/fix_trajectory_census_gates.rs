@@ -105,7 +105,7 @@ fn missing_embed_column_skips_the_run() {
 #[test]
 fn t0_refuses_empty_and_scores_the_toy_signal() {
     assert!(t0_scores(&[]).is_none());
-    let mut runs = Vec::with_capacity(6);
+    let mut runs = Vec::new();
     for i in 0..6 {
         runs.push(early_run(&clean(&format!("clean{i}"))).expect("run"));
     }

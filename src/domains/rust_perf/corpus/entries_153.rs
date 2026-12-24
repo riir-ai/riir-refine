@@ -136,7 +136,7 @@ pub fn b495_rules() -> Vec<PerfRule> {
             rule_id: "hypot-normalize-to-sqrt-on-bounded-domain".to_string(),
             name: "a per-point vector normalization on a BOUNDED domain (UI/game coordinates, deltas far from the f32 exponent edges) paying the careful overflow-safe `x.hypot(y)` scaling path per call → the bounded-domain `sqrt(x*x + y*y)` form (f32 throughout): hypot's scaling exists for magnitudes near the f32 edges — on a bounded domain whose squares neither underflow (near-zero → 0/0 NaN; hypot stays exact there) nor overflow (|x|,|y| < ~1e19 for f32), one sqrt matches the hypot band and drops the branchy magnitude scaling — never rewrite a hypot whose domain is UNbounded or whose deltas can BE the f32 edges".to_string(),
             category: "arithmetic".to_string(),
-            buggy_code: r"// THE INCUMBENT SHAPE (egui emath vec2.rs — transcribed as a
+            buggy_code: r#"// THE INCUMBENT SHAPE (egui emath vec2.rs — transcribed as a
 // neutral model): the careful overflow-safe normalization, paid per
 // call — and the tessellator calls it PER PATH POINT.
 #[derive(Clone, Copy)]
@@ -166,8 +166,8 @@ pub fn stroke_normals(points: &[V2], out: &mut Vec<V2>) {
         out.push(V2 { x: n.y, y: -n.x }); // the rot90
     }
 }
-".to_string(),
-            fixed_code: r"// FIXED (the bounded-domain form — the critique-of-source
+"#.to_string(),
+            fixed_code: r#"// FIXED (the bounded-domain form — the critique-of-source
 // transcription: the fix is OURS, not upstream's): ONE sqrt when the
 // caller's domain is bounded. The rule carries BOTH regime bounds:
 // the underflow floor (near-zero deltas: x*x + y*y flushes to 0 →
@@ -206,7 +206,7 @@ pub fn stroke_normals(points: &[V2], out: &mut Vec<V2>) {
         out.push(V2 { x: n.y, y: -n.x });
     }
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("GRADE: BENCHABLE — THE PRE-REGISTERED CELL RAN (bench 185, amo aarch64 release, PROVENANCE `power=AC Power load=4.23 swap=3426.31M canary=skipped powermode=0(auto) ane=ok`, preflight PASSED): the falsifier win-or-tie HELD — bounded-sqrt 1.51–2.02× hypot at EVERY size (4K/16K/64K/256K) across 12+ runs, ZERO losses anywhere (the demote clause never fired); f64-widened 1.42–1.87× (the accuracy-ceiling arm, no faster than the bounded form — as pre-registered); equivalence band 1 ulp (in-cell + fixture f495_r1a, target ≤ 2 held, PINNED FROM THE SWEEP: length sqrt 1 ulp, normalized sqrt 1 ulp, hypot 0 ulp vs the f64 reference; the rot90 consumer chain 1 ulp end-to-end); the anti-regime census PASS (raw sqrt degrades to 0.0 at 1e-23 deltas, hypot stays exact, the floor gate refuses and matches hypot exactly). THE HONEST BIMODAL SPREAD DISCLOSURE (in-rule, bench 185 §spread): the ratio reads TWO stable modes across process invocations — ~1.95× and ~1.53×, both WINS, persisting at load 2.4–5.8 / AC / no thermal warnings, uncorrelated with run order or load (both modes minutes apart at identical box state); likeliest mechanism: the libm hypot dispatch landing on different implementations per process; NO single-run verdict taken, the 1.51 lower bound is the honest floor. THE MAGNITUDE HYPOTHESIS CONFIRMED: the libm scaling path costs ~1.5–2× the bounded sqrt on the bounded band (the pre-registered 'expected large' reading). ARMS per the pre-registration: (a) the hypot form (the source's landed shape); (b) the bounded-domain sqrt form (f32 throughout); (c) the f64-widened arm (sqrt of the f64 sum, cast back — needs neither regime bound, the accuracy-ceiling arm). EQUIVALENCE GATE sweep-first f64-referenced: an f64 hypot reference over the bounded grid; sweep BOTH f32 arms' max-ulp-delta vs the reference on (i) length values AND (ii) the normalized() OUTPUT components (the tessellator consumes the direction vector); the band pinned FROM the measured sweep (≤ 2 ulp f32 — measured 1), never arm-to-arm. PRIMARY posture aarch64 (M-series) release + bench_preflight PROVENANCE; win-or-tie required on every grid size — HELD; the anti-regime census arm plants near-zero deltas and asserts the sqrt arm degrades while hypot stays exact AND the rule refuses there — PASS; the T0 kill-gate (the Batch-366 law): the equivalence + bench reproduced in OUR fixture before the rule was graded — DONE. THE CRITIQUE-OF-SOURCE FRAME (r1 reframe carried): egui ships hypot — THE RULE IS THE FIX SPACE (P113: the fast form is ABSENT from the source's bounded hot path; license MIT OR Apache-2.0, outbound-PR eligible, not pursued this batch). THE CONSUMER SHAPE (the pin, five call sites): tessellator.rs :381 `let normal = (points[1] - points[0]).normalized().rot90();` + :395-398 (`n0`/`n1` per point in the open-path loop) + :427 (the closed-path close arm) + :437/:441 (the closed-path walk) — the per-path-point cadence is why the per-call constant matters (a stroke's outline is N points × 2 edges, every frame, every shape). THE REGIME BOUNDS IN-RULE (r1 item 4, both carried): the UNDERFLOW FLOOR — near-zero deltas: x*x + y*y flushes to zero → 0/0 NaN, where hypot's scaling stays exact (the gate refuses there); the OVERFLOW CEILING — f32 squares overflow above ~1.8e19 per component (UI/game coordinates sit orders of magnitude below; the census arm covers the rationale). SOURCE (the pin, byte-verified at the clone 2026-12-12, HEAD == pin `9ef547976`): emath/src/vec2.rs:171-176 `normalized()` { `let len = self.length(); if len <= 0.0 { self } else { self / len } }` + :190-193 `length()` = `self.x.hypot(self.y)`; composed by pos2.rs:143-145 `distance` (`self.length()` over the delta) — the same axis at the distance site. T0 kill-gate note (the Batch-366 precedent, Plan 380 / Research 412: five rules transcribed from upstream naive forms, each T0-verified in OUR fixture before grading): this rule followed that shape — the buggy arm is the REGIME-MISAPPLIED careful form (hypot on bounded UI deltas — a trade misapplication, not a bug: hypot is CORRECT everywhere, it is merely paying scaling the domain never needs). REGIME: per-point/per-sample vector normalization on a bounded consumer domain (UI toolkits, game AI steering, tessellators, physics UI overlays) where the magnitude is a divisor for a direction. ANTI-REGIMES: unbounded or attacker-controlled input domains (hypot's scaling IS the contract there); magnitudes near the f32 edges (the scaling is load-bearing); consumers needing the correctly-rounded hypot contract (the band is measured, not bit-exact — sweep-first, pin-from-sweep); near-zero delta populations (the floor gate refuses — and if the population is DOMINANTLY near-zero, the gate branch cost erases the win: measure). DEDUP (live greps at landing HEAD 2026-12-12, 3+ vocabularies: `hypot|normalized.*length|distance_sq|sqrt.*x.*x`): `distance_sq_no_sqrt` (entries_03) owns avoid-the-sqrt-ALTOGETHER (comparison axes — no divisor needed; THIS rule KEEPS the sqrt, it swaps the magnitude path — compose, different axis); `powi-vs-powf` (entries_03) + `runtime-int-exponent-powi` (entries_03) + `powf-log2-exp2-mantissa-bit-hack-band-gated` (entries_142) are the exponent/transcendental family — no hypot owner (grep: `hypot` = zero corpus owners); the tiny-skia F5 `fast_len` face (entries_142's pending note, DISCHARGED this batch) is the DECISION-SITE instance of this same shape at a second family source. UPSTREAM: PRESENT at the pin (their landed form — the critique-of-source posture; never a PR lead this batch). Detector: none at landing (the bounded-domain proof is the caller's contract — a parse-only pass cannot see the domain; vocabulary-gated, deferred). Fixture: b495_perf_fixtures.rs f495_r1a-r1d. Cell: examples/b495_egui_hypot_cell.rs (the pre-registered three-arm sweep; bench 185 the record). Plan 450 / Research 484 (verdict gate r3 AGREE `a11a6fad`). Batch 495.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(hypot_bounded_bench_spec()),
@@ -216,7 +216,7 @@ pub fn stroke_normals(points: &[V2], out: &mut Vec<V2>) {
             rule_id: "prerasterized-disc-substitution".to_string(),
             name: "a filled circle on a tessellation hot path drawing the N-vertex feathered fan per call (2n vertices / 3n triangles, recomputed every frame) → the prerasterized-disc lookup: when the radius sits at a pre-rasterized atlas disc (a coarse cutoff radius ~ radius·2^0.25 picks the size band), draw ONE textured quad (4 vertices / 6 indices) sampling the atlas instead of tessellating the fan — the honest baseline is the fan fallback for unmatched radii, never a strawman; the tessellation half prices (the upload/draw halves are out of scope), the visual band is the cutoff constant's own trade (blurry-vs-sharp), never bit-identical".to_string(),
             category: "caching".to_string(),
-            buggy_code: r"// THE INCUMBENT SHAPE (egui tessellator add_circle — transcribed
+            buggy_code: r#"// THE INCUMBENT SHAPE (egui tessellator add_circle — transcribed
 // as a neutral model): every filled circle tessellates the feathered
 // fan, every frame, no lookup.
 pub struct Mesh { pub vertices: Vec<Fx2>, pub indices: Vec<u32> }
@@ -246,8 +246,8 @@ pub fn add_circle_fan(mesh: &mut Mesh, center: Fx2, radius: f32, feather: f32) {
 fn circle_segment_count(radius: f32) -> u32 {
     if radius <= 2.0 { 8 } else if radius <= 5.0 { 16 } else if radius < 18.0 { 32 } else { 64 }
 }
-".to_string(),
-            fixed_code: r"// FIXED (egui's own landed gate — the prerasterized-disc lookup,
+"#.to_string(),
+            fixed_code: r#"// FIXED (egui's own landed gate — the prerasterized-disc lookup,
 // transcribed as a neutral model): the coarse cutoff radius
 // (radius·2^0.25 — the source's blur-vs-sharp trade) picks the atlas
 // band; a matching pre-rasterized disc draws ONE textured quad. The
@@ -313,7 +313,7 @@ pub fn add_circle_fan(mesh: &mut Mesh, center: Fx2, radius: f32, feather: f32) {
 fn circle_segment_count(radius: f32) -> u32 {
     if radius <= 2.0 { 8 } else if radius <= 5.0 { 16 } else if radius < 18.0 { 32 } else { 64 }
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("SUGGESTION-ONLY NotBenchable-by-domain (the mesh-size DECISION is measurable — vertices/indices per circle is exact arithmetic — but the win axis spans the GPU upload/draw halves the validator cannot host; the tessellation half is the benchable content and it is DISCLOSED as arithmetic, never a ns claim — the dial9/Batch-136 annotation class). SOURCE (egui @ `9ef547976`, MIT OR Apache-2.0, quotes byte-verified at the clone 2026-12-12): tessellator.rs:1668-1676, the gate verbatim `if self.options.prerasterized_discs && fill != Color32::TRANSPARENT {` then `let cutoff_radius = radius_px * 2.0_f32.powf(0.25);` with the trade comment verbatim '// strike the right balance between some circles becoming too blurry, and some too sharp.' then the lookup with its own TODO verbatim '// TODO(emilk): perhaps we can do something faster than this linear search.' over `for disc in &self.prepared_discs { if cutoff_radius <= disc.r {` — the hit draws `add_rect_with_uv` (ONE textured quad) and RETURNS before the fan; the miss falls through to `add_circle_outline`/the feathered fan (the honest baseline). THE LAW (the atom): a filled circle whose radius lands in a pre-rasterized atlas band is a QUAD, not a fan — 4 vertices/6 indices vs 2n/3n (n from the radius cutoffs 8/16/32/64+), and the feather ring's anti-aliased edge comes free from the atlas texels instead of per-vertex alpha geometry. THE CUTOFF CONSTANT IS THE TRADE: 2^0.25 ≈ 1.19 means the atlas disc is up to ~19% larger than the request — slightly blurry edges at band boundaries — the source's own measured choice, inherited verbatim (never re-tune without re-measuring the visual band). THE LINEAR SEARCH IS RECORDED HONESTLY: the TODO names it; the band is small (the atlas holds a handful of disc sizes) so the search is not the cost — do not 'fix' it into a binary search without measuring the band size (the D1 lesson: never fix a deliberate linear scan at that size). REGIME: immediate-mode UIs and canvas layers drawing many same-radius filled circles per frame (bullets/dots/badges/status pips, scatter plots, particle sprites with soft edges). ANTI-REGIMES: radius populations OUTSIDE the atlas bands every frame (the lookup misses and the fan runs anyway — the gate cost is then pure overhead); stroke-only circles (no fill — the gate's `fill != TRANSPARENT` is the shape); consumers needing per-circle gradient/feather variation the atlas cannot carry; one-off circles (the amortization is per-frame-per-circle). ADJUDICATIONS (dedup at landing HEAD, 3+ vocabularies: `prerasteriz|prepared_disc|billboard|impostor|sprite`): `frame-content-hash-grid-diff` (entries_143) owns the frame-diff CACHE axis (which pixels re-paint) — this owns the GEOMETRY-SIZE axis (how many vertices a circle costs); entries_88's bool-impostor is the staged name only (a comment, never an owner); ZERO sprite/billboard owners (grep verified); `circle-lod-precomputed-vertex-tiers` is THIS batch's F5 FACE on entries_01 — the TIER axis (how many segments the fan gets), COMPOSE not merge (that face prices the fan's segment count, this rule replaces the fan entirely when the atlas hits). UPSTREAM: PRESENT at the pin — the source's own landed gate, decision content, never a PR lead. Fixture: b495_perf_fixtures.rs f495_r2a (the substitution: hit → 4 vertices/6 indices, miss → the fan fallback byte-faithful) + f495_r2b (the cutoff arithmetic: the 2^0.25 band assignment + the boundary case) + the anti-regime arm (an all-miss population keeps the fan everywhere). Plan 450 / Research 484. Batch 495.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -323,7 +323,7 @@ fn circle_segment_count(radius: f32) -> u32 {
             rule_id: "subpixel-bin-quantized-cache-keys".to_string(),
             name: "a glyph/atlas cache keyed on a CONTINUOUS coordinate (subpixel position — every distinct fraction a new key, cardinality = positions × glyphs) → quantize the coordinate to a small fixed bin set (4 bins at ±0.125 boundaries, sign-handled) BEFORE keying so the cardinality collapses to bins × glyphs, and EXEMPT the classes whose cardinality would multiply cache pressure under binning (CJK scripts — 'a lot of characters and could hog the glyph atlas' — round instead of bin; color glyphs/emoji — big and gaining nothing) — the carve IS the load-bearing half: binning is a cardinality trade, never a blanket".to_string(),
             category: "caching".to_string(),
-            buggy_code: r"// THE INCUMBENT SHAPE (the pre-bin naive form — transcribed as a
+            buggy_code: r#"// THE INCUMBENT SHAPE (the pre-bin naive form — transcribed as a
 // neutral model): the atlas cache keys the RAW subpixel fraction, so
 // the same glyph at fraction 0.31 and 0.33 is two atlas entries.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -352,8 +352,8 @@ impl Atlas {
         s
     }
 }
-".to_string(),
-            fixed_code: r"// FIXED (egui's SubpixelBin — transcribed as a neutral model): bin
+"#.to_string(),
+            fixed_code: r#"// FIXED (egui's SubpixelBin — transcribed as a neutral model): bin
 // the fraction to a small fixed set BEFORE keying (4 bins, the
 // boundaries ±0.125, sign handled), and EXEMPT the high-cardinality
 // glyph classes by ROUNDING them (the carve is load-bearing).
@@ -415,7 +415,7 @@ impl Atlas {
         s
     }
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("SUGGESTION-ONLY NotBenchable-by-domain (the win metric is cache CAPACITY/hit-rate — atlas growth and re-raster churn, not a ns axis the validator hosts; the dial9/Batch-136 annotation class). SOURCE (egui @ `9ef547976`, MIT OR Apache-2.0, quotes byte-verified at the clone 2026-12-12): glyph_atlas.rs:84-131 `SubpixelBin` — the enum `Zero|One|Two|Three` + `fn new(pos: f32) -> (i32, Self)` binning at the ±0.125/±0.375/±0.625 boundaries with the negative branch `if pos.is_sign_negative() { if fract > -0.125 {` — the sign-handling IS the detail (the negative side's bins run the OTHER direction); the carve at :289-296 verbatim: the non-exempt arm `SubpixelBin::new(h_pos)` vs `} else {` + '// CJK scripts contain a lot of characters and could hog the glyph atlas' + '// if we stored 4 subpixel offsets per glyph.' + '// Color glyphs (emoji) are big, and gain nothing from subpixel positioning.' + `(h_pos.round() as i32, SubpixelBin::Zero)` — the exemption ROUNDS (one atlas row per glyph), it does not bin. THE LAW (the atom): a cache keyed on a continuous coordinate carries cardinality = positions × keys; quantizing the coordinate into a small fixed bin set BEFORE keying collapses the cardinality to bins × keys at a quantization error the consumer already tolerates (glyph rasterization at a subpixel offset within ±0.125 of the request is visually identical) — and the exemption carve is what makes it safe at scale: classes whose KEY count is already huge (CJK) would have their atlas footprint MULTIPLIED by the bin count under binning, so they round instead; classes that gain nothing from the precision (color emoji) round too. THE TRADE IN-RULE: binning trades raster fidelity (the glyph is rasterized AT the bin's offset, never the exact request) for atlas capacity + hit rate; the bin boundaries are the fidelity budget — 4 bins is the source's measured choice for text at typical pixels_per_point, never assumed portable to other scale regimes. REGIME: glyph atlases, sprite caches, tile caches — any key = (content, continuous placement) cache where placement fractions multiply the key space. ANTI-REGIMES: caches whose consumers need EXACT placement (vector/raster hybrid caches keyed for bit-identity — quantizing breaks the identity); low-cardinality populations (few glyphs × few positions — binning buys nothing); classes whose exempt-vs-bin split is unknown (the carve needs the consumer's cardinality map — bin everything and the CJK class explodes). ADJUDICATIONS (dedup at landing HEAD, 3+ vocabularies: `subpixel|bin.*cache|quantiz.*key|glyph`): `mask-memo-hoist-to-owner-lifetime` (entries_09) owns the pure-function-of-geometry MEMO with every geometry input in the key (a different law: exact-geometry memoization; THIS rule deliberately BLURS one geometry input to collapse cardinality — the opposite trade, cite adjacent); `spatial-morton-presort-before-vertex-optimization` (entries_126) owns vertex QUANTIZE for spatial LAYOUT coherence (a sort/order axis, not a cache-key cardinality axis — compose); entries_04's cache-key half (the sec corpus's cardinality face) is the untrusted-keyed-state axis (security, not capacity); the identity-digest rung (entries_124's face + entries_101's hasher family) is the HASH axis — this rule's fold-at-construction sibling lands as the F3 face there (compose). UPSTREAM: PRESENT at the pin — the source's own landed bin + carve, decision content, never a PR lead. Detector: none at landing (the exempt-class split is consumer semantics — a parse-only pass cannot see which classes hog the atlas; vocabulary-gated, deferred). Fixture: b495_perf_fixtures.rs f495_r4a (the cardinality collapse: N distinct fractions → ≤4 bins per axis, the binned key count bounded) + f495_r4b (the sign-handling boundary: negative fractions bin to the mirrored set, the round-trip never loses the integral part) + f495_r4c (the carve: the exempt class takes exactly ONE row regardless of fractions — the anti-explosion arm). Plan 450 / Research 484. Batch 495.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -427,7 +427,7 @@ impl Atlas {
 fn hypot_bounded_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![4_096, 16_384, 65_536, 262_144],
-        harness: r"
+        harness: r#"
 // The bounded-domain normalization axis (Plan 450 T3, the
 // pre-registered shape): buggy = the hypot length (the source's
 // landed form); fixed = the bounded sqrt with the floor gate. The
@@ -478,7 +478,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(&out[0]);
 }
-"
+"#
         .to_string(),
     }
 }

@@ -3,7 +3,7 @@
 //!
 //! ORIGINAL plain-Rust reproductions — zero blog source pasted (the
 //! source is a Lean/binary32 audit, George & Rush, "When Rounding
-//! Breaks Machine Learning", <https://www.robertj1.com/ai4science>/
+//! Breaks Machine Learning", https://www.robertj1.com/ai4science/
 //! rounding-bugs-in-ml-formulas/, live-fetch 2026-11-16 — the blog URL
 //! is the provenance pin, NO sha pin: no clone). Compiled AND executed
 //! BEFORE entry: `rustc --edition 2021 --test b366_fixtures.rs`.
@@ -16,38 +16,38 @@
 //!
 //! Arms per rule:
 //! - F1 `gelu-tanh-cancellation-sigmoid-form`: at x = −6 f32 the
-//!   ½x(1+tanh z) spelling returns NEGATIVE ZERO while x·σ(2z) keeps
-//!   ≈ −8.4e−11 (the blog's −3040709/2^55 within f32/libm slack);
-//!   outside the band (x = −4) the naive form is fine (the regime
-//!   gate); a tampered "fix" returning −0.0 reds.
+//!     ½x(1+tanh z) spelling returns NEGATIVE ZERO while x·σ(2z) keeps
+//!     ≈ −8.4e−11 (the blog's −3040709/2^55 within f32/libm slack);
+//!     outside the band (x = −4) the naive form is fine (the regime
+//!     gate); a tampered "fix" returning −0.0 reds.
 //! - F2 `kl-penalty-exp-minus-d-cancellation`: at d = 2^−12 f32
-//!   e^d−d−1 returns exactly 0.0 while expm1(d)−d keeps ≈ 2^−25 (the
-//!   naive arm is EXACTLY the wrong value the blog's table records);
-//!   a tampered form returning 0.0 reds.
+//!     e^d−d−1 returns exactly 0.0 while expm1(d)−d keeps ≈ 2^−25 (the
+//!     naive arm is EXACTLY the wrong value the blog's table records);
+//!     a tampered form returning 0.0 reds.
 //! - F3 `variance-cancellation-two-pass`: the one-pass
-//!   E[x²]−mean² at the blog's [4095, 4097, 4097] f32 slice returns
-//!   EXACTLY −2.0 (scatter-mean tie at 2²⁵) while the two-pass keeps
-//!   8/9; on a small-mean slice both agree (the regime gate); a
-//!   tampered −3.0 expectation reds.
+//!     E[x²]−mean² at the blog's [4095, 4097, 4097] f32 slice returns
+//!     EXACTLY −2.0 (scatter-mean tie at 2²⁵) while the two-pass keeps
+//!     8/9; on a small-mean slice both agree (the regime gate); a
+//!     tampered −3.0 expectation reds.
 //! - F4 `decay-gate-precision-collapse-low-precision`: the bf16 EMA
-//!   update with decay 0.999 (→ 1.0 in bf16) leaves the average at
-//!   1/64 for 5,000 steps while the f32-lane update moves on the
-//!   FIRST step to ≈ 8389263/2^29 (the blog's one-step value); the
-//!   f32 lane is REGIME-ONLY here (the rule carries the Issue-940
-//!   carve-out: f32 sync-crossing reductions stay order-pinned).
+//!     update with decay 0.999 (→ 1.0 in bf16) leaves the average at
+//!     1/64 for 5,000 steps while the f32-lane update moves on the
+//!     FIRST step to ≈ 8389263/2^29 (the blog's one-step value); the
+//!     f32 lane is REGIME-ONLY here (the rule carries the Issue-940
+//!     carve-out: f32 sync-crossing reductions stay order-pinned).
 //! - F5 `logit-clamp-epsilon-absorption`: the input-domain clamp with
-//!   hi = 1−1e−8 (rounds to 1.0 f32) sends logit(1.0) to +∞ while
-//!   the output-domain clamp returns the finite bound
-//!   4828871/2^18; the tampered "fix" that keeps the input-domain
-//!   bound still returns +∞ (the gate reds — the fixture catches a
-//!   fake fix).
+//!     hi = 1−1e−8 (rounds to 1.0 f32) sends logit(1.0) to +∞ while
+//!     the output-domain clamp returns the finite bound
+//!     4828871/2^18; the tampered "fix" that keeps the input-domain
+//!     bound still returns +∞ (the gate reds — the fixture catches a
+//!     fake fix).
 //! - F6 the R6 FACE on `wide-reduction-precision-split`: a sequential
-//!   binary16 sum of 151,936 ones stalls at 2048 (ulp > increment)
-//!   and log-sum-exp reads 7.62 instead of 11.93; the f32-lane sum
-//!   is exact (151,936 = an f32 integer) and the log reads 11.93.
-//!   The libraries measured the SAME accumulation as ±∞ under
-//!   tree-ordered reductions (the blog's logsumexp row) — the face
-//!   carries both axes, the fixture pins the deterministic stall.
+//!     binary16 sum of 151,936 ones stalls at 2048 (ulp > increment)
+//!     and log-sum-exp reads 7.62 instead of 11.93; the f32-lane sum
+//!     is exact (151,936 = an f32 integer) and the log reads 11.93.
+//!     The libraries measured the SAME accumulation as ±∞ under
+//!     tree-ordered reductions (the blog's logsumexp row) — the face
+//!     carries both axes, the fixture pins the deterministic stall.
 
 /// A minimal bf16 stand-in: `half`-crate-free IEEE bfloat16.
 mod bf16 {
@@ -158,7 +158,7 @@ mod f16 {
 // ── F1 helpers — gelu_tanh_naive / _fixed / tampered ──
 
 fn gelu_z(x: f32) -> f32 {
-    (2.0f32 / std::f32::consts::PI).sqrt() * (x + 0.044_715 * x.powi(3))
+    (2.0f32 / std::f32::consts::PI).sqrt() * (x + 0.044715 * x.powi(3))
 }
 
 /// The naive tanh spelling — the bug shape.
@@ -308,7 +308,7 @@ fn f1_gelu_tanh_cancellation() {
         "F1 buggy: naive tanh GELU must erase the tail to -0.0 at x=-6"
     );
     // Fixed arm: x·σ(2z) keeps ≈ −8.4e−11 (the blog's −3040709/2^55).
-    let want = -3_040_709.0f64 / (1u64 << 55) as f64;
+    let want = -3040709.0f64 / (1u64 << 55) as f64;
     let got = f64::from(gelu_tanh_sigmoid(-6.0));
     assert!(
         got != 0.0 && got.is_sign_negative() && (got - want).abs() < 1.0e-14,
@@ -405,7 +405,7 @@ fn f4_decay_gate_low_precision() {
     );
     // Fixed arm: the f32 lane moves on the FIRST step to ≈ 8389263/2^29.
     let moved = ema_f32_lane(avg0 as f32, param as f32, 1);
-    let want = 8_389_263.0f64 / (1u64 << 29) as f64;
+    let want = 8389263.0f64 / (1u64 << 29) as f64;
     assert!(
         (f64::from(moved) - want).abs() < 1.0e-9,
         "F4 fixed: the f32 lane must move on step one to ~{want}, got {moved}"
@@ -416,7 +416,7 @@ fn f4_decay_gate_low_precision() {
 
 #[test]
 fn f5_logit_clamp_absorption() {
-    let eps = 1e-8f32;
+    let eps = 1.0e-8f32;
     // Buggy arm: the input-domain clamp sends logit(1.0) to +∞.
     assert!(
         logit_input_clamp(1.0, eps).is_infinite(),
@@ -424,7 +424,7 @@ fn f5_logit_clamp_absorption() {
     );
     // Fixed arm: the output-domain clamp keeps the finite bound.
     let fixed = logit_output_clamp(1.0, eps);
-    let want = 4_828_871.0f64 / (1u64 << 18) as f64;
+    let want = 4828871.0f64 / (1u64 << 18) as f64;
     assert!(
         (f64::from(fixed) - want).abs() < 1.0e-5,
         "F5 fixed: the output clamp must return ~{want}, got {fixed}"

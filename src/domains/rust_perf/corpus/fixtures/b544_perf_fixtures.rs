@@ -1,4 +1,4 @@
-//! Batch 544 `rust_perf` fixture preflight — the oxil distill `rust_perf` half
+//! Batch 544 rust_perf fixture preflight — the oxil distill `rust_perf` half
 //! (Plan 520 / Research 520). Source: zach0028/oxil @
 //! `6d55885b5cc81beb4a5ec89e7634f7aef266ea13` (Apache-2.0; quotes read first-hand
 //! at the pin at T0 + re-verified at the authoring window; the pin is an ancestor
@@ -15,32 +15,32 @@
 //!
 //! Arms (per rule, the four-arm discipline):
 //! R3 deferred-drafter-state-sync —
-//!   `f544_r3a`  the defer-flush EQUIVALENCE arm: lazy bounded buffering + one
+//!   f544_r3a  the defer-flush EQUIVALENCE arm: lazy bounded buffering + one
 //!             batched catch-up flush at the switch lands the SAME final state
 //!             as eager per-step sync (bit-identity over the whole stream);
-//!   `f544_r3b`  the CAP arm: the token-capped queue flushes at the cap and the
+//!   f544_r3b  the CAP arm: the token-capped queue flushes at the cap and the
 //!             pending depth never exceeds one window (bounded by construction);
-//!   `f544_r3c`  the CONCAT arm: balanced binary-tree concat preserves order and
+//!   f544_r3c  the CONCAT arm: balanced binary-tree concat preserves order and
 //!             is byte-identical to sequential concat, with O(N) measured copy
 //!             volume vs the left fold's O(N^2) (the count is the disclosure);
-//!   `f544_r3d`  the TAMPER arm: a left-fold concat at N=100 parts copies ~50x
+//!   f544_r3d  the TAMPER arm: a left-fold concat at N=100 parts copies ~50x
 //!             the tree's bytes — the quadratic class the rule forbids, made
 //!             loud by count.
 //! R4 content-zone-bandwidth-invariant-drafter-selection —
-//!   `f544_r4a`  the ZONE arm: a tool-open token pins the fallback drafter and
+//!   f544_r4a  the ZONE arm: a tool-open token pins the fallback drafter and
 //!             consecutive tool bursts never spuriously probe (the reset);
-//!   `f544_r4b`  the FENCE-WIDEN arm: inside a code fence the same poor window
+//!   f544_r4b  the FENCE-WIDEN arm: inside a code fence the same poor window
 //!             that ejects outside survives (window 8 vs 4, threshold tighter);
-//!   `f544_r4c`  the INVARIANCE arm (the seed): a 2x-slower host KEEPS the
+//!   f544_r4c  the INVARIANCE arm (the seed): a 2x-slower host KEEPS the
 //!             expensive drafter at high acceptance and a 2x-faster host DROPS
 //!             low-acceptance prose — the clamped dimensionless ratio decides,
 //!             never absolute seconds;
-//!   `f544_r4d`  the BACKOFF arm: immediate first-probe failure doubles the
+//!   f544_r4d  the BACKOFF arm: immediate first-probe failure doubles the
 //!             re-probe interval 24→48→96→192 capped, and a content change
 //!             (think-close) resets it to the floor.
 //!
 //! Face targets exercised beside the rules: the backoff ladder is the positive
-//! instance recorded on `rust_perf` `entries_145` (count-neutral there, pinned HERE
+//! instance recorded on rust_perf entries_145 (count-neutral there, pinned HERE
 //! as the mechanism).
 
 #[cfg(test)]
@@ -115,7 +115,7 @@ mod b544_perf {
     const CAP_TOKENS: usize = 16; // model of MAX_DEFERRED tokens (token ≈ one byte-piece here)
 
     impl DeferredQueue {
-        /// Push a piece; returns (`pre_flush_depth`, `flushed_window`) — the depth
+        /// Push a piece; returns (pre_flush_depth, flushed_window) — the depth
         /// sample is taken BEFORE the cap flush drains, the honest observation point.
         fn push(&mut self, piece: Piece, tokens: usize) -> (usize, Option<Vec<u8>>) {
             self.parts.push(piece.0);
@@ -413,7 +413,7 @@ mod b544_perf {
             steps_out += 1;
         }
         assert!(ejected_out);
-        assert_eq!(steps_out, EVAL_WINDOW - 1, "outside a fence the eject lands on observe #{EVAL_WINDOW}");
+        assert_eq!(steps_out, EVAL_WINDOW - 1, "outside a fence the eject lands on observe #{}", EVAL_WINDOW);
 
         let mut inside = Policy::new();
         inside.observe(&[Tok::Fence], 0.001, 1.85, 0.013); // enter the code zone
@@ -429,7 +429,9 @@ mod b544_perf {
         assert!(ejected, "the poor line eventually ejects inside the fence too");
         assert!(
             steps_in > steps_out,
-            "the widened window ({steps_in}) outlasts the prose window ({steps_out}) — one hard line never ejects mid-block"
+            "the widened window ({}) outlasts the prose window ({}) — one hard line never ejects mid-block",
+            steps_in,
+            steps_out
         );
     }
 
@@ -472,7 +474,8 @@ mod b544_perf {
         let min_al_raw = mtp_ema_al * raw_10x * threshold; // 16.65 > 4.5 — ejected
         assert!(
             df_al >= min_al_clamped,
-            "the clamped threshold admits AL {df_al} on the 10x-slow arm"
+            "the clamped threshold admits AL {} on the 10x-slow arm",
+            df_al
         );
         assert!(
             df_al < min_al_raw,
@@ -492,7 +495,7 @@ mod b544_perf {
             while p.active == Drafter::Fallback && p.probe_since < p.probe_interval {
                 assert!(!p.observe(&prose(2), 0.026, 1.85, 0.013));
             }
-            assert_eq!(p.active, Drafter::Expensive, "round {round}: the re-probe fired");
+            assert_eq!(p.active, Drafter::Expensive, "round {}: the re-probe fired", round);
             assert_eq!(p.windows_passed, 0, "the re-probe starts with a clean window ledger");
             // fail it in ONE window (immediate: zero windows passed)
             let mut switched = false;
@@ -502,13 +505,14 @@ mod b544_perf {
                     break;
                 }
             }
-            assert!(switched, "round {round}: the poor window ejects");
+            assert!(switched, "round {}: the poor window ejects", round);
             if round < 3 {
                 expect = (expect * 2).min(PROBE_MAX);
             }
             assert_eq!(
                 p.probe_interval, expect,
-                "the ladder doubles on immediate failure, capped at {PROBE_MAX} (round {round})"
+                "the ladder doubles on immediate failure, capped at {} (round {})",
+                PROBE_MAX, round
             );
         }
         assert_eq!(p.probe_interval, PROBE_MAX, "the ladder caps at 192");

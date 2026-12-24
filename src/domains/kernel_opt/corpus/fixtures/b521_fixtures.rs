@@ -3,13 +3,13 @@
 //! space, not the source's runtime. Modeled axes: (R1) the kind-routing predicate —
 //! all-top-k rows take ONE masked batched pass, mixed kinds take the unchanged
 //! per-row loop, none-top-k takes the dense per-row path; the mask-to-max
-//! parameter unification (rows with ks[i] < `max_k` get −inf trailing columns so
+//! parameter unification (rows with ks[i] < max_k get −inf trailing columns so
 //! each row's own selection is untouched); the scalar hoist when params are
 //! uniform; the arity collapse (single-row delegate == the batched body); the
 //! determinism clause (the batched pass is a pure function of its inputs).
 //! Standalone debug AND -O (`rustc --edition 2021 --test b521_fixtures.rs`).
 //! Log-space arithmetic throughout; acceptance uses the Metropolis rule
-//! log(u) < `logp_draft` − `logq_draft` with u drawn from a COUNTER-BASED hash keyed
+//! log(u) < logp_draft − logq_draft with u drawn from a COUNTER-BASED hash keyed
 //! (row, position) — the F2 keying law, so the fixture itself is replay-identical.
 
 #[cfg(test)]
@@ -120,10 +120,10 @@ mod b521 {
 
     // ---- the batched (kind-homogeneous) path — the rule's fix space ----
 
-    /// Mask-to-max support: top-k at `MAX_K` over every row, then rows with
+    /// Mask-to-max support: top-k at MAX_K over every row, then rows with
     /// fewer k get −inf trailing columns (the source masks AFTER the wide
     /// top-k — batch_generator.py:4518-4519 — so each row's own selection
-    /// stays in its head slots untouched). Returns (ids, `masked_logp`) per row.
+    /// stays in its head slots untouched). Returns (ids, masked_logp) per row.
     fn masked_support(rows: &[Row], max_k: usize) -> Vec<(Vec<usize>, Vec<f64>)> {
         rows.iter()
             .map(|r| {
@@ -396,7 +396,7 @@ mod b521 {
         let p_max = verify_row(&r_max, 5, 0);
         assert_eq!(p_max.accepted, 1, "on-density argmax draft accepts");
         // a zero-density draft never accepts
-        let r_zero = row(&[-9.0, -1.0, -1.0, -2.0], 0, Kind::TopK(2));
+        let r_zero = row(&vec![-9.0, -1.0, -1.0, -2.0], 0, Kind::TopK(2));
         let p_zero = verify_row(&r_zero, 5, 0);
         assert_eq!(p_zero.accepted, 0);
         assert_eq!(

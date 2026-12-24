@@ -162,8 +162,8 @@ fn goat_case(tag: &str, lib_level_bad: bool) {
     // Warm the target dir once so neither arm pays the cold build.
     let _ = run(&fx, false);
 
-    let mut off_t = Vec::with_capacity(3);
-    let mut on_t = Vec::with_capacity(3);
+    let mut off_t = Vec::new();
+    let mut on_t = Vec::new();
     let mut last: Option<(VerifyReport, VerifyReport)> = None;
     for pair in 0..3 {
         // Interleave, alternating which arm goes first.

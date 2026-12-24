@@ -799,7 +799,6 @@ fn op_rhs_candidates(lower: &str) -> Vec<(usize, &str)> {
             out.push((start - i, &lower[start..]));
         }
     }
-    out.shrink_to_fit();
     out
 }
 

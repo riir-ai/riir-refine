@@ -110,6 +110,7 @@ void main() {
 /// the model is built from it (that's the design: the healer's home
 /// distribution is its own corpus). The G3 bit-identity test below is the
 /// no-regression proof over exactly this set.
+
 // ── Anti-vacuity ───────────────────────────────────────────────────────────
 
 #[test]

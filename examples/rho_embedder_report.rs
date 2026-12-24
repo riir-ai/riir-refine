@@ -184,7 +184,6 @@ fn load_fixture() -> Vec<Pair> {
         families.len(),
         h.finalize().to_hex()
     );
-    pairs.shrink_to_fit();
     pairs
 }
 

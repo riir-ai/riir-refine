@@ -225,13 +225,15 @@ fn walk_expr_for_header_expr(e: &Expr, source: &str, found: &mut Option<(Range<u
         return;
     }
     match e {
-        Expr::Lit(l) if let syn::Lit::Str(s) = &l.lit => {
-            let v = s.value().to_ascii_lowercase().replace('_', "-");
-            if v.contains("x-forwarded-for") {
-                let span = e.span().byte_range();
-                if span.end <= source.len() {
-                    let text = source[span.clone()].to_string();
-                    *found = Some((span, text));
+        Expr::Lit(l) => {
+            if let syn::Lit::Str(s) = &l.lit {
+                let v = s.value().to_ascii_lowercase().replace('_', "-");
+                if v.contains("x-forwarded-for") {
+                    let span = e.span().byte_range();
+                    if span.end <= source.len() {
+                        let text = source[span.clone()].to_string();
+                        *found = Some((span, text));
+                    }
                 }
             }
         }

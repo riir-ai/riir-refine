@@ -1,17 +1,17 @@
-//! Batch 355 fixtures — the `SGLang` unified-memory host-side laws as ONE
+//! Batch 355 fixtures — the SGLang unified-memory host-side laws as ONE
 //! standalone file.
 //!
 //! Compiled AND executed BEFORE entry: `rustc --edition 2021 --test
 //! b355_fixtures.rs` (the B336→B357 discipline). Each rule's ref/opt arms in
-//! `entries_73.rs` (`rust_perf`) embed the same executed code. ORIGINAL Rust
+//! `entries_73.rs` (rust_perf) embed the same executed code. ORIGINAL Rust
 //! throughout (the source is Apache-2.0 + blog prose; the fixtures are
 //! original syntheses, never pasted source — the KV/token domain is modeled
 //! as a byte/page mock; the fixture never links a GPU runtime).
 //!
-//! K1 = co-lifecycle-rows-pack-one-entry-strided-views (`rust_perf`, BENCHABLE)
-//! K2 = logical-free-immediate-physical-reuse-waits-settle (`rust_perf`)
-//! K3 = joint-demand-admission-single-pool-free-bytes-logs-only (`rust_perf`)
-//! K4 = fixed-ratio-pool-partition-strands-demand (`rust_perf`)
+//! K1 = co-lifecycle-rows-pack-one-entry-strided-views (rust_perf, BENCHABLE)
+//! K2 = logical-free-immediate-physical-reuse-waits-settle (rust_perf)
+//! K3 = joint-demand-admission-single-pool-free-bytes-logs-only (rust_perf)
+//! K4 = fixed-ratio-pool-partition-strands-demand (rust_perf)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared mock: an allocation counter (the deterministic alloc axis).
@@ -57,7 +57,7 @@ impl TrackedBuf {
 // empty groups and odd (unaligned) group lengths.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Group geometry: (rows, `row_len`). Lifetimes are identical by the rule's
+/// Group geometry: (rows, row_len). Lifetimes are identical by the rule's
 /// shape gate; shapes may differ per group.
 type Geometry = [(usize, usize); 4];
 
@@ -68,7 +68,7 @@ fn group_bytes(geo: &Geometry, g: usize) -> usize {
 
 /// NAIVE: one buffer per group — N allocations, N frees, N move-copies.
 fn parallel_form(geo: &Geometry, counter: &AllocCounter) -> Vec<TrackedBuf> {
-    let mut bufs = Vec::with_capacity(geo.len());
+    let mut bufs = Vec::new();
     for g in 0..geo.len() {
         let mut b = TrackedBuf::with_capacity(group_bytes(geo, g), counter);
         for i in 0..b.data.len() {
@@ -80,9 +80,9 @@ fn parallel_form(geo: &Geometry, counter: &AllocCounter) -> Vec<TrackedBuf> {
 }
 
 /// PACKED: one buffer holds every group back-to-back (word-aligned between
-/// groups); a view is (offset, rows, `row_len`) striding over the entry.
+/// groups); a view is (offset, rows, row_len) striding over the entry.
 fn packed_form(geo: &Geometry, counter: &AllocCounter) -> (TrackedBuf, Vec<(usize, usize, usize)>) {
-    let mut views = Vec::with_capacity(geo.len());
+    let mut views = Vec::new();
     let mut off = 0usize;
     for g in 0..geo.len() {
         let (rows, row_len) = geo[g];

@@ -316,8 +316,10 @@ fn scan_nested_item(item: &Item, scan: &mut FallibleScan) {
 
 fn scan_expr(e: &Expr, scan: &mut FallibleScan) {
     match e {
-        Expr::Macro(m) if last_seg_in(&m.mac.path, FALLIBLE_MACROS) => {
-            note_site(e, scan);
+        Expr::Macro(m) => {
+            if last_seg_in(&m.mac.path, FALLIBLE_MACROS) {
+                note_site(e, scan);
+            }
         }
         Expr::MethodCall(m) => {
             let collect_string = m.method == "collect"
@@ -382,8 +384,10 @@ fn scan_expr(e: &Expr, scan: &mut FallibleScan) {
             scan_expr(&fl.expr, scan);
             scan_stmts(&fl.body.stmts, scan);
         }
-        Expr::Return(r) if let Some(v) = &r.expr => {
-            scan_expr(v, scan);
+        Expr::Return(r) => {
+            if let Some(v) = &r.expr {
+                scan_expr(v, scan);
+            }
         }
         Expr::Try(t) => scan_expr(&t.expr, scan),
         Expr::Await(aw) => scan_expr(&aw.base, scan),

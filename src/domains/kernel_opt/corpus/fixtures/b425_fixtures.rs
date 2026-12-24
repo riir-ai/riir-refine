@@ -1,4 +1,4 @@
-//! Batch 425 kernel + perf fixture preflight — the `ThunderKittens` 2.0 distill
+//! Batch 425 kernel + perf fixture preflight — the ThunderKittens 2.0 distill
 //! (Plan 419, Research 453; HazyResearch/ThunderKittens @
 //! 67845f5fa48d05343dbbc1ba1403f11061f08d2d + the tk-2 post, MIT).
 //!
@@ -89,7 +89,7 @@ fn r1_multi_thread_path_keeps_the_loop() {
     assert_eq!(election_cycles(IssueForm::MultiThread, 32), 32);
 }
 
-/// R2's model: a persistent grid of one CTA per SM (grid = `sm_count`),
+/// R2's model: a persistent grid of one CTA per SM (grid = sm_count),
 /// clusters of `size` CTAs. The fixed-dims scheduler places whole clusters
 /// only on SMs wired for DSMEM pairs — the strand model.
 fn active_sms_fixed(sm_count: usize, cluster: usize) -> usize {

@@ -1,5 +1,5 @@
-//! Batch 503 slice 2 `rust_perf` fixture preflight — the `SmartImposter`
-//! impostor-family `rust_perf` half (Plan 481 / Research 509). Sources:
+//! Batch 503 slice 2 rust_perf fixture preflight — the SmartImposter
+//! impostor-family rust_perf half (Plan 481 / Research 509). Sources:
 //! SamG-Coder/SmartImposter @
 //! a38419b6dbb6d33f1b720b510da7269cee072b4b (MIT; `.raw/` clone HEAD ==
 //! pin EXACT, T0 re-verified 2026-12-15) + the WebGPU repo's
@@ -12,12 +12,12 @@
 //! `-C opt-level=3`), zero deps, zero warnings.
 //!
 //! Arms:
-//! - `f503s2_rp1`  the LOD-state hysteresis rebuild-on-change: the
+//! - f503s2_rp1  the LOD-state hysteresis rebuild-on-change: the
 //!   settled-scene zero-rebuild arm, the boundary-hover arm
 //!   (no-hysteresis ≈ naive; hysteresis 1-2), the asymmetric
 //!   enter/leave margins, the cell-residency band (on +24 / off +8 /
 //!   retire +150), the falsifier.
-//! - `f503s2_rp3`  the field-split BC plane model: split/unsplit
+//! - f503s2_rp3  the field-split BC plane model: split/unsplit
 //!   round trip byte-identical (colour AND two-channel widths), the
 //!   empty-heavy stream compresses far under raw while a noise stream
 //!   does not, the container stand-in loses depth steps the split
@@ -218,7 +218,7 @@ pub fn split(img_is_colour: bool, data: &[u8]) -> Vec<u8> {
     let mut b_end = Vec::with_capacity(n * eb);
     let mut b_idx = Vec::with_capacity(n * (8 - eb));
     let mut a_end = Vec::with_capacity(n * 2);
-    for b in data.as_chunks::<16>().0 {
+    for b in data.chunks_exact(16) {
         a_end.extend_from_slice(&b[0..2]);
         a_idx.extend_from_slice(&b[2..8]);
         b_end.extend_from_slice(&b[8..8 + eb]);
@@ -272,8 +272,8 @@ fn atlas_stream(n_blocks: usize, seed: u64) -> Vec<u8> {
         if populated {
             for b in 0..16 {
                 s = s
-                    .wrapping_mul(6_364_136_223_846_793_005)
-                    .wrapping_add(1_442_695_040_888_963_407);
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
                 out[i * 16 + b] = (s >> 56) as u8;
             }
         }
@@ -286,8 +286,8 @@ fn noise_stream(n_blocks: usize, seed: u64) -> Vec<u8> {
     (0..n_blocks * 16)
         .map(|_| {
             s = s
-                .wrapping_mul(6_364_136_223_846_793_005)
-                .wrapping_add(1_442_695_040_888_963_407);
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             (s >> 56) as u8
         })
         .collect()
@@ -372,9 +372,7 @@ fn f503s2_rp3_falsifier_lossy_container_is_not_the_split() {
     // the container stand-in: a transcode mutates at least the depth
     // field — model as one texel's step dropped per populated block.
     let container_decoded: Vec<u8> = atlas
-        .as_chunks::<16>()
-        .0
-        .iter()
+        .chunks_exact(16)
         .flat_map(|b| {
             let mut c = b.to_vec();
             if c.iter().any(|&x| x != 0) {

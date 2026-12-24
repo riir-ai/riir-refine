@@ -59,7 +59,7 @@ pub fn b515_rules() -> Vec<PerfRule> {
             rule_id: "load-waits-out-unload-in-flight".to_string(),
             name: "an admission plan that fails ONLY because a model is on its way out waits for that unload to land and plans again with live bytes read afresh — and the liveness exception is CARVED INSIDE the wait predicate: an unload still draining a READER (refcount > 0) is never waited, because that reader may be the caller's own request".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r"// THE BESIDE-THE-LOOP TRAP: the liveness exception is checked
+            buggy_code: r#"// THE BESIDE-THE-LOOP TRAP: the liveness exception is checked
 // BESIDE the wait loop (a one-shot pre-filter at entry) instead of
 // carved INSIDE the wait predicate — a model whose reader departs
 // AFTER entry is invisible to the filter, and the loop waits on an
@@ -91,9 +91,9 @@ fn replan_with_stale_bytes(reg: &Registry) -> Option<usize> {
 // THE SPIN TRAP: the loop waits on ANY in-flight teardown — including
 // one still serving a reader — so a plan that cannot proceed for an
 // unrelated reason (a hard cap, a bad id) spins forever beside the
-// wait it never should have entered."
+// wait it never should have entered."#
                 .to_string(),
-            fixed_code: r"// THE FIXED POSTURE: the carve lives INSIDE the wait predicate; the
+            fixed_code: r#"// THE FIXED POSTURE: the carve lives INSIDE the wait predicate; the
 // re-plan reads live bytes AFRESH; refusal only when no RELEASED
 // unload explains the failure.
 fn unload_in_flight(reg: &Registry) -> Option<&Entry> {
@@ -118,7 +118,7 @@ fn plan_after_unloads(reg: &Registry) -> Option<usize> {
         let leaving = unload_in_flight(reg)?;
         reg.wait_while(|| leaving.state == State::Evicting);
     }
-}"
+}"#
                 .to_string(),
             context_notes: Some("GRADE: B+ decision content, suggestion-only NotBenchable-by-domain — the win metric is LIVENESS (an admission that must wait out an in-flight unload instead of refusing 503, without ever self-deadlocking on the caller's own reader), no latency axis the validator hosts; the dial9/Batch-136 annotation class. SOURCE: ddalcu/mlx-serve @ 00687aaa2703aab2ca285a3a7a0182584ada8dbb (tag v26.12.3, MIT; delta window 96311b26..00687aa; T0 re-clone HEAD == pin EXACT). Anchor src/host/registry/registry.zig:1269-1271 docstring — attributed verbatim: \"/// `planEvictionsLocked`, but a plan that only fails for a model already on its way out waits for that unload to land and plans again, with `live_bytes` read afresh. An unload still draining a reader is not waited for: that reader may be the caller's own request.\" Body :1272-1277 (planEvictionsAfterUnloadsLocked): `while (true) { if (self.planEvictionsLocked(exclude_id, out, live_bytes())) |n| return n; const leaving = self.unloadInFlightLocked() orelse return null; while (leaving.state == .evicting) self.state_cond.waitUncancelable(self.io, &self.mutex); }` — live_bytes() is the ARGUMENT evaluated inside the loop, read afresh per re-plan; `orelse return null` is the refuse-when-nothing-explains arm. The carve :1280-1286 (unloadInFlightLocked): `if (entry.state == .evicting and entry.refcount.load(.acquire) == 0) return entry;` — an `.evicting` entry with refcount > 0 never comes back, so the wait loop STRUCTURALLY cannot wait on a model still draining a reader. Test :2453 \"planEvictions: an unload still waiting on a reader is not waited for\". THE LAW: (a) THE CARVE IS INSIDE THE WAIT PREDICATE, never beside it — the liveness exception (an unload still draining a reader) is enforced by the in-flight finder's own admission test, so every wait iteration re-derives it; a beside-the-loop pre-filter goes stale the moment a reader departs after entry. (b) FRESH-READ RE-PLAN — the contested quantity (live bytes) is re-read per iteration; the unload the loop waited on freed memory a stale reading cannot see. (c) REFUSAL ONLY WHEN NOTHING EXPLAINS — a plan failing for any reason other than a released in-flight unload refuses immediately, never spins. REGIME: capacity/registry admission gated by an async teardown (eviction, GC, connection drain, cache flush in flight). ANTI-REGIMES: the blocker is not an in-flight teardown (refuse immediately — no unbounded spin); the draining teardown still holds a reader (never waited — that reader may be the caller's own request, a self-deadlock); the teardown cannot complete (an unbounded wait needs its own watchdog — out of scope, the source's wait is bounded by the unload landing). ADJUDICATIONS both directions (dedup verified at landing HEAD): readiness-wait-liveness-first-deadline-bounded (B412 entries_99) owns the WAIT LOOP'S SHAPE — liveness checked FIRST each iteration (a child that exited before it was healthy is named and exits in ONE poll), the whole wait deadline-bounded; THIS owns the WAIT-WORTHINESS PREDICATE (which blocker the loop may wait on: an unload that has released its readers, never one still draining) + the fresh-read re-plan — a boot/teardown waiter composes both (liveness-first + deadline-bounded AND wait-only-on-released-unloads); the fresh-read half is the opposite pole of the entries_66 single-slot memo (a read-stable-window memo) — cited, different axis. GREPS run (zero corpus owners): unload.in.flight / waits…unload / evicting…wait / planEvictionsAfter over the rust_perf corpus — zero. UPSTREAM: n/a — v26.12.3 tagged release. Fixture b515_perf f515_r7a (decision table: blocked ONLY by a released in-flight unload -> wait + re-plan with fresh bytes -> succeeds, waits counted; an unload still draining a reader -> refused with ZERO waits (the carve); a hard blocker with no in-flight unload -> immediate refusal, no spin; the fresh-read witness: the freed bytes are visible on the re-plan). Plan 491 / Research 515. Batch 515.".to_string()),
             // Not benchable: liveness metric.
@@ -136,7 +136,7 @@ fn plan_after_unloads(reg: &Registry) -> Option<usize> {
             rule_id: "split-resume-compared-to-cold-cut-at-row".to_string(),
             name: "a resumed/split path is adjudicated against a cold run CUT AT THE SAME ROW, never the unsplit run — the split changes chunk width and a narrower chunk may take other kernels, so the oracle CHOICE is part of the test's correctness, not a harness detail".to_string(),
             category: "measurement-honesty".to_string(),
-            buggy_code: r"// THE WRONG-ORACLE TRAP: the resumed/split path is adjudicated
+            buggy_code: r#"// THE WRONG-ORACLE TRAP: the resumed/split path is adjudicated
 // against the UNSPLIT run — the split narrows a chunk, a narrower
 // chunk may take other kernels, so the comparison fails (or worse,
 // passes for the wrong reason) on a kernel-selection change the
@@ -152,7 +152,7 @@ fn resumed_matches_the_total_run() {
 // THE ORACLE-FREE TRAP: the split path is only SELF-compared (run it
 // twice, or replay the same split) — a self-comparison can never see
 // a kernel-selection change at the cut, so the test verifies the
-// replay, not the math."
+// replay, not the math."#
                 .to_string(),
             fixed_code: r#"// THE FIXED POSTURE: the split run is adjudicated against a COLD
 // run CUT AT THE SAME ROW — the twin that shares the split's chunk
@@ -208,7 +208,7 @@ fn backoff_ladder_replays_the_tape() {
 // the test now depends on the chosen rate's arithmetic, not the
 // policy's branch logic."#
                 .to_string(),
-            fixed_code: r"// THE FIXED POSTURE: the tape's decode runs on a FROZEN clock —
+            fixed_code: r#"// THE FIXED POSTURE: the tape's decode runs on a FROZEN clock —
 // every reading one instant — so a policy that learns from round
 // times takes the same branch on every machine and load. Production
 // keeps the generator's clock; the rate-scaled clock exists to model
@@ -234,7 +234,7 @@ fn backoff_ladder_replays_the_tape_on_a_frozen_clock() {
 // the frozen clock is a test-only Io.
 fn serve(policy: &mut Backoff, generator: &GeneratorClock) {
     let _ = policy.step(current_round(), generator.now_ns());
-}"
+}"#
                 .to_string(),
             context_notes: Some("GRADE: B+ decision content, suggestion-only NotBenchable-by-domain — the win metric is TAPE REPLAYABILITY (a learned-branch test that takes the same branch on every machine and load), no latency axis the validator hosts. SOURCE: ddalcu/mlx-serve @ 00687aaa2703aab2ca285a3a7a0182584ada8dbb (tag v26.12.3, MIT; delta window 96311b26..00687aa; T0 re-clone HEAD == pin EXACT). Anchors src/sdk/testing/clock.zig:5-6 docstring — attributed verbatim: \"/// The clock a decode a test compares against a tape runs on: every reading is one instant, so a policy that learns from round times (DSpark's drafting backoff, MTP's cost EMAs) takes the same branch on every machine and load.\" + :7 `pub const Frozen = Scaled(0);` + the Scaled doc :9-10 verbatim: \"/// `base` with its clocks read `rate` times as fast as the machine's: 0 freezes them; a large rate is a machine that much slower. Keep the value in place while its `io()` is in use: the `Io` points at its table.\" THE LAW: a policy that LEARNS FROM ROUND TIMES (backoff ladders, cost EMAs of round cost) runs on TWO clocks by construction: production reads the GENERATOR's real clock; the TAPE test's decode reads a FROZEN clock — every reading one instant — so the learned branch is machine/load-independent and the recorded tape stays replayable on any box. The rate-scaled clock (`Scaled(rate)`: a large rate IS a machine that much slower) models slower machines WITHOUT changing what the policy computes; it is a test instrument beside the frozen clock, never the tape's clock itself. REGIME: any policy that adapts on elapsed-time reads (backoff, round-cost EMA, debounce) with a recorded-tape or golden-branch test. ANTI-REGIMES: the policy never reads a clock (pure — no frozen clock needed); the test compares wall-clock LATENCY (a timing bench — the clock is the subject under test, never frozen); the source's own carve: the policy's EMAs legitimately read clocks IN-REQUEST — that is the chooser's axis (compose below), not the tape's. ADJUDICATIONS both directions (dedup verified at landing HEAD): measured-round-cost-spec-controller (B398 entries_94) owns the CHOOSER's clock-freeness — the spec/controller decision reads no wall clock in-request and its measured-round-cost table is captured, never sampled live; THIS owns the TEST TAPE's frozen clock — the replay's decode runs on an instant clock so the learned branch is machine-independent. A serving policy composes both: no clock in the decide path (entries_94) AND tape tests on the frozen clock (THIS). Distinct from measured-resident-clamped-at-static-bill (B508 entries_160) — a billing clamp, not a clock. GREPS run (zero corpus owners): frozen.clock / Scaled(0) / tape…clock / policy.clock over the rust_perf corpus — only entries_133's unrelated pressure-signal measurement note. UPSTREAM: n/a — v26.12.3 tagged release. Fixture b515_perf f515_r9a (decision table: the frozen clock takes the SAME branch at every modelled machine rate 1x/8x/64x (tape replayable); the trap arm: the same tape decode on a live rate-scaled clock takes the OTHER branch on the slow-machine rate (the flake the law exists to prevent); the prod arm: the generator's clock reads advancing (non-zero) values — the frozen clock is test-only). Plan 491 / Research 515. Batch 515.".to_string()),
             // Not benchable: tape-replayability metric.
@@ -251,7 +251,7 @@ fn serve(policy: &mut Backoff, generator: &GeneratorClock) {
             rule_id: "dense-head-requantized-to-trunk-layout".to_string(),
             name: "a quantized trunk's sub-models inherit the trunk's PER-TENSOR quantization at load — an unquantized dense head is requantized in place to the trunk layout (one serving path, one dtype story), and the per-tensor resolve is keyed by the scales array with the INPUT WIDTH pinning an override's geometry, never the pack default blindly".to_string(),
             category: "layout".to_string(),
-            buggy_code: r"// THE PACK-DEFAULT TRAP: a sub-model tensor is resolved from the
+            buggy_code: r#"// THE PACK-DEFAULT TRAP: a sub-model tensor is resolved from the
 // PACK default (bits / group_size from config) with no per-tensor
 // solve — a head quantized off the default (MTP sidecars mix
 // gs 128/64/32 over a gs-64 trunk) reads the WRONG kernel geometry
@@ -271,9 +271,9 @@ fn head_quant_params(pack: &PackConfig, _head: &Tensor) -> QuantParams {
 // longer bandwidth-matched.
 fn load_head(_trunk: &Trunk, head: &mut Tensor) {
     // do nothing: the head keeps whatever dtype its file shipped
-}"
+}"#
                 .to_string(),
-            fixed_code: r"// THE FIXED POSTURE: per-tensor inheritance + geometry-keyed
+            fixed_code: r#"// THE FIXED POSTURE: per-tensor inheritance + geometry-keyed
 // resolution. (a) a quantized trunk's unquantized dense head is
 // REQUANTIZED IN PLACE to the trunk layout at load; (b) a per-tensor
 // resolve is keyed by the scales array with the INPUT WIDTH pinning
@@ -302,7 +302,7 @@ fn head_quant_params(head: &Tensor, in_dim: u32, pack: &PackConfig) -> QuantPara
         ScalesKind::GgufSentinel => pack.default_params(),
         ScalesKind::None => pack.default_params(),
     }
-}"
+}"#
                 .to_string(),
             context_notes: Some("GRADE: B+ decision content, suggestion-only NotBenchable-by-domain — the win metric is LOAD-TIME LAYOUT CONSISTENCY (one serving path, one dtype story for a quantized trunk's sub-models), no latency axis the validator hosts. SOURCE: ddalcu/mlx-serve @ 00687aaa2703aab2ca285a3a7a0182584ada8dbb (tag v26.12.3, MIT; delta window 96311b26..00687aa; T0 re-clone HEAD == pin EXACT). Anchors: src/plugins/qwen4_exp/mtp.zig:183-186 docstring — attributed verbatim: \"/// Requantize an unquantized dense BF16 MTP head's projections in place to `(bits, gs, \"affine\")` whenever the trunk's corresponding tensor carries `.scales`. 2-D projections ride `mtp.requantizeRows`; 3-D expert banks (`[E, out, in]`) quantize along the last axis.\" + the load-site comment :306-309 verbatim: \"// A quantized trunk can ship an unquantized dense BF16 MTP head (no `.scales` on the head's attention weights, e.g. raw HF MTP shard copied beside quantized trunk shards). Requantize it to the trunk's affine width at load so per-round draft reads stay bandwidth-matched.\" + src/plugins/qwen4_exp/trunk/linear.zig:63-64 — attributed verbatim: \"/// Per-weight (bits, group_size, mode), cached by the scales array; `in_dim` pins an override's geometry.\" + src/sdk/quant/params.zig:151 (computeQuantParams takes in_dim: ?u32) + the :184-186 comment verbatim: \"// Exact per-weight solve when the caller knows the input dim — a hinted tensor whose geometry contradicts the config's group size (MTP sidecars mix gs 128/64/32 over a gs-64 trunk) resolves to its TRUE params. Consistent tensors solve to the config values anyway.\" THE LAW: a quantized trunk's SUB-MODELS (draft heads, speculative sidecars, adapter branches) inherit the trunk's PER-TENSOR quantization at load: (a) a head tensor lacking `.scales` while the trunk's corresponding tensor carries them is requantized IN PLACE to the trunk layout at load — one serving path, one dtype story; never a mixed quantized-trunk/bf16-head decode path (the per-round draft reads stay bandwidth-matched); (b) the per-tensor resolution is GEOMETRY-keyed, cached by the scales array, with the INPUT WIDTH (in_dim) pinning an override's geometry — a hinted tensor whose geometry contradicts the pack default resolves to its TRUE params; consistent tensors solve to the config values anyway. The one default-only carve: GGUF sentinel scales (a bool-dtype scale is the ggml type sentinel) carry no geometry — the pack default is the only answer there. REGIME: model packs with sub-models (draft heads, speculative sidecars, adapters, mixture branches) where the trunk is quantized and the sub-model's files may be raw/unquantized or quantized off the pack default. ANTI-REGIMES: the trunk is unquantized (the dense head stays bf16 — no fabricated quantization); the head's tensor carries its own `.scales` (per-tensor inheritance — its own params win, resolved by its own geometry, which may legitimately differ from the trunk's); GGUF sentinel scales (the default-only carve). ADJUDICATIONS both directions (dedup verified at landing HEAD): kernel_opt constant-materializes-in-activation-dtype (B398) owns the dtype a CONSTANT materializes in at RUNTIME (the activation-dtype axis); THIS owns the LOAD-TIME layout inheritance a sub-model takes FROM its trunk (per-tensor scales presence + geometry-keyed resolution) — different plane (runtime materialization vs load-time inheritance), compose on a server doing both; kernel_opt quant-block-keyed-index-space (B322 gpu_146) owns the tile lattice derived FROM a quant format's own index space — adjacent-distinct (format-internal indexing vs sub-model inheritance from the trunk), cited. GREPS run (zero corpus owners): requantiz / trunk…head / quantParamsHinted / per.tensor…quant / dtype.story over the rust_perf corpus — zero. UPSTREAM: n/a — v26.12.3 tagged release. Fixture b515_perf f515_r10a (decision table: quantized trunk + head tensor with NO scales -> requantized to the trunk layout (one dtype story); a head tensor WITH its own off-default scales -> its TRUE geometry-keyed params (16, 256), never the pack default (4, 64); a consistent tensor -> solves to the config values anyway; the GGUF sentinel carve -> the pack default; the anti-regime: an UNQUANTIZED trunk leaves the dense head bf16 — no fabricated quantization). Plan 491 / Research 515. Batch 515.".to_string()),
             // Not benchable: layout-consistency metric.
@@ -419,7 +419,7 @@ fn match_nonfinite(rest: &str) -> Option<usize> {
             rule_id: "held-slot-returns-to-pending-batch-continues".to_string(),
             name: "a memory-held slot requeues instead of stalling its batch — head-of-line removal + bounded starvation in ONE predicate: the held slot alone returns to pending and the rest are still tried, a hold past the drain latch (10 s) takes the rest back WITH it, and the requeue is JUMP-AHEAD not FIFO (ahead of what was queued after it, the index clamped)".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r"// THE HEAD-OF-LINE TRAP: a memory-held slot pins its batch — the
+            buggy_code: r#"// THE HEAD-OF-LINE TRAP: a memory-held slot pins its batch — the
 // held slot ends the pass and the slots behind it are never tried
 // this tick, so one cold-prompt hold stalls every batchmate (and a
 // hold that never resolves starves them forever; the measured defect
@@ -440,9 +440,9 @@ fn prefill_batch(batch: &mut Vec<Slot>) -> bool {
 // behind arrivals that queued after it — the slot loses its place
 // relative to the batch it arrived with (an unfair demotion), and
 // nothing bounds how long its batchmates wait behind a permanent
-// hold."
+// hold."#
                 .to_string(),
-            fixed_code: r"// THE FIXED POSTURE: head-of-line removal + bounded starvation in
+            fixed_code: r#"// THE FIXED POSTURE: head-of-line removal + bounded starvation in
 // ONE predicate. The held slot requeues ALONE (jump-ahead, not
 // FIFO-tail) and the rest are still tried; a hold past the drain
 // latch takes the rest back WITH it.
@@ -486,7 +486,7 @@ fn prefill_batch(batch: &mut Vec<Slot>, pending: &mut Vec<Slot>) -> bool {
         }
     }
     ran
-}"
+}"#
                 .to_string(),
             context_notes: Some("GRADE: B decision content, suggestion-only NotBenchable-by-domain — the win metric is SCHEDULING FAIRNESS/LIVENESS (one held slot must not pin its batch, and a permanent hold cannot starve its batchmates), no latency axis the validator hosts. SOURCE: ddalcu/mlx-serve @ 00687aaa2703aab2ca285a3a7a0182584ada8dbb (tag v26.12.3, MIT; delta window 96311b26..00687aa; T0 re-clone HEAD == pin EXACT). Anchors: src/engines/mlx/step.zig:180-181 — attributed verbatim: \"/// A slot held this long stops what would start beside it: the live set drains and it runs.\" / `const HELD_DRAIN_AFTER_NS: u64 = 10 * std.time.ns_per_s;` + the prefillBatch docstring :184-186 verbatim: \"/// A slot held for memory goes back to `pending` and the rest are still tried: each is billed on its own, and the batch is sorted by uncached tail while the bill is cold. A slot held `drain_after_ns` takes the rest back with it, so it cannot be starved.\" + the .held arm :308-313: `const drain = slot.held_sw.?.read() >= run.drain_after_ns;` / the requeue comment :310-311 verbatim: \"// Back to `pending` ahead of what was queued, in batch order. An earlier held slot may have left `pending` since (its client went, or a boundary admitted it), so the index is clamped.\" / :313 `const back = if (drain) batch[pi..] else batch[pi .. pi + 1];` / :315 `const at = @min(run.n_held, sch.pending.items.len);`. THE LAW: head-of-line removal + bounded starvation in ONE predicate: (a) a memory-held prefill slot REQUEUES (goes back to pending) instead of stalling its batch — the REST of the batch is still tried this tick, each slot billed on its own; (b) the anti-starvation latch: a hold past drain_after_ns (10 s) takes the rest of the batch back WITH it (the live set drains, so a permanently-held slot cannot starve its batchmates forever); (c) FAIRNESS SHAPE (the T0 falsifier carried, stated in-rule): the requeue is JUMP-AHEAD, not FIFO — the held slot re-enters pending AHEAD of what was queued after it (the insert index clamped because an earlier held slot may have left pending since), so a slot keeps its place relative to the batch it arrived with rather than demoting to the tail behind later arrivals. REGIME: batch schedulers with resource-dependent admission (memory-held, quota-held, budget-held units) that must not let one held unit pin the batch. ANTI-REGIMES: the hold is the admission DECISION (a refused slot stays refused — no requeue theater around a genuine refusal); single-unit batches (nothing beside it to continue); the hold resolves within the tick (no requeue needed — the hold is shorter than the pass); the latch drained the live set (the pass ends — continuing would re-admit what the drain just yielded). ADJUDICATIONS both directions (dedup verified at landing HEAD): merge-returning-batch-sorted-into-aged-queue (B426 entries_109) owns the RETURN path's SORT law — returning rows are sorted and merged in order (stable left-preference, O(k log k + n)) once a returning batch re-enters a queue; THIS owns the REQUEUE-TRIGGER + fairness-shape law — a HELD unit requeues ALONE, jump-ahead, with the drain latch taking the rest. A scheduler composes both: held units requeue jump-ahead (THIS) and the returning rows merge sorted (entries_109). Cited adjacent: caller-fair-round-robin-dispatch (B429 entries_110) — the caller-fairness DISPATCH-order law; adjacent (dispatch order vs requeue shape), never merged. GREPS run (zero corpus owners): held.slot / drain.after / head.of.line / back.to.pending / requeue — only entries_109's aged-queue family (adjudicated above). UPSTREAM: n/a — v26.12.3 tagged release; the #1399 held-slot starvation defect is the in-source lineage. Fixture b515_perf f515_r16a (decision table: a held slot alone requeues and the rest are STILL TRIED this pass; the drain latch: a hold past 10 s takes the rest back WITH it and the pass ends; jump-ahead: the requeued slot lands AHEAD of what queued after it, never the FIFO tail; the anti-regime: the head-of-line stall version returns immediately and the batchmates are never tried — the trap the law exists to prevent). Plan 491 / Research 515. Batch 515.".to_string()),
             // Not benchable: fairness/liveness metric.
@@ -504,7 +504,7 @@ fn prefill_batch(batch: &mut Vec<Slot>, pending: &mut Vec<Slot>) -> bool {
             rule_id: "batched-parity-bound-in-logit-dtype-steps".to_string(),
             name: "a batched-vs-solo parity bound is a RATIO to the row's top logit in steps of the logits' own dtype, never an absolute epsilon — and the implemented form carries the @max(1, top) floor, so on small-logit rows the bound holds at the ABSOLUTE 2^-6 instead of collapsing tighter as top shrinks (carry the floor, never overstate tightness)".to_string(),
             category: "measurement-honesty".to_string(),
-            buggy_code: r"// THE ABSOLUTE-EPSILON TRAP: the batched-vs-solo parity check uses
+            buggy_code: r#"// THE ABSOLUTE-EPSILON TRAP: the batched-vs-solo parity check uses
 // a fixed absolute tolerance — the logits are bf16, so ONE rounding
 // step at a top logit near 2.25 is 0.015625 and a 1e-3 absolute
 // epsilon REFUSES bit-clean rows (one row and two rows take
@@ -526,9 +526,9 @@ fn batched_matches_solo_ratio(batched: &[f32], solo: &[f32]) -> bool {
         .iter()
         .zip(solo)
         .all(|(a, b)| (a - b).abs() <= 2f32.powi(-6) * top)
-}"
+}"#
                 .to_string(),
-            fixed_code: r"// THE FIXED POSTURE: the bound is a RATIO to the row's top logit in
+            fixed_code: r#"// THE FIXED POSTURE: the bound is a RATIO to the row's top logit in
 // steps of the logits' own dtype, with the @max(1, top) floor
 // carried — on small-logit rows the bound holds at the ABSOLUTE
 // 2^-6 (the floor keeps the multiplier's operand at >= 1) instead of
@@ -551,7 +551,7 @@ fn batched_row_holds_to_dtype_steps_of_its_solo_twin() {
     let mut batched = solo;
     batched[0] += 0.015625; // one bf16 step at top = 2.25
     assert!(batched_matches_solo(&batched, &solo));
-}"
+}"#
                 .to_string(),
             context_notes: Some("GRADE: B− decision content, suggestion-only NotBenchable-by-domain — the win metric is TEST-BOUND HONESTY (a parity band that neither refuses clean dtype-coarse rows nor hides real divergence), no latency axis the validator hosts. SOURCE: ddalcu/mlx-serve @ 00687aaa2703aab2ca285a3a7a0182584ada8dbb (tag v26.12.3, MIT; delta window 96311b26..00687aa; T0 re-clone HEAD == pin EXACT). Anchors: src/plugins/gemma3/proof_test.zig:300-303 docstring — attributed verbatim: \"/// `expectBatched` where no tape recorded batched rows. A slot's batched row depends on its own state alone: slot A stepped beside B and its copy beside C (other tokens, same length) give bit-equal rows. Each batched row, the padded companions' too, holds to 2^-6 of the top logit of its twin decoding alone (two bf16 steps of it): one row and two rows take different matmul kernels, so not to the bit, and the logits are bf16, so one rounding apart is a step.\" + the implemented bound :360: `if (!(diff <= 0x1p-6 * @max(1, top))) {` with top/diff accumulated :353-358 (`top = @max(top, @abs(w)); diff = @max(diff, @abs(w - x));`). THE LAW: (a) the bound is a RATIO to the row's top logit in steps of the logits' OWN dtype — `diff <= 2^-6 * top`; an absolute epsilon neither passes clean rows (bf16 ULP at 2.25 = 0.015625 makes 1e-3 absolute fail on bit-clean rows) nor scales with the row it guards; (b) THE FLOOR (the T0 falsifier carried in-rule): the implemented form carries `@max(1, top)` — the multiplier's operand never drops below 1, so on small-logit rows the bound holds at the ABSOLUTE 2^-6 (= 1/64) instead of collapsing tighter as top -> 0; carry the floor verbatim, never overstate tightness by quoting the ratio alone; (c) WHY dtype steps: one row and two rows take different matmul kernels, so not to the bit, and the logits are bf16, so one rounding apart is a step — the band is measured in the units the output actually quantizes to. REGIME: batched-vs-unbatched parity tests over floating outputs with a coarse dtype (bf16/f16 logits, batched attention rows, chunked kernel outputs). ANTI-REGIMES: bit-equality is achievable (same kernel both postures — assert bits, never a band); the dtype is f64/f32 with one-ULP goals (a tighter pin than the band; the band is for dtype-coarse outputs); the bound guards security-relevant equality (constant-time — a band is the wrong instrument there); a tape RECORDED the batched rows (compare against the tape, not a band — the source's expectBatchedAsSolo is explicitly the no-tape path). ADJUDICATIONS both directions (research row 20, dedup verified at landing HEAD): kernel_opt bit-equal-fusion-mirrors-reference-reduction-regime (B242) owns the BIT-EQUAL tier — a fused kernel mirrors the reference reduction so equality is to the bit, regime-gated; THIS owns the BOUNDED tier beside it — postures that provably cannot be bit-equal (different matmul kernels at different batch widths) get a dtype-step-aware band, never an absolute epsilon. COMPOSE-NEVER-MERGE: a lane composes both (bit-equal where the reduction is mirrorable, the band where the kernel differs); merging them would either demote the band to bit-equality (false refusals on clean rows) or loosen the bit tier to a band (real divergence hidden). GREPS run (zero corpus owners): batched…parity / top logit / dtype…step / absolute epsilon / 2^-6 over the rust_perf corpus — zero. UPSTREAM: n/a — v26.12.3 tagged release. Fixture b515_perf f515_r20a (decision table: a bit-clean pair holds; one bf16 step at top = 2.25 (diff 0.015625) holds while a 1e-3 absolute epsilon refuses the SAME pair (the trap); the floor arm: a small-logit row (top = 0.25) with absolute drift 0.01 — the pure-ratio bound (0.0039) would refuse, the floored bound (2^-6 * 1 = 0.015625) holds; a real divergence (diff beyond the bound) refuses). Plan 491 / Research 515. Batch 515.".to_string()),
             // Not benchable: test-bound honesty.
@@ -569,7 +569,7 @@ fn batched_row_holds_to_dtype_steps_of_its_solo_twin() {
             rule_id: "evicting-until-finalize".to_string(),
             name: "an async teardown splits transition ownership — the worker does the work (frees the memory), the LOCK OWNER publishes the state flip under the mutex — so between work-done and flip-published the model stays EVICTING: no load claims its slot early, the cap-check still counts it (.ready or .evicting), and the error-name clear rides the flip".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r"// THE WORKER-FLIPS TRAP: the unload worker publishes the state
+            buggy_code: r#"// THE WORKER-FLIPS TRAP: the unload worker publishes the state
 // flip the moment its free() returns — a load that arrives between
 // work-done and accounting-settle claims the slot while the memory
 // is still mid-free (double-booked), and the failure string from the
@@ -593,9 +593,9 @@ fn count_loaded(reg: &Registry) -> u32 {
     // slot looks FREE to the cap check while its memory is still
     // settling: the next load overcommits.
     reg.states().filter(|s| **s == State::Ready).count() as u32
-}"
+}"#
                 .to_string(),
-            fixed_code: r"// THE FIXED POSTURE: transition-ownership split — the worker does
+            fixed_code: r#"// THE FIXED POSTURE: transition-ownership split — the worker does
 // the WORK, the LOCK OWNER publishes the STATE flip. Between
 // work-done and flip-published the model stays EVICTING: no load
 // claims the slot early, the cap-check still counts it, and the
@@ -628,7 +628,7 @@ impl Registry {
         // claimable ONLY after the flip — never mid-eviction.
         self.state_of(id) == State::Unloaded
     }
-}"
+}"#
                 .to_string(),
             context_notes: Some("GRADE: B− decision content, suggestion-only NotBenchable-by-domain — the win metric is COMPLETION VISIBILITY (no load claims a slot whose memory is mid-free; the cap-check never undercounts during an in-flight eviction), no latency axis the validator hosts. SOURCE: ddalcu/mlx-serve @ 00687aaa2703aab2ca285a3a7a0182584ada8dbb (tag v26.12.3, MIT; delta window 96311b26..00687aa; T0 re-clone HEAD == pin EXACT). Anchors: src/host/registry/registry.zig:988-991 docstring — attributed verbatim: \"/// Phase D: finalize an eviction after `unloadResident()` has been called on the inference thread. Caller holds `mutex`. Updates the summed-bytes accounting and flips state to `.unloaded`.\" + :990 `pub fn finalizeEvictionLocked` with the flip :998-999 (`entry.state = .unloaded; entry.error_name = null;`) — the error-name clear RIDES the flip, scoped to the transition. The verbatim test :1970: `test \"ModelRegistry: an unloading model stays evicting until finalizeEvictionLocked, so no load claims it early\"` — body: markEvictingLocked -> unloadResident() -> still LoadState.evicting -> tryBeginLoadLocked REFUSED -> finalizeEvictionLocked -> unloaded -> tryBeginLoad succeeds. The cap-check :1004-1013 (countLoadedLocked) counts `.ready or .evicting` — the slot is not free until the lock owner says so. THE LAW: transition-ownership split on an async teardown: the WORKER does the work (unloadResident frees the memory), the LOCK OWNER publishes the state flip (finalize under the mutex). Between work-done and flip-published the model stays `.evicting`: (a) no load claims its slot early (tryBeginLoad refuses on `.evicting`); (b) the cap-check still counts it (.ready or .evicting — the slot is occupied until the flip); (c) the error-name clear rides the flip — scoped to the transition, never a separate clear that can leave a stale failure string on a fresh state. REGIME: any state machine where an async worker completes work and a lock-owning coordinator publishes the state (eviction, connection teardown, cache invalidation, shard retirement). ANTI-REGIMES: single-threaded state machine (no worker/lock split — flip inline); the worker IS the lock owner at completion (flip inline under its own lock); the intermediate state must be observable as WORK-DONE (an observability lane reading a done-but-unpublished state — out of scope; the state deliberately says evicting). ADJUDICATIONS both directions (dedup verified at landing HEAD): evict-running-request-tail-first-protect-prefix (B492 entries_129) owns the eviction ORDER law — tail-first, prefix-protected, the per-position registry + the release law on remove/promote/evict/clear; THIS owns the eviction COMPLETION-VISIBILITY law — the state flip's ownership + the until-finalize refusal window. An eviction plane composes both (which order to evict + who publishes the flip). Cited adjacent: device-live-resource-no-freeing-drop-quiescence-close (B439 sec) — the WHEN-TO-LEAK axis (no freeing Drop on device-live resources, explicit close at quiescence); adjacent (both split who-works from who-publishes, different surface: resource Drop vs state flip), compose-cite never merged. GREPS run (zero corpus owners): finalize…evict / evicting…until / state…flip / countLoaded over the rust_perf corpus — zero. UPSTREAM: n/a — v26.12.3 tagged release. Fixture b515_perf f515_r24a (decision table: work-done-before-flip -> state still Evicting, try_begin_load refuses, count_loaded still counts 1; finalize -> Unloaded + error cleared, try_begin_load succeeds, count_loaded 0; the anti-regime: the worker-flips trap lets a load claim a slot whose bytes are still accounted (mid-free) — the hazard the ownership split exists to prevent). Plan 491 / Research 515. Batch 515.".to_string()),
             // Not benchable: completion-visibility metric.

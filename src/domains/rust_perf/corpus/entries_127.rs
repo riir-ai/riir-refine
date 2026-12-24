@@ -45,7 +45,7 @@ fn r3_global_config_read_through_thread_local_shadow() -> PerfRule {
         rule_id: "global-config-read-through-thread-local-shadow".to_string(),
         name,
         category: "caching".to_string(),
-        buggy_code: r"//! ANTI-PATTERN: a hot settings read takes the shared lock EVERY call —
+        buggy_code: r#"//! ANTI-PATTERN: a hot settings read takes the shared lock EVERY call —
 //! the global map is the only tier, so per-op flags pay lock traffic on
 //! every op. ORIGINAL machinery (never source paste); the law it
 //! demonstrates is cited to mlx #5024 in the rule's context_notes.
@@ -76,9 +76,9 @@ impl Config {
     pub fn update(&self, name: &str, val: i64) {
         self.global.write().unwrap().insert(name.to_string(), val);
     }
-}"
+}"#
         .to_string(),
-        fixed_code: r"// FIXED: the three-tier read — an enum-keyed per-thread hot tier, a
+        fixed_code: r#"// FIXED: the three-tier read — an enum-keyed per-thread hot tier, a
 // per-thread scoped list, and the locked global LAST. The locked hit is
 // PROMOTED into the thread's own tier (read through: the lock is paid at
 // most once per (thread, name) between writes), and every write path
@@ -146,7 +146,7 @@ impl Config {
         });
         self.global.write().unwrap().insert(name.to_string(), val);
     }
-}"
+}"#
         .to_string(),
         context_notes: Some(notes),
         #[cfg(feature = "rust_perf_bench")]

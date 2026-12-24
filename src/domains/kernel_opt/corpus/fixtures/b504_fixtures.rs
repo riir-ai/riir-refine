@@ -1,4 +1,4 @@
-//! Batch 504 `kernel_opt` fixture preflight — the 12-13 staged-leads slice
+//! Batch 504 kernel_opt fixture preflight — the 12-13 staged-leads slice
 //! (Plan 482). Sources: tracel-ai/cubecl @
 //! `6ef45d13e28b51b24c035f1f07d6400168e5e40b` (#2454, Apache-2.0) +
 //! ggml-org/llama.cpp @ `b7eeced2…` (#34505, MIT) + @ `8612d681…`
@@ -15,7 +15,7 @@
 //!   modeled speculative-PRE pass hoists BOTH arms' loads to the entry
 //!   when the branch is unmarked and keeps them in their arms when
 //!   marked (the entry/then count contract the upstream's own
-//!   `pre_likely_uniform_branch_keeps_shape_conditional` pins); the
+//!   pre_likely_uniform_branch_keeps_shape_conditional pins); the
 //!   marker survives the range→while rewrite and the branch→scf
 //!   lowering (each modeled as a preservation arm); a WRONG hint
 //!   changes no executed value (the hint is perf-only).
@@ -92,19 +92,19 @@ fn select_marked(pre: &mut SpeculativePre, take_lhs: bool) -> f32 {
     }
 }
 
-/// the `seed_speculative` guard, modeled: a marked region never seeds
+/// the seed_speculative guard, modeled: a marked region never seeds
 /// speculation regardless of the solver's divergence verdict.
 fn seeds_speculation(marked: bool, solver_says_divergent: bool) -> bool {
     solver_says_divergent && !marked
 }
 
 /// the range→while rewrite (break/return/terminate) preserves the
-/// marker — `register_range_loop` re-reads and re-sets it.
+/// marker — register_range_loop re-reads and re-sets it.
 fn rewrite_range_to_while(marked: bool) -> bool {
     marked // the modeled rewrite carries the attribute across
 }
 
-/// the branch→scf lowering copies the attribute (`copy_likely_uniform`).
+/// the branch→scf lowering copies the attribute (copy_likely_uniform).
 fn lower_branch_to_scf(marked: bool) -> bool {
     marked
 }
@@ -220,7 +220,7 @@ fn forward_fused(
 }
 
 /// the segment descriptor table: each fused slice routes to its OWN
-/// destination (`q_dst`, `k_dst` distinct — the multi-consumer contract).
+/// destination (q_dst, k_dst distinct — the multi-consumer contract).
 #[derive(Debug)]
 struct SegDesc {
     dst_id: usize,

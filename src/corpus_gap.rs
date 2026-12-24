@@ -391,14 +391,14 @@ pub fn misses_section(root: &Path, limit: Option<usize>) -> Option<String> {
     let total = rows.len();
     let epochs: BTreeSet<&str> = rows.iter().map(|(_, e, _)| e.as_str()).collect();
     let mut out = String::with_capacity(64 + rows.len() * 48);
-    let _ = writeln!(
+    let _ = write!(
         out,
         "## Corpus-gap intake (katgpt-rs Issue 983 consumer)\n\
          \n\
          {total} queued gap event(s) across {} corpus epoch(s) — {}\n\
          One row per (lint, corpus epoch): re-running against the same epoch queues nothing.\n\
          \n\
-         | rank | lint | epoch |\n|---|---|---|",
+         | rank | lint | epoch |\n|---|---|---|\n",
         epochs.len(),
         dir.display(),
     );

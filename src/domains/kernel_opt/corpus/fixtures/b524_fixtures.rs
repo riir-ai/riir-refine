@@ -1,6 +1,6 @@
 //! Batch 524 fixtures — the 12-14c staged pool HEAD slice, kernel half.
 //! Standalone: `rustc --edition 2021 -D warnings b524_fixtures.rs` (debug
-//! AND `-C opt-level=3`) — 10 checks, main-report family (the `main()` report
+//! AND `-C opt-level=3`) — 10 checks, main-report family (the main() report
 //! IS the harness; a --test compile exits 0/0, no green-zero).
 //! Arms are ORIGINAL CPU models of the two laws (the stamp/clear/refuse
 //! contract; the append-only pages/residency/idle-recycle contract) — never
@@ -145,10 +145,12 @@ fn main() {
         }
         assert_eq!(p.page, 2, "the walk advanced to the last page");
         p.bump = PAGE_LEN - 4;
-        if (p.bump + 8 > PAGE_LEN) && (p.page + 1 == MAX_PAGES) {
-            // all pages hold live bytes → the loud refuse arm (modeled
-            // as a refusal, not a panic, so the fixture stays green)
-            p.live = true;
+        if p.bump + 8 > PAGE_LEN {
+            if p.page + 1 == MAX_PAGES {
+                // all pages hold live bytes → the loud refuse arm (modeled
+                // as a refusal, not a panic, so the fixture stays green)
+                p.live = true;
+            }
         }
         assert!(
             p.live,
@@ -170,9 +172,9 @@ fn main() {
         checks += 1;
         // the dedup law: FNV locates, the byte check decides
         let bytes = b"constant-payload";
-        let mut h = 0xcbf2_9ce4_8422_2325u64;
+        let mut h = 0xcbf29ce484222325u64;
         for b in bytes {
-            h = (h ^ *b as u64).wrapping_mul(0x100_0000_01b3);
+            h = (h ^ *b as u64).wrapping_mul(0x100000001b3);
         }
         let stored: [u8; 16] = *bytes;
         let hit = stored.len() == bytes.len() && h != 0 && stored.as_slice() == &bytes[..];
@@ -237,7 +239,7 @@ fn main() {
         "b524 kernel fixtures: {checks} checks, {} fails",
         fails.len()
     );
-    assert_eq!(fails, [] as [&'static str; 0]);
+    assert!(fails.is_empty());
     if checks < 10 {
         eprintln!("FLOOR: fewer than 10 checks ran — the fixture regressed");
         std::process::exit(1);

@@ -634,7 +634,7 @@ fn run_file(
         // store-backed ones must not re-retrieve per sort comparison.
         match arm {
             Arm::MinDelta => {
-                cands.sort_by_key(|a| mindelta_key(file, a));
+                cands.sort_by(|a, b| mindelta_key(file, a).cmp(&mindelta_key(file, b)));
             }
             Arm::StaticShape => {
                 let orig = cands.clone();

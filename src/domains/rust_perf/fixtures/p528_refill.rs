@@ -66,8 +66,8 @@ fn main() {
     if std::env::args().any(|a| a == "--measure") {
         let d = demand(4096);
         for b in [[8, 0, 8, 16], [1024, 1024, 1024, 1023]] {
-            let mut sort = Vec::with_capacity(12);
-            let mut heap = Vec::with_capacity(12);
+            let mut sort = Vec::new();
+            let mut heap = Vec::new();
             for i in 0..12 {
                 if i % 2 == 0 {
                     sort.push(elapsed::<false>(&d, &b));

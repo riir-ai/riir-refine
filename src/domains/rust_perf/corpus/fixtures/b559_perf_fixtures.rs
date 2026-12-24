@@ -1,4 +1,4 @@
-//! Batch 559 — the 12-17 delta sweep's remaining `rust_perf` rows, fixture
+//! Batch 559 — the 12-17 delta sweep's remaining rust_perf rows, fixture
 //! preflight (Plan 573 / Research 582). Sources: trymirai/uzu @ `ce09ce37`
 //! ("tlsf block allocator", MIT) + ggml-org/llama.cpp @ `f48d38cc`
 //! (#34898, MIT) for R1; ashhart/tensorfold @ `ecb85050` (Apache-2.0) for
@@ -10,30 +10,30 @@
 //!   rustc --edition 2021 -O b559_perf_fixtures.rs && ./b559_perf_fixtures
 //!
 //! Arms:
-//! `f559_r1_index`     the two-level size-class map: every size lands in a
+//! f559_r1_index     the two-level size-class map: every size lands in a
 //!                   class whose lower bound <= size, the search over the
 //!                   NEXT class up returns a block >= the request for every
 //!                   size (the good-fit guarantee), O(1) by bitmaps.
-//! `f559_r1_coalesce`  split + neighbour coalescing: random alloc/free
+//! f559_r1_coalesce  split + neighbour coalescing: random alloc/free
 //!                   orders always restore ONE whole free region.
-//! `f559_r1_cache`     the bounded empty-buffer cache: cached bytes never
+//! f559_r1_cache     the bounded empty-buffer cache: cached bytes never
 //!                   pass the cap, the OLDEST empty buffer is evicted
 //!                   first; the incumbent exact-size cache tamper grows
 //!                   without bound and never serves a smaller request
 //!                   from a larger page.
-//! `f559_r1_zero`      the zero-size release clause: an empty block inserted
+//! f559_r1_zero      the zero-size release clause: an empty block inserted
 //!                   into a sorted free list blocks the merge chain (the
 //!                   tamper fragments [0,80) into [0,56)+[56,80)); the
 //!                   guarded release keeps it whole.
-//! `f559_r2_cap`       the mapped-table residency cap: resident never passes
+//! f559_r2_cap       the mapped-table residency cap: resident never passes
 //!                   the cap over a table ~60 granules wide, row bytes are
 //!                   unchanged, release calls are address-ordered and
 //!                   coalesced; the unbounded tamper grows to the table.
-//! `f559_r2_refuse`    a refused release keeps its spans counted and the row
+//! f559_r2_refuse    a refused release keeps its spans counted and the row
 //!                   that needed the room is REFUSED (not read); spans
 //!                   given back before the refusal leave the count; a cap
 //!                   under two granules is refused at init.
-//! `f559_r2_clip`      read-ahead advice clipped to the cap's bytes.
+//! f559_r2_clip      read-ahead advice clipped to the cap's bytes.
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::process::exit;
@@ -76,7 +76,7 @@ const FL_COUNT: usize = 64;
 const ALIGN: usize = 64;
 
 /// Size -> (first level, second level) flat index. Sizes are ALIGN-rounded
-/// (>= 64), so ilog2 >= 6 > `SL_BITS` and the shift never underflows.
+/// (>= 64), so ilog2 >= 6 > SL_BITS and the shift never underflows.
 fn class_index(size: usize) -> usize {
     let shift = size.ilog2() - SL_BITS;
     let fl = (shift + 1) as usize;
@@ -257,7 +257,7 @@ fn f559_r1_coalesce() {
         let mut rng = Rng(0x9E37_79B9_7F4A_7C15 ^ seed);
         let backing = 1 << 20;
         let mut r = Regions::new(backing);
-        let mut live = Vec::with_capacity(64);
+        let mut live = Vec::new();
         for _ in 0..64 {
             let size = (rng.below(8000) + 1) as usize;
             if let Some(a) = r.alloc(size) {

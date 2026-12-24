@@ -1,6 +1,6 @@
 # TrajectDB distill — vibe tracing / time travel for AI players
 
-**Status:** DISTILLED — pending owner decision (owner-asked lane; batch plan 597 filed, concept promote filed as riir-game-sdk issue 072)
+**Status:** DISTILLED — pending owner decision (owner-asked lane; batch plan 590 filed, concept promote filed as riir-game-sdk issue 072)
 
 - **Source:** https://github.com/future-agi/trajectdb — pin `9b7ff1a96ddf279cfa58acbcebea02cca4e0d761` (clone `.raw/trajectdb`, REMOVED at the recording commit; batch re-clones at this pin)
 - **License:** Apache-2.0 · v1.12.0 · 1504 files / ~1.18M lines Rust · last commit 2026-12-24 (today) · CI green, fuzz targets, `[profile.release]` lto/opt3 (they benchmark)
@@ -61,6 +61,6 @@ YES — new skill `seal-remake/.agents/skills/vibe-tracing/SKILL.md` (trigger "v
 
 ## Queue slot
 
-Batch plan: `.plans/597_trajectdb_scoped_batch.md` (batch number allocates at claim). Queue line + research note + plan + skill + issue 072 recorded in the same session.
+Batch plan: `.plans/590_trajectdb_scoped_batch.md` (batch number allocates at claim). Queue line + research note + plan + skill + issue 072 recorded in the same session.
 
 NOTHING INVENTED — every quote at the pin. Session: zed@m3, epoch 1798…, 2026-12-24.

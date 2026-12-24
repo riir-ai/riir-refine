@@ -1,4 +1,4 @@
-//! Batch 489 `rust_perf` fixture preflight — the forge v0.2.0 corpus batch
+//! Batch 489 rust_perf fixture preflight — the forge v0.2.0 corpus batch
 //! (Plan 468 / Research 501). Source: 0xtlt/forge @
 //! `dd88c427c389355f21372f0a737e8c94f149fd22` (MIT OR Apache-2.0).
 //! ORIGINAL MODELS ONLY — the transcription law: original reproductions
@@ -11,33 +11,33 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - `f489_r1a`  the falloff curve: at fixed available-memory tiers the
+//! - f489_r1a  the falloff curve: at fixed available-memory tiers the
 //!   cliff gate admits [14, 4, 1, 1, 1] concurrent 512 MiB jobs on a
 //!   48 GiB / 14-slot machine and the falloff gate [14, 7, 4, 2, 1] — the
 //!   source's measured tiers reproduced by an independent model; above
 //!   the headroom the two gates agree (the falloff never admits fewer).
-//! - `f489_r1b`  the falloff's safety invariants: monotone in available
+//! - f489_r1b  the falloff's safety invariants: monotone in available
 //!   memory, never zero, and a BURST admitted below the headroom still
 //!   fits above the critical floor once every admitted job reaches its
 //!   estimate.
-//! - `f489_r1c`  the forward-progress admit: with zero running jobs an
+//! - f489_r1c  the forward-progress admit: with zero running jobs an
 //!   oversized job is admitted (the gate without it deadlocks forever).
-//! - `f489_r1d`  the claim anti-starvation law: a large job behind a stream
+//! - f489_r1d  the claim anti-starvation law: a large job behind a stream
 //!   of small ones never runs without a claim; after the starvation window
 //!   its claim counts as running for LATER jobs, the small ones drain, and
 //!   the large job runs.
-//! - `f489_r1e`  the anti-regimes: a single-slot pool (the one-job sizing
-//!   axis — `entries_05`'s) and an unconstrained-memory machine see the two
+//! - f489_r1e  the anti-regimes: a single-slot pool (the one-job sizing
+//!   axis — entries_05's) and an unconstrained-memory machine see the two
 //!   gates IDENTICAL — the rule has nothing to decide there.
-//! - `f489_r2a`  the power-source mode table as a pure decision fn: battery
-//!   → half the performance cores at background `QoS`, one thread; AC
+//! - f489_r2a  the power-source mode table as a pure decision fn: battery
+//!   → half the performance cores at background QoS, one thread; AC
 //!   desktop build → cores minus min(4, cores/4) (all cores when ≤ 4);
 //!   AC front-end-only commands → every core; CI / headless → every core;
 //!   `max` → every core; `eco` == battery on any power source.
-//! - `f489_r2b`  the override precedence: the command-line flag, then the
+//! - f489_r2b  the override precedence: the command-line flag, then the
 //!   tool's own env var, then cargo's build.jobs, then the mode; an
 //!   inherited jobserver means the count is never forwarded.
-//! - `f489_r2c`  the machine-shared budget: two concurrent builds drawing
+//! - f489_r2c  the machine-shared budget: two concurrent builds drawing
 //!   from ONE machine slot pool never exceed it, while per-invocation
 //!   budgets oversubscribe the machine 2x.
 

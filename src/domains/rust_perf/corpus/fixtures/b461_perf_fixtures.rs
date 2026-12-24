@@ -1,4 +1,4 @@
-//! Batch 461 `rust_perf` fixture preflight — the vLLM KV-offload distill
+//! Batch 461 rust_perf fixture preflight — the vLLM KV-offload distill
 //! pool's Batch 1 (Plan 445; Research 478; the delegated-verdict AGREE
 //! round 1 session `88118368…` gated this authoring batch). Source:
 //! vllm-project/vllm @ `a43016526` (the LIVE tip at the T0 re-clone
@@ -15,54 +15,54 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `never-release-inflight-write-handle`):
-//! - `f461_r1a` THE RUNNING-TRANSFER HOLD: a PROC/PEND write is not
+//! - f461_r1a THE RUNNING-TRANSFER HOLD: a PROC/PEND write is not
 //!   cancelled and its handle is NOT released — it stays for the poll.
-//! - `f461_r1b` THE OBSERVATION-FAILURE HOLD: a raising state check
+//! - f461_r1b THE OBSERVATION-FAILURE HOLD: a raising state check
 //!   faults the peer and keeps the handle (never a release).
-//! - `f461_r1c` THE TERMINAL RELEASE: an observed Done/Err pops +
+//! - f461_r1c THE TERMINAL RELEASE: an observed Done/Err pops +
 //!   releases + reports cancelled.
-//! - `f461_r1d` THE DISCONNECT TERMINAL: a remote disconnect releases
+//! - f461_r1d THE DISCONNECT TERMINAL: a remote disconnect releases
 //!   even a still-running write (the peer can no longer receive).
 //!
 //! Arms (R2 `failed-transfer-release-deferred-behind-quiescence-event`):
-//! - `f461_r2a` FAIL-NOW-HOLD-THE-CHUNKS: the keys miss at once; the
+//! - f461_r2a FAIL-NOW-HOLD-THE-CHUNKS: the keys miss at once; the
 //!   chunks stay out of the free pool until the event; the next
 //!   allocation gets a fresh chunk.
-//! - `f461_r2b` THE EVENT-GATED RELEASE: the poll releases only after
+//! - f461_r2b THE EVENT-GATED RELEASE: the poll releases only after
 //!   the I/O side sets the event; the hold is counted.
-//! - `f461_r2c` THE PARTIAL-FAILURE SCOPE: only the failed keys' chunks
+//! - f461_r2c THE PARTIAL-FAILURE SCOPE: only the failed keys' chunks
 //!   are held; succeeded keys stay cached.
 //!
 //! Arms (R3 `reset-holds-promotions-until-workers-flushed-miss-not-retry`):
-//! - `f461_r3a` THE MISS-NOT-RETRY: during the hold a missing key answers
+//! - f461_r3a THE MISS-NOT-RETRY: during the hold a missing key answers
 //!   MISS (recompute), still-resident keys keep hitting.
-//! - `f461_r3b` THE PROMOTION GATE: a queued promotion never fills a
+//! - f461_r3b THE PROMOTION GATE: a queued promotion never fills a
 //!   freed primary slot during the hold; it fills after the flush.
-//! - `f461_r3c` THE PENDING LADDER: post-flush promotion is
+//! - f461_r3c THE PENDING LADDER: post-flush promotion is
 //!   hit-pending until the schedule settles it, then hit; schedule
 //!   ticks during the hold settle nothing.
 //!
 //! Arms (R4 `evict-running-request-tail-first-protect-prefix`):
-//! - `f461_r4a` THE TAIL-FIRST ORDER: a running request's candidates are
+//! - f461_r4a THE TAIL-FIRST ORDER: a running request's candidates are
 //!   reversed; a finished request keeps recency order.
-//! - `f461_r4b` THE EVICT-FOUR-OF-FIVE PIN: the exact eviction order
+//! - f461_r4b THE EVICT-FOUR-OF-FIVE PIN: the exact eviction order
 //!   (tails before heads, all before the finished chunk) and the
 //!   surviving head answers a length-1 prefix lookup.
-//! - `f461_r4c` THE STRAND FALSIFIER: head-first strands every root;
+//! - f461_r4c THE STRAND FALSIFIER: head-first strands every root;
 //!   tail-first keeps every root — strictly more prefix preserved.
 //!
 //! Arms (R5 `atomic-batch-eviction-virtual-simulation`):
-//! - `f461_r5a` THE BYTE-IDENTICAL FAILURE: None leaves the policy state
+//! - f461_r5a THE BYTE-IDENTICAL FAILURE: None leaves the policy state
 //!   unchanged (the loop bug tears it).
-//! - `f461_r5b` THE SATISFIABLE COMMIT: success evicts exactly n
+//! - f461_r5b THE SATISFIABLE COMMIT: success evicts exactly n
 //!   eligible, skipping pinned + protected.
-//! - `f461_r5c` THE EXHAUSTION: only pinned chunks left → None, nothing
+//! - f461_r5c THE EXHAUSTION: only pinned chunks left → None, nothing
 //!   evicted.
 //!
 //! Arms (R6 `eviction-excludes-keys-of-the-same-offer`):
-//! - `f461_r6a` THE OFFER EXCLUSION: the already-stored offer key
+//! - f461_r6a THE OFFER EXCLUSION: the already-stored offer key
 //!   survives its own store; the non-offer LRU chunk is the victim.
-//! - `f461_r6b` THE UNSATISFIABLE OFFER: refusal leaves the offer
+//! - f461_r6b THE UNSATISFIABLE OFFER: refusal leaves the offer
 //!   intact.
 // - f461_r6c THE NO-ROOM SHORT CIRCUIT: no eviction when the pool
 //   covers the offer.
@@ -653,7 +653,7 @@ mod r5 {
         n: usize,
         protected: &HashSet<u32>,
     ) -> Option<Vec<u32>> {
-        let mut evicted = Vec::with_capacity(n);
+        let mut evicted = vec![];
         for _ in 0..n {
             let idx = lru
                 .iter()

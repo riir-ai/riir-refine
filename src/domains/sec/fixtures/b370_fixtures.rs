@@ -19,26 +19,26 @@
 //! sum, and the bound never claims all other arithmetic error.
 //!
 //! Arms:
-//! - f1 `the_clamped_form_silently_understates` (buggy): with the clamp
-//!   and NO emission the denominator understates the f64 truth by the
-//!   missing tail mass and nothing discloses it.
-//! - f2 `the_emitted_tail_covers_the_true_error` (fixed): the same
-//!   weighted logits with residuals emitted — 2·Σ over-covers.
-//! - f3 `no_clamp_no_tail_no_harm` (all-safe): every z > −80 → every
-//!   residual is bit-exact 0.0, the bound is exactly 0.0, and the
-//!   cheap form tracks truth within 1e-6 relative — outside the
-//!   clamp regime the law is inert, never wrong.
-//! - f4 `the_factor_two_is_load_bearing` (tampered): on an adversarial
-//!   40-item set the factor-1 bound UNDER-covers while factor 2 still
-//!   covers — the multiplier is content, not ceremony. Authoring
-//!   note: at n=40 normal-range ascending-summation rounding (≤
-//!   ~(n−1)·2^−24 ≈ 2.4e-6 relative) can never beat the per-item
-//!   coverage margin (the first f32 step below −80 sits 2^−17 away,
-//!   so e^−80 over-covers e^z by ≥ ~8e-6 relative), so the set also
-//!   parks the emitted residuals in the f32 SUBNORMAL band (weights
-//!   ~1e-6), LCG-filtered to products that round strictly DOWN —
-//!   still exactly the f32 rounding the factor-2 comment
-//!   conservatively covers, now large enough to detect.
+//! - f1 the_clamped_form_silently_understates (buggy): with the clamp
+//!     and NO emission the denominator understates the f64 truth by the
+//!     missing tail mass and nothing discloses it.
+//! - f2 the_emitted_tail_covers_the_true_error (fixed): the same
+//!     weighted logits with residuals emitted — 2·Σ over-covers.
+//! - f3 no_clamp_no_tail_no_harm (all-safe): every z > −80 → every
+//!     residual is bit-exact 0.0, the bound is exactly 0.0, and the
+//!     cheap form tracks truth within 1e-6 relative — outside the
+//!     clamp regime the law is inert, never wrong.
+//! - f4 the_factor_two_is_load_bearing (tampered): on an adversarial
+//!     40-item set the factor-1 bound UNDER-covers while factor 2 still
+//!     covers — the multiplier is content, not ceremony. Authoring
+//!     note: at n=40 normal-range ascending-summation rounding (≤
+//!     ~(n−1)·2^−24 ≈ 2.4e-6 relative) can never beat the per-item
+//!     coverage margin (the first f32 step below −80 sits 2^−17 away,
+//!     so e^−80 over-covers e^z by ≥ ~8e-6 relative), so the set also
+//!     parks the emitted residuals in the f32 SUBNORMAL band (weights
+//!     ~1e-6), LCG-filtered to products that round strictly DOWN —
+//!     still exactly the f32 rounding the factor-2 comment
+//!     conservatively covers, now large enough to detect.
 
 /// The clamp floor — `exp2x`'s −80.
 const CLAMP_FLOOR: f32 = -80.0;
@@ -121,7 +121,7 @@ impl Lcg {
 fn adversarial_clamped_items() -> Vec<(f32, f32)> {
     let z = CLAMP_FLOOR - 2.0f32.powi(-17); // first f32 value below −80
     let mut rng = Lcg(0x3690_3690);
-    let mut items = Vec::with_capacity(100_000);
+    let mut items = Vec::new();
     for _ in 0..100_000 {
         let r = f64::from(rng.next_u32()) / f64::from(u32::MAX);
         let w = (5.0e-7 + 1.0e-6 * r) as f32;

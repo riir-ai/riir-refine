@@ -1,5 +1,5 @@
-//! Batch 349 fixture laws — the encoders `rust_perf` distill (the deferred
-//! integer-lane pooling pair + the incremental prefix-hash `WordPiece` pair)
+//! Batch 349 fixture laws — the encoders rust_perf distill (the deferred
+//! integer-lane pooling pair + the incremental prefix-hash WordPiece pair)
 //! as ONE standalone file.
 //!
 //! ORIGINAL plain-Rust reproductions — zero encoders/ese code pasted (the
@@ -34,7 +34,7 @@
 //! greedy longest-match-first produces the SAME piece list as the
 //! re-hash-per-candidate form over in-vocab, multi-piece, non-vocab,
 //! overlong and multi-byte words; (d) the census: bytes hashed drop from
-//! O(len * `max_token^2`) to O(len * `max_token`) on the long-word regime.
+//! O(len * max_token^2) to O(len * max_token) on the long-word regime.
 
 use std::collections::HashMap;
 
@@ -172,7 +172,7 @@ impl DeferredPool {
         self.n = 0;
     }
 
-    /// The caller-owned finish (`finish_deferred`) carries the plain count;
+    /// The caller-owned finish (finish_deferred) carries the plain count;
     /// this shape documents the contract the pool struct alone cannot
     /// express. Dead in this fixture by design (#[allow] kept).
     #[allow(dead_code)]
@@ -230,8 +230,8 @@ fn exact_rows(seed: u64, n: usize) -> Vec<(&'static [u8; DIM], u8)> {
     let mut state = seed;
     let mut lcg = || {
         state = state
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         state
     };
     let mut rows = Vec::with_capacity(n);
@@ -461,7 +461,7 @@ const MAX_PIECE: usize = 12; // bytes; the vocabulary cap (the tokenizer's max_t
 const WORD_BUF: usize = 48; // words longer are OVERLONG -> single UNK
 
 /// Naive segmentation: hash every candidate piece FROM SCRATCH.
-/// Returns (pieces, `bytes_hashed`).
+/// Returns (pieces, bytes_hashed).
 fn segment_naive<'a>(
     word: &'a str,
     vocab: &HashMap<u64, &'a str>,
@@ -602,7 +602,7 @@ fn fixture_vocab() -> (HashMap<u64, &'static str>, Vec<&'static str>) {
         "é",
         "ß",
     ];
-    let mut map = HashMap::with_capacity(pieces.len());
+    let mut map = HashMap::new();
     for p in pieces {
         map.insert(hash_key(p.as_bytes()), *p);
     }

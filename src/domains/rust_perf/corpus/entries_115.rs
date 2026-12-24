@@ -81,7 +81,7 @@ use crate::domains::rust_perf::bench::BenchSpec;
 fn packed_range_search_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 16_000, 262_144],
-        harness: r"
+        harness: r#"
 // R1 harness: packed range-search vs decode-per-entry. The packed arm
 // signs the timestamp order-preserving (`raw ^ (1<<(bits-1))`), packs
 // (ts_u40 << 8) | weight_u8, and answers every cut with ONE raw-key
@@ -142,7 +142,7 @@ pub fn run_fixed(keys: &[u64]) {
     }
     std::hint::black_box(acc);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -155,7 +155,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
             rule_id: "packed-temporal-range-search-key".to_string(),
             name: "for range search over a sorted temporal prefix, pack each record's signed timestamp into an order-preserving unsigned key (the sign-bit flip `value ^ (1<<(bits-1))` maps signed order to unsigned order) with the residual weight bits packed LOW, then answer every temporal cut with ONE raw-key binary search: `encode_lower` (weight bits 0) and `encode_upper` (weight bits all ones) bracket the cut exactly, `partition_point` runs over the RAW packed keys — no decode anywhere in the search — and the decode is deferred to the boundary where the caller materializes the answer's records".to_string(),
             category: "arithmetic".to_string(),
-            buggy_code: r"//! ANTI-PATTERN: a temporal filter over a sorted segment that decodes
+            buggy_code: r#"//! ANTI-PATTERN: a temporal filter over a sorted segment that decodes
 //! every record it compares — the per-compare unpack multiplies the
 //! search cost by the decode cost, and the compare cannot use the raw
 //! bytes because the signed bits misorder across the sign boundary
@@ -201,7 +201,7 @@ pub fn find_cut(records: &[RawRecord], cut: i64) -> usize {
     }
     lo
 }
-"
+"#
             .to_string(),
             fixed_code: r#"//! THE LAW: sign-flip once at pack time, then raw packed compares —
 //! `value ^ (1<<(bits-1))` maps signed i(bits) order onto unsigned
@@ -389,7 +389,7 @@ fn sorted_runs_parse_once_and_restore_caller_order() {
             rule_id: "k-of-n-sample-sorted-jump-skip".to_string(),
             name: "to sample k of N records from a segment whose entries sit at FIXED-WIDTH strides, generate the k sample indices, sort them once, and WALK the segment by index jumps — `advance(target - current)` is O(1) pointer arithmetic over the fixed stride, so the walk touches exactly the k sampled entries (k decodes) instead of scanning all N; the sample indices are UNIQUE by the sampler's contract, and the sorted walk preserves the segment's key order in the output".to_string(),
             category: "io".to_string(),
-            buggy_code: r"//! ANTI-PATTERN: reservoir-scan sampling — take k of N by walking ALL
+            buggy_code: r#"//! ANTI-PATTERN: reservoir-scan sampling — take k of N by walking ALL
 //! N entries (every one decoded/parsed) and keeping the sampled ones.
 //!
 //! ORIGINAL machinery; the law is cited to kumo-engine in the rule's
@@ -404,9 +404,9 @@ pub fn sample_by_scan(seg: &[u64], sample_set: &[usize]) -> Vec<u64> {
         .map(|(_, &k)| k)
         .collect()
 }
-"
+"#
             .to_string(),
-            fixed_code: r"//! THE LAW: sort the k indices once, jump — O(k log k) sort, exactly
+            fixed_code: r#"//! THE LAW: sort the k indices once, jump — O(k log k) sort, exactly
 //! k touches. `advance(n)` rides the FIXED-WIDTH stride (the regime
 //! premise): index arithmetic, never a per-entry parse to reach the
 //! next candidate.
@@ -452,7 +452,7 @@ fn jump_touches_exactly_k() {
     let oracle: Vec<u64> = (0..32).map(|j| seg[j * 128]).collect();
     assert_eq!(out, oracle);
 }
-"
+"#
             .to_string(),
             context_notes: Some(
                 "Grade B+ — suggestion-only NotBenchable (the wall is SECONDARY per Plan 424 T5's own pre-registration: 'G1 sample-identity · G2 decode census k vs N; wall secondary (memory-traffic mechanism)' — the decision content is the census + the fixed-stride premise, the bench validator's microbench cannot express the mmap-segment walk the law serves). SOURCE (NVIDIA/kumo-engine @ `f4a29e4492ce282da300f9e02f822d440e8171b2`, Apache-2.0): diskgraph-engine/src/engine.rs:2848-2867 the jump walk — '`let mut sorted_indices = self.uniform_indices(node, rel_id, &fanout_spec.mode, edge_count, k); sorted_indices.sort_unstable();`' then per target '`let to_skip = target_idx - current_pos; if to_skip > 0 { unpacker.advance(to_skip); } ... if unpacker.unpack_batch(dst_scratch, key_scratch) > 0 { on_edge(dst_scratch[0])?; current_pos = target_idx + 1; }`'; engine.rs:2897-2913 `uniform_indices` — 'use rand::seq::index::sample' with the seeded ChaCha8 arm ('rand_chacha::ChaCha8Rng::seed_from_u64(rng_seed)') and the random-seed arm — the determinism note the fixture carries (explicit index sets, never an RNG in tests); OPTIMIZATION.md §3 verbatim — 'Implemented a jump-based sampling algorithm. For fanout k and degree N, the engine generates and sorts k random indices upfront, then uses `EdgeUnpacker::advance` to skip directly to target edges. Complexity is reduced from O(N) to O(k log k).'; diskgraph-engine/README.md — 'Uses a \"Sorted Index Jump\" algorithm (Algorithm L variant) to sample k neighbors from a degree N node in O(k log k) time, bypassing the O(N) scan of standard reservoir sampling'; edge_unpacker.rs `partition_point`/`advance` the O(1) fixed-stride premise. MEASURED (the R1 GOAT cell, same box state): jump vs full scan 1787.7x at n=262K k=512 — disclosed as motivation, never a bench bar. THE PREMISE IS THE RULE: `advance` is O(1) ONLY over fixed-width packed entries (the source's 8/16-byte edge records); over variable-length records the jump degrades to a scan and reservoir-class sampling is fine. THE DETERMINISM LAW carried in-rule: the seeded arm (ChaCha8 keyed by (seed, relation, mode)) makes the sample REPRODUCIBLE per (node, relation) — the random arm is explicitly non-deterministic; any fixture or replay test pins EXPLICIT index sets, never an RNG. ADJUDICATIONS: distinct-from kernel_opt sampling-family rules (grep 'reservoir|sample|fanout|jump' cross-domain at the landing HEAD = zero owners — this is the corpus's FIRST k-of-n sampling law); kin the R1 rule beside it in this batch (same segment substrate, the cut axis vs the sample axis — compose on one segment reader, never merge). REGIME: uniform k-of-N sampling over fixed-width stride storage (packed edge segments, column-fixed record files, audio/video frame indices, RING BUFFERS with stride-stable slots). ANTI-REGIME: variable-length records (advance is a parse — the premise dies); k approaching N (sort the indices costs more than the scan); weighted sampling (the uniform law does not carry weights). UPSTREAM: present at the pin by construction (their landed decision; contributions closed). Batch 431 / Plan 424 / Research 456."
@@ -465,7 +465,7 @@ fn jump_touches_exactly_k() {
             rule_id: "file-backed-mmap-load-refuses-truncation".to_string(),
             name: "when loading a persisted immutable artifact (a hash table, an index, a frozen shard), prefer the FILE-BACKED mmap load over the rounded/zero-padding allocation helper: the mmap preserves the file's exact length so an incomplete payload FAILS deserialization, while the zero-padding helper accepts a truncated file and the zero tail answers later probes with plausible-looking zeros — pair the length preservation with explicit magic + version + count header checks so the refusal names expected vs actual".to_string(),
             category: "io".to_string(),
-            buggy_code: r"//! ANTI-PATTERN: the zero-padding load — the allocation rounds up to
+            buggy_code: r#"//! ANTI-PATTERN: the zero-padding load — the allocation rounds up to
 //! the header's declared count and the zero tail answers probes.
 //!
 //! ORIGINAL machinery; the law is cited to kumo-engine in the rule's
@@ -501,7 +501,7 @@ pub fn probe(f: &HashFile, h: u64) -> Option<u64> {
         Some(slot)
     }
 }
-"
+"#
             .to_string(),
             fixed_code: r#"//! THE LAW: the length is the FILE's length — a payload derived from
 //! the byte count cannot disagree with the header without refusing,

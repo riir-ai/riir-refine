@@ -443,7 +443,7 @@ fn byte_find_position_to_memchr_bench_spec() -> BenchSpec {
 fn varint_compose_word_single_store_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 100_000, 1_000_000],
-        harness: r"
+        harness: r#"
 use std::io::Write;
 
 // Dyn-dispatch sink: the write path is IDENTICAL work (extend_from_slice)
@@ -533,7 +533,7 @@ pub fn run_fixed(input: &Input) {
         fixed::write_vint(&mut cur, v).unwrap();
     }
     std::hint::black_box(&cur);
-}"
+}"#
             .to_string(),
     }
 }
@@ -556,7 +556,7 @@ pub fn run_fixed(input: &Input) {
 fn unaligned_word_load_from_bytes_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100_000, 1_000_000, 10_000_000],
-        harness: r"
+        harness: r#"
 mod buggy {
     pub fn read_u64_le(data: &[u8], addr: usize) -> u64 {
         (data[addr] as u64)
@@ -610,7 +610,7 @@ pub fn run_fixed(input: &Input) {
         acc = acc.wrapping_add(fixed::read_u64_le(&input.data, a));
     }
     std::hint::black_box(acc);
-}"
+}"#
         .to_string(),
     }
 }
@@ -1003,7 +1003,7 @@ pub fn run_fixed(input: &Input) {
 fn swar_digit_chunk_parse_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![4, 8, 12, 19],
-        harness: r"
+        harness: r#"
 pub mod buggy {
     pub fn parse_u64(digits: &[u8]) -> u64 {
         let mut val: u64 = 0;
@@ -1100,7 +1100,7 @@ pub fn run_fixed(input: &Input) {
     std::hint::black_box(sum);
     debug_assert_eq!(sum, input.expected);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -1626,7 +1626,7 @@ pub fn run_fixed(input: &Input) {
 fn sorted_input_previous_row_fast_path_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1, 100],
-        harness: r"
+        harness: r#"
 use std::collections::HashMap;
 
 const R_ROWS: usize = 100_000;
@@ -1781,7 +1781,7 @@ pub fn run_fixed(input: &Input) {
     debug_assert_eq!(groups.len(), input.expected_groups);
     debug_assert_eq!(chk, input.expected_chk);
 }
-"
+"#
         .to_string(),
     }
 }

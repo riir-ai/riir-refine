@@ -263,7 +263,6 @@ fn word_segments(name_lower: &str) -> Vec<String> {
             out.push(cur.to_ascii_lowercase());
         }
     }
-    out.shrink_to_fit();
     out
 }
 

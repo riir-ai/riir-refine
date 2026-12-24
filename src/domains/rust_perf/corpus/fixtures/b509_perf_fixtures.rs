@@ -1,4 +1,4 @@
-//! Batch 509 `rust_perf` fixture preflight — the ttsort constant-time SIMD
+//! Batch 509 rust_perf fixture preflight — the ttsort constant-time SIMD
 //! sorting-network distill (Plan 489 / Research 517). Source:
 //! sortforge/ttsort @ 394c4b6902bc0845b470ab8f4ca02950bbbcd4fe (v0.1.0,
 //! MIT OR Apache-2.0; T0 re-clone HEAD == pin verified this session):
@@ -12,44 +12,44 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - `f509_r1a`  the R1 branchless min/max compare-exchange network: bit-exact
+//! - f509_r1a  the R1 branchless min/max compare-exchange network: bit-exact
 //!   const-N bitonic networks (N in 2..=256) and the runtime Batcher
 //!   odd-even merge-exchange wrapper (all n 1..=64 + boundaries) vs the std
 //!   sort oracle over shuffled / heavy-dup / presorted / reversed / all-equal
-//!   / extremes inputs; descending-via-sort+reverse (the `ct_reverse` face);
+//!   / extremes inputs; descending-via-sort+reverse (the ct_reverse face);
 //!   the unsigned sign-bit XOR domain map (x ^= 0x80000000 pre/post); the
 //!   involutive 16-bit XOR direction map. THE SCOPING TABLE is printed as
-//!   DISCLOSURE (generic `sort_unstable` vs const-N network vs runtime wrapper,
+//!   DISCLOSURE (generic sort_unstable vs const-N network vs runtime wrapper,
 //!   interleaved best-of at -O — never asserted here; the Pareto record
 //!   belongs to the bench validator and the plan-489 T8 GOAT cell).
-//! - `f509_r2a`  the R2 bit-sliced select: the 2-bit vector-accumulator
+//! - f509_r2a  the R2 bit-sliced select: the 2-bit vector-accumulator
 //!   schedule (16 passes, three pivots per pass) and the 4-bit minterm
 //!   schedule (64-lane eq/b0..b3 planes -> 16 popcnt bucket counts ->
 //!   branchless winning-nibble pick) both exact vs the sort-then-index
 //!   oracle (exhaustive k for small n; large-n agreement between the two
-//!   schedules); the `SEL_4B_MIN_N`_* crossovers asserted as TRANSCRIBED
+//!   schedules); the SEL_4B_MIN_N_* crossovers asserted as TRANSCRIBED
 //!   REGIME DATA (portable = never 4-bit), never our bars.
-//! - `f509_r3a`  the R3 float total-order precomputed-key twiddle:
+//! - f509_r3a  the R3 float total-order precomputed-key twiddle:
 //!   involution over the boundary lattice + LCG sample AND the exhaustive
 //!   all-2^32 bit-pattern involution; half-space disjointness; the Herf
 //!   (unsigned-order) form's identity with the flip (signed-order) form
-//!   under the +2^31 bias; sorted order == `f32::total_cmp` order incl.
+//!   under the +2^31 bias; sorted order == f32::total_cmp order incl.
 //!   ±0.0, ±inf, ±NaN payload ordering; inverse round-trip; the boundary
 //!   arm: the total_cmp-comparator call-site sort vs keys precomputed once.
-//! - `f509_r4a`  the R4 oblivious butterfly compaction: pow2 butterfly core
+//! - f509_r4a  the R4 oblivious butterfly compaction: pow2 butterfly core
 //!   and the arbitrary-N ascending set-bit decomposition vs a retain
 //!   reference (stable marked order, exact count, front segment equality)
 //!   over adversarial mark patterns; the auto-vectorized-retain competitor
 //!   is printed as DISCLOSURE (the CT regime — secret-derived marks —
 //!   disqualifies retain regardless of speed; see the rule text).
-//! - `f509_r5a`  the R5 streaming top-k sorted pow2 accumulator vs the
-//!   full-sort-truncate reference AND the `BinaryHeap` incumbent over a
+//! - f509_r5a  the R5 streaming top-k sorted pow2 accumulator vs the
+//!   full-sort-truncate reference AND the BinaryHeap incumbent over a
 //!   (k, n) grid hitting the n <= 2B fast path, the full-block streaming
 //!   loop, and the TOPK_MAX-padded tail.
 //!
 //! Dropped candidates (documented, never asserted):
 //! - KV packed (key,index) wider-int sort — the pack-composite-key axis is
-//!   ALREADY face-recorded count-neutral on `entries_431` (B501-s2: the
+//!   ALREADY face-recorded count-neutral on entries_431 (B501-s2: the
 //!   zero-GC packed single-key sort, ids recovered from the packed low
 //!   bits); the float-key half is R3's rule. A second owner would
 //!   double-record the axis.
@@ -88,8 +88,8 @@ impl Lcg {
     fn next_u64(&mut self) -> u64 {
         self.0 = self
             .0
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         self.0
     }
     fn next_i32(&mut self) -> i32 {
@@ -185,7 +185,7 @@ fn batcher_odd_even(x: &mut [i32]) {
     }
 }
 
-/// Descending via sort + reverse (the `ct_reverse` face).
+/// Descending via sort + reverse (the ct_reverse face).
 fn reverse_in_place(x: &mut [i32]) {
     if x.is_empty() {
         return;
@@ -200,7 +200,7 @@ fn reverse_in_place(x: &mut [i32]) {
 }
 
 /// The adversarial input corpus: shuffled, heavy-dups, presorted,
-/// reversed, all-equal, extremes (`i32::MIN/MAX` straddles).
+/// reversed, all-equal, extremes (i32::MIN/MAX straddles).
 fn corpus(n: usize, seed: u64) -> Vec<Vec<i32>> {
     let mut out = Vec::new();
     out.push(lcg_vec(n, seed));
@@ -297,7 +297,7 @@ fn minterm_accum(eq: u64, b0: u64, b1: u64, b2: u64, b3: u64, cnt: &mut [u64; 16
 
 /// Branchless winning-nibble pick: the digit whose cumulative count
 /// straddles the remaining rank (modeled with bool-as-mask selects —
-/// the source's `ct_ge/ct_lt` borrow masks are the constant-time form).
+/// the source's ct_ge/ct_lt borrow masks are the constant-time form).
 fn pick_nibble(cnt: &[u64; 16], rem_k: &mut u64) -> u64 {
     let rk = *rem_k;
     let mut cum = 0u64;
@@ -385,7 +385,7 @@ fn select_oracle(x: &[u32], k: usize) -> u32 {
 
 /// The flip form (signed-int-order total order): sign set -> flip the
 /// low 31 bits; sign clear -> unchanged. An involution; the same map
-/// `f32::total_cmp` applies before its integer compare.
+/// f32::total_cmp applies before its integer compare.
 #[inline(always)]
 fn flip_f32_bits(u: u32) -> u32 {
     u ^ ((u >> 31).wrapping_neg() >> 1)
@@ -418,7 +418,6 @@ fn boundary_bits() -> Vec<u32> {
             }
         }
     }
-    v.shrink_to_fit();
     v
 }
 
@@ -437,7 +436,7 @@ fn cswap(x: &mut [u32], i: usize, j: usize, sw: u64) {
 
 /// Branchless ge: 1 iff i >= thr (equality included — the borrow form
 /// `1 ^ ((i - thr) >> 63)`, never a branch; the source's
-/// `ttsort_ct_ge_u64` is the same predicate via `ct_lt`).
+/// `ttsort_ct_ge_u64` is the same predicate via ct_lt).
 #[inline(always)]
 fn ct_ge(i: u64, thr: u64) -> u64 {
     1 ^ (i.wrapping_sub(thr) >> 63)
@@ -446,7 +445,7 @@ fn ct_ge(i: u64, thr: u64) -> u64 {
 /// The pow2 butterfly core over x[0..size] with per-mark prefix
 /// starting at `z`; returns the block's marked count. `size` must be a
 /// power of two; `p` is caller-owned scratch (len >= size + 1), held
-/// across calls — the source's own P[17] stack array / `P_vec` cache
+/// across calls — the source's own P[17] stack array / P_vec cache
 /// discipline (allocation never rides the butterfly).
 fn compact_pow2(x: &mut [u32], marks: &[u8], z: u64, p: &mut [u64]) -> u64 {
     let size = x.len();
@@ -480,7 +479,7 @@ fn compact_pow2(x: &mut [u32], marks: &[u8], z: u64, p: &mut [u64]) -> u64 {
 /// block compacts in place (with the running-count local offset z),
 /// then the outer pass merges the block's marked run into the
 /// accumulated marked prefix — stable marked order, zero padding.
-/// `p` is caller-owned scratch (len >= `n.next_power_of_two()` + 1).
+/// `p` is caller-owned scratch (len >= n.next_power_of_two() + 1).
 fn compact_any(x: &mut [u32], marks: &[u8], p: &mut [u64]) -> u64 {
     let n = x.len() as i64;
     if n <= 0 {

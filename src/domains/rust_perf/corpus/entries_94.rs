@@ -38,7 +38,7 @@ pub fn b399_rules() -> Vec<PerfRule> {
                    really uses — a calibrator that names its dtype"
                 .to_string(),
             category: "measurement-honesty".to_string(),
-            buggy_code: r"/// NAIVE: the calibration times the GPU side ONCE at one fixed shape
+            buggy_code: r#"/// NAIVE: the calibration times the GPU side ONCE at one fixed shape
 /// and feeds the number straight into the split solve. One probe read
 /// 7.8 TFLOPS — an outlier — so the solve landed at 0.60 where the real
 /// optimum is ~0.47; and the probe ran in bf16 while the workload's
@@ -59,7 +59,7 @@ enum DType {
 
 fn time_matmul_tops(_rows: usize, _dtype: DType) -> f64 {
     7.8 // the outlier, consumed as truth
-}"
+}"#
             .to_string(),
             fixed_code: r#"/// FIXED: the probe is a SWEEP over the workload's row range at the
 /// dtype the stream really uses; the calibration consumes the swept
@@ -180,7 +180,7 @@ enum Metric {
     WholeTrackRms(f32),
 }"#
             .to_string(),
-            fixed_code: r"/// FIXED: the metric moves INSIDE the normalized domain as per-frame
+            fixed_code: r#"/// FIXED: the metric moves INSIDE the normalized domain as per-frame
 /// statistics over trimmed frames — frame-level RMS and a log-STFT
 /// cosine compare the SIGNAL; the whole-track scalar after the
 /// normalizer is never a comparison input.
@@ -212,7 +212,7 @@ fn log_stft_cosine(_a: &[Frame], _b: &[Frame]) -> f64 {
 
 enum Metric {
     PerFrame { rms_pair: f64, spectral: f64 },
-}"
+}"#
             .to_string(),
             context_notes: Some(
                 "THE MEASURED CLASS, verbatim (the incident): \"ANE vs GPU audio showed a +/-1 dB \

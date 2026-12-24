@@ -62,7 +62,7 @@ fn drain(queue: &Queue, shutdown: &AtomicBool) {
     }
 }"#
         .to_string(),
-        fixed_code: r"// FIXED: one shared check per block; the constant NAMES the
+        fixed_code: r#"// FIXED: one shared check per block; the constant NAMES the
 // worst-case overshoot (items processed after the stop decision).
 const OVERSHOOT_BLOCK: usize = 1500;
 fn drain(queue: &Queue, shutdown: &AtomicBool) {
@@ -75,7 +75,7 @@ fn drain(queue: &Queue, shutdown: &AtomicBool) {
         // is IN THE CONSTANT, never implicit.
         if shutdown.load(Ordering::Relaxed) { break; }
     }
-}"
+}"#
         .to_string(),
         context_notes: Some(notes),
         #[cfg(feature = "rust_perf_bench")]
@@ -95,16 +95,16 @@ fn m2_noop_transition_refusal_under_invariant_contract() -> PerfRule {
         rule_id: "no-op-transition-refusal-under-invariant-contract".to_string(),
         name,
         category: "allocation".to_string(),
-        buggy_code: r"// NAIVE: every delivery materializes the next system state,
+        buggy_code: r#"// NAIVE: every delivery materializes the next system state,
 // even when the handler changed nothing — a whole-clone tax for
 // a zero delta.
 fn deliver(i: usize, handled: ActorState, last: &SystemState, out: &Sink) {
     let mut next = last.clone();
     next.actor_states[i] = Arc::new(handled);
     out.publish(next); // identical when the msg was a no-op
-}"
+}"#
         .to_string(),
-        fixed_code: r"// FIXED: Cow-borrow the actor state, refuse the no-op under
+        fixed_code: r#"// FIXED: Cow-borrow the actor state, refuse the no-op under
 // the named contract, republish only the mutated actor.
 fn deliver(i: usize, msg: &Msg, last: &SystemState, out: &Sink) -> Option<SystemState> {
     let mut state = Cow::Borrowed(&last.actor_states[i]);
@@ -121,7 +121,7 @@ fn deliver(i: usize, msg: &Msg, last: &SystemState, out: &Sink) -> Option<System
     }
     out.publish(next.clone());
     Some(next)
-}"
+}"#
         .to_string(),
         context_notes: Some(notes),
         #[cfg(feature = "rust_perf_bench")]

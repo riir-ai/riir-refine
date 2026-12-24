@@ -1,4 +1,4 @@
-//! Batch 467 `rust_perf` fixture preflight — the vLLM KV-offload distill
+//! Batch 467 rust_perf fixture preflight — the vLLM KV-offload distill
 //! pool's Batch 7 (Plan 445; Research 478). Source: vllm-project/vllm @
 //! `a43016526` (the verdict pin — T0 re-clone 2026-12-07: the live tip
 //! has MOVED to `ea1e6f65f` (9 commits touching the distill surface) and
@@ -11,7 +11,7 @@
 //! cursor's partial-acceptance resume (R5), the null placeholder's
 //! preserved offsets (R6), the derived mapping's tiling certification
 //! (R7), and the defer-only-on-viable-pending scan semantics (R8). ALL
-//! suggestion-only `NotBenchable` — no GOAT cell owed by grade.
+//! suggestion-only NotBenchable — no GOAT cell owed by grade.
 //!
 //! Original plain-Rust synthesis — every LAW re-authored as a neutral
 //! model, never upstream code, no external deps.
@@ -21,80 +21,80 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `commit-refusal-fail-fast-recompute`):
-//! - `f467_r1a` THE REFUSAL RECOMPUTES: one missing key → None → hits 0,
+//! - f467_r1a THE REFUSAL RECOMPUTES: one missing key → None → hits 0,
 //!   no load prepared, the recompute flag set.
-//! - `f467_r1b` THE EVERY-EXIT RELEASE: a dropped plan releases via the
+//! - f467_r1b THE EVERY-EXIT RELEASE: a dropped plan releases via the
 //!   empty commit (the manager saw the release call).
-//! - `f467_r1c` THE EMPTY-IS-RELEASE CONTRACT: an empty commit is the
+//! - f467_r1c THE EMPTY-IS-RELEASE CONTRACT: an empty commit is the
 //!   release (None), never an OK; a committed set is never empty.
-//! - `f467_r1d` THE TAMPER: the partial-commit form waits (reports hits)
+//! - f467_r1d THE TAMPER: the partial-commit form waits (reports hits)
 //!   on a set that cannot be served.
 //!
 //! Arms (R2 `shared-prefix-junction-pin`):
-//! - `f467_r2a` THE ZERO-HIT PIN: a miss ending at a sparse cut pins the
+//! - f467_r2a THE ZERO-HIT PIN: a miss ending at a sparse cut pins the
 //!   junction — the next lookup's recompute retains the state.
-//! - `f467_r2b` THE MONOTONE: a lower external cut never lowers what the
+//! - f467_r2b THE MONOTONE: a lower external cut never lowers what the
 //!   local prefix cache set.
-//! - `f467_r2c` THE CONFIRMED-ONLY: a pending lookup carries no junction
+//! - f467_r2c THE CONFIRMED-ONLY: a pending lookup carries no junction
 //!   and pins nothing.
-//! - `f467_r2d` THE TAMPER: the dropped-junction form never pins — the
+//! - f467_r2d THE TAMPER: the dropped-junction form never pins — the
 //!   fork state is re-prefilled every revisit.
 //!
 //! Arms (R3 `partial-tail-hit-verified-load-set`):
-//! - `f467_r3a` THE VERIFIED SET: tail + container resident → the hit.
-//! - `f467_r3b` THE EVICTED CONTAINER: the container gone → 0, never a
+//! - f467_r3a THE VERIFIED SET: tail + container resident → the hit.
+//! - f467_r3b THE EVICTED CONTAINER: the container gone → 0, never a
 //!   tail hit over a missing chunk.
-//! - `f467_r3c` THE PENDING VIABILITY: a pending tail with no complete
+//! - f467_r3c THE PENDING VIABILITY: a pending tail with no complete
 //!   hit defers (None); a decided miss resolves 0 now.
-//! - `f467_r3d` THE TAMPER: the tail-only form reports the boundary the
+//! - f467_r3d THE TAMPER: the tail-only form reports the boundary the
 //!   load cannot serve.
 //!
 //! Arms (R4 `largest-stage-shared-chunk-geometry`):
-//! - `f467_r4a` THE MAX PICKS LARGEST: mixed stages → the largest block
+//! - f467_r4a THE MAX PICKS LARGEST: mixed stages → the largest block
 //!   size is the geometry.
-//! - `f467_r4b` THE CONSUMERS AGREE: the scheduler's copy and every
+//! - f467_r4b THE CONSUMERS AGREE: the scheduler's copy and every
 //!   stage's worker derive identical chunk counts and rows.
-//! - `f467_r4c` THE TAMPER: per-stage sizing desyncs — a small-block
+//! - f467_r4c THE TAMPER: per-stage sizing desyncs — a small-block
 //!   stage's chunk edge lands mid-row for the large stage.
-//! - `f467_r4d` THE EQUAL STAGES: homogeneous stages keep the shared
+//! - f467_r4d THE EQUAL STAGES: homogeneous stages keep the shared
 //!   grid (the max is trivially every stage).
 //!
 //! Arms (R5 `store-cursor-partial-acceptance-resume`):
-//! - `f467_r5a` THE CUT-AT-FIRST-DECLINED: a partial acceptance re-offers
+//! - f467_r5a THE CUT-AT-FIRST-DECLINED: a partial acceptance re-offers
 //!   the declined prefix next step — nothing skipped.
-//! - `f467_r5b` THE MONOTONE: a finish-time clamp never rewinds the
+//! - f467_r5b THE MONOTONE: a finish-time clamp never rewinds the
 //!   cursor past stored chunks.
-//! - `f467_r5c` THE FINISHED LOSS: a finished request's leftover is
+//! - f467_r5c THE FINISHED LOSS: a finished request's leftover is
 //!   counted exactly once.
-//! - `f467_r5d` THE TAMPER: the jump-to-range-end form silently skips
+//! - f467_r5d THE TAMPER: the jump-to-range-end form silently skips
 //!   the declined tail.
 //!
 //! Arms (R6 `positional-transfer-null-placeholder-preserves-offsets`):
-//! - `f467_r6a` THE OFFSETS PRESERVED: a null placeholder keeps its slot;
+//! - f467_r6a THE OFFSETS PRESERVED: a null placeholder keeps its slot;
 //!   later blocks land at their logical offsets.
-//! - `f467_r6b` THE FENCE EXCLUSION: the null is not a write candidate.
-//! - `f467_r6c` THE REACHABLE-NULL REFUSAL: a null under the store mask
+//! - f467_r6b THE FENCE EXCLUSION: the null is not a write candidate.
+//! - f467_r6c THE REACHABLE-NULL REFUSAL: a null under the store mask
 //!   refuses the chunk.
-//! - `f467_r6d` THE TAMPER: the compacted form shifts a later write one
+//! - f467_r6d THE TAMPER: the compacted form shifts a later write one
 //!   slot down.
 //!
 //! Arms (R7 `derived-mapping-certified-by-tiling-assert`):
-//! - `f467_r7a` THE CERTIFIED MAPPING: an exact-partition mapping passes
+//! - f467_r7a THE CERTIFIED MAPPING: an exact-partition mapping passes
 //!   the construction assert.
-//! - `f467_r7b` THE OVERLAP REFUSES: two writers on one byte range panic
+//! - f467_r7b THE OVERLAP REFUSES: two writers on one byte range panic
 //!   the certification loudly.
-//! - `f467_r7c` THE FALLBACK TILES TOO: the opaque fallback (page whole,
+//! - f467_r7c THE FALLBACK TILES TOO: the opaque fallback (page whole,
 //!   one writer) passes the same predicate.
-//! - `f467_r7d` THE TAMPER: a gap in the partition slips an uncertified
+//! - f467_r7d THE TAMPER: a gap in the partition slips an uncertified
 //!   mapping past a checker-less consumer.
 //!
 //! Arms (R8 `defer-only-on-viable-pending`):
-//! - `f467_r8a` THE RETRY CONTINUES: a RETRY mid-scan keeps scanning —
+//! - f467_r8a THE RETRY CONTINUES: a RETRY mid-scan keeps scanning —
 //!   the async lookups for the rest get kicked.
-//! - `f467_r8b` THE MISS STOPS NOW: a decided miss ends the scan at once.
-//! - `f467_r8c` THE DEFERRAL IS NONE: a pending defers — never a partial
+//! - f467_r8b THE MISS STOPS NOW: a decided miss ends the scan at once.
+//! - f467_r8c THE DEFERRAL IS NONE: a pending defers — never a partial
 //!   count.
-//! - `f467_r8d` THE TAMPER: the break-on-retry form never kicks the
+//! - f467_r8d THE TAMPER: the break-on-retry form never kicks the
 //!   remaining keys (the starvation loop).
 
 // ── R1 — the commit refusal fails fast to a recompute. ──────────────
@@ -571,7 +571,7 @@ fn advance5(cursor: &mut usize, range_end: usize, finish_clamp_horizon: usize) {
 }
 
 /// The ONLY legal dip: the finish-tail's aligned segment, taken via an
-/// explicit `min()` against the tail start (never a silent rewind).
+/// explicit min() against the tail start (never a silent rewind).
 fn first_live5(cursor: usize, tail_start: Option<usize>) -> usize {
     match tail_start {
         None => cursor,

@@ -1,4 +1,4 @@
-//! Batch 518 `rust_perf` fixture preflight — the 12-13d delta-sweep staged
+//! Batch 518 rust_perf fixture preflight — the 12-13d delta-sweep staged
 //! pool `rust_perf` half (Plan 494). Sources: ashhart/tensorfold @
 //! `2fde1b95…` + `dacd4762…` + `dc660152…` (#7135, Apache-2.0, R4 the unpriced
 //! startup refusal; the staged text's #7911 corrected at T0) +
@@ -8,8 +8,8 @@
 //! (#73862, Apache-2.0, R7 the deferred-path lock custody) + @
 //! `bb17cb2…` (#71308, Apache-2.0, R10 the platform-conditional disarm)
 //! + ashhart/tensorfold @ `41291591…` (#2089, Apache-2.0, R11 the cheap metric
-//!   ungated). T0 clone `.raw/leads1213e` 2026-12-13 — every quote in the
-//!   entries byte-verified at its pin.
+//! ungated). T0 clone `.raw/leads1213e` 2026-12-13 — every quote in the
+//! entries byte-verified at its pin.
 //!
 //! ORIGINAL MODELS ONLY — the transcription law: original reproductions
 //! of the DECISIONS, zero source text pasted.
@@ -22,32 +22,32 @@
 //! (both exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's report name starts f518):
-//! - `f518_r4a`  the R4 unpriced startup refusal — a cost-bearing feature
+//! - f518_r4a  the R4 unpriced startup refusal — a cost-bearing feature
 //!   without its table refuses BEFORE the lane thread and BEFORE
 //!   cache/trace/worker side effects (the refusal leaves nothing warm
 //!   behind); a priced config passes; the trap: the unpriced fallback
 //!   (untimed, widest grant) proceeding.
-//! - `f518_r5a`  the R5 counter-vs-walk law — the fixed gauge reads
-//!   archetype-length sums + exposed `len()` + slab counters (cost flat
+//! - f518_r5a  the R5 counter-vs-walk law — the fixed gauge reads
+//!   archetype-length sums + exposed len() + slab counters (cost flat
 //!   as the population grows); the walking gauge's cost grows with the
 //!   population; the drift-guard arm pins the derived counter against
 //!   the walk on a planted population.
-//! - `f518_r6a`  the R6 lifetime pool partition — runtime state under the
+//! - f518_r6a  the R6 lifetime pool partition — runtime state under the
 //!   weights context is freed/miscounted by the sleep teardown; the
 //!   two-context loader keeps the runtime snapshot stable across the
 //!   sleep cycle; the nullcontext fallback keeps unpartitioned callers
 //!   identical.
-//! - `f518_r7a`  the R7 deferred lock custody — the deferred path takes
-//!   the step region and never releases (the next `schedule()` blocks);
+//! - f518_r7a  the R7 deferred lock custody — the deferred path takes
+//!   the step region and never releases (the next schedule() blocks);
 //!   the fixed path holds the manager only for the call; the in-step
 //!   branch takes no re-entrant custody; a NON-REENTRANT lock proves
 //!   both paths leave the manager unlocked.
-//! - `f518_r10a` the R10 platform-conditional disarm — confidential ⇒
-//!   `enable_timing` false ⇒ the read answers None and the mock RAISES if
+//! - f518_r10a the R10 platform-conditional disarm — confidential ⇒
+//!   enable_timing false ⇒ the read answers None and the mock RAISES if
 //!   the instrument is touched; non-confidential ⇒ armed, the read
 //!   approximates; the trap: the run-anyway engine errors under CC.
-//! - `f518_r11a` the R11 cheap metric ungated — a stock reply carries
-//!   `gpu_seconds` unconditionally (the timing already exists); the
+//! - f518_r11a the R11 cheap metric ungated — a stock reply carries
+//!   gpu_seconds unconditionally (the timing already exists); the
 //!   per-op trace stays flag-gated; the anti-regime: an
 //!   expensive-to-collect metric stays gated.
 
@@ -428,13 +428,13 @@ impl Scheduler {
     /// The FIXED deferred path: the manager only for THIS call.
     fn deferred_fixed(&mut self) {
         let in_step = self.step_region_open;
-        let guard = if in_step {
+        let _guard = if in_step {
             None // the region already holds the custody — nullcontext
         } else {
             let g = self.manager.acquire();
             Some(g) // dropped at scope end (modeled: release below)
         };
-        if guard.is_some() {
+        if _guard.is_some() {
             // ... the load runs inside the guard ...
         }
         if !in_step {
@@ -660,7 +660,7 @@ fn f518_r11a() {
     // the law is for aggregates whose inputs are already collected.
     fn expensive_collect() -> Vec<u64> {
         (0..1_000_000_u64)
-            .map(|i: u64| i.wrapping_mul(2_654_435_761))
+            .map(|i: u64| i.wrapping_mul(2654435761))
             .collect()
     }
     let gated_reply = |profile_on: bool| -> Option<usize> {

@@ -55,7 +55,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
             rule_id: "existential-witness-early-exit-scan".to_string(),
             name: "A scan over a candidate's stored prefixes answers two different consuming predicates with ONE shape → predicate ARITY dispatches the scan shape: an EXISTENTIAL check (does at least one edge survive?) runs the prefixes in order and STOPS at the first witness — one sequential search per candidate, overlapped across candidates — while a UNIVERSAL enumeration (the consumer needs every survivor) keeps the full per-prefix reads; never an arity-blind scan that reads every prefix to answer may-one-exist, and never a speculative early exit on a predicate that needs the last prefix".to_string(),
             category: "io".to_string(),
-            buggy_code: r"// NAIVE: one scan shape for every consumer. The detach path needs
+            buggy_code: r#"// NAIVE: one scan shape for every consumer. The detach path needs
 // EVERY surviving edge (it enumerates them); the isolation path only
 // needs to know whether ONE survives — but it pays the full
 // enumeration too: at K prefixes the existential mass reads K times
@@ -97,7 +97,7 @@ fn arity_blind_scan_answers() {
     let mut out = Vec::new();
     shard.survivors(0, &[false, true, false], &mut out);
     assert_eq!(out, vec![1]);
-}".to_string(),
+}"#.to_string(),
             fixed_code: r#"// OPT: the predicate's ARITY dispatches the scan shape. The
 // existential form runs the prefixes IN ORDER and stops at the first
 // witness; the universal form keeps the full enumeration. The source
@@ -285,7 +285,7 @@ fn pinned_watermark_walk_is_bounded() {
             rule_id: "tail-walk-cost-cap-declines-to-rebuild".to_string(),
             name: "An incremental path whose input cost grows on a DIFFERENT axis than its output — a tail walk's cost grows with write ACTIVITY (one file per flush) while its output is a delta of a few records — gets a hard input cap whose refusal action is DECLINE to the full rebuild (rebuild + the served base both cheaper than the walk the cap refused), never a partial answer; and the regime is two-sided BY CONSTRUCTION: a delta feed that is already O(its output) carries NO cap — gating it would refuse work that is cheap by construction".to_string(),
             category: "io".to_string(),
-            buggy_code: r"// NAIVE: the incremental index build walks the log tail with no
+            buggy_code: r#"// NAIVE: the incremental index build walks the log tail with no
 // cap. Every file is one round trip, and the span between an old
 // index generation and the durable head grows with write activity
 // (one file per flush), not with data size — an uncapped walk can
@@ -327,7 +327,7 @@ fn uncapped_walk_reads_the_whole_span() {
     let delta = builder.incremental_delta().unwrap();
     // 5 000 round trips to learn that 3 edges per file changed
     assert_eq!(delta.edges, 15_000);
-}".to_string(),
+}"#.to_string(),
             fixed_code: r#"// OPT: the cost cap whose refusal is a DECLINE to the full rebuild —
 // both cheaper than the walk the cap refused. The regime is
 // two-sided, and the source says so: the xlog delta path (the other
@@ -679,7 +679,7 @@ fn take_consumes_and_drop_clears() {
             rule_id: "one-shared-disk-cache-not-even-split".to_string(),
             name: "A node's cache budget split EVENLY across its max-concurrency slot count starves the skewed tenant while the budget idles (48 GiB over 64 scopes left each 768 MiB, however little the others held — the big scope refetched the same parts from storage on every read and evicted hundreds of MB a second while most of the node's budget sat empty) → ONE cache over the whole budget with ONE eviction order, handed to every scope as their store; tenancy stays prefix-keyed so scopes cannot read each other's entries".to_string(),
             category: "caching".to_string(),
-            buggy_code: r"// NAIVE: every scope builds its own cache; the budget is divided
+            buggy_code: r#"// NAIVE: every scope builds its own cache; the budget is divided
 // evenly across the MAX slot count — on prod, 48 GiB over 64 scopes
 // left each scope 768 MiB, however little the others held. A scope
 // whose working set is larger refetches the same parts from storage
@@ -730,7 +730,7 @@ fn even_split_starves_the_skewed_scope() {
     let share = BUDGET_BYTES / MAX_OPEN_SCOPES as u64;
     assert_eq!(share, 768 * 1024 * 1024);
     assert_eq!(node.scopes.len(), MAX_OPEN_SCOPES); // 64 idle shares beside one starved scope
-}".to_string(),
+}"#.to_string(),
             fixed_code: r#"// OPT: ONE cache over the node's store — the whole budget and ONE
 // eviction order — handed to every scope as their store. Entries are
 // keyed by the scope's path prefix, so scopes cannot read each
@@ -778,7 +778,7 @@ fn one_pool_serves_the_whole_budget() {
     assert_eq!(cache.used, big); // the split design capped this at 768 MiB
     assert!(cache.scopes_cannot_read_each_others_entries("scope1", "scope2"));
 }"#.to_string(),
-            context_notes: Some("Grade B — caching, NotBenchable-by-domain (the win is a cache-QUALITY axis — served fetches / hit rate under a skewed working set; the validator's ns/alloc axes cannot express it, no per-op wall host; the QUALITY ordering is fixture-pinned in b365_fixtures F6). SOURCE (hydra-db/hydradb @ 916637477f3f34766b4905b270bd4292109d77e6, tag v0.4.0, ELv2 — transcription-only, original fixtures, never pasted source; T0 byte-verified this session). THE LAWS IN-SOURCE (src/engine/shared_disk_cache.rs:1-30, module doc, verbatim fragments): 'A scoped runtime keeps up to `GRAPH_MAX_OPEN_SCOPES` of them, so the node's cache budget used to be split evenly across that many slots: on prod, 48 GiB over 64 scopes left each scope 768 MiB, however little the others held. A scope whose working set was larger refetched the same SST parts from object storage on every read, and evicted hundreds of MB a second, while most of the node's budget sat empty.' + the law: '[`SharedDiskCache`] instead builds one `CachedObjectStore` over the node's object store, with the whole budget and one eviction order, and hands that store to every scope as their object store.' + the isolation half: 'Entries are keyed by object path and every scope's objects live under its own prefix, so scopes cannot read each other's parts.' + the refusal half: 'A scope then opens with no disk cache of its own ([`SharedDiskCache::take`] clears it from the options), which is why the scoped runtime refuses options that still carry one.' REGIME: multi-tenant caches sized by max concurrency — per-connection caches, per-shard buffer pools, per-session object caches, per-worker scratch pools. ANTI-REGIMES: hard tenant ISOLATION requirements (one tenant must never be evicted by another — prefix-keying prevents READS, not evictions; per-tenant floors + a shared remainder is the nearest shape); homogeneous working sets (the split is harmless); budgets small enough that no scope's share is the binding constraint. ADJUDICATION (the note's named adjacency, re-verified both directions at authoring HEAD): cache-share-capped-at-measured-distinct-working-set owns per-tenant CAPS at a measured working-set knee — the OPPOSITE mechanism (cap the big tenant; this un-splits the budget into one pool) — DISTINCT both directions; cross-tier-lru-recency family (entries_54) owns recency propagation across TIERS — different axis; grep 'even split|one pool|shared cache|budget split' over rust_perf = zero owners. Plan 379 / Research 411. FACE (Batch 602, Plan 596 / Research 580, count-neutral — the POSITIVE INSTANCE): Locals DiskPromptCache._prune @ tip 5d230e6 (Apache-2.0) — the eviction order crosses EVERY model's folder: 'The oldest snapshots go past max_bytes, across every model's folder (the cap was per model, and a model served once kept its 4 GB for good); a folder left empty goes too' — one shared budget, ONE eviction order over the union, the tenancy (per-model folder) named in the key path only; the stale per-model variants are swept (the stem-prefix match deletes the model's older cache dirs). The incident IS this rule's skewed-tenant starvation: per-model caps stranded 4 GB per served-once model on a shared box. Positive instance, never a second rule.".to_string()),
+            context_notes: Some("Grade B — caching, NotBenchable-by-domain (the win is a cache-QUALITY axis — served fetches / hit rate under a skewed working set; the validator's ns/alloc axes cannot express it, no per-op wall host; the QUALITY ordering is fixture-pinned in b365_fixtures F6). SOURCE (hydra-db/hydradb @ 916637477f3f34766b4905b270bd4292109d77e6, tag v0.4.0, ELv2 — transcription-only, original fixtures, never pasted source; T0 byte-verified this session). THE LAWS IN-SOURCE (src/engine/shared_disk_cache.rs:1-30, module doc, verbatim fragments): 'A scoped runtime keeps up to `GRAPH_MAX_OPEN_SCOPES` of them, so the node's cache budget used to be split evenly across that many slots: on prod, 48 GiB over 64 scopes left each scope 768 MiB, however little the others held. A scope whose working set was larger refetched the same SST parts from object storage on every read, and evicted hundreds of MB a second, while most of the node's budget sat empty.' + the law: '[`SharedDiskCache`] instead builds one `CachedObjectStore` over the node's object store, with the whole budget and one eviction order, and hands that store to every scope as their object store.' + the isolation half: 'Entries are keyed by object path and every scope's objects live under its own prefix, so scopes cannot read each other's parts.' + the refusal half: 'A scope then opens with no disk cache of its own ([`SharedDiskCache::take`] clears it from the options), which is why the scoped runtime refuses options that still carry one.' REGIME: multi-tenant caches sized by max concurrency — per-connection caches, per-shard buffer pools, per-session object caches, per-worker scratch pools. ANTI-REGIMES: hard tenant ISOLATION requirements (one tenant must never be evicted by another — prefix-keying prevents READS, not evictions; per-tenant floors + a shared remainder is the nearest shape); homogeneous working sets (the split is harmless); budgets small enough that no scope's share is the binding constraint. ADJUDICATION (the note's named adjacency, re-verified both directions at authoring HEAD): cache-share-capped-at-measured-distinct-working-set owns per-tenant CAPS at a measured working-set knee — the OPPOSITE mechanism (cap the big tenant; this un-splits the budget into one pool) — DISTINCT both directions; cross-tier-lru-recency family (entries_54) owns recency propagation across TIERS — different axis; grep 'even split|one pool|shared cache|budget split' over rust_perf = zero owners. Plan 379 / Research 411.".to_string()),
             // NotBenchable-by-domain: the win is cache QUALITY under skew.
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,

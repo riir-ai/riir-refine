@@ -1,10 +1,10 @@
-//! Batch 470 `rust_perf` fixture preflight — the vello batch (Plan 448;
+//! Batch 470 rust_perf fixture preflight — the vello batch (Plan 448;
 //! Research 482). Source: linebender/vello @
 //! `0243e85fae9b258be40b20df120e61a4da5e29f5` (Apache-2.0 OR MIT;
 //! crates.io `vello_cpu` 0.5.0; T0 shallow re-clone at
 //! `.raw/vello470` 2026-12-08: HEAD == pin EXACT, no drift, no
 //! re-pin). The quote authorities: `vello_common/src/util.rs`
-//! (`Div255Ext` `div_255/div_255_exact` :82-106, the scalar twins
+//! (`Div255Ext` div_255/div_255_exact :82-106, the scalar twins
 //! `vello_cpu/src/util.rs:24-57`, `normalized_mul_u8` :117-138, the
 //! unpremultiply reciprocal table `util.rs:448-510`), and
 //! `vello_common/src/pixmap.rs` (the `may_have_transparency` contract
@@ -26,7 +26,7 @@
 //! undershoot class (e.g. 256 vs 257 at 65535).
 //!
 //! Original plain-Rust synthesis — every LAW re-authored as a neutral
-//! model, never upstream code (no vello, no `fearless_simd` — std
+//! model, never upstream code (no vello, no fearless_simd — std
 //! spellings only; the SIMD-lane laws are verified on u16 and u32
 //! lane widths; the auto-vectorization the bench measures is
 //! confirmed by the batch's separate asm probe, not here).
@@ -36,51 +36,51 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `simd-u16-div255-shift-add`):
-//! - `f470_r1a` THE CEIL BAND (u16 lanes): exhaustive over
+//! - f470_r1a THE CEIL BAND (u16 lanes): exhaustive over
 //!   0..=65279 — ceil form == ceil(x/256), never UNDER floor(x/255),
 //!   at most +1 over, EXACT on every multiple of 255 (the source's
 //!   `div_255_properties`, re-authored).
-//! - `f470_r1b` THE EXACT FORM (u16 lanes): exhaustive over 0..=65279
+//! - f470_r1b THE EXACT FORM (u16 lanes): exhaustive over 0..=65279
 //!   — shift-add == x/255 everywhere (the source's
 //!   `div_255_exact_matches_integer_division`, re-authored).
-//! - `f470_r1c` THE WIDE-LANE PIN: the same exact form with values
+//! - f470_r1c THE WIDE-LANE PIN: the same exact form with values
 //!   held in u32 lanes is exact on 0..=65534 with EXACTLY ONE miss
 //!   at 65535 (256 vs 257) — the staged reading, now pinned to its
 //!   lane width.
-//! - `f470_r1d` THE WRAP HAZARD (the domain guard's reason): at
+//! - f470_r1d THE WRAP HAZARD (the domain guard's reason): at
 //!   val = 65280 the u16-lane exact form wraps to 0 (true: 256) —
 //!   the guard is not style, it is the wrap boundary.
-//! - `f470_r1e` THE CONTAINMENT (`normalized_mul_u8`'s regime): every
+//! - f470_r1e THE CONTAINMENT (normalized_mul_u8's regime): every
 //!   product of two u8 values is <= 65025 < 65280, so the whole
-//!   premultiply family is inside the `div_255` domain by
-//!   construction; and `div_255(a` * 255) == a for every a (the
+//!   premultiply family is inside the div_255 domain by
+//!   construction; and div_255(a * 255) == a for every a (the
 //!   source's multiples-of-255 identity at the family's extreme).
 //!
 //! Arms (R2 `premultiplied-reciprocal-lut`):
-//! - `f470_r2a` THE BAND (the pre-registered TWO numbers): exhaustive
+//! - f470_r2a THE BAND (the pre-registered TWO numbers): exhaustive
 //!   over the premultiplied-valid domain rgb <= alpha, alpha 1..=255
 //!   (~32.6k cells) — LUT vs the round-to-nearest integer reference
 //!   `(rgb*255*2 + alpha) / (alpha*2)`: report the largest error and
 //!   the off-by-one COUNT, assert the band is >= 1 (exactness would
 //!   be a surprise, recorded only if measured).
-//! - `f470_r2b` THE VELO CONTRACT (the source's `assert_accurate`,
+//! - f470_r2b THE VELO CONTRACT (the source's `assert_accurate`,
 //!   re-authored over an integer reference): component 0 -> 0,
 //!   alpha 255 -> component, component == alpha -> 255 EXACT;
 //!   everything else within 1 of the RN reference.
-//! - `f470_r2c` THE DIV-256 ROUNDING: the `(x + 128) >> 8` tail is
+//! - f470_r2c THE DIV-256 ROUNDING: the `(x + 128) >> 8` tail is
 //!   round-to-nearest-half-up, never floor — checked against the
 //!   reference on every in-domain cell (the band's mechanism).
 //!
 //! Arms (R3 `conservative-opacity-flag-skips-lossy-pass`):
-//! - `f470_r3a` THE SKIP IS CORRECT: for a proven-opaque image the
+//! - f470_r3a THE SKIP IS CORRECT: for a proven-opaque image the
 //!   flag-skip path's output is bit-identical to the always-run
 //!   path (a copy is the honest unpremultiply of alpha == 255).
-//! - `f470_r3b` THE CONSERVATIVE CONTRACT: a fresh image defaults
+//! - f470_r3b THE CONSERVATIVE CONTRACT: a fresh image defaults
 //!   true; a mutation through the raw view flips the flag true; the
 //!   recompute duty re-proves opacity (false) — and a mutation that
 //!   REALLY introduces transparency makes the flag's true the
 //!   TRUTH (skip would be wrong; the pass runs and reports it).
-//! - `f470_r3c` THE REPROVE DUTY IS THE COST: the recompute scan is
+//! - f470_r3c THE REPROVE DUTY IS THE COST: the recompute scan is
 //!   O(image) — the all-in bench prices it amortized over the skip
 //!   window; this arm pins the recompute result correctness only
 //!   (the cost is the bench's axis, never a fixture claim).
@@ -99,7 +99,7 @@ fn div_255_exact_u16(x: u16) -> u16 {
     x.wrapping_add(x >> 8).wrapping_add(1) >> 8
 }
 
-/// `f470_r1a` — THE CEIL BAND, exhaustive on the pinned u16 domain.
+/// f470_r1a — THE CEIL BAND, exhaustive on the pinned u16 domain.
 #[test]
 fn f470_r1a_ceil_band_exhaustive_u16() {
     for x in 0_u32..=65279 {
@@ -125,7 +125,7 @@ fn f470_r1a_ceil_band_exhaustive_u16() {
     }
 }
 
-/// `f470_r1b` — THE EXACT FORM, exhaustive on the pinned u16 domain.
+/// f470_r1b — THE EXACT FORM, exhaustive on the pinned u16 domain.
 #[test]
 fn f470_r1b_exact_exhaustive_u16() {
     for x in 0_u16..=65279 {
@@ -137,7 +137,7 @@ fn f470_r1b_exact_exhaustive_u16() {
     }
 }
 
-/// `f470_r1c` — THE WIDE-LANE PIN: exact on 0..=65534 in u32 lanes,
+/// f470_r1c — THE WIDE-LANE PIN: exact on 0..=65534 in u32 lanes,
 /// exactly one miss at 65535 (256 vs the true 257).
 #[test]
 fn f470_r1c_exact_wide_lane_pin() {
@@ -153,7 +153,7 @@ fn f470_r1c_exact_wide_lane_pin() {
     assert_eq!(65535u32 / 255, 257, "the true quotient");
 }
 
-/// `f470_r1d` — THE WRAP HAZARD: u16 lanes at 65280 wrap to garbage.
+/// f470_r1d — THE WRAP HAZARD: u16 lanes at 65280 wrap to garbage.
 /// This is WHY the source carries `debug_assert!(val < 65280)`.
 #[test]
 #[should_panic(expected = "u16 wrap at 65280: got 0, want 256")]
@@ -167,9 +167,9 @@ fn f470_r1d_u16_wrap_hazard() {
     );
 }
 
-/// `f470_r1e` — THE CONTAINMENT: every product of two u8 values fits
-/// the `div_255` domain, and the multiples-of-255 identity holds at
-/// the family's extreme (`div_255(a` * 255) == a for every a).
+/// f470_r1e — THE CONTAINMENT: every product of two u8 values fits
+/// the div_255 domain, and the multiples-of-255 identity holds at
+/// the family's extreme (div_255(a * 255) == a for every a).
 #[test]
 fn f470_r1e_products_of_two_u8_contained() {
     let mut max_product: u32 = 0;
@@ -222,7 +222,7 @@ fn reference_unpremultiply(component: u32, alpha: u32) -> u32 {
     (component * 255 * 2 + alpha) / (alpha * 2)
 }
 
-/// `f470_r2a` — THE BAND (two numbers, per the pre-registration):
+/// f470_r2a — THE BAND (two numbers, per the pre-registration):
 /// exhaustive over rgb <= alpha, alpha 1..=255 (~32.6k cells).
 #[test]
 fn f470_r2a_band_exhaustive_two_numbers() {
@@ -260,7 +260,7 @@ fn f470_r2a_band_exhaustive_two_numbers() {
     );
 }
 
-/// `f470_r2b` — THE VELO CONTRACT: the source's exactness classes.
+/// f470_r2b — THE VELO CONTRACT: the source's exactness classes.
 #[test]
 fn f470_r2b_velo_exactness_classes() {
     let table = reciprocals();
@@ -290,7 +290,7 @@ fn f470_r2b_velo_exactness_classes() {
     }
 }
 
-/// `f470_r2c` — THE DIV-256 ROUNDING: `(x + 128) >> 8` is
+/// f470_r2c — THE DIV-256 ROUNDING: `(x + 128) >> 8` is
 /// round-to-nearest-half-up, never floor — the mechanism the band
 /// rides. Verified against the exact half-up reference on the LUT
 /// products' full domain (component * reciprocal <= 65280 * 255 <
@@ -329,7 +329,7 @@ impl PixmapModel {
     }
 
     /// The raw view: mutating through it flips the flag true
-    /// (the source's documented `data_mut` hazard).
+    /// (the source's documented data_mut hazard).
     fn raw_mutate(&mut self, idx: usize, value: u8) {
         self.pixels[idx] = value;
         self.may_have_transparency = true;
@@ -341,7 +341,7 @@ impl PixmapModel {
     }
 
     /// The take pass: unpremultiply when the flag says maybe, copy
-    /// when the flag proves opaque. Returns (output, `ran_pass`).
+    /// when the flag proves opaque. Returns (output, ran_pass).
     fn take(&mut self) -> (Vec<u8>, bool) {
         let mut out = self.pixels.clone();
         if self.may_have_transparency {
@@ -350,7 +350,7 @@ impl PixmapModel {
             // returns whether any pixel was non-opaque). The report is
             // the pass's own return value; this fixture reads the
             // output bytes, the flag bookkeeping stays the contract's.
-            for px in out.as_chunks_mut::<4>().0 {
+            for px in out.chunks_exact_mut(4) {
                 let (r, g, b, a) = (px[0], px[1], px[2], px[3]);
                 if a != 255 {
                     let recip = reciprocals_table();
@@ -383,7 +383,7 @@ fn opaque_image(n_pixels: usize) -> Vec<u8> {
         .collect()
 }
 
-/// `f470_r3a` — THE SKIP IS CORRECT: a proven-opaque image's skip-path
+/// f470_r3a — THE SKIP IS CORRECT: a proven-opaque image's skip-path
 /// output is bit-identical to the always-run path (alpha == 255
 /// pixels unpremultiply to themselves; the pass would be a no-op).
 #[test]
@@ -405,7 +405,7 @@ fn f470_r3a_skip_output_bit_identical_when_opaque() {
     );
 }
 
-/// `f470_r3b` — THE CONSERVATIVE CONTRACT: default true; a raw
+/// f470_r3b — THE CONSERVATIVE CONTRACT: default true; a raw
 /// mutation flips true; recompute re-proves (or confirms REAL
 /// transparency, where the flag's true is the truth and skipping
 /// would be wrong).
@@ -448,7 +448,7 @@ fn f470_r3b_conservative_default_mutation_recompute() {
     );
 }
 
-/// `f470_r3c` — THE REPROVE DUTY IS THE COST: the recompute scan is
+/// f470_r3c — THE REPROVE DUTY IS THE COST: the recompute scan is
 /// O(image); the fixture pins only its CORRECTNESS (the cost is the
 /// bench's axis) — a recompute on a mutated-then-repaired image
 /// returns the same verdict as a fresh scan, and the skip window

@@ -9,6 +9,9 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
+//! 735 entries across 15 categories after Batch 566 (Plan 587, Research 593).
+//! The new measurement-honesty rule calibrates load throughput. The existing
+//! simd-chunk entry explains independent FMA chains.
 //! 732 entries across 15 categories as of Batch 580 (Plan 579, Research
 //! 585, `entries_197`). The infire suggestions cover the penalty-history
 //! per-row clone and the PP1 pre-retirement hook. Batch 565 (Plan 588,
@@ -1291,8 +1294,6 @@ mod entries_197;
 mod entries_198;
 mod entries_199;
 mod entries_20;
-mod entries_200;
-mod entries_201;
 mod entries_21;
 mod entries_22;
 mod entries_23;
@@ -1698,8 +1699,6 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_18::entries());
     entries.extend(entries_19::entries());
     entries.extend(entries_20::entries());
-    entries.extend(entries_200::entries());
-    entries.extend(entries_201::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());

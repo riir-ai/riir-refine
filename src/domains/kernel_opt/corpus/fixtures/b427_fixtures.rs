@@ -4,7 +4,7 @@
 //! engine tree ds41f-4xgx10-switchless/).
 //!
 //! ORIGINAL plain-Rust reproduction — zero repo source pasted. The GPU/
-//! serving surfaces (sharded LM head masks, spec-decode draft windows, `MoE`
+//! serving surfaces (sharded LM head masks, spec-decode draft windows, MoE
 //! expert unions, TP collectives over a ring or a switch, slot admission,
 //! wire-format tiles) are MODELED as deterministic state machines in CPU
 //! arithmetic; what the fixtures pin are the RELATIONSHIPS the rules price,
@@ -131,10 +131,11 @@ fn argmax_over(shards: &[Vec<CertRow>], keep: &[bool]) -> (usize, usize) {
     let mut k = 0usize;
     for (s, shard) in shards.iter().enumerate() {
         for (i, r) in shard.iter().enumerate() {
-            if (keep[k] && (r.exact > bv || (bv == f64::NEG_INFINITY && k == 0))) && (r.exact > bv)
-            {
-                bv = r.exact;
-                best = (s, i);
+            if keep[k] && (r.exact > bv || (bv == f64::NEG_INFINITY && k == 0)) {
+                if r.exact > bv {
+                    bv = r.exact;
+                    best = (s, i);
+                }
             }
             k += 1;
         }
@@ -358,7 +359,7 @@ fn continuation(start: u32, n: usize) -> Vec<u32> {
 /// the step runs exactly as a no-copy step.
 fn copy_step(start: u32, window: Option<&[u32]>, shared_step: bool, n: usize) -> (Vec<u32>, f64) {
     let truth = continuation(start, n);
-    let gate_ok = !shared_step && window.is_some_and(|w| w.first() == truth.first());
+    let gate_ok = !shared_step && window.map(|w| w.first() == truth.first()).unwrap_or(false);
     match (gate_ok, window) {
         (false, _) | (true, None) => (truth.clone(), 1.0), // unchanged: 1 token / row
         (true, Some(w)) => {
@@ -689,7 +690,7 @@ fn r4_weights_differ_start_dies() {
 fn r4_grouping_hazard_flips_close_call() {
     // the honest clause: a gate never chooses a token, but it changes which
     // drafts are verified -> the step grouping -> a close call can flip.
-    let (a, b) = (1.00f64, 0.9f64); // a near-tie... made decisive by grouping
+    let (a, b) = (1.00f64, 0.90f64); // a near-tie... made decisive by grouping
     let penalty = |pos: usize| if pos == 1 { -0.24 } else { -0.10 };
     // grouping A scores the token at position 1; grouping B at position 5.
     let score_a = a + penalty(1);
@@ -730,10 +731,8 @@ fn unit(h: u64) -> f64 {
 /// verifying row see — a pure function, u clamped away from 0/1.
 fn noise(seed: u64, pos: u64, id: u32) -> f64 {
     let base = mix64(seed) ^ pos.wrapping_mul(GOLDEN);
-    let u = unit(mix64(
-        base.wrapping_add((u64::from(id)).wrapping_mul(C_MIX)),
-    ))
-    .clamp(1e-12, 1.0 - 1e-12);
+    let u =
+        unit(mix64(base.wrapping_add((id as u64).wrapping_mul(C_MIX)))).clamp(1e-12, 1.0 - 1e-12);
     -(-u.ln()).ln()
 }
 
@@ -771,7 +770,7 @@ fn r5_same_noise_same_tokens_any_drafts() {
     // only how many are accepted changes.
     let vocab: Vec<u32> = (0..16).collect();
     let kept: Vec<u32> = vec![3, 7, 11];
-    let logit = |id: u32| 2.0 - (f64::from(id)) * 0.1;
+    let logit = |id: u32| 2.0 - (id as f64) * 0.1;
     let (seed, pos, t, td) = (0xDEAD_BEEF_u64, 17u64, 0.9f64, 0.8f64);
     let truth = sampler_pick(&kept, &logit, t, seed, pos);
     let draft_sets: [[Option<u32>; 3]; 1] = [[
@@ -999,7 +998,7 @@ struct Slot {
 fn pick_slot(slots: &[Slot], big_ctx: usize, need: usize, keep: &BTreeSet<u64>) -> Option<usize> {
     for pass in 0..2 {
         for (s, slot) in slots.iter().enumerate() {
-            let held = slot.session.map_or(false, |x| keep.contains(&x));
+            let held = slot.session.map(|x| keep.contains(&x)).unwrap_or(false);
             if slot.free && slot.ctx >= need && (pass == 1 || slot.ctx < big_ctx) && !held {
                 return Some(s);
             }
@@ -1181,8 +1180,9 @@ fn route(rows: &[RowRanks], k: usize, k0: usize, kp: usize, min_rows: usize) -> 
                 if picks.len() == k {
                     break;
                 }
-                if used.insert(e) {
+                if !used.contains(&e) {
                     picks.push(e);
+                    used.insert(e);
                 }
             }
             picks
@@ -1413,7 +1413,7 @@ fn coded_len(code: &TileCode) -> usize {
     }
 }
 
-/// `bf16x_check`: count pieces that fail to decode back to the raw bits.
+/// bf16x_check: count pieces that fail to decode back to the raw bits.
 fn check(coded: &[TileCode], raw: &[V; 8]) -> usize {
     let truth: [u16; 8] = core::array::from_fn(|i| raw[i].bits());
     let wide = widen(&coded[0]);

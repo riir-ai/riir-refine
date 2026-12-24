@@ -1,4 +1,4 @@
-//! Batch 465 `rust_perf` fixture preflight — the vLLM KV-offload distill
+//! Batch 465 rust_perf fixture preflight — the vLLM KV-offload distill
 //! pool's Batch 5 (Plan 445; Research 478). Source: vllm-project/vllm @
 //! `a43016526` (the LIVE tip at the T0 re-clone 2026-12-08 — drift check
 //! vs the verdict pin `a43016526df7be761f82ed02cb6a0cfaf0d52264`:
@@ -6,12 +6,12 @@
 //! pin; Apache-2.0). The batch: the B-tier remainders — the
 //! stalled-transfer peer fault + retain-everything law (R1), the
 //! send-failure peer-death transition (R2), the close fail-and-report
-//! teardown (R3 — the plan's "(refuses)" gloss corrected at T0: `close()`
+//! teardown (R3 — the plan's "(refuses)" gloss corrected at T0: close()
 //! never refuses, it REPORTS), the poll-completions-before-decide law
 //! (R4), the type-driven multiprocess gauge merge (R5), the
 //! size-normalized pressure watermarks (R6), the admission-tracker cap
 //! self-protection (R7), and the two-class eviction scan (R8). ALL
-//! suggestion-only `NotBenchable` — no GOAT cell owed by grade.
+//! suggestion-only NotBenchable — no GOAT cell owed by grade.
 //!
 //! Original plain-Rust synthesis — every LAW re-authored as a neutral
 //! model, never upstream code, no external deps.
@@ -21,85 +21,85 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `stalled-transfer-faults-peer-releases-nothing`):
-//! - `f465_r1a` THE COMPLETIONS-FIRST POLL: a sub-timeout transfer keeps
+//! - f465_r1a THE COMPLETIONS-FIRST POLL: a sub-timeout transfer keeps
 //!   the session; a WRITE the transport reports done in this very poll
 //!   completes and does NOT fault.
-//! - `f465_r1b` THE FAULT: past the timeout the peer faults at once (typed,
+//! - f465_r1b THE FAULT: past the timeout the peer faults at once (typed,
 //!   "transfer stalled for ..."), new writes are gated, cancel is wait
 //!   mode, and the pin is retained.
-//! - `f465_r1c` THE CLOSE-TIME RETAIN: teardown keeps tid -> pinned store
+//! - f465_r1c THE CLOSE-TIME RETAIN: teardown keeps tid -> pinned store
 //!   job and NEVER frees the slot (allocate finds nothing).
-//! - `f465_r1d` THE TAMPER: a timeout-as-terminal link frees the slot at
+//! - f465_r1d THE TAMPER: a timeout-as-terminal link frees the slot at
 //!   fault time — the live writer's slot is handed out (corruption).
 //!
 //! Arms (R2 `send-failure-marks-dead-not-swallowed`):
-//! - `f465_r2a` THE TRANSITION: a raising send marks dead; the first cause
+//! - f465_r2a THE TRANSITION: a raising send marks dead; the first cause
 //!   is sticky across later failures.
-//! - `f465_r2b` THE REAPER: the manager's sweep fails the stranded work
+//! - f465_r2b THE REAPER: the manager's sweep fails the stranded work
 //!   typed in one pass; a second reap is empty.
-//! - `f465_r2c` THE FAIL-LOUD TRANSPORT: a full send queue RAISES (the
+//! - f465_r2c THE FAIL-LOUD TRANSPORT: a full send queue RAISES (the
 //!   caller transitions instead of stalling while holding the lock).
-//! - `f465_r2d` THE TAMPER: the swallowed send leaves the session alive —
+//! - f465_r2d THE TAMPER: the swallowed send leaves the session alive —
 //!   lookups return RETRY past every sane bound, no typed failure.
 //!
 //! Arms (R3 `close-fails-unresolved-probes-and-unsettled-loads`):
-//! - `f465_r3a` THE TYPED REPORT: loads + stores failed, the UNRESOLVED
+//! - f465_r3a THE TYPED REPORT: loads + stores failed, the UNRESOLVED
 //!   probe reported, the RESOLVED probe not reported (its answer is in).
-//! - `f465_r3b` THE RETAINED WRITE: a running transfer is retained (wait
+//! - f465_r3b THE RETAINED WRITE: a running transfer is retained (wait
 //!   mode), a stopped one is not; only unpinned jobs are failed.
-//! - `f465_r3c` THE CONSUMER OBSERVES: `lookup()` after close reads the miss
+//! - f465_r3c THE CONSUMER OBSERVES: lookup() after close reads the miss
 //!   feed — a typed failure (fallback), never a forever-defer.
-//! - `f465_r3d` THE TAMPER: the silent close drops the bookkeeping — the
+//! - f465_r3d THE TAMPER: the silent close drops the bookkeeping — the
 //!   miss feed is empty and the consumer defers on a dead peer.
 //!
 //! Arms (R4 `poll-completions-before-lookup-or-eviction`):
-//! - `f465_r4a` THE LOOKUP POLL-FIRST: a finished promotion reads HIT on
+//! - f465_r4a THE LOOKUP POLL-FIRST: a finished promotion reads HIT on
 //!   the first lookup (never stale MISS).
-//! - `f465_r4b` THE UNCONDITIONAL EVICTION POLL: the gate was set by this
+//! - f465_r4b THE UNCONDITIONAL EVICTION POLL: the gate was set by this
 //!   step's earlier lookup — eviction still drains and sees the freed
 //!   chunk.
-//! - `f465_r4c` THE ONCE-PER-STEP GATE (lookups keep it): two lookups, one
+//! - f465_r4c THE ONCE-PER-STEP GATE (lookups keep it): two lookups, one
 //!   drain.
-//! - `f465_r4d` THE TAMPER: the eviction path reusing the gate scores
-//!   against stale `ref_counts` — the freshest completion never reaches
+//! - f465_r4d THE TAMPER: the eviction path reusing the gate scores
+//!   against stale ref_counts — the freshest completion never reaches
 //!   the decision.
 //!
 //! Arms (R5 `gauge-multiprocess-mostrecent-not-sum`):
-//! - `f465_r5a` THE TYPED MERGE: counters sum; gauges take the latest.
-//! - `f465_r5b` ORDER + LATEST: gauge reads the most recent snapshot;
+//! - f465_r5a THE TYPED MERGE: counters sum; gauges take the latest.
+//! - f465_r5b ORDER + LATEST: gauge reads the most recent snapshot;
 //!   counters are order-independent.
-//! - `f465_r5c` BIRTH TYPING: a gauge named like a counter ("*_total") is
+//! - f465_r5c BIRTH TYPING: a gauge named like a counter ("*_total") is
 //!   merged by its registered kind, never by name inference.
-//! - `f465_r5d` THE TAMPER: the blanket-sum merger reports a queue depth
+//! - f465_r5d THE TAMPER: the blanket-sum merger reports a queue depth
 //!   no process ever observed.
 //!
 //! Arms (R6 `size-normalized-latency-watermarks`):
-//! - `f465_r6a` THE NORMALIZATION: the same fast medium scores healthy for
+//! - f465_r6a THE NORMALIZATION: the same fast medium scores healthy for
 //!   a 1 GiB store AND a 1 MiB store; the raw-seconds arm trips on size.
-//! - `f465_r6b` THE PRESETS: per-medium constants selected by tier class.
-//! - `f465_r6c` THE BAND: high trips, low clears; failure injection
+//! - f465_r6b THE PRESETS: per-medium constants selected by tier class.
+//! - f465_r6c THE BAND: high trips, low clears; failure injection
 //!   saturates at high x 4.
-//! - `f465_r6d` THE TAMPER: the wrong-unit constant silently disables the
+//! - f465_r6d THE TAMPER: the wrong-unit constant silently disables the
 //!   tripwire for a degraded medium.
 //!
 //! Arms (R7 `admission-tracker-cap-evicts-unprotected-first-else-skips`):
-//! - `f465_r7a` THE PROTECTED EVICTION: at cap the offer's own tracked key
+//! - f465_r7a THE PROTECTED EVICTION: at cap the offer's own tracked key
 //!   survives; only an unprotected oldest is popped.
-//! - `f465_r7b` THE SKIP: nothing unprotected — the new key is untracked,
+//! - f465_r7b THE SKIP: nothing unprotected — the new key is untracked,
 //!   the skip counted, nothing evicted.
-//! - `f465_r7c` THE BOUNDED POP: evictions per batch never exceed the
+//! - f465_r7c THE BOUNDED POP: evictions per batch never exceed the
 //!   unprotected count (computed once, decremented as it pops).
-//! - `f465_r7d` THE TAMPER: the blind cap evicts the offer's own key — the
+//! - f465_r7d THE TAMPER: the blind cap evicts the offer's own key — the
 //!   hot key's count is lost and never crosses the bar.
 //!
 //! Arms (R8 `two-class-eviction-unleased-before-leased`):
-//! - `f465_r8a` THE CLASS ORDER: class 0 drained to exhaustion before any
+//! - f465_r8a THE CLASS ORDER: class 0 drained to exhaustion before any
 //!   class-1 victim.
-//! - `f465_r8b` THE FALLBACK: whole cache retained — the request is still
+//! - f465_r8b THE FALLBACK: whole cache retained — the request is still
 //!   met from class 1.
-//! - `f465_r8c` THE PINNED REFUSAL: insufficient unpinned count is a typed
+//! - f465_r8c THE PINNED REFUSAL: insufficient unpinned count is a typed
 //!   None; pinned chunks are never candidates.
-//! - `f465_r8d` THE TAMPER: the flat scan evicts a read-leased chunk — the
+//! - f465_r8d THE TAMPER: the flat scan evicts a read-leased chunk — the
 //!   live reader's chunk disappears.
 
 #![allow(dead_code)]
@@ -1136,7 +1136,11 @@ fn f465_r7d_tamper_blind_cap_evicts_the_offers_own_key() {
     }
     counts.push((new_key, 1));
     let _ = offered;
-    let own = counts.iter().find(|(k, _)| *k == 20).map_or(0, |(_, c)| *c);
+    let own = counts
+        .iter()
+        .find(|(k, _)| *k == 20)
+        .map(|(_, c)| *c)
+        .unwrap_or(0);
     assert_eq!(
         own, 0,
         "the hot key's count is gone — the threshold never crosses"
@@ -1224,7 +1228,7 @@ fn f465_r8d_tamper_flat_scan_evicts_a_live_readers_chunk() {
     // The tampered cache: one flat order, leases ignored.
     let mut order = VecDeque::from([1, 9]); // 9 is read-leased (ref_cnt > 0)
     let leased = BTreeSet::from([9u64]);
-    let mut evicted = Vec::with_capacity(2);
+    let mut evicted = Vec::new();
     for _ in 0..2 {
         if let Some(v) = order.pop_front() {
             evicted.push(v);

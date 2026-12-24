@@ -16,31 +16,31 @@
 //!   rustc --edition 2021 -C opt-level=3 --test b558_fixtures.rs
 //!
 //! Arms:
-//! - `f558_r1_split`: the pass-classification DECISION TABLE (which module
+//! - f558_r1_split: the pass-classification DECISION TABLE (which module
 //!   serves which part) + the warm-list variant-creation timing (never
 //!   mid-frame; none without a masked mesh; none at samples > 1). The
 //!   Apple-GPU mip-level flicker itself is hardware derivative behavior
 //!   NOT reproducible headlessly — disclosed per the plan; the fixture
 //!   models the split decision only.
-//! - `f558_r2_nan`: three simulated platforms produce three different NaN
+//! - f558_r2_nan: three simulated platforms produce three different NaN
 //!   payloads for the same operation; the raw-bits hash diverges, the
 //!   canonicalized hash agrees; the canonical COMPARE reads payload
 //!   flips as no-change while the bit compare (the writeback second
 //!   site) distinguishes them — both spelled, each at its own site.
-//! - `f558_r3_uniform`: per-lane storage reads of a compute loop bound
+//! - f558_r3_uniform: per-lane storage reads of a compute loop bound
 //!   break barrier reach when the views disagree; the broadcast read
 //!   (the uniform-load semantics) makes every lane's trip count equal.
-//! - `f558_r4_order`: atomic-append compaction output order follows
+//! - f558_r4_order: atomic-append compaction output order follows
 //!   completion order and reorders across interleavings; the per-block
 //!   prefix-scan + stable-select output equals the filtered input order
 //!   for EVERY interleaving (bit-exact ordering).
-//! - `f558_r5_quartiles`: the median-only verdict declares "faster" on a
+//! - f558_r5_quartiles: the median-only verdict declares "faster" on a
 //!   straddling distribution; the both-quartiles verdict refuses it.
-//! - `f558_r7a_flat`: a Rust struct mirror of a foreign struct silently
+//! - f558_r7a_flat: a Rust struct mirror of a foreign struct silently
 //!   misreads when the foreign side inserts a field; the flat-number
 //!   surface (declared arity, values by field) reads v2 correctly and
 //!   refuses a mismatched count loud.
-//! - `f558_r7b_tile`: a raw-byte consumer cannot tell a baked tile from a
+//! - f558_r7b_tile: a raw-byte consumer cannot tell a baked tile from a
 //!   forged one; the opaque provenance type makes forgery outside the
 //!   producer unrepresentable (module privacy is the wall).
 
@@ -442,7 +442,7 @@ fn prefix_scan_compact(keep: &[bool]) -> Vec<usize> {
         run += usize::from(keep[i]);
         prefix[i] = run;
     }
-    let mut out = Vec::with_capacity(n);
+    let mut out = Vec::new();
     let written = 0usize; // the fixture is one block; a real pass adds per-block totals
     for i in 0..n {
         if keep[i] {
@@ -521,7 +521,7 @@ impl XorShift {
 /// form; the source's rounded-index spelling is its own implementation
 /// detail, not a law).
 fn quantile(sorted: &[f64], share: f64) -> f64 {
-    assert_ne!(sorted, []);
+    assert!(!sorted.is_empty());
     let pos = share * f64::from(sorted.len() as u32 - 1);
     let lo = pos.floor() as usize;
     let hi = pos.ceil() as usize;
@@ -551,7 +551,7 @@ impl PairedRatios {
         }
     }
     /// FIXED: faster only when BOTH quartiles say so (Q3 < 1), slower
-    /// only when both say so (Q1 > 1); a straddle is `within_noise`.
+    /// only when both say so (Q1 > 1); a straddle is within_noise.
     fn both_quartiles_verdict(&self) -> &'static str {
         let s = self.sorted();
         let (q1, q3) = (quantile(&s, 0.25), quantile(&s, 0.75));

@@ -728,15 +728,6 @@ fn series_specs() -> [SeriesSpec; 4] {
 /// Casts + closures: chart geometry is small-integer pixel math — the
 /// pedantic cast lints are allowed locally with cause.
 #[must_use]
-/// # Panics
-///
-/// Panics if an internal unwrap fails.
-///
-/// Panics if an internal unwrap fails.
-///
-/// Panics if an internal unwrap fails.
-///
-/// Panics if an internal unwrap fails.
 pub fn render_svg(records: &[HistoryRecord]) -> String {
     use std::fmt::Write as _;
     let layout = ChartLayout::new();

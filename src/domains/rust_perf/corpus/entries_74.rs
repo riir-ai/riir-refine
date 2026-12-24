@@ -100,7 +100,7 @@ impl Service {
             rule_id: "ane-split-calibration-fit-bandwidth-interference-term".to_string(),
             name: "a live split fraction between a host device and an accelerator is FIT per device from two share measurements — the GPU line through both alone points, the accelerator line off the high share, and u the bandwidth the accelerator's part takes from the GPU's beside it — then chosen by argmin over ±1 unit with a 5% gain floor; never a static config knob".to_string(),
             category: "measurement".to_string(),
-            buggy_code: r"// NAIVE: the split is a compile-time constant — one number for every
+            buggy_code: r#"// NAIVE: the split is a compile-time constant — one number for every
 // device, tuned once on one box. On the boxes where the accelerator's
 // part behaves differently (its bandwidth steals from the GPU's, or
 // its share runs longer), the constant mis-splits every chunk.
@@ -113,8 +113,8 @@ fn run_chunk(rows: usize, gpu: &mut f64, ane: &mut f64) {
     } else {
         *gpu += rows as f64 * 0.01;
     }
-}".to_string(),
-            fixed_code: r"// REMEDY: fit T(s) = max(A(s), G(s) + u·A(s)) from a low and a high
+}"#.to_string(),
+            fixed_code: r#"// REMEDY: fit T(s) = max(A(s), G(s) + u·A(s)) from a low and a high
 // share measurement per device; choose the split by argmin over ±1
 // unit with a 5% gain floor vs GPU alone; no candidate clears the
 // floor ⇒ the split is REFUSED (None), never a default. Remember the
@@ -143,7 +143,7 @@ impl Model {
         let a = self.ane;
         a.max(self.gpu(s) + self.u * a) // max, never a sum
     }
-}".to_string(),
+}"#.to_string(),
             context_notes: Some("NotBenchable-by-domain (the fit's quality is priced per-device on accelerator hardware — the M6/M5-class timings are the source's own measurements, provenance never bars). ROUTING: rust_perf — a host-side measurement/admission policy. SOURCE (incoai/splash @ cabbad27, Apache-2.0, T0 byte-verified). THE LAW IN-SOURCE (runtime/ops/AneFfnCalibration.cpp): kMinimumGain = 0.05 (:16); the fit comment :55-69 verbatim on u — 'exceeds it by the bandwidth the ANE's part takes beside it, which gives u: on an M6 the GPU's part runs a tenth to a third longer beside the ANE's, on an M5 Pro 3-7% near its fastest share. Where the ANE's part takes the longer there, as on an M5 Max, the split layer's excess over A is the ANE's own' — the per-device spread IS the law; fit() :70-77 'model.u = std::clamp((low.split - gpu) / ane, 0.0, 1.0)'; the 5% floor at :100 'if (!(at[chosen] <= (1.0 - kMinimumGain) * gpuAlone)) return std::nullopt' — no gain ⇒ the split REFUSED; minimum-rows chain :104-123 'A chunk splits while its function's split layer takes at most kChunkNoise longer than the GPU's layer alone' with kChunkNoise = 0.02 (:22) and the per-function row economics 'the ANE's part runs them and takes the longer. The functions do not cost the ANE in proportion to their rows (on an M5 Max 640 rows took 93% of 768's, 512 rows 73%), so each is timed'; median-of-3 AneFfnMeasurement.cpp:22-27 (kRuns = 3, 'which passes over a first run') with the GPU-alone FFN stand-in subtraction (:86 'usable(median(command) - standIn)'). REGIME: any host+accelerator split calibrated at startup from per-device timings. ANTI-REGIME: single-device firmware where one measured constant IS the calibration (there is no per-device spread to fit); splits with no interference coupling (u ≡ 0 degenerates to two independent lines). ADJUDICATIONS: calibrate-verify-window-on-text-not-proposer-chain (entries_41, B270/271) owns calibrating a verify WINDOW on the RIGHT SIGNAL (text, not the proposer chain) — this owns the per-device FIT SHAPE (two-line model + interference term) of a split fraction; launch-heuristic-pinned-to-calibration-arch (kernel_opt entries_gpu_23, B111) owns never extrapolating a tuned ladder off its calibration ARCH — this rule is that law's POSITIVE INSTANCE (u measured per device: M6 0.1-0.33 / M5 Pro 3-7% / M5 Max 0, cited in-rule); entries_19 (B219) owns capture-time NOISE REPAIR of a persisted table — this owns the fit itself. FIXTURE (b358_fixtures K2): the max-never-sum total, the clamped u, the floor refusing a no-gain split, the ±1-unit choice. Cite: @ cabbad27 — runtime/ops/AneFfnCalibration.cpp:16,22,55-77,100-123; runtime/ops/AneFfnMeasurement.cpp:22-27,86. Batch 358 / Plan 369 / Research 345 (lane B #2). FACE (Batch 376, REWRITTEN-AT-PIN — the interference cause was MEASURED at fe8de185's 18 Nov coupling section and the staged power/clock hypothesis RETRACTED in-source: 'The 15 Nov reading (a shared power or clock limit on the matrix units) was wrong'): u is a DRAM-traffic term, not a compute-coupling term — the GPU attention call at 60K takes 18.7-19.0 ms alone and 26.2-27.7 ms (+42-46%) next to the ANE FFN while 'the FFN slows 15-32% next to attention, 0-6% next to the synthetic GPU loads'; the class table (ARTICLE_CONTENTION_M6.md Result 2): the SAME INT8 matrix work costs +2-3% with weights in cache or a 22 GB/s stream but +47-51% at a 104 GB/s stream and +64-78% for a 123+ GB/s memory stream — 'Every GPU load that reads 100 GB/s or more loses 23 to 78% next to the Neural Engine; matrix work served from cache loses a few percent'; the counter that moves super-additively is the GPU's MEMORY LATENCY (190-221 cycles alone -> 382-429 beside the FFN) — bytes-per-call decide the interference class. The fit law sharpened: u is fit per WORK CLASS (per-call DRAM bytes), not per device alone; the ANE usually wins the arbitration ('Against the synthetic loads the FFN slows 0 to 6% while the GPU slows up to 76%') with attention the exception taking an even share. TWO CO-AXES for the fit's measurement posture: (a) ANE HEAT — the alone phases decay within the set (FFN 2.42 -> 3.49 ms, power 18 -> 9 W, CPU cluster 75 -> 95 C, restored by 5 min idle; powermetrics thermal pressure stayed 'Nominal' throughout — the heat is invisible to the standard thermal-pressure signal, the pmset blind spot); (b) the WAKE/SPIN interference refined — 'Adding about 10 W of CPU power (the spin loop) did not change attention at all (+0.1%); it slowed the Neural Engine by 4 to 10%' (heat sensitivity or submit-thread delay, in-source undecided), and the V8.1 GPU keep-alive is the wake family's POSITIVE form: 'between ANE calls the GPU idles 110-120 ms of each cycle and its power controller drops short attention bursts to 502-874 MHz... a 20 us simdgroup spin holds 1,735 MHz — cycle 150->133 ms at 66K for +2.7 W' (DEC_KA_HOLD_MS=60) — hold the clocks through the idle window instead of paying the wake cost mid-call; a macOS clock-management heuristic, re-check per OS update. Cite (face): fe8de185 — research/v8_prefill/PREFILL_RESEARCH.md:233-260 (the coupling section) + ARTICLE_CONTENTION_M6.md (Results 1-6) + ARTICLE_ANE_GPU_M6.md:28-36 (V8.1 keep-alive). Batch 376 / Plan 387 / Research 421.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -155,7 +155,7 @@ impl Model {
             rule_id: "accelerator-lost-breaker-forgets-calibration".to_string(),
             name: "an accelerator fast path that can silently lose to the serial baseline is judged over a BOUNDED window of commands against the ACCUMULATED baseline line — at the window the loser retires AND the remembered calibration is deleted so the next start re-derives it; the window resets whether or not it trips".to_string(),
             category: "caching".to_string(),
-            buggy_code: r"// NAIVE: the fast path is armed from a remembered calibration and
+            buggy_code: r#"// NAIVE: the fast path is armed from a remembered calibration and
 // trusted forever — no comparison against the baseline, or a bare
 // threshold that trips on the FIRST slow command (one cold start or a
 // busy neighbour kills the path), or a breaker that retires the path
@@ -170,7 +170,7 @@ impl Split {
         // trusted forever: whatever the calibration says, goes
         let _ = (rows, ms);
     }
-}".to_string(),
+}"#.to_string(),
             fixed_code: r#"// REMEDY: accumulate fast-path ms and the baseline line (evaluations x
 // gpu_alone(rows)) over a bounded window; at the window boundary judge
 // fast >= baseline (the ratio construction reads BOTH sums BEFORE the
@@ -217,7 +217,7 @@ impl<F: Fn(u32) -> f64> Breaker<F> {
             rule_id: "writeclass-share-partition-inflight-writes".to_string(),
             name: "a bounded in-flight write budget shared by write classes with different urgency is PARTITIONED per class — reclaim all, persist a quarter, spill half, each with a reserved minimum of one — so one class's flood never starves another and the reclaim class always keeps room; admission requires BOTH the class share and the total budget".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r"// NAIVE: one FIFO budget for every write class. A spill flood (bulk
+            buggy_code: r#"// NAIVE: one FIFO budget for every write class. A spill flood (bulk
 // prefetch to disk) fills ALL 64 in-flight slots; the persist writer
 // (durability) and the reclaim writer (eviction) starve until the
 // flood drains — the durability write waits behind bulk traffic.
@@ -231,8 +231,8 @@ impl Tier {
     fn can_write(&self) -> bool {
         self.in_flight.len() < LIMIT // one class's flood owns the budget
     }
-}".to_string(),
-            fixed_code: r"// REMEDY: partition the budget per class — reclaim the whole limit,
+}"#.to_string(),
+            fixed_code: r#"// REMEDY: partition the budget per class — reclaim the whole limit,
 // persist limit/4, spill limit/2, each with a reserved minimum of one;
 // a class admits only under its share AND the total. One kind never
 // starves another, and reclaim always keeps room.
@@ -258,7 +258,7 @@ impl Tier {
         let i = write as usize;
         total < self.limit && self.counts[i] < share(write, self.limit).max(1)
     }
-}".to_string(),
+}"#.to_string(),
             context_notes: Some("NotBenchable-by-domain (starvation-freedom under a mixed write load is a serving-runtime property — the dial9/Batch-136 annotation). BATCH-400 FACE (Bobliuuu/mvm @ 60c42deb, Plan 400 / Research 435, Magni Community License 1.0 — transcription-only): the ADMISSION-FIFO measured instance of the same partition law — the admitter is ONE FIFO at 1.9 us/task (0.52M tasks/s), so a latency bundle waits for all K tasks ahead of it ('A 47k-task training record puts every Doom frame behind 100-300 ms; no policy fixes it, host-side per-class budgets help at the price of shedding load (38% of serve requests dropped in the tuned run)', README.md:329 verbatim; the adaptive README:48 adds 'everything submitted behind it waits, so a 35 Hz game cannot be served by any scheduler on this executor while such a record is in the ring'; :57 the shared-live-window cell: 'latency bundle end-to-end 112.7 ms ungated vs 0.26 ms with the flood limited to half the window'; the tuned run's honest cost :23: 'sheds 38% of the serve requests (797 of 2101 dropped) and cuts training 32%. This is load shedding, not a free win') — one budget (the admitter's in-flight window) shared by classes of different urgency, partitioned per class on the host (MvmAdmissionGate budgets serve 20k / train 25k of a 65k live window), the SAME who-may-hold-how-many-slots law at the admission surface; the executor-side custody twin of the same batch is parked-waiters-release-off-worker (kernel_opt entries_gpu_162 — the runnable-vs-parked split of the same live window). ROUTING: rust_perf — a host-side concurrency/budget law. SOURCE (incoai/splash @ cabbad27, Apache-2.0, T0 byte-verified). THE LAW IN-SOURCE (runtime/engine/KvPageTier.hpp:32, verbatim): 'that one kind never starves another and reclaim always keeps a quarter' — note the staged line said 'reclaim always keeps a quarter' and the source comment's reclaim share IS the whole limit (share(): Reclaim → writeLimit_, Persist → max(1, writeLimit_/4), Spill → max(1, writeLimit_/2), :217-225 byte-verified; the comment's 'quarter' binds the PERSIST share and the reclaim-keeps-room posture, the fixture pins the code shape); kWrites = 64 (:67 'static constexpr uint32_t kWrites = 64'); canDemote checks 'writes_.size() < writeLimit_ && classWrites_[write] < share(write) && writable()' (:227-231) — BOTH the class share and the total; the tier-stacking sibling KvTier.hpp:37 'flight (KvPageTier), so that one kind never starves another'. REGIME: a bounded in-flight write budget shared by classes of different urgency (reclaim/persist/spill, or compaction/wal/cold-tier). ANTI-REGIME: single-class write paths (no flood to partition against); unbounded budgets (starvation needs a shared finite budget); classes whose correctness REQUIRES strict FIFO across classes. ADJUDICATIONS: reserve-then-commit-capacity-accounting (entries_58, B324) owns the ADVERTISE-THEN-MEASURE capacity ledger for in-flight writes of approximately-known size — this owns the CLASS-SHARE partition of the budget (who may hold how many slots), the ledger rule's orthogonality both directions (reserve/commit without shares still starves; shares without a ledger still over-advertises); slow-consumer-latest-value-single-slot (entries_70, B345) owns latest-wins COALESCING for a slow consumer — this owns multi-writer slot quotas (coalescing shrinks demand, quotas partition capacity); fanout-first-error-leaves-siblings-running (entries_64, B338) owns cancellation on first error — unrelated axis, ruled out. FIXTURE (b358_fixtures K4): at limit 64 a 200-write spill flood admits exactly 32, persist still admits, reclaim always admits, the total still binds at 64, and a limit-2 budget admits one of each class (the reserved minimum). Cite: @ cabbad27 — runtime/engine/KvPageTier.hpp:32,67,217-231; runtime/engine/KvTier.hpp:37. Batch 358 / Plan 369 / Research 345 (lane B #4).".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -271,7 +271,7 @@ impl Tier {
             rule_id: "spin-keep-awake-checked-capability-degrade-loud".to_string(),
             name: "a clock-holding spin whose memory scope the platform's public headers lack is built as a SEPARATE artifact, and before the first command relying on it the backend CHECKS the spin actually observes the CPU's end signal — without the artifact, or on a failed check, the steps run without the spin behind a loud warning; never silently skipped".to_string(),
             category: "thermal".to_string(),
-            buggy_code: r"// NAIVE A: the spin is wired unconditionally from a header constant —
+            buggy_code: r#"// NAIVE A: the spin is wired unconditionally from a header constant —
 // on the platforms where the scope does not compile or does not see
 // the writer's end flag, the GPU spins PAST the CPU's end (a hang at
 // best). NAIVE B: the spin is silently #ifdef'd out where the header
@@ -281,7 +281,7 @@ fn arm_spin(built: bool) -> Spin {
     // trusted: if it compiled, it works (NAIVE A)
     // or: silently absent when it did not (NAIVE B)
     if built { Spin::Spinning } else { Spin::Absent }
-}".to_string(),
+}"#.to_string(),
             fixed_code: r#"// REMEDY: the spin builds as its OWN artifact; before the first
 // command relying on it, run a round-trip probe — does the spin
 // OBSERVE the CPU's end flag through its scope? Armed only on a

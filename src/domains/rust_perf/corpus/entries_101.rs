@@ -91,7 +91,7 @@ fn r1_membership_set_inline_words() -> PerfRule {
         rule_id: "membership-set-inline-words-tier-promote-at-seventeenth".to_string(),
         name,
         category: "layout".to_string(),
-        buggy_code: r"use std::collections::HashSet;
+        buggy_code: r#"use std::collections::HashSet;
 
 // NAIVE: every per-entity word set is a heap HashSet even when the
 // entity's whole vocabulary is three words — allocation + hash + probe
@@ -113,9 +113,9 @@ impl WordSet {
 
 fn census(sets: &[WordSet]) -> usize {
     sets.iter().filter(|s| s.holds(7)).count()
-}"
+}"#
         .to_string(),
-        fixed_code: r"// FIXED: the tiered word set — 16 words inline, a branch-free
+        fixed_code: r#"// FIXED: the tiered word set — 16 words inline, a branch-free
 // 16-lane mask probe (fixed trip count, unused lanes MASKED not
 // sentinel-compared), one upward promotion at the 17th to a
 // presized-32 table, hasher fixed at construction, never a demotion.
@@ -202,7 +202,7 @@ fn inline_contains(slots: &[u64; INLINE_WORDS], len: u8, word: u64) -> bool {
 
 fn census(sets: &[WordSet]) -> usize {
     sets.iter().filter(|s| s.holds(7)).count()
-}"
+}"#
         .to_string(),
         context_notes: Some(notes),
         #[cfg(feature = "rust_perf_bench")]
@@ -222,7 +222,7 @@ fn census(sets: &[WordSet]) -> usize {
 fn membership_inline_words_bench_spec() -> crate::domains::rust_perf::bench::BenchSpec {
     crate::domains::rust_perf::bench::BenchSpec {
         sizes: vec![4, 16, 17],
-        harness: r"
+        harness: r#"
 use std::collections::HashSet;
 use std::hash::{BuildHasherDefault, DefaultHasher, Hasher};
 
@@ -323,7 +323,7 @@ pub fn run_fixed(input: &Input) {
     debug_assert_eq!(hits, input.expected);
     std::hint::black_box(hits);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -339,7 +339,7 @@ fn r2_torn_tail_trim_atomic_replacement() -> PerfRule {
         rule_id: "torn-tail-trim-atomic-replacement-never-truncate-in-place".to_string(),
         name,
         category: "io".to_string(),
-        buggy_code: r"// NAIVE: trim the torn tail by truncating the log in place — the
+        buggy_code: r#"// NAIVE: trim the torn tail by truncating the log in place — the
 // truncate is one call, what could go wrong?
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom};
@@ -359,7 +359,7 @@ fn committed_bytes_after(path: &str) -> std::io::Result<Vec<u8>> {
     let mut buf = Vec::new();
     f.read_to_end(&mut buf)?;
     Ok(buf)
-}"
+}"#
         .to_string(),
         fixed_code: r#"// FIXED: copy the intact prefix into an atomic replacement. The
 // source handle is scoped INSIDE the producer (closed before the
@@ -556,7 +556,7 @@ fn r4_group_flush_barrier_latch() -> PerfRule {
         rule_id: "group-flush-barrier-latch-skip-synced-segment-barrier".to_string(),
         name,
         category: "io".to_string(),
-        buggy_code: r"// NAIVE: every path barriers unconditionally — the rotation's tail
+        buggy_code: r#"// NAIVE: every path barriers unconditionally — the rotation's tail
 // barrier fires even when the group flush synced the same bytes a
 // microsecond ago. Two barriers per flush, one of them pure latency.
 struct Wal {
@@ -605,9 +605,9 @@ impl LogFile {
     fn sync_header(&mut self) -> std::io::Result<()> {
         self.inner.sync_all()
     }
-}"
+}"#
         .to_string(),
-        fixed_code: r"// FIXED: the synced latch — cleared at append, set at every sync
+        fixed_code: r#"// FIXED: the synced latch — cleared at append, set at every sync
 // (non-durable backends are always-synced), read by the rotation
 // tail. ONE barrier per group flush; the failed barrier poisons.
 struct Wal {
@@ -684,7 +684,7 @@ impl LogFile {
     fn sync_header(&mut self) -> std::io::Result<()> {
         self.inner.sync_all()
     }
-}"
+}"#
         .to_string(),
         context_notes: Some(notes),
         #[cfg(feature = "rust_perf_bench")]
@@ -707,7 +707,7 @@ fn r5_hasher_choice_by_key_provenance() -> PerfRule {
         rule_id: "hasher-choice-by-key-provenance-not-habit".to_string(),
         name,
         category: "complexity".to_string(),
-        buggy_code: r"use std::collections::HashMap;
+        buggy_code: r#"use std::collections::HashMap;
 use std::collections::hash_map::RandomState;
 
 // NAIVE: every table gets its hasher by habit — the default per-table
@@ -730,9 +730,9 @@ fn build_tables(ids: Vec<(u64, u32)>, wire: Vec<(String, u32)>) -> (Table, Table
     }
     let _ = std::marker::PhantomData::<RandomState>;
     (Table::EngineIds(t1), Table::WireStrings(t2))
-}"
+}"#
         .to_string(),
-        fixed_code: r"use std::collections::HashMap;
+        fixed_code: r#"use std::collections::HashMap;
 use std::sync::OnceLock;
 
 // FIXED: the hasher seam — pick by who can choose the key. Engine
@@ -792,7 +792,7 @@ fn insert_by_provenance<K, V>(
             Ok(())
         }
     }
-}"
+}"#
         .to_string(),
         context_notes: Some(notes),
         #[cfg(feature = "rust_perf_bench")]
@@ -811,7 +811,7 @@ fn r6_checkpoint_coalesce_rewrite_units() -> PerfRule {
         rule_id: "checkpoint-coalesce-rewrite-units-anti-oscillation-manifest-bound".to_string(),
         name,
         category: "io".to_string(),
-        buggy_code: r"// NAIVE: each dirty id range rewrites against ITS OWN previous part
+        buggy_code: r#"// NAIVE: each dirty id range rewrites against ITS OWN previous part
 // file, and any two adjacent dirty slots merge unconditionally — two
 // halves that TOGETHER miss the file envelope merge anyway, the write
 // halves them again at the envelope fallback, and every checkpoint
@@ -848,9 +848,9 @@ fn encodes_per_checkpoint(plan: &[(i64, i64)], files: &[ShardFile]) -> usize {
         .filter(|&(lo, hi)| files.iter().any(|f| f.id_range.0 >= *lo && f.id_range.1 <= *hi))
         .count()
 }
-"
+"#
         .to_string(),
-        fixed_code: r"// FIXED: rewrite units — a dirty seed absorbs neighboring slots while
+        fixed_code: r#"// FIXED: rewrite units — a dirty seed absorbs neighboring slots while
 // the id width stays inside the window bound AND the merged parts'
 // rows/bytes stay inside one file's envelope. The bounds are checked
 // FIRST so an unjoinable slot is never measured; the manifest-bound
@@ -921,7 +921,7 @@ fn encodes_per_checkpoint(plan: &[(i64, i64)], files: &[ShardFile]) -> usize {
         .filter(|&(lo, hi)| files.iter().any(|f| f.id_range.0 >= *lo && f.id_range.1 <= *hi))
         .count()
 }
-"
+"#
         .to_string(),
         context_notes: Some(notes),
         #[cfg(feature = "rust_perf_bench")]

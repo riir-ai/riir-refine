@@ -1,4 +1,4 @@
-//! Batch 415 `rust_perf` fixture preflight — the WAL valve rule
+//! Batch 415 rust_perf fixture preflight — the WAL valve rule
 //! (Plan 396 / Research 430 + the staged Plan 385 / Research 418 authoring)
 //! as ONE standalone file (1 rule, 4 arms). Original plain-Rust valve state
 //! machine — NO SQLite dep (the corpus convention; the engines' laws

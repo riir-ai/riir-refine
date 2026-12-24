@@ -23,7 +23,7 @@
 //!   slot refuses; (c) the epoch arm: two registries hold distinct
 //!   namespaces from one atomic counter; a cross-release refuses
 //!   Foreign; (d) the exhaustion arm (F4's micro-face): the serial at
-//!   `u64::MAX` refuses with typed Capacity — never a wrap; the epoch
+//!   u64::MAX refuses with typed Capacity — never a wrap; the epoch
 //!   counter's checked update refuses the same way.
 //! - R5 `device-live-resource-no-freeing-drop-quiescence-close`:
 //!   (a) the WHEN-TO-LEAK arm (the law): a device-live resource with NO
@@ -40,10 +40,10 @@
 //!   (a) the cast arm (the bug): a struct-ptr decode of an untrusted
 //!   buffer trusts the LAYOUT — a field moved by a version bump decodes
 //!   plausible garbage; the same path's would-touch arithmetic reads
-//!   `size_of` bytes regardless of the buffer's length (the OOB hazard,
+//!   size_of bytes regardless of the buffer's length (the OOB hazard,
 //!   demonstrated WITHOUT an actual OOB read); (b) the fixed decode:
 //!   exact-length check (short/long refuse typed), fieldwise
-//!   `from_le_bytes` (byte-exact), pointer-shaped fields stay opaque
+//!   from_le_bytes (byte-exact), pointer-shaped fields stay opaque
 //!   integers (a handle decodes as a number; the FIXED arm carries no
 //!   unsafe — asserted by the arm's own body); (c) the round-trip arm:
 //!   encode(decode(x)) == x and encode writes exactly SIZE bytes over a
@@ -469,7 +469,7 @@ impl Packet {
 }
 
 /// The buggy decode: a struct-ptr cast. The struct's repr(C) image is 16
-/// bytes (handle got widened) and the cast reads `size_of` bytes with no
+/// bytes (handle got widened) and the cast reads size_of bytes with no
 /// length question.
 #[repr(C)]
 #[derive(Clone, Copy)]

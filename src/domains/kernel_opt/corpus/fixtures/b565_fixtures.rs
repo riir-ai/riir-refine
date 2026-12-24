@@ -1,4 +1,4 @@
-//! Batch 565 kernel fixtures, Plan 588 / Research 594 (the `NeuralSplice`
+//! Batch 565 kernel fixtures, Plan 588 / Research 594 (the NeuralSplice
 //! batch). Original std-only models of the mined laws at 149dc4d1. Run with
 //! rustc --edition 2021, with and without -O, zero warnings both postures.
 //!
@@ -6,10 +6,10 @@
 //! - `f565_r4` — the capability-delegation refusal (rule): probe the
 //!   engine's live native-speculation status, delegate, never stack two
 //!   drafters; fails-open probe; once-per-endpoint outcome cache.
-//! - `f565_r5` — FACE on `gpu_10`'s decayed-frequency rule: the heat-EMA
+//! - `f565_r5` — FACE on gpu_10's decayed-frequency rule: the heat-EMA
 //!   REPLAN shape (residency permutation, bytes never move; relative-gain
 //!   + min-steps hysteresis; the ACTIVE plan re-scored against the current
-//!     EMA so staleness is measurable).
+//!   EMA so staleness is measurable).
 
 // ── R4: capability delegation refuses double speculation ────────────────
 
@@ -93,7 +93,7 @@ impl Compositor {
         }
     }
 
-    /// `delegate_speculation` = native spec evidence present.
+    /// delegate_speculation = native spec evidence present.
     fn delegate_speculation(&self) -> bool {
         self.probe.native_speculation == Some(true) || !self.probe.mechanisms.is_empty()
     }

@@ -1,6 +1,6 @@
-//! Batch 482 `rust_perf` fixture preflight — the `prometheus/client_rust`
+//! Batch 482 rust_perf fixture preflight — the prometheus/client_rust
 //! metrics-client distill (Plan 461 / Research 495). Source:
-//! `prometheus/client_rust` @
+//! prometheus/client_rust @
 //! `d363408a0bb780765e9e9f32a75bba0c3e51500a` (dual Apache-2.0/MIT;
 //! T0 shallow clone 2026-12-10, HEAD == pin verified). ORIGINAL MODELS
 //! ONLY — every LAW re-authored here as a neutral std-only model, never
@@ -14,22 +14,22 @@
 #![allow(dead_code)]
 //!
 //! Arms (the four-arm discipline per rule):
-//! - `f482_r1a`  the last-writer-wins IDENTITY arm: the `HashMap` model and
+//! - f482_r1a  the last-writer-wins IDENTITY arm: the HashMap model and
 //!   the slot-vector model agree on every observable — at most ONE live
 //!   exemplar per bucket, the last observation's exemplar survives.
-//! - `f482_r1b`  the bounded-store arm: the store can never exceed
-//!   `buckets.len()` keys regardless of observation count (the map is
+//! - f482_r1b  the bounded-store arm: the store can never exceed
+//!   buckets.len() keys regardless of observation count (the map is
 //!   bucket-count-bounded; the pre-sized slot vector is complete — no
 //!   growth path exists to optimize).
-//! - `f482_r1c`  the encode-walk arm: the slot vector serves the same
+//! - f482_r1c  the encode-walk arm: the slot vector serves the same
 //!   (bucket-index, exemplar) pairs the map serves, already in bucket
 //!   order (the map model needs a sort to match).
-//! - `f482_r1d`  the tamper: a store keyed by something OTHER than the
+//! - f482_r1d  the tamper: a store keyed by something OTHER than the
 //!   bucket index (the label set) grows without bound and changes the
 //!   observable (multiple exemplars per bucket) — the bucket-keyed
 //!   bound is the load-bearing property, and the label-set-keyed twin
 //!   is the anti-regime the rule names.
-//! - `f482_r1e`  the lock-scope arm: the split model's fast path — an
+//! - f482_r1e  the lock-scope arm: the split model's fast path — an
 //!   observation with no exemplar payload NEVER takes the exemplar
 //!   lock, while the incumbent shape takes the outer write lock on
 //!   EVERY observation (the C1 dominant cost, pinned behaviorally by
@@ -45,7 +45,7 @@ mod r1 {
         pub value: f64,
     }
 
-    /// THE INCUMBENT MODEL: one `HashMap` keyed by bucket index,
+    /// THE INCUMBENT MODEL: one HashMap keyed by bucket index,
     /// last-writer-wins (insert replaces).
     #[derive(Debug, Default)]
     pub struct MapStore {
@@ -106,7 +106,7 @@ mod r1 {
     }
 
     /// THE TAMPER MODEL: keyed by the LABEL SET (the unbounded key
-    /// domain — the `CounterWithExemplars` twin's shape) instead of the
+    /// domain — the CounterWithExemplars twin's shape) instead of the
     /// bucket index: multiple exemplars per bucket survive, the store
     /// grows with observations.
     #[derive(Debug, Default)]
@@ -133,7 +133,7 @@ mod r1 {
         }
     }
 
-    /// THE LOCK MODELS for `f482_r1e`: a counting lock — every acquire
+    /// THE LOCK MODELS for f482_r1e: a counting lock — every acquire
     /// is recorded, so the fixture can pin HOW MANY locks each shape
     /// takes per observation.
     #[derive(Default)]
@@ -172,12 +172,6 @@ mod r1 {
         }
     }
 
-    impl Default for IncumbentShape {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-
     /// THE SPLIT SHAPE: the counters' lock for the hot path; the
     /// exemplar cell touched ONLY when a payload arrived.
     pub struct SplitShape {
@@ -197,12 +191,6 @@ mod r1 {
             if exemplar.is_some() {
                 self.exemplar_lock.acquire();
             }
-        }
-    }
-
-    impl Default for SplitShape {
-        fn default() -> Self {
-            Self::new()
         }
     }
 }

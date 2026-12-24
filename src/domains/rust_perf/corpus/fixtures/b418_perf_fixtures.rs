@@ -1,4 +1,4 @@
-//! Batch 418 `rust_perf` fixture preflight — the tunazip exact-numerics
+//! Batch 418 rust_perf fixture preflight — the tunazip exact-numerics
 //! transcription batch (Plan 414 / Research 449). Original plain-Rust
 //! syntheses — the mechanisms' LAWS transcribed, never upstream code (the
 //! corpus convention). Pin 571509687de3bd7301af0f79d75893b3e83d2417 (tip
@@ -27,7 +27,7 @@
 //!   a benign well-scaled row stays inside the derived envelope
 //!   (4*sqrt(n)*2^-(B+1)); the source's own 1e-6 det-vs-float tolerance is
 //!   cited as PROVENANCE in the entry, never a bar here.
-//! - F5 (the int64 overflow budget): bits = min(40, 62 - `ceil_log2(terms`))
+//! - F5 (the int64 overflow budget): bits = min(40, 62 - ceil_log2(terms))
 //!   pinned at terms in {4, 2^20, 2^24}; the narrowing is LOSSY (a 40-bit
 //!   significand changes at the 38-bit budget); the int64 accumulation of
 //!   the quantized integers over 2^24 terms is exact (i128-equal) and
@@ -65,13 +65,13 @@ fn pow2(e: i32) -> f64 {
 }
 
 /// The row's shared power-of-two scale pair: scale lifts the peak to the
-/// B-bit grid, inverse restores it. (fixed.py `peak_scales/quantize` shape.)
+/// B-bit grid, inverse restores it. (fixed.py peak_scales/quantize shape.)
 fn scale_pair(row: &[f64]) -> (f64, f64) {
     let e = peak_exponent(row);
     (pow2(B - e), pow2(e - B))
 }
 
-/// `grid_round`: quantize to the B-bit grid under the shared scale, restore.
+/// grid_round: quantize to the B-bit grid under the shared scale, restore.
 fn grid_round(x: f64, scale: f64, inverse: f64) -> f64 {
     (x * scale).round_ties_even() * inverse
 }
@@ -237,7 +237,7 @@ impl Xs {
         x ^= x << 25;
         x ^= x >> 27;
         self.0 = x;
-        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
+        x.wrapping_mul(0x2545F4914F6CDD1D)
     }
     fn unit(&mut self) -> f64 {
         ((self.next() >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 2.0
@@ -465,9 +465,9 @@ fn fixture_f4() {
 
 // ══════════════ F5 — the int64 overflow budget ══════════════
 
-/// bits = `min(SUM_FRACTION_BITS`, `INT64_SUM_BITS` - `ceil_log2(terms`)) —
-/// the source spells it (terms - `1).bit_length()` (Python); in Rust:
-/// 64 - (terms - `1).leading_zeros()` (the same floor(log2)+1 value).
+/// bits = min(SUM_FRACTION_BITS, INT64_SUM_BITS - ceil_log2(terms)) —
+/// the source spells it (terms - 1).bit_length() (Python); in Rust:
+/// 64 - (terms - 1).leading_zeros() (the same floor(log2)+1 value).
 fn int64_sum_bits(terms: u64) -> i32 {
     SUM_FRACTION_BITS.min(INT64_SUM_BITS - (64 - (terms - 1).leading_zeros()) as i32)
 }

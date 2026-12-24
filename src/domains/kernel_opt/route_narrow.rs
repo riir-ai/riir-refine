@@ -350,9 +350,8 @@ mod tests {
     /// A few REAL rule ids across three categories (the first of each) —
     /// `expert_for_rule` must resolve them for the partition to bite.
     fn seed_patterns() -> Vec<(String, String)> {
-        let cap_iter = [0_usize, 1, 5];
-        let mut out = Vec::with_capacity(cap_iter.len());
-        for expert in cap_iter {
+        let mut out = Vec::new();
+        for expert in [0_usize, 1, 5] {
             let rules = KernelExpertRouter::rules_for_expert(expert);
             let id = rules.first().expect("category has rules").to_string();
             let text = format!(

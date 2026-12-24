@@ -64,8 +64,10 @@ fn walk_items(items: &[Item], source: &str, edits: &mut Vec<SourceEdit>) {
                     }
                 }
             }
-            Item::Mod(m) if let Some((_, inner)) = &m.content => {
-                walk_items(inner, source, edits);
+            Item::Mod(m) => {
+                if let Some((_, inner)) = &m.content {
+                    walk_items(inner, source, edits);
+                }
             }
             _ => {}
         }

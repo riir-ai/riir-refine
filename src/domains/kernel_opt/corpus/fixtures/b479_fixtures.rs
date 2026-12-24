@@ -1,4 +1,4 @@
-//! Batch 479 `kernel_opt` fixture preflight — the nefon serving-engine
+//! Batch 479 kernel_opt fixture preflight — the nefon serving-engine
 //! distill (Plan 458 / Research 492; the batch gate session
 //! `14ef809a` AGREE-r1 with the R1/R4' fixture conditions folded).
 //! Source: catonooka/nefon @
@@ -24,52 +24,52 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `closed-form-jump-step-gates-c-token-delta-recurrence`):
-//! - `f479_r1a` THE IDENTITY ARM: `c_eff` = 1.0 is bit-exact against one
+//! - f479_r1a THE IDENTITY ARM: c_eff = 1.0 is bit-exact against one
 //!   sequential update.
-//! - `f479_r1b` THE COARSE JUMP: `c_eff` = C under constant (k, v) tracks
+//! - f479_r1b THE COARSE JUMP: c_eff = C under constant (k, v) tracks
 //!   the C-step reference inside the stated tolerance (NOT bit-identity
 //!   — the powf form vs repeated multiplies).
-//! - `f479_r1c` THE TRUNCATION BOUNDARY: one boundary constant decides
+//! - f479_r1c THE TRUNCATION BOUNDARY: one boundary constant decides
 //!   identity vs coarse on the same kernel shape.
-//! - `f479_r1d` THE SATURATION GUARD: the (1 - beta) floor keeps the
+//! - f479_r1d THE SATURATION GUARD: the (1 - beta) floor keeps the
 //!   jump finite.
-//! - `f479_r1e` THE OP-COUNT AXIS: C sequential rank-1 updates vs one
+//! - f479_r1e THE OP-COUNT AXIS: C sequential rank-1 updates vs one
 //!   fused step.
 //!
 //! Arms (R2' `dual-slot-recurrence-state-replay-ring-partial-accept`):
-//! - `f479_r2a` THE FULL-ACCEPT SWAP: zero bytes moved; the working
+//! - f479_r2a THE FULL-ACCEPT SWAP: zero bytes moved; the working
 //!   state becomes committed.
-//! - `f479_r2b` THE PARTIAL-ACCEPT REPLAY: k scalar folds vs k layer
+//! - f479_r2b THE PARTIAL-ACCEPT REPLAY: k scalar folds vs k layer
 //!   forwards — replay is cheaper.
-//! - `f479_r2c` THE TAMPER: an uncaptured partial accept refuses.
+//! - f479_r2c THE TAMPER: an uncaptured partial accept refuses.
 //!
 //! Arms (R3' `zero-kv-cross-attention-drafter-shares-target-cache`):
-//! - `f479_r3a` ZERO OWN ROWS: the shared drafter's footprint is zero
+//! - f479_r3a ZERO OWN ROWS: the shared drafter's footprint is zero
 //!   and constant.
-//! - `f479_r3b` THE TAP READ: base + ord * stride, exactly one slab.
-//! - `f479_r3c` THE OUT-OF-RANGE TAP: refuses, never reads noise.
+//! - f479_r3b THE TAP READ: base + ord * stride, exactly one slab.
+//! - f479_r3c THE OUT-OF-RANGE TAP: refuses, never reads noise.
 //!
 //! Arms (R4' `topk-before-softmax-renorm-identity`):
-//! - `f479_r4a` SELECTION-SET IDENTITY: both arms pick the identical set
+//! - f479_r4a SELECTION-SET IDENTITY: both arms pick the identical set
 //!   under strict first-index ties.
-//! - `f479_r4b` THE F32 TOLERANCE: weights within 1e-6 relative — NOT
+//! - f479_r4b THE F32 TOLERANCE: weights within 1e-6 relative — NOT
 //!   bit-identity (the gate condition: the arms differ by one
 //!   division's rounding).
-//! - `f479_r4c` THE EXPF COUNT: 256 vs 8.
+//! - f479_r4c THE EXPF COUNT: 256 vs 8.
 //!
 //! Arms (R5' `epilogue-transform-block-aligned-tile-geometry`):
-//! - `f479_r5a` THE ALIGNED TILE: BN == transform block -> zero
+//! - f479_r5a THE ALIGNED TILE: BN == transform block -> zero
 //!   cross-tile gathers, zero added smem (union overlay).
-//! - `f479_r5b` THE MISALIGNED TILE: gathers counted.
-//! - `f479_r5c` THE SPLIT-K REFUSAL: partials never see the transform.
+//! - f479_r5b THE MISALIGNED TILE: gathers counted.
+//! - f479_r5c THE SPLIT-K REFUSAL: partials never see the transform.
 //!
 //! Arms (R6' `mapped-host-kv-capacity-tier-zero-copy`):
-//! - `f479_r6a` THE ALIGNMENT LADDER: raw sizes round up to whole
+//! - f479_r6a THE ALIGNMENT LADDER: raw sizes round up to whole
 //!   hugepage multiples; exact multiples unchanged.
-//! - `f479_r6b` THE STRICT REFUSAL: names the remedy (`vm.nr_hugepages`).
-//! - `f479_r6c` THE ZERO-COPY BRANCH: tier tokens at tok - `vram_cap`,
+//! - f479_r6b THE STRICT REFUSAL: names the remedy (vm.nr_hugepages).
+//! - f479_r6c THE ZERO-COPY BRANCH: tier tokens at tok - vram_cap,
 //!   device tokens untouched, zero copies.
-//! - `f479_r6d` THE ANTI-REGIME: the copy-per-access posture pays one
+//! - f479_r6d THE ANTI-REGIME: the copy-per-access posture pays one
 //!   copy per read (the contrast the mapped tier deletes).
 
 #[allow(dead_code)]

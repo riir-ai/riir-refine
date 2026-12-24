@@ -1,9 +1,9 @@
 //! Batch 561 — the 12-17 delta sweep remainder fixture preflight
 //! (Plan 576 / Research 583). Two rules, one cross-domain file (the
 //! B557 convention):
-//!   - `kernel_opt` `indirect-encoder-primed-per-pipeline-threadgroup-pair`
+//!   - kernel_opt `indirect-encoder-primed-per-pipeline-threadgroup-pair`
 //!     (cubecl `d03b432` #2524, MIT OR Apache-2.0) — arms f561_r1a/b/c.
-//!   - `rust_perf` `phase-keyed-inclusive-interval-scratch-plan`
+//!   - rust_perf `phase-keyed-inclusive-interval-scratch-plan`
 //!     (tensorfold `f224f547`, Apache-2.0) — arms f561_r2a..f.
 //!
 //! ORIGINAL MODELS ONLY — the laws re-authored as neutral std-only
@@ -14,40 +14,40 @@
 //!   rustc --edition 2021 -O b561_fixtures.rs && ./b561_fixtures
 //!
 //! Arms:
-//! `f561_r1a`  the unprimed-replay fault model: an encoder that never
+//! f561_r1a  the unprimed-replay fault model: an encoder that never
 //!           observed an ICB's pipelines budgets from its own
 //!           observation (zero) — the first high-footprint pipeline
 //!           faults at replay, exactly the kIOGPUCommandBufferCallbackErrorHang
 //!           class.
-//! `f561_r1b`  priming per UNIQUE (pipeline, threadgroup) pair budgets
+//! f561_r1b  priming per UNIQUE (pipeline, threadgroup) pair budgets
 //!           every pipeline: after priming, every replayed pipeline's
 //!           footprint is within the encoder's observed budget; the
 //!           zero-grid dispatch executes ZERO threadgroups (work
 //!           counter unchanged); every primer's bindings cover its
 //!           pipeline's slots.
-//! `f561_r1c`  the primer-key dedup: five dispatches over two unique
+//! f561_r1c  the primer-key dedup: five dispatches over two unique
 //!           pairs produce exactly two primers; a same-pair duplicate
 //!           adds nothing.
-//! `f561_r2a`  the pack: six transients with disjoint-in-part lifetimes
+//! f561_r2a  the pack: six transients with disjoint-in-part lifetimes
 //!           pack to a peak strictly below the separate sum (the
 //!           pack-vs-separate ratio asserted >= 1.5x), the validator
 //!           accepts, and the plan is byte-deterministic across runs.
-//! `f561_r2b`  the live-alias refusal: two transients whose intervals
+//! f561_r2b  the live-alias refusal: two transients whose intervals
 //!           INTERSECT must never share bytes — a planted aliasing
 //!           plan is rejected by the validator (named error), while
 //!           the planner itself never emits one.
-//! `f561_r2c`  the alignment laws: a non-power-of-two alignment refuses;
+//! f561_r2c  the alignment laws: a non-power-of-two alignment refuses;
 //!           a misaligned offset refuses; a power-of-two alignment
 //!           with a misaligned base packs the NEXT aligned address.
-//! `f561_r2d`  the inclusive-endpoint law: A [2,3] is read at phase 3
+//! f561_r2d  the inclusive-endpoint law: A [2,3] is read at phase 3
 //!           by the same launch that first writes B [3,3] — the
 //!           intervals intersect (a.first <= b.last && b.first <=
 //!           a.last) so they never share bytes, even though a
 //!           HALF-OPEN reading would call them disjoint.
-//! `f561_r2e`  the zero-byte descriptor: an inactive transient (bytes
+//! f561_r2e  the zero-byte descriptor: an inactive transient (bytes
 //!           == 0, e.g. the dense-only views the sparse gate omits)
 //!           consumes no space and moves no peak.
-//! `f561_r2f`  trace retention widens intervals: retaining through the
+//! f561_r2f  trace retention widens intervals: retaining through the
 //!           last phase raises the peak, never breaks the plan — the
 //!           widened layout still validates.
 
@@ -91,7 +91,7 @@ struct Dispatch {
 
 #[derive(Default)]
 struct Encoder {
-    /// Footprints the encoder has OBSERVED via `set_pipeline`.
+    /// Footprints the encoder has OBSERVED via set_pipeline.
     observed: Vec<(usize, u32)>,
     /// Threadgroups actually executed (the zero-grid executes none).
     executed_threadgroups: u64,
@@ -111,7 +111,9 @@ impl Encoder {
     fn observed_budget(&self, id: usize) -> u32 {
         self.observed
             .iter()
-            .find(|(i, _)| *i == id).map_or(0, |(_, f)| *f)
+            .find(|(i, _)| *i == id)
+            .map(|(_, f)| *f)
+            .unwrap_or(0)
     }
     /// The replay fault: a pipeline runs whose footprint exceeds every
     /// budget the encoder observed for it.

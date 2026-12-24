@@ -1,11 +1,11 @@
-//! Batch 374 `rust_perf` fixture preflight — the laya 0.5.0-surface re-distill
+//! Batch 374 rust_perf fixture preflight — the laya 0.5.0-surface re-distill
 //! (Plan 390 / Research 425): `NandhaKishorM/laya`
 //! @ `416dd9ed20da2d43fc40e23712e9adceefabf634` (Apache-2.0; the pin is 2
 //! commits past the v0.5.0 tag — the research note's "0.4.35" label was the
 //! stale spelling, corrected in the T0 landing record). ORIGINAL plain-Rust
 //! reproductions — zero repo source pasted (the MECHANISMS are re-authored
 //! with our own constants and model harnesses; the source quotes stay in
-//! the corpus `context_notes`). Compiled AND executed BEFORE entry (the
+//! the corpus context_notes). Compiled AND executed BEFORE entry (the
 //! b363..b372 pre-entry discipline):
 //! `rustc --edition 2021 --test b374_fixtures.rs && ./b374_fixtures`
 //!
@@ -13,7 +13,7 @@
 //! - F1 `batch-mixed-length-pads-to-longest-group-by-length` (BENCHABLE —
 //!   the GOAT lead): a model batched pass pads every row of a pass to the
 //!   pass's longest row and folds REAL padded work (fill + fold over
-//!   [`0..pass_max`]); the ungated arm cuts chunks in input order over a
+//!   [0..pass_max]); the ungated arm cuts chunks in input order over a
 //!   MIXED-length distribution, the grouped arm stable-sorts by row
 //!   length within a BOUNDED 8-chunk lookahead and restores results to
 //!   input order — per-row results BIT-IDENTICAL between arms (pad
@@ -63,7 +63,7 @@ struct Row {
 /// One batched pass: pads every row to `pass_max` (zero fill), then folds
 /// Σ v² over the padded width — the pad contributes 0, so the PER-ROW
 /// result is independent of how wide the pass padded (the bit-identity
-/// premise), while the WORK (elements touched) is rows × `pass_max`.
+/// premise), while the WORK (elements touched) is rows × pass_max.
 fn fold_padded(row: &[u64], pass_max: usize, padded_touched: &mut u64) -> u64 {
     let mut acc = 0u64;
     for i in 0..pass_max {
@@ -317,12 +317,14 @@ fn f1_grouped_results_bit_identical_and_pad_census_shrinks() {
     // the work axis: strictly less padded work on the mixed distribution
     assert!(
         grouped_padded < ungated_padded,
-        "grouped padded work {grouped_padded} must be below ungated {ungated_padded}"
+        "grouped padded work {} must be below ungated {}",
+        grouped_padded,
+        ungated_padded
     );
     // and the cut is material on the bimodal+tail shape (≥ 25% here;
     // the GOAT cell prices the wall separately at the registered sizes)
     let cut = 1.0 - (grouped_padded as f64 / ungated_padded as f64);
-    assert!(cut > 0.25, "expected a material pad cut, got {cut:.3}");
+    assert!(cut > 0.25, "expected a material pad cut, got {:.3}", cut);
 }
 
 #[test]
@@ -387,8 +389,8 @@ fn f2_per_shape_buckets_hit_their_targets_flat_cut_misses_in_opposite_directions
     // per-shape buckets: each shape's threshold tuned to ITS
     // distribution (the bucket table's whole point).
     let mut buckets = HashMap::new();
-    buckets.insert("choice:3-5".to_string(), 0.6f64);
-    buckets.insert("choice:11+".to_string(), 0.9f64);
+    buckets.insert("choice:3-5".to_string(), 0.60f64);
+    buckets.insert("choice:11+".to_string(), 0.90f64);
     buckets.insert("default".to_string(), 0.8f64);
 
     let abstain = |confs: &[f64], q, k, t: &HashMap<String, f64>| -> (usize, Vec<Outcome>) {
@@ -430,14 +432,14 @@ fn f2_per_shape_buckets_hit_their_targets_flat_cut_misses_in_opposite_directions
     // tuned for A it passes nearly all of B (abstains ~0); tuned for B
     // it abstains nearly all of A. The ordering-flip premise.
     let mut flat_for_a = HashMap::new();
-    flat_for_a.insert("default".to_string(), 0.6f64);
+    flat_for_a.insert("default".to_string(), 0.60f64);
     let (flat_b_abst_under_a, _) = abstain(&shape_b, QType::Choice, 20, &flat_for_a);
     assert!(
         flat_b_abst_under_a as f64 / (shape_b.len() as f64) < 0.05,
         "a flat cut tuned for the low-mean shape must over-pass the high-mean shape"
     );
     let mut flat_for_b = HashMap::new();
-    flat_for_b.insert("default".to_string(), 0.9f64);
+    flat_for_b.insert("default".to_string(), 0.90f64);
     let (flat_a_abst_under_b, _) = abstain(&shape_a, QType::Choice, 3, &flat_for_b);
     assert!(
         flat_a_abst_under_b as f64 / (shape_a.len() as f64) > 0.95,
@@ -568,7 +570,9 @@ fn f4_cap_based_room_truncates_constructed_room_does_not() {
     let fitted = state_tokens_fitted(state_len, built_room);
     assert!(
         fitted < state_len,
-        "the cap-sized state must truncate against the built head ({fitted} < {state_len})"
+        "the cap-sized state must truncate against the built head ({} < {})",
+        fitted,
+        state_len
     );
 
     // the fixed arm: size the state from the CONSTRUCTED room — nothing

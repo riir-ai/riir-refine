@@ -1,6 +1,6 @@
 # Batch — trajectdb scoped distill (edge/agent modules)
 
-**Status:** OPEN — batch number allocates at claim; verdict gate session `f198f1df-0415-4384-8774-7029a0461afb` r1 REVISE folded → r2 (see `.research/602_trajectdb_vibe_trace_distill.md`)
+**Status:** OPEN — batch number allocates at claim; verdict gate session `f198f1df-0415-4384-8774-7029a0461afb` r1 REVISE folded → r2 (see `.research/596_trajectdb_vibe_trace_distill.md`)
 
 Source: github.com/future-agi/trajectdb @ `9b7ff1a96ddf279cfa58acbcebea02cca4e0d761`, Apache-2.0. Scope: `src/edge_flight_recorder.rs`, `src/edge_compaction.rs`, `src/storage/branching.rs` ONLY — never the engine/codec core. ⛔ No number of theirs is adoptable as a bench target.
 

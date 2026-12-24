@@ -73,7 +73,7 @@ pub fn argmax_per_lane(
         }
     }
 }".into(),
-        fixed_code: r"// optimized: the decision stays bit-sliced end to end. Stage 1 —
+        fixed_code: r#"// optimized: the decision stays bit-sliced end to end. Stage 1 —
 // Wallace/CSA tree: each vote slot is a 1-bit slice (one word = LANES
 // lanes); the tree folds the slots into a bit-sliced count with full
 // adders (s = a ^ b ^ c — the SM86 LOP3 immediate 0x96; carry =
@@ -281,7 +281,7 @@ pub fn argmax_bitsliced_epilogue(
             out.push(cls);
         }
     }
-}".into(),
+}"#.into(),
         context_notes: Some("BENCHABLE-shaped B− — the decision content is the three-stage word-parallel discipline, and the rule-vs-face verdict follows the PRE-REGISTERED three-arm cell at `fixtures/b557_perf_fixtures.rs`: (a) this bit-sliced epilogue must beat (b) the realistic incumbent (bit-sliced gate outputs → transpose-back per lane → per-sample scalar count → scalar argmax — NOT a strawman: the incumbent is the natural spelling once any consumer wants per-class counts or per-sample records) and both stay bit-exact against (c) fully per-sample evaluation over seeded random nets + the exhaustive 256-input arm, debug AND -O. FALSIFIER (pre-registered, never re-tuned): if (a) ≤ (b) at any size, THIS rule DIES to a count-neutral face on `bitplane-transpose-repeated-predicate-scan` (`entries_05`, B83 — the honest-gap class, B83's auto-vectorization note the precedent) and the batch proceeds on the kernel rule (`entries_gpu_217`) alone; the measured verdict lands with the batch. THE FOUR IMMEDIATES ARE THE MECHANISM (verified at the pin against the truth-table index order m = 4a + 2b + c): 0x96 = xor3 (bits {m1,m2,m4,m7}), 0xE8 = majority (bits {m3,m5,m6,m7}), 0xB2 = the compare fold (a & ~b) | (xnor(a,b) & c) (bits {m1,m4,m5,m7}), 0xCA = the select gt ? a : b (bits {m1,m3,m6,m7}) — on SM86 each is ONE Lop3.LUT; on plain words each is the 3-5 op ladder the fixed_code shows, and the fixture proves the ladder bit-exact against per-sample evaluation for ALL 256 imm8 x 256 input combinations. THE TIE LAW RIDES THE CONSTRUCTION: the 0xB2 chain is strict-greater at the highest differing bit, so equal counts never raise gt and the earlier (lower) class survives — first-index ties, no tolerance band, pinned by a planted-tie fixture arm. THE PER-LANE LOOP APPEARS EXACTLY ONCE — the final unpack — and a consumer that ALSO wants per-class counts takes the `infer_votes` spelling (the accumulators exist before the argmax; the counts kernel returns them, the argmax kernel discards them). KINSHIPS (adjudicated 3+ vocabularies at claim HEAD: CSA / carry-save / Wallace / bit-parallel argmax / bit-sliced vote / popcount tree): `bitplane-transpose-repeated-predicate-scan` (`entries_05`, B83) owns the DATA-side bit-plane layout for repeated predicate scans — compose, never merge: B83 encodes INPUT columns once so predicates evaluate on planes; THIS keeps an already-bit-sliced DECISION (the network's vote bits) word-parallel through count + select (the T2c face names the gate-graph DAG as B83's learned-wiring instance — the same word-parallel boolean instinct, opposite half); `bit-sliced-radix-select-median` (`entries_161`, B509) owns bit-sliced SELECTION over values (k-th/median machinery) — nearest relative, distinct: argmax needs only the comparator chain + select, never the selection ladder; the kernel `lop3-int4-to-half2-dequant` family (`entries_gpu_27` + the gpu_125/gpu_18 prmt/lop3 conversion-ladder riders) owns register DEQUANT of packed weights per element — different class (this epilogue touches no weights); `gumbel-argmax-filtered-sampling-descent` (gpu_20) owns the SAMPLING draw form — different plane; `decision-bits-identical-across-shards-fixed-order-on-reduced-stats` (gpu_173) owns cross-shard decision determinism — compose: this epilogue is single-owner bit-exact by construction (no reconciliation needed). Harley-Seal lineage (the carry-save adder tree as the parallel-counter workhorse) cited as prior art, never re-claimed. SOURCE: alesha-pro/weird-silicon `03-lop3-net` @ `063d4e43b0018a066648b13bc0c42a55a02f220c` (MIT in-tree) — `_CSAEmitter.full_adder`/`half_adder`/`popcount_bits`/`add_into_acc` (`lop3_net/compiler.py:60-165`) and the argmax block (`:247-267`); credited prior art Petersen et al. NeurIPS 2022 (`difflogic`). T0 clone `.raw/weird-silicon` HEAD == pin EXACT 2026-12-18, quotes byte-verified. REGIME: any vote/count-then-argmax decision whose votes arrive bit-sliced — compiled gate networks, ensemble threshold committees, per-lane classifier heads over packed inputs, batched binary-vote aggregators. ANTI-REGIMES: votes in scalar form (transposing IN costs more than the epilogue saves — the law starts from bit-sliced data); few classes x few votes (the scalar path is already cheap; the CSA tree's constant factors dominate); consumers needing per-class histograms per sample at high rate (the argmax spelling discards them — keep the votes kernel and scalar-fold downstream if the counts ARE the product). Fixture: `fixtures/b557_perf_fixtures.rs` — f557_exhaustive (imm8 x input exhaustive), f557_pipeline_bitexact (seeded random nets, SWAR pipeline == per-sample oracle, votes AND classes), f557_threearm (the pre-registered cell + the falsifier verdict), f557_csa_unit (all 2^6 slot patterns lane-exhaustively vs scalar popcount; the ripple add vs scalar adds), f557_tie (planted exact ties resolve to the earlier class in both arms), f557_tamper (a bit-flipped imm8 diverges — caught). THE MEASURED VERDICT (the B557 receipt executed at the standalone fixture — the Batch-340 MEASURED at the standalone fixture class): the pre-registered three-arm falsifier did NOT fire at the -O posture (the bit-sliced epilogue keeps its RULE status at the receipt's worst-case 2.9x margin; the DEBUG-posture inversion discarded per the -O-only law; the numbers live in the b557 receipt, provenance never a bar). Plan-free batch (the sweep-pool convention) / Research 561. Batch 557.".to_string()),
         #[cfg(feature = "rust_perf_bench")]
         bench_spec: Some(bit_sliced_vote_epilogue_bench_spec()),
@@ -302,7 +302,7 @@ pub fn argmax_bitsliced_epilogue(
 fn bit_sliced_vote_epilogue_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![4_096, 65_536, 262_144],
-        harness: r"
+        harness: r#"
 const CLASSES: usize = 8;
 const BRANCHES: usize = 4;
 const VOTES: usize = 6;
@@ -506,7 +506,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(fold);
 }
-"
+"#
         .to_string(),
     }
 }

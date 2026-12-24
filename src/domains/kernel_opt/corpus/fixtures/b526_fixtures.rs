@@ -1,5 +1,5 @@
 //! Batch 526 fixtures — standalone debug AND -O verified (`rustc --edition 2021 --test`,
-//! the `goat_g1` header discipline). One check per rule: R1 the register-ring window identity +
+//! the goat_g1 header discipline). One check per rule: R1 the register-ring window identity +
 //! the ping-pong rollback, R2 the min-yield gate + the EMA tightening, R3 the dirty-flag commit
 //! counting + the deferred drain ordering. 6 checks, 3 per rule pairing mechanism/failure.
 

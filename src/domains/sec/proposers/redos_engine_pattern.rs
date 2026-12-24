@@ -187,8 +187,10 @@ fn scan_stmts_scoped(
 ) {
     for stmt in stmts {
         match stmt {
-            syn::Stmt::Local(l) if let Some(init) = &l.init => {
-                scan_expr_scoped(&init.expr, source, engine_in_scope, findings);
+            syn::Stmt::Local(l) => {
+                if let Some(init) = &l.init {
+                    scan_expr_scoped(&init.expr, source, engine_in_scope, findings);
+                }
             }
             syn::Stmt::Expr(e, _) => {
                 scan_expr_scoped(e, source, engine_in_scope, findings);

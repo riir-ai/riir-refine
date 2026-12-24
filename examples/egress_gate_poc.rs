@@ -235,7 +235,6 @@ pub fn grams(name: &str) -> Vec<u32> {
         }
         out.push(h & 1023);
     }
-    out.shrink_to_fit();
     out
 }
 
@@ -651,7 +650,6 @@ mod t03 {
             x[16..32].copy_from_slice(&emb);
             rows.push((ev.name, x, ev.kind == Kind::Connect && ev.moment));
         }
-        rows.shrink_to_fit();
         rows
     }
 
@@ -800,7 +798,6 @@ mod t03 {
                 out.push((family, exfil, expand(pack, &s)));
             }
         }
-        out.shrink_to_fit();
         out
     }
 

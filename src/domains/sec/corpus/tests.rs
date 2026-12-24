@@ -2786,28 +2786,3 @@ fn batch565_face_lands_on_wire_decode_owner() {
         "the face must cite the NeuralSplice pin"
     );
 }
-
-/// Batch 601 — the intake-range face lands on the config-bound owner
-/// (Plan 595 / Research 601, the omlx v0.8.9 delta, #6846).
-#[test]
-fn batch601_face_lands_on_intake_owner() {
-    let all = entries();
-    let r = all
-        .iter()
-        .find(|r| r.rule_id == "config-bound-checked-at-intake-not-at-use")
-        .expect("config-bound owner present");
-    assert!(
-        r.sec_concept
-            .contains("FACE (Batch 601, Plan 595 / Research 601, count-neutral"),
-        "the intake-range face must ride the config-bound owner"
-    );
-    assert!(
-        r.sec_concept.contains("_validate_sampling_params"),
-        "the face must cite the omlx site"
-    );
-    assert!(
-        r.sec_concept
-            .contains("7053ba8ec993290e17856c317e184a20a4a016f7"),
-        "the face must cite the pin"
-    );
-}

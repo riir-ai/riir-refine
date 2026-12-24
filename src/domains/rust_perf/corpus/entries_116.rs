@@ -48,7 +48,7 @@ use crate::domains::rust_perf::bench::BenchSpec;
 fn dir_clone_op_count_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![64, 512, 8_192],
-        harness: r"
+        harness: r#"
 // R2 harness (the model-FS route — the entries_83 shape: the model
 // counts OPS, the granularity win IS the law): a synthetic tree of
 // `n` eligible files under pure directories plus one impure leaf;
@@ -85,7 +85,7 @@ pub fn run_fixed(n: usize) {
     let ops = tops + strays;
     std::hint::black_box(ops);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -98,7 +98,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
             rule_id: "clone-eligible-only-when-checkout-writes-identical-bytes".to_string(),
             name: "a byte-level fast path that substitutes for a writer (a CoW clone standing in for a checkout, a snapshot standing in for a rebuild, a cache restore standing in for a compile) admits an entry ONLY when it can prove the writer would produce exactly the clone's bytes AND metadata — every rewrite trigger (a conversion attribute, an identity rewrite, an encoding, line-ending conversion, a special entry kind, an index flag that lets the file drift, a mode or flag or attribute mismatch, a case-collision twin whose winner depends on write order) disqualifies the entry to the slow path — and because a byte-level primitive COPIES metadata the check is REPEATED on the result: a source mutated between check and copy is unlinked, never kept".to_string(),
             category: "io".to_string(),
-            buggy_code: r"//! ANTI-PATTERN: a fast path admitted by CONTENT alone — the eligibility
+            buggy_code: r#"//! ANTI-PATTERN: a fast path admitted by CONTENT alone — the eligibility
 //! check reads the bytes (or a cached digest) and skips the writer, but
 //! the writer's transformation contract is wider than the bytes: rewrite
 //! triggers live in ATTRIBUTES, FLAGS and METADATA, and the primitive
@@ -127,7 +127,7 @@ pub fn admit_by_content(e: &Entry) -> bool {
 pub fn keep_clone_by_size(observed_size: u64, want_size: u64) -> bool {
     observed_size == want_size
 }
-"
+"#
             .to_string(),
             fixed_code: r#"//! THE LAW: the admission table is the WRITER'S transformation contract,
 //! not the bytes: every trigger that makes the writer produce different
@@ -296,7 +296,7 @@ fn clone_all_fatal(errs: &[CloneErr]) -> Result<usize, &'static str> {
 }
 "#
             .to_string(),
-            fixed_code: r"//! THE LAW: a probe flag set by the FIRST SUCCESS splits the verdict.
+            fixed_code: r#"//! THE LAW: a probe flag set by the FIRST SUCCESS splits the verdict.
 //! Unsupported before any success: the filesystem can't clone at all —
 //! stop silently (the whole pass declines, the fallback takes the batch).
 //! Unsupported after a success: one item's problem — skip and continue.
@@ -338,7 +338,7 @@ fn the_first_failure_splits_verdicts() {
         Verdict::Done { kept: 2, skipped: 1 }
     ));
 }
-"
+"#
             .to_string(),
             context_notes: Some(
                 "THE LAW, verbatim at the tip (dwisiswant0/git-coworktree @ v0.1.1 `4f5e181061b3fc560f4df61ce510dbbea0a1c417`, Apache-2.0; quotes re-verified at the tip): seed_files.go:116-119 'probed is set by the first clone that succeeds. Until then, an \"unsupported\" error means the file system can't clone at all; afterwards it's one file's problem, such as a btrfs file with NOCOW set.'; seed_files.go:126-128 'An error from the first clone that means the file system can't clone wraps errNoClone. A per-file failure after that isn't an error: the file is left for git.'; seed_dirs.go:555-557 'If the first clone that is tried fails as \"unsupported\", the directory pass ends and the per-file pass makes the probe itself: a source that changed can fail a directory clone for a reason that says nothing about the file system.'; seed_dirs.go:713-715 cloneOne's `noDirs.Store(true)` (the dir pass's own silent-end flag); internal/reflink/reflink.go:32-35 IsUnsupported 'reports whether err means the filesystem or platform can't clone here, as opposed to a failure of one particular file. The first such error from a probe means the caller should stop seeding. It sees through wrapped and joined errors.'; reflink.go:67-69 checkName 'NUL is rejected too: the syscall wrappers turn it into EINVAL, which [IsUnsupported] would misread as \"this filesystem can't clone\"' (invalid input is rejected BEFORE the syscall so EINVAL is not misclassified); reflink_test.go:106-129 EEXIST/ENOENT/EACCES/ENOSPC/EDQUOT never read as unsupported (the table's other-errors arm). GRADE: suggestion-only NotBenchable-by-domain — the verdict is a BATCH CLASSIFICATION law, the win metric is real-filesystem capability behavior; the decision content is the classification table. THE CAPABILITY-TABLE FAMILY: errno → meaning is a per-platform table (APFS: ENOTSUP/EXDEV/EINVAL; Linux: EOPNOTSUPP/ENOTTY/EXDEV/EINVAL/EBADF), not a catch-all — the classify-errno-table face lands on entries_83's copy arm. ADJUDICATION: `restore-via-cow-clone-not-copy` (entries_83) owns 'the restore itself is the probe — never a pre-probe' (the ATTEMPT-as-probe, per-call fallback selection); THIS owns the BATCH-LEVEL probe classification (first-failure semantics decide between stop-silently and skip-the-item — a different axis: batch verdict vs per-call fallback); compose (the ladder's failed attempt feeds THIS classifier; the classifier's NoClone verdict demotes the whole ladder for the run). `gateway-type-forces-security-check`-adjacent checkpoint-refusal family: capability REFUSAL, not classification — different. `first-error-wins` fanout families (B330) own ERROR PROPAGATION across tasks — THIS owns CAPABILITY probing semantics; the stop-silently arm is a graded-degradation twin of the degrade family (close-error → degrade), cite-not-merge. REGIME: batch operations over a primitive with a platform-conditional surface (CoW clones, io_uring, sendfile/copy_file_range, splice, hardware encoders with per-file拒 reasons, any 'this FS/volume doesn't do X' ioctl). ANTI-REGIMES: primitives that cannot be unsupported (plain read/write); single-item calls (no batch to classify); errors that are ALWAYS fatal (security boundaries — never skip-and-continue there). UPSTREAM: present at the tip by construction. Fixture: `corpus/fixtures/b440_perf_fixtures.rs` F-R3 (call-1-vs-call-2 classification, the dir-pass-not-the-probe arm, the both-defects miscount arm; standalone debug AND -O). Batch 440 / Plan 430 / Research 462."
@@ -351,7 +351,7 @@ fn the_first_failure_splits_verdicts() {
             rule_id: "owning-program-parser-verifies-byte-format-patch".to_string(),
             name: "after patching a byte-format file another program OWNS, the verification is TWO independent parsers and an INTENT expectation: read the bytes back and check the writer's own invariants (the trailer the owner only checks in its fsck), then have the OWNING program read the file and compare every field against what was MEANT to be written — captured from before the patch (the source of truth), never from the patched in-memory copy — because one wrong offset in the writer's layout gives a file that holds exactly the bytes that were written (the read-back accepts it) and that the owning program reads differently".to_string(),
             category: "io".to_string(),
-            buggy_code: r"//! ANTI-PATTERN: a byte-level patch verified by the WRITER'S OWN read —
+            buggy_code: r#"//! ANTI-PATTERN: a byte-level patch verified by the WRITER'S OWN read —
 //! the read-back compares the file against the writer's in-memory image
 //! with the SAME layout, so a wrong offset writes consistent bytes that
 //! both sides agree on. The owning program reads them differently.
@@ -374,7 +374,7 @@ impl RecordFile {
         self.bytes == want && self.trailer_sum() == self.bytes[0]
     }
 }
-"
+"#
             .to_string(),
             fixed_code: r#"//! THE LAW: two independent checks, an intent expectation.
 //! 1. read-back: the bytes hold what was written AND carry their trailer

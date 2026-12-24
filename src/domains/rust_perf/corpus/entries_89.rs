@@ -30,7 +30,7 @@ pub fn r1_snapshot_state_kv_prefix_consistency_drop_invalid() -> PerfRule {
         rule_id: "snapshot-state-kv-prefix-consistency-drop-invalid".to_string(),
         name: "a snapshot of joint (state, KV-rows) memory held beside a live cache must be VALIDATED at restore time against what the cache now holds — a snapshot whose tokens are NOT a prefix of the live rows is invalid (a second writer — another conversation, a summary prompt, a continuation — rewrote the rows under it) and must be DROPPED so the request runs cold, never restored: restoring it silently pairs one component's state (the recurrent-state rows the snapshot copied) with the OTHER writer's rows (the cache memory they pointed into), and the composite is wrong with no error — the typed-shape answer is a `restorable(snap)` predicate at restore time plus a typed refusal naming the snapshot, never a silent composite".to_string(),
         category: "caching".to_string(),
-        buggy_code: r"// NAIVE: snapshots are (state, row-range) pairs; restore trusts the
+        buggy_code: r#"// NAIVE: snapshots are (state, row-range) pairs; restore trusts the
 // range. A second prompt rewrote rows 0..34K while this snapshot sat
 // in the cache — restore hands back the OLD state over the NEW rows:
 // the DeltaNet state of one system prompt over another prompt's KV
@@ -49,7 +49,7 @@ fn restore(cache: &mut Cache, snap: &Snapshot) {
     // no validity check: the row range may name rewritten memory
     cache.state = snap.state;
     cache.context_len = snap.rows.end;
-}".to_string(),
+}"#.to_string(),
         fixed_code: r#"// FIXED: restore VALIDATES first — the snapshot's token identity
 // must still be a prefix of what the cache holds; a mismatch drops
 // the snapshot (the request re-runs cold) and says so. The reuse
@@ -95,7 +95,7 @@ pub fn r2_hybrid_state_prefix_snapshot_reuse() -> PerfRule {
         rule_id: "hybrid-state-prefix-snapshot-reuse".to_string(),
         name: "a hybrid serving stack's recurrent-state snapshots taken at prefix boundaries are REUSABLE across requests that share the prefix — when a non-prefix writer is about to rewrite the rows a snapshot stands on, copy the snapshot's rows aside (a bounded, priced copy) so the shared-prefix request restores in one grow instead of replaying the whole prefix cold; the copy is freed on restore. The reuse is admitted only under the consistency rule (a non-prefix snapshot is dropped, never restored) — reuse and validity are one discipline in two halves".to_string(),
         category: "caching".to_string(),
-        buggy_code: r"// NAIVE: a second prompt (a summary) must rewrite rows 0..34K, so the
+        buggy_code: r#"// NAIVE: a second prompt (a summary) must rewrite rows 0..34K, so the
 // 'system' snapshot standing on those rows is simply lost — the next
 // request sharing that 8.4K-token system prompt replays the whole
 // prefix cold (about 13 s of prefill for what was a 0.2 s restore).
@@ -123,8 +123,8 @@ struct Row;
 struct Prompt;
 struct Answer;
 
-const SYSTEM_PROMPT: Prompt = Prompt;".to_string(),
-        fixed_code: r"// FIXED: before the non-prefix writer rewrites, the snapshot is kept
+const SYSTEM_PROMPT: Prompt = Prompt;"#.to_string(),
+        fixed_code: r#"// FIXED: before the non-prefix writer rewrites, the snapshot is kept
 // WITH a copy of its rows (33 KB/token — 266 MB for the 8.4K system
 // prompt, the copy 13-28 ms); the next shared-prefix request grows the
 // context entry to hold the rows, writes them back (5-17 ms), and the
@@ -190,7 +190,7 @@ struct Row;
 struct Prompt;
 struct Answer;
 
-const SYSTEM_PROMPT: Prompt = Prompt;".to_string(),
+const SYSTEM_PROMPT: Prompt = Prompt;"#.to_string(),
         context_notes: Some(format!("{}", "Grade B− — decision-content, honestly NotBenchable (the win is a cold-replay elimination measured on the source's serving stack — a serving-latency axis no CPU validator hosts; the metric-mismatch class, `bench_spec: None`). TWO-SOURCE CONVERGENCE, both read at their pins: (1) the STAGED splash candidate (incoai/splash, the 11-08 blog revisit staging — 'For hybrid models, Splash also snapshots the GDN state at prefix boundaries, so cache reuse covers the recurrent layers too instead of replaying them', paged-KV prefix-indexed so a shared-prefix request reuses pages AND state; the face: on a long prefill only the draft state generation + the prefix snapshots need is computed) — the staging's 'plan-first serving batch' scoping is discharged here: the second instance arrives. (2) the anemll 'sysk' mechanism (fe8de185, V8_SERVER.md:70-72 verbatim): ''sysk': before a prompt that does not start with the 'system' snapshot's tokens rewrites the rows under it (Pi's summary request), that snapshot is kept with a copy of its KV rows (about 33 KB per token: 266 MB for 8.4K tokens, 13 to 28 ms). The conversation's next prompt restores it: the context entry grows to hold the rows, they are written back (5 to 17 ms), the GPU's V copy is refilled from row 0, the copy is freed.' — the live cell (V8_SERVER.md:211-212): 'restored at 8433 with 26 new tokens in 0.2 s (cold: about 13 s)'. THE ADMISSION LAW: reuse rides the consistency rule (`snapshot-state-kv-prefix-consistency-drop-invalid`, this batch) — the kept snapshot is restored ONLY through the same prefix-validity check; the copy-aside exists precisely so a VALID snapshot survives an invalidating writer. THE PRICING DISCIPLINE: the aside-copy has a byte cost (33 KB/token) and a time cost (13-28 ms), both named — the keep decision is a budget line, not a default; the copy is freed at restore (a lease, not a leak). Distinct-from, both directions: B337 `gdn-state-snapshot-per-position-verify-early-exit` (kernel_opt) owns WITHIN-GENERATION verify-early-exit state snapshots — THIS owns CROSS-REQUEST reuse of prefix-boundary snapshots; `wal-watermark-pinned-before-snapshot` (entries_81) owns capture order — compose; `snapshot-then-release-shared-drafter-context` (entries_14) owns releasing the owner's own lists at the hand-off — the rows_copy here is the KEPT side of that same seam discipline, compose; `frozen-artifact-plus-delta-tail-overlay` (entries_81) owns immutable-base + bounded-tail freshness — adjacent composition, different substrate (a file artifact vs live cache memory); the STAGED TensorFold fork-point row (10-28b, never landed) was the retention pole — no conflict. REGIME: hybrid/transformer serving stacks with recurrent-state layers (GDN/Mamba-class states whose snapshots must travel WITH the KV rows they were valid over) + any multi-request server with shared long prefixes (system prompts, few-shot heads). ANTI-REGIMES: value snapshots (rows copied already — reuse is trivial and this law is free); single-request processes; prefixes too short to amortize the copy (the pricing line decides). Fixture: b376_fixtures.rs F2 (the kept snapshot survives the rewrite and restores in the cheap path; the invalid kept snapshot falls to the consistency rule's cold path; the copy is freed at restore). Plan 387 / Research 421 (the fold of the 11-08 staged candidate at its second instance)")),
         #[cfg(feature = "rust_perf_bench")]
         bench_spec: None,

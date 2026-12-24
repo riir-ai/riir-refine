@@ -50,7 +50,7 @@ pub fn entries() -> Vec<PerfRule> {
             rule_id: "occupancy-derived-splitk-with-smem-fit-loop".to_string(),
             name: "Derive the split-K factor from occupancy arithmetic, fit block_k to the device's shared memory, and cache the whole config on geometry plus device facts fetched outside the cache".to_string(),
             category: "dispatch".to_string(),
-            buggy_code: r"// buggy_code: the fused MoE-LoRA GEMM config is derived FRESH ON
+            buggy_code: r#"// buggy_code: the fused MoE-LoRA GEMM config is derived FRESH ON
 // EVERY CALL — the device facts are probed INSIDE the derivation (a
 // driver query per forward), split_k is a raw occupancy ratio with no
 // power-of-two quantization, no cap and no floor (it can land on
@@ -112,7 +112,7 @@ pub fn derive_config(geo: &MoeLoraGeometry, block_n: usize, num_stages: usize) -
     let block_k = geo.in_features / split_k.max(1);
     TileConfig { block_m, block_n, block_k, num_stages, split_k }
 }
-"
+"#
             .to_string(),
             fixed_code: r#"// fixed_code: the config is derived ONCE per (geometry, device) and
 // cached — the cache key carries the FULL geometry AND the device
@@ -629,7 +629,7 @@ fn invalid_separator_arms_fail_but_keep_the_name() {
             rule_id: "stage-memory-fit-binds-whole-model-plan".to_string(),
             name: "Fit a whole-model fact (max_model_len) against EVERY pipeline stage's memory — the stage's budget is the min over its workers, groups project per stage by the stage's layers, and the check requires every stage to hold one request of the fitted length".to_string(),
             category: "caching".to_string(),
-            buggy_code: r"// buggy_code: the KV-cache plan fits max_model_len against ONE
+            buggy_code: r#"// buggy_code: the KV-cache plan fits max_model_len against ONE
 // reference (the first stage's memory — or, variants of the same
 // defect, a mean or a global aggregate) and checks nothing per stage —
 // a pipeline whose second stage holds less memory serves the fitted
@@ -676,7 +676,7 @@ pub fn worker_plan_naive(stage: &GroupPlan, worker: usize) -> GroupPlan {
     let _ = worker;
     stage.clone()
 }
-"
+"#
             .to_string(),
             fixed_code: r#"// fixed_code: the plan projects the whole-model groups onto each
 // pipeline stage by the stage's layers, prices each stage with the

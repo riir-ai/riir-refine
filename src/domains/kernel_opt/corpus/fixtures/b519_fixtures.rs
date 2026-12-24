@@ -1,4 +1,4 @@
-//! Batch 519 `kernel_opt` fixture preflight — the 12-14 delta-sweep staged
+//! Batch 519 kernel_opt fixture preflight — the 12-14 delta-sweep staged
 //! pool's kernel half (Plan 495). Source: ggml-org/llama.cpp @ `3997020…`
 //! (#34190, MIT — the SYCL ESIMD grouped GEMM per-dpas-width device-image
 //! split). T0 clone `.raw/leads1214/llamacpp` 2026-12-14 — the pin exists
@@ -17,7 +17,7 @@
 //!   unbuildable width on a crash-class toolchain is a STARTUP FAILURE
 //!   in the single-image shape and absent-from-build in the split
 //!   shape; the enumerated axis refuses a third width at compile time
-//!   (the `static_assert` arm); the host selector compiles in exactly
+//!   (the static_assert arm); the host selector compiles in exactly
 //!   ONE image (the dual-symbol hazard); an in-class grid stays
 //!   byte-identical (the anti-regime arm).
 
@@ -87,7 +87,7 @@ fn split_image_build(own: Dpas, device_has_2d_block: bool) -> usize {
 }
 
 /// The enumerated-axis arm: a third width must refuse at compile time.
-/// Modeled as the admission gate the `static_assert` pins.
+/// Modeled as the admission gate the static_assert pins.
 fn axis_admits(w: usize) -> Result<(), String> {
     if w != 8 && w != 16 {
         return Err("the dpas widths of the two generations".into());
@@ -95,7 +95,7 @@ fn axis_admits(w: usize) -> Result<(), String> {
     Ok(())
 }
 
-/// The single-selector arm: the host `enabled()` probe compiles in exactly
+/// The single-selector arm: the host enabled() probe compiles in exactly
 /// ONE image. A dual-image build that published the selector from both
 /// would duplicate the symbol — the split keeps the probe in the 8-wide
 /// image only.
@@ -119,8 +119,9 @@ fn f519_rk1() {
 
     // (b) the split shape builds only the device's own class — the
     // 16-wide image never exists on the no-2D-block device.
-    let ok8 =
-        std::panic::catch_unwind(|| split_image_build(Dpas::W8, false)).map_or(false, |n| n == 2);
+    let ok8 = std::panic::catch_unwind(|| split_image_build(Dpas::W8, false))
+        .map(|n| n == 2)
+        .unwrap_or(false);
     report(
         "f519_rk1_b_split_no_crash",
         ok8,

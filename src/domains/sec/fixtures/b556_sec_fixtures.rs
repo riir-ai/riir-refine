@@ -16,27 +16,27 @@
 //! (both exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's name starts f556):
-//! - `f556_a1`  the compound-install trap — the class-keyed network
+//! - f556_a1  the compound-install trap — the class-keyed network
 //!   override grants the WHOLE line when the head is a package install;
-//! - `f556_a2`  the compound-install fix — the standalone predicate (one
+//! - f556_a2  the compound-install fix — the standalone predicate (one
 //!   invocation, no control operators / redirections / substitutions /
 //!   newline chains / leading env assignments) gates the override; the
 //!   compound arm asks even in the permissive mode; the standalone arm
 //!   unchanged;
-//! - `f556_b1`  the credential-position trap — the computed credential
+//! - f556_b1  the credential-position trap — the computed credential
 //!   reason swallowed by the head-class bypass (embedded readers,
 //!   unlisted utilities, newline chains pass silently);
-//! - `f556_b2`  the credential fix — the credential verdict returns BEFORE
+//! - f556_b2  the credential fix — the credential verdict returns BEFORE
 //!   the permissive-mode class logic; every position asks;
-//! - `f556_c1`  the scope-key trap — typed text / modifiers / raw command
+//! - f556_c1  the scope-key trap — typed text / modifiers / raw command
 //!   whitespace collapse into one grant;
-//! - `f556_c2`  the scope-key fix — full-facet keying with digests only;
-//! - `f556_d1`  the display-honesty face arm — the bidi/control-char
+//! - f556_c2  the scope-key fix — full-facet keying with digests only;
+//! - f556_d1  the display-honesty face arm — the bidi/control-char
 //!   subject rendered verbatim vs the escaped display form, the command
 //!   bytes unchanged;
-//! - `f556_e1`  the temp-file face arm — the shared world-writable
-//!   fallback + `O_TRUNC` 0644 predictable temp vs per-user-or-refuse +
-//!   exclusive `O_EXCL|O_NOFOLLOW` 0600 + ownership verify.
+//! - f556_e1  the temp-file face arm — the shared world-writable
+//!   fallback + O_TRUNC 0644 predictable temp vs per-user-or-refuse +
+//!   exclusive O_EXCL|O_NOFOLLOW 0600 + ownership verify.
 
 use std::cell::RefCell;
 
@@ -515,7 +515,7 @@ fn f556_d1_display_honesty() {
 
 // ═══ F2: temp-file face arm (owned-path + exclusive-0600) ═══
 
-/// BUGGY: world-shared fixed fallback + predictable `O_TRUNC` 0644 temp.
+/// BUGGY: world-shared fixed fallback + predictable O_TRUNC 0644 temp.
 fn temp_path_buggy(name: &str) -> String {
     let _ = name;
     "/tmp/vulkan_tf/cache.bin".to_string() // the shared fallback

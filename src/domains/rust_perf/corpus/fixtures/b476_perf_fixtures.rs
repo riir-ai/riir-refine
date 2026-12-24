@@ -1,7 +1,7 @@
-//! Batch 476 `rust_perf` fixture preflight — the tiny-skia `approx_powf` follow-up
+//! Batch 476 rust_perf fixture preflight — the tiny-skia `approx_powf` follow-up
 //! (Plan 455; the B475 T0b staged finding's conversion; verdict gate r1 AGREE
 //! session `85f18d91-1f83-43a0-82ac-2270210c292b`, conditions folded). Source:
-//! linebender/tiny-skia (ex `RazrFalcon`) @
+//! linebender/tiny-skia (ex RazrFalcon) @
 //! `5d4754777746eef0828be166896eaf482c49f8f2` (v0.12.0, BSD-3-Clause — Google
 //! Inc. 2011 + Yevhenii Reizner 2020); tip == pin re-verified by this lane
 //! 2026-12-09 (EMPTY two-pin diff, upstream unmoved since the B475 check).
@@ -15,25 +15,25 @@
 //!
 //! Arms (r1a..r1e, the Plan-455 fixture plan; the verdict's four required
 //! fixes folded — see the arm headers):
-//! - `f476_r1a`  the BAND arms: the scalar hack vs the f64 oracle AND vs
-//!   `f32::powf`, per consumer sub-domain — max-ulp + max-rel MEASURED and
+//! - f476_r1a  the BAND arms: the scalar hack vs the f64 oracle AND vs
+//!   f32::powf, per consumer sub-domain — max-ulp + max-rel MEASURED and
 //!   pinned as ONE-WAY CEILINGS slightly above the measured values (drift
 //!   upward reds; never bit-identity).
-//! - `f476_r1b`  the special-case arms: 0, 1, underflow → 0.0, overflow → inf.
-//! - `f476_r1c`  the width-pair parity arm: the scalar port vs the lane-wise
-//!   re-derivation with `round_ties_even`. MODEL CAVEAT (verdict condition):
+//! - f476_r1b  the special-case arms: 0, 1, underflow → 0.0, overflow → inf.
+//! - f476_r1c  the width-pair parity arm: the scalar port vs the lane-wise
+//!   re-derivation with round_ties_even. MODEL CAVEAT (verdict condition):
 //!   this models the nearest-even rounding tiny-skia's vector round paths
 //!   use by HARDWARE SEMANTICS — x86 AVX `_mm256_cvtps_epi32` (CVTPS2DQ) and
-//!   `AArch64` NEON `vcvtnq_s32_f32`/`vrndnq_f32` are both nearest-even; the
+//!   AArch64 NEON `vcvtnq_s32_f32`/`vrndnq_f32` are both nearest-even; the
 //!   model executes as `f32::round_ties_even`, and tiny-skia's own
 //!   NEON/AVX/wasm binaries were NOT executed by this fixture. The scalar
 //!   `f32::round` is HALF-AWAY-FROM-ZERO — the corner the ports disagree at.
 //!   The disagreement count is pinned as an EXACT count.
-//! - `f476_r1d`  the u8-grid tolerance leg (verdict fix: `k in 0..=255`, x =
+//! - f476_r1d  the u8-grid tolerance leg (verdict fix: `k in 0..=255`, x =
 //!   k/255, compared in the CONSUMER'S OUTPUT — both results quantized with
 //!   `round(v·255)` and the codes required to differ by at most 1).
-//! - `f476_r1e`  the TAMPER: the reconstruction constant passed as a RUNTIME
-//!   parameter (`black_boxed`) and shifted by −1.0 — the band must blow past
+//! - f476_r1e  the TAMPER: the reconstruction constant passed as a RUNTIME
+//!   parameter (black_boxed) and shifted by −1.0 — the band must blow past
 //!   the pinned ceiling by an order of magnitude (not a nudge), at both opt
 //!   levels (runtime parameter = no constant-folding of the result).
 //!
@@ -47,24 +47,24 @@ use std::hint::black_box;
 
 /// The scalar bit-hack — a verbatim transcription of tiny-skia math.rs:30-56
 /// `approx_powf` (the machinedlearnings constants; math.rs:31 cites
-/// <http://www.machinedlearnings.com/2011/06/fast-approximate-logarithm-exponential.html>).
+/// http://www.machinedlearnings.com/2011/06/fast-approximate-logarithm-exponential.html).
 fn approx_powf_scalar(x: f32, y: f32) -> f32 {
     if x == 0.0 || x == 1.0 {
         return x;
     }
 
     let e = x.to_bits() as f32 * (1.0f32 / ((1 << 23) as f32));
-    let m = f32::from_bits((x.to_bits() & 0x007f_ffff) | 0x3f00_0000);
+    let m = f32::from_bits((x.to_bits() & 0x007fffff) | 0x3f000000);
 
-    let log2_x = e - 124.225_52f32 - 1.498_030_3f32 * m - 1.725_88f32 / (0.352_088_72f32 + m);
+    let log2_x = e - 124.225514990f32 - 1.498030302f32 * m - 1.725879990f32 / (0.3520887068f32 + m);
 
     let x = log2_x * y;
 
     let f = x - x.floor();
 
-    let mut a = x + 121.274_055f32;
-    a -= f * 1.490_129_1f32;
-    a += 27.728_024f32 / (4.842_525_5f32 - f);
+    let mut a = x + 121.274057500f32;
+    a -= f * 1.490129070f32;
+    a += 27.728023300f32 / (4.84252568f32 - f);
     a *= (1 << 23) as f32;
 
     if a < f32::INFINITY.to_bits() as f32 {
@@ -94,13 +94,14 @@ fn approx_powf_lanes(x: [f32; 8], y: f32) -> [f32; 8] {
             continue;
         }
         let e = (xi.to_bits() as i32) as f32 * (1.0f32 / ((1 << 23) as f32));
-        let m = f32::from_bits(((xi.to_bits() as u32) & 0x007f_ffff) | 0x3f00_0000);
-        let log2_x = e - 124.225_52f32 - 1.498_030_3f32 * m - 1.725_88f32 / (0.352_088_72f32 + m);
+        let m = f32::from_bits(((xi.to_bits() as u32) & 0x007fffff) | 0x3f000000);
+        let log2_x =
+            e - 124.225514990f32 - 1.498030302f32 * m - 1.725879990f32 / (0.3520887068f32 + m);
         let t = log2_x * y;
         let f = t - t.floor();
-        let mut a = t + 121.274_055f32;
-        a -= f * 1.490_129_1f32;
-        a += 27.728_024f32 / (4.842_525_5f32 - f);
+        let mut a = t + 121.274057500f32;
+        a -= f * 1.490129070f32;
+        a += 27.728023300f32 / (4.84252568f32 - f);
         a *= (1 << 23) as f32;
         // the vector's clamp + round_int + bitcast (wide/f32x8_t.rs:274-278):
         let clamped = a.max(0.0).min(f32::INFINITY.to_bits() as f32);
@@ -110,19 +111,19 @@ fn approx_powf_lanes(x: [f32; 8], y: f32) -> [f32; 8] {
 }
 
 /// The TAMPER model: the reconstruction constant is a RUNTIME parameter
-/// (`black_boxed`) so neither opt level can constant-fold the band.
+/// (black_boxed) so neither opt level can constant-fold the band.
 fn approx_powf_tamper(x: f32, y: f32, recon: f32) -> f32 {
     if x == 0.0 || x == 1.0 {
         return x;
     }
     let e = x.to_bits() as f32 * (1.0f32 / ((1 << 23) as f32));
-    let m = f32::from_bits((x.to_bits() & 0x007f_ffff) | 0x3f00_0000);
-    let log2_x = e - 124.225_52f32 - 1.498_030_3f32 * m - 1.725_88f32 / (0.352_088_72f32 + m);
+    let m = f32::from_bits((x.to_bits() & 0x007fffff) | 0x3f000000);
+    let log2_x = e - 124.225514990f32 - 1.498030302f32 * m - 1.725879990f32 / (0.3520887068f32 + m);
     let t = log2_x * y;
     let f = t - t.floor();
     let mut a = t + recon; // was 121.274057500
-    a -= f * 1.490_129_1f32;
-    a += 27.728_024f32 / (4.842_525_5f32 - f);
+    a -= f * 1.490129070f32;
+    a += 27.728023300f32 / (4.84252568f32 - f);
     a *= (1 << 23) as f32;
     if a < f32::INFINITY.to_bits() as f32 {
         if a > 0.0 {
@@ -148,7 +149,7 @@ fn oracle(x: f32, y: f32) -> f32 {
 const DOMAINS: [(&str, f32, f32, f32); 4] = [
     // (name, exponent, domain low (exclusive), domain high)
     ("SimpleSRGB expand y=2.2", 2.2, 0.0, 1.0),
-    ("FullSRGB expand exp y=2.4", 2.4, 0.091_65, 1.0), // (0.04045+0.055)/1.055
+    ("FullSRGB expand exp y=2.4", 2.4, 0.09165, 1.0), // (0.04045+0.055)/1.055
     ("SimpleSRGB compress y=0.45454545", 0.454_545_45, 0.0, 1.0),
     (
         "FullSRGB compress exp y=0.416666666",
@@ -171,7 +172,6 @@ fn sweep_points(lo: f32, hi: f32, grid_n: usize, lcg_n: usize, seed: u32) -> Vec
         let u = (s >> 8) as f32 / (1 << 24) as f32; // [0,1)
         pts.push(lo + span * u);
     }
-    pts.shrink_to_fit();
     pts
 }
 
@@ -348,7 +348,7 @@ fn f476_r1e_tamper_blows_the_band() {
     // level can fold this. −1.0 on 121.274… shifts the reconstructed bits
     // by a full exponent step — the band must blow past the ceiling by an
     // ORDER OF MAGNITUDE, not a nudge.
-    let recon = black_box(121.274_055f32 - 1.0);
+    let recon = black_box(121.274057500f32 - 1.0);
     let pts = sweep_points(0.0, 1.0, 100_000, 25_000, 0xDEAD_u32);
     let mut max_ulp = 0u32;
     for &x in &pts {

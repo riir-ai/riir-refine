@@ -91,7 +91,7 @@ fn memory_bound_ok(resident_from_allocator: u64, max_memory: u64) -> bool {
     resident_from_allocator < max_memory
 }"#
         .to_string(),
-        fixed_code: r"// FIXED: the unprefixed-interposition feature ON (the platform gate
+        fixed_code: r#"// FIXED: the unprefixed-interposition feature ON (the platform gate
 // the crate names) + the boot canary that PROVES the interposition
 // before any census-derived number is served.
 fn interposition_canary(census: &mut Census, c_dep: &mut CompressionDep, probe: usize) -> Result<(), Boot> {
@@ -106,7 +106,7 @@ fn interposition_canary(census: &mut Census, c_dep: &mut CompressionDep, probe: 
         // allocator-stat-derived bound undercounts — refuse at boot
         Err(Boot::CensusBlindToCDeps)
     }
-}"
+}"#
         .to_string(),
         context_notes: Some(notes),
         // Not benchable: census-coverage honesty; no validator hosts it.
@@ -126,7 +126,7 @@ fn r2_thp_mappings_invisible_to_allocator_resident() -> PerfRule {
         rule_id: "thp-mappings-invisible-to-allocator-resident".to_string(),
         name,
         category: "measurement-honesty".to_string(),
-        buggy_code: r"// NAIVE: calibrate the memory bound from the allocator's resident
+        buggy_code: r#"// NAIVE: calibrate the memory bound from the allocator's resident
 // counter and trust RSS to follow the load — on a THP=always host the
 // counter is blind and the RSS is pinned.
 fn max_memory(resident: u64, limit: u64, base: u64, factor: f64) -> u64 {
@@ -134,7 +134,7 @@ fn max_memory(resident: u64, limit: u64, base: u64, factor: f64) -> u64 {
     // sees the consolidated pages, so the calibration undercounts AND
     // the RSS refuses to fall after the load ends
     ((limit - base) as f64 * factor) as u64 + resident
-}"
+}"#
         .to_string(),
         fixed_code: r#"// FIXED: the boot check refuses the `always` posture fail-loud; the
 // allocator's own mappings are demoted (its thp knob); the bound is
@@ -167,7 +167,7 @@ fn r3_sampled_gauge_extremum_between_sparse_exports() -> PerfRule {
         rule_id: "sampled-gauge-extremum-between-sparse-exports".to_string(),
         name,
         category: "measurement-honesty".to_string(),
-        buggy_code: r"// NAIVE: sample into one cell, export whatever it holds — the spike
+        buggy_code: r#"// NAIVE: sample into one cell, export whatever it holds — the spike
 // between two exports is gone.
 struct Gauge {
     current: AtomicU64,
@@ -180,9 +180,9 @@ fn sample(g: &Gauge, value: u64) {
 fn export(g: &Gauge) -> u64 {
     g.current.load(Ordering::Relaxed) // the 9,999 spike at t+1s is
                                       // invisible at the t+60s export
-}"
+}"#
         .to_string(),
-        fixed_code: r"// FIXED: the window carries last/min/max (atomics; read-and-reset);
+        fixed_code: r#"// FIXED: the window carries last/min/max (atomics; read-and-reset);
 // an empty window falls back to LAST, never the sentinel.
 struct GaugeWindow {
     last: AtomicU64,
@@ -209,7 +209,7 @@ fn export(g: &GaugeWindow) -> (u64, u64, u64) {
         take(&g.min, u64::MAX, &g.last),
         take(&g.max, 0, &g.last),
     )
-}"
+}"#
         .to_string(),
         context_notes: Some(notes),
         // Not benchable: window-retention honesty; no validator hosts it.
@@ -224,12 +224,12 @@ fn export(g: &GaugeWindow) -> (u64, u64, u64) {
 #[must_use]
 fn r4_reactive_memory_gate_needs_hard_backstop() -> PerfRule {
     let name = "A memory gate driven by a SAMPLED metric lags twice — growth between samples outruns any fixed margin (each burst request is legal against the stale sample), and the signal falls SLOWLY after load ends (freed memory sits in dirty pages, so the gate stays shut while the service starves) — so the reactive global bound is PAIRED with a hard per-request bound (a byte budget or concurrency limit) that neither lags: the margin must absorb the worst between-sample growth BY DERIVATION (the margin is f(sample interval), never a tuned number), and the pairing is the composite, not two options".to_string();
-    let notes = "Grade B, suggestion-only, NotBenchable-by-domain (admission-posture honesty). SOURCE: totodore.github.io/memory-backpressure/ (2026-11-22, POST-ONLY, quotes re-verified byte-exact at the live page 2026-11-24): 'The 0.75 factor is there because the resident metric is a lagging signal. It is sampled every second, so memory keeps growing between two samples. The margin must absorb that growth.' + 'It also falls slowly. Freed memory stays in dirty pages until jemalloc purges them. So the server can keep rejecting requests for a while after the load is gone.' + the conclusion: 'the global limiter is reactive, not a hard bound. If a burst can outrun the margin, keep a concurrency limit behind it.' THE AUTHOR'S 0.75 IS PROVENANCE, NEVER THE LAW — the rule carries the derivation (margin = f(between-sample growth over the sample interval)), the number was their system's answer (the sybil/B369 disclosure convention). THE LAW: reactive-observation bounds (sampled allocator/OS metrics) are LAGGING twice — admission between samples is priced from a stale reading, and recovery is priced from a slowly-falling one — so a reactive bound NEVER stands alone as a memory guarantee; the pairing is the composite (hard bound caps the burst, reactive gate handles the slow global posture). ADJUDICATION (dedup at landing HEAD): `batch-load-admission-sized-from-files-refuses-past-the-hard-budget` (entries_47) owns the HARD-admission SIZING axis (the count is sized from files against a hard budget BEFORE the load); THIS owns the REACTIVE-vs-HARD PAIRING axis (why a sampled bound cannot stand alone and what it pairs with) — compose; `capacity-gated-exact-undo-loud-degrade` (entries_82) owns undo availability by capacity — different artifact; `gpu-residency-summed...` (entries_84 Batch 398's memory_ceiling face) owns the footprint ACCOUNTING feeding a ceiling, THIS the gate posture built on any ceiling — compose; `bounded-channel-backpressure` (entries_02) owns the channel DEPTH policy, THIS the memory gate posture — the F1 face below lands there. REGIME: any push/pull service bounding memory from sampled metrics (allocator resident, cgroup current, RSS), ingestion fronts, stream consumers. ANTI-REGIME: purely hard bounds (a byte budget alone never lags — it needs no backstop); gates that sample synchronously per request (no between-sample window). Fixtures b413_perf F4 (the burst outruns the margin alone; the hard bound caps the same burst; dirty pages keep the gate shut after load ends while the hard bound admits; the pairing keeps service alive while the reactive lags). Plan 412 / Research 446. Batch 413. FACE (Batch 441, Plan 428 / Research 460, count-neutral — the victim-choice instance): andylizf/open-daytona @ `1cccac41371c3d37f80f111ba10eb005dfc44bc6` (Apache-2.0; the verdict pin 6c4dfd13 ancestor-verified, quotes re-verified at the tip) lands the hard-backstop's OPERATIONAL form: a sandbox past HARD_FACTOR x limit + HARD_EXTRA (it kept growing while the kill was in flight) gets its BUSIEST-BY-CPU process (most CPU time in the runsc ps table, never PID 1) SIGKILLed from OUTSIDE the sandbox (runsc kill --pid from the host), one attempt a second, while it stays past the line — deliberately departing from the kernel OOM-killer's victim choice \"only for a sandbox already far past its limit, to keep the node alive\" (a runaway allocator IS the busy process); the pairing law is identical (the soft enforcement + the hard line that neither lags), and the tip adds the last-resort rung (the whole sandbox killed from the host when runsc ps cannot name a victim). FACE (Batch 602, Plan 596 / Research 580, count-neutral — the reset-survivor watermark instance): Locals hybrid_batch.py @ tip 5d230e6 (Apache-2.0) — MLX's own peak counter is RESET by the engine between admissions (mx.reset_peak_memory() per chunk), which would lose the true maximum forever; the engine keeps its OWN host watermark (_PEAK[0] folded with max(_PEAK[0], mx.get_peak_memory()), the peak_memory() accessor reading the fold) so the process-level peak survives every counter reset. Exactly this rule's host-watermark remedy arm at a second engine: the sparse exports (per-chunk resets) do not bound the gauge — the host-side max does. FACE-only: the window machinery stays owned here.".to_string();
+    let notes = "Grade B, suggestion-only, NotBenchable-by-domain (admission-posture honesty). SOURCE: totodore.github.io/memory-backpressure/ (2026-11-22, POST-ONLY, quotes re-verified byte-exact at the live page 2026-11-24): 'The 0.75 factor is there because the resident metric is a lagging signal. It is sampled every second, so memory keeps growing between two samples. The margin must absorb that growth.' + 'It also falls slowly. Freed memory stays in dirty pages until jemalloc purges them. So the server can keep rejecting requests for a while after the load is gone.' + the conclusion: 'the global limiter is reactive, not a hard bound. If a burst can outrun the margin, keep a concurrency limit behind it.' THE AUTHOR'S 0.75 IS PROVENANCE, NEVER THE LAW — the rule carries the derivation (margin = f(between-sample growth over the sample interval)), the number was their system's answer (the sybil/B369 disclosure convention). THE LAW: reactive-observation bounds (sampled allocator/OS metrics) are LAGGING twice — admission between samples is priced from a stale reading, and recovery is priced from a slowly-falling one — so a reactive bound NEVER stands alone as a memory guarantee; the pairing is the composite (hard bound caps the burst, reactive gate handles the slow global posture). ADJUDICATION (dedup at landing HEAD): `batch-load-admission-sized-from-files-refuses-past-the-hard-budget` (entries_47) owns the HARD-admission SIZING axis (the count is sized from files against a hard budget BEFORE the load); THIS owns the REACTIVE-vs-HARD PAIRING axis (why a sampled bound cannot stand alone and what it pairs with) — compose; `capacity-gated-exact-undo-loud-degrade` (entries_82) owns undo availability by capacity — different artifact; `gpu-residency-summed...` (entries_84 Batch 398's memory_ceiling face) owns the footprint ACCOUNTING feeding a ceiling, THIS the gate posture built on any ceiling — compose; `bounded-channel-backpressure` (entries_02) owns the channel DEPTH policy, THIS the memory gate posture — the F1 face below lands there. REGIME: any push/pull service bounding memory from sampled metrics (allocator resident, cgroup current, RSS), ingestion fronts, stream consumers. ANTI-REGIME: purely hard bounds (a byte budget alone never lags — it needs no backstop); gates that sample synchronously per request (no between-sample window). Fixtures b413_perf F4 (the burst outruns the margin alone; the hard bound caps the same burst; dirty pages keep the gate shut after load ends while the hard bound admits; the pairing keeps service alive while the reactive lags). Plan 412 / Research 446. Batch 413. FACE (Batch 441, Plan 428 / Research 460, count-neutral — the victim-choice instance): andylizf/open-daytona @ `1cccac41371c3d37f80f111ba10eb005dfc44bc6` (Apache-2.0; the verdict pin 6c4dfd13 ancestor-verified, quotes re-verified at the tip) lands the hard-backstop's OPERATIONAL form: a sandbox past HARD_FACTOR x limit + HARD_EXTRA (it kept growing while the kill was in flight) gets its BUSIEST-BY-CPU process (most CPU time in the runsc ps table, never PID 1) SIGKILLed from OUTSIDE the sandbox (runsc kill --pid from the host), one attempt a second, while it stays past the line — deliberately departing from the kernel OOM-killer's victim choice \"only for a sandbox already far past its limit, to keep the node alive\" (a runaway allocator IS the busy process); the pairing law is identical (the soft enforcement + the hard line that neither lags), and the tip adds the last-resort rung (the whole sandbox killed from the host when runsc ps cannot name a victim).".to_string();
     PerfRule {
         rule_id: "reactive-memory-gate-needs-hard-backstop".to_string(),
         name,
         category: "measurement-honesty".to_string(),
-        buggy_code: r"// NAIVE: one reactive gate, sampled, margin tuned — nothing else.
+        buggy_code: r#"// NAIVE: one reactive gate, sampled, margin tuned — nothing else.
 async fn memory_limiter(req: Request, next: Next) -> Response {
     if RESIDENT.last() > MAX_MEMORY {
         return service_unavailable_with_retry_after();
@@ -238,9 +238,9 @@ async fn memory_limiter(req: Request, next: Next) -> Response {
 }
 // the burst: 30 requests inside one sample interval, each legal
 // against the stale sample — the gate closes one sample too late;
-// after the load ends, dirty pages keep it shut while it starves."
+// after the load ends, dirty pages keep it shut while it starves."#
             .to_string(),
-        fixed_code: r"// FIXED: the reactive gate AND a hard byte budget — each request
+        fixed_code: r#"// FIXED: the reactive gate AND a hard byte budget — each request
 // reserves its bytes BEFORE the work (no lag), the gate handles the
 // global posture, the budget caps the burst the sample cannot see.
 async fn memory_limiter(req: Request, next: Next) -> Response {
@@ -254,7 +254,7 @@ async fn memory_limiter(req: Request, next: Next) -> Response {
     next.run(req).await // the permit drops with the request
 }
 // the margin DERIVES from the sample interval: margin >= worst
-// between-sample growth; a tuned constant is a burst you have not met."
+// between-sample growth; a tuned constant is a burst you have not met."#
             .to_string(),
         context_notes: Some(notes),
         // Not benchable: gate-posture honesty; no validator hosts it.
@@ -274,18 +274,18 @@ fn r5_jemalloc_narenas_scales_with_host_not_cgroup_quota() -> PerfRule {
         rule_id: "jemalloc-narenas-scales-with-host-not-cgroup-quota".to_string(),
         name,
         category: "measurement-honesty".to_string(),
-        buggy_code: r"// NAIVE: default sizing in a container — the census's own cost is
+        buggy_code: r#"// NAIVE: default sizing in a container — the census's own cost is
 // whatever the host has.
 #[global_allocator]
 static GLOBAL: AllocatorCrateDefault = AllocatorCrateDefault::default();
 // host = 64 cores, cgroup quota = 1 CPU:
 //   default narenas = 4 x 64 = 256 (quota-blind)
-//   every stats refresh walks 256 arenas — on a 1-CPU budget"
+//   every stats refresh walks 256 arenas — on a 1-CPU budget"#
             .to_string(),
-        fixed_code: r"// FIXED: explicit narenas sized from the quota (or the container's
+        fixed_code: r#"// FIXED: explicit narenas sized from the quota (or the container's
 // own CPU count), not from the host mask.
 // allocator config (env or compiled): narenas=4  (4 x 1 quota CPU)
-// the census cost is now bounded by the quota, not the host."
+// the census cost is now bounded by the quota, not the host."#
             .to_string(),
         context_notes: Some(notes),
         // Not benchable: census-cost honesty; no validator hosts it.

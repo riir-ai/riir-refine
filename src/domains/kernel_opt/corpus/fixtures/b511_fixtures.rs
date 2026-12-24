@@ -11,36 +11,36 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (the three rules + the suggestion):
-//! - `f511_r1a`  `iq-superblock-per-warp-subblock-split-cache-line-share`:
+//! - f511_r1a  `iq-superblock-per-warp-subblock-split-cache-line-share`:
 //!   the even-byte-size admission ladder (50/56/66/74/82/98/110 all even,
 //!   the 2-byte-alignment invariant holds block-internally) + the
 //!   warp-disjoint byte-range law (the 8 warps' sub-block byte ranges
 //!   partition the block exactly once — a union that covers the block
 //!   with zero overlap).
-//! - `f511_r1b`  the accumulate-then-scale bit-exact twin: reducing all 8
+//! - f511_r1b  the accumulate-then-scale bit-exact twin: reducing all 8
 //!   sub-blocks in the pinned order then applying each sub-block's FP32
 //!   scale per partial and the outer d once — the same bits as the
 //!   per-sub-block compose, on an exact-arithmetic model (integers), the
 //!   ORDER is the law (reassociation refused).
-//! - `f511_r1c`  the metadata-amortization arithmetic: one metadata read
+//! - f511_r1c  the metadata-amortization arithmetic: one metadata read
 //!   per super-block per warp-set vs 8x naive — the read-count ratio at
 //!   the formats' byte sizes.
-//! - `f511_r2a`  `load-time-quant-format-unification`: the lossless
+//! - f511_r2a  `load-time-quant-format-unification`: the lossless
 //!   round-trip — every source format dequantizes to the same value set
 //!   the planar layout holds (a Q5_K-flavored model → planar → dequant ≡
 //!   direct dequant, EXACT on the integer model).
-//! - `f511_r2b`  the kernel-set bound: N formats × per-format launches
+//! - f511_r2b  the kernel-set bound: N formats × per-format launches
 //!   collapse to 1 planar launch for the fused projection set — the
 //!   launch-count arithmetic.
-//! - `f511_r2c`  the raw-serves escape: the `0` posture serves the raw
+//! - f511_r2c  the raw-serves escape: the `0` posture serves the raw
 //!   blocks byte-identically (the demote path is a real path, exercised).
-//! - `f511_r4a`  `coalesced-128-bit-store-f16-dequant-prefill`: the
+//! - f511_r4a  `coalesced-128-bit-store-f16-dequant-prefill`: the
 //!   packed-quad store twin is BIT-IDENTICAL to the scalar-store compose
 //!   (the same values, the same order, one write per quad).
-//! - `f511_r4b`  the store-count arithmetic: quads vs scalars — the 4x
+//! - f511_r4b  the store-count arithmetic: quads vs scalars — the 4x
 //!   instruction reduction + the coalescing shape (lane i writes the
 //!   adjacent quad).
-//! - `f511_r5a`  `mapped-host-ring-peer-handoff`: the slot-rotation +
+//! - f511_r5a  `mapped-host-ring-peer-handoff`: the slot-rotation +
 //!   strictly-newer wrap guard — a full send/recv cycle incl. the wrap
 //!   (visit numbers passing the slot count, the stale-record refusal).
 
@@ -101,7 +101,7 @@ impl Block {
 fn f511_r1b_accumulate_then_scale_bit_exact() {
     let mut rng: u64 = 0x511_511_511;
     let mut lcg = || {
-        rng = rng.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         rng
     };
     let block = Block {
@@ -197,7 +197,7 @@ impl Q5Flavored {
     }
 }
 
-/// The planar `Q8_0` target (model): separate scale plane + int8 plane.
+/// The planar Q8_0 target (model): separate scale plane + int8 plane.
 struct Planar {
     scales: Vec<i64>,
     qs: Vec<i64>,
@@ -213,7 +213,7 @@ impl Planar {
 fn f511_r2a_lossless_round_trip() {
     let mut rng: u64 = 0x511_A11;
     let mut lcg = || {
-        rng = rng.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         rng
     };
     let n = 64;
@@ -259,7 +259,7 @@ fn f511_r2c_raw_serves_escape() {
     // direct dequant (nothing was transformed).
     let mut rng: u64 = 0x511_C00;
     let mut lcg = || {
-        rng = rng.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         rng
     };
     let src = Q5Flavored {
@@ -287,7 +287,7 @@ fn to_f16_model(v: i64) -> i64 {
 fn f511_r4a_packed_store_bit_identical() {
     let mut rng: u64 = 0x511_D00;
     let mut lcg = || {
-        rng = rng.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         rng
     };
     let qs: Vec<u8> = (0..32).map(|_| lcg() as u8).collect();

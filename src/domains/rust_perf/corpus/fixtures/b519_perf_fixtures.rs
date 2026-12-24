@@ -1,5 +1,5 @@
-//! Batch 519 `rust_perf` fixture preflight — the 12-14 delta-sweep staged
-//! pool's `rust_perf` half (Plan 495). Sources: ashhart/tensorfold @
+//! Batch 519 rust_perf fixture preflight — the 12-14 delta-sweep staged
+//! pool's rust_perf half (Plan 495). Sources: ashhart/tensorfold @
 //! `acd0b6eb…` (Apache-2.0, RP1 the DELETE uncharge-before-reply) + @
 //! `8b234359…` (Apache-2.0, RP2 the block-0 projection memo + bit-stability
 //! admission) + bevyengine/bevy @ `dd2c413…` (#26969, MIT OR Apache-2.0,
@@ -258,12 +258,13 @@ fn f519_rp2() {
     let direct = project(&Tok(9));
     let via_empty_memo = {
         let mut m: std::collections::HashMap<Tok, [f32; 8]> = std::collections::HashMap::new();
-        if let Some(v) = m.get(&Tok(9)) {
-            *v
-        } else {
-            let v = project(&Tok(9));
-            m.insert(Tok(9), v);
-            v
+        match m.get(&Tok(9)) {
+            Some(v) => *v,
+            None => {
+                let v = project(&Tok(9));
+                m.insert(Tok(9), v);
+                v
+            }
         }
     };
     report(

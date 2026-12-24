@@ -45,7 +45,7 @@ pub fn entries() -> Vec<crate::domains::rust_perf::PerfRule> {
             rule_id: "map-inplace-same-size-transmute".to_string(),
             name: "a primitive-to-primitive conversion whose input and output have the same size AND alignment allocates a fresh buffer via map+collect while the source dies right after → rewrite IN PLACE through the same allocation and reclaim it as the output type (bytemuck::cast_vec or the raw-parts form); the consume is the contract — the shape is legal only while the source is dead after the call".to_string(),
             category: "layout".to_string(),
-            buggy_code: r"// NAIVE: convert an owned buffer of f32 values to i32 via
+            buggy_code: r#"// NAIVE: convert an owned buffer of f32 values to i32 via
 // map+collect — a fresh Vec allocation per call, the source dropped
 // right after. The conversion is same-size (4 bytes → 4 bytes), so
 // the source's buffer could BE the output.
@@ -56,7 +56,7 @@ pub fn f32_vals_to_i32(v: Vec<f32>) -> Vec<i32> {
 
 // the caller's shape — the source dies at the call:
 // let out = f32_vals_to_i32(readings); // readings: owned
-".to_string(),
+"#.to_string(),
             fixed_code: r#"// OPT: the size/align gate holds, so rewrite through the same
 // allocation and reclaim it. polars' kernel shape (arity.rs
 // prim_unary_values): 'Reuse memory if possible' — the gate checked
@@ -116,7 +116,7 @@ fn in_place_reuse_is_bit_identical_to_map_collect() {
             rule_id: "thread-local-codec-context-reuse".to_string(),
             name: "a stateful codec/compression handle constructed per call in a hot loop re-pays allocation + internal-state init every call → reuse it per thread in a slot, with a SIZE ADMISSION: handles configured beyond a byte bound are drop-on-return — their init is cheap relative to the work they do, so caching them buys nothing and pins memory".to_string(),
             category: "caching".to_string(),
-            buggy_code: r"// NAIVE: build the codec context fresh on every call — the
+            buggy_code: r#"// NAIVE: build the codec context fresh on every call — the
 // allocation and internal-state init are paid per chunk, inside a
 // hot rebuild loop.
 
@@ -124,8 +124,8 @@ fn compress_chunk(data: &[u8], level: i32) -> Vec<u8> {
     let mut ctx = CodecCtx::new(level); // alloc + init per call
     ctx.compress(data)
 }
-".to_string(),
-            fixed_code: r"// OPT: one context per thread, retuned per call, with the SIZE
+"#.to_string(),
+            fixed_code: r#"// OPT: one context per thread, retuned per call, with the SIZE
 // ADMISSION polars pins in the constant's own doc: contexts for high
 // compression levels or large windows exceed the bound and are NOT
 // kept — for those the cost of creating a context is small relative
@@ -155,7 +155,7 @@ fn compress_chunk(data: &[u8], level: i32) -> Vec<u8> {
         out
     })
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("SUGGESTION-ONLY, honestly NotBenchable-by-domain (the metric is codec THROUGHPUT; a stubbed-std fixture proves the reuse arm fires and the admission holds — 8/8 fixture green incl. the persisted-oversize tamper — but cannot measure a codec win; the validator's stub erases it). SOURCE (pola-rs/polars @ 5c36cdd75a30a8ab12a9f70e251c0f267235b2a7, MIT; quotes verified byte-exact at the .raw/polars pin clone this batch). THE LAW (polars-utils/src/compression/zstd.rs, verbatim): '//! zstd compression and decompression using state that is reused per thread.' + '//! Creating a zstd context allocates and initializes its internal state, which' + '//! can cost more than compressing or decompressing a small buffer.' + '/// Upper bound on the size of each zstd context kept per thread between calls.' + '/// Contexts for high compression levels or large windows exceed it and are not' + '/// kept, but for those the cost of creating a context is small relative to the' + '/// work.' + 'const MAX_CACHED_CONTEXT_BYTES: usize = 2 * 1000 * 1000;' + the thread_local CCTX/DCTX block — THE TWO-REGIME IS IN THE CONSTANT'S OWN DOC: small-window contexts cache; high-level/large-window contexts don't (their init is amortized by the work). THE ADMISSION IS THE RULE'S OWN CONTENT (reuse alone is generic; the size bound is the polars decision). REGIME: stateful handles (codec/regex/serialization contexts) constructed per call in hot loops where the handle's config stays in the cheap band. ANTI-REGIME: oversize configs (drop-on-return — the admission's negative arm, the fixture's tampered arm pins the persisted-oversize violation); thread-unsafe handles; handles whose retune costs more than construction. DEDUP ADJUDICATION: the entries_06 thread_local scratch-buffer rule owns DATA-buffer reuse (no stateful handle, no admission axis); logical-free-immediate-physical-reuse-waits-settle (entries_73) owns deferred MEMORY reuse across a settle boundary (a timing axis, not a handle-lifecycle axis); reuse-allocation-clear (entries_02) is an owned scratch buffer ACROSS calls (no admission). ZERO prior owners of the thread_local-context/size-admission axis (T1 grep at HEAD `baa7bc16`: thread_local hits = the scratch-buffer rule + fixture/negative notes; CCTX/zstd/codec-context = 0). Batch 361 / Plan 372 / Research 405 (the staged residue). DEVICE-IMAGE FACE (Batch 519 / Plan 495, count-neutral, ggml-org/llama.cpp @ 0094a78 #34509 MIT, verified at THIS batch T0 .raw/leads1214/llamacpp): the same size-admission reuse for DEVICE staging — the Adreno xmem GEMM allocated the packed weight buffer + two cl_image2d images on EVERY call, and the commit body names the justification this rule's codec docstring never carried: 'Allocating the packed weight and the two images on every call cost more host time than the GEMM takes on the GPU (gemma-4-E4B prefill on the X2-90)' — the reuse win priced in DEVICE cost units (host setup vs GPU work wall). The form is a persistent backend MEMBER (not thread_local): ggml_cl_image2d.get() recreates only when a larger extent arrives ('if (image == nullptr || w > width || h > height)' -> release + 'width = std::max(width, w)') — GROW-ONLY retention (never shrinks; 'Users pass their own extents to the kernels, so the image may be larger than one call needs') with ONE FORMAT PER OBJECT ('One format per object.' — the format axis is the identity, fixed at construction); the packed weight a ggml_cl_buffer sibling member (prealloc_adreno_xmem_weight). Compose: the host owns the stateful-handle + size-admission law; the face the device-image instance with the grow-only extent semantics + the oversize-tolerant-consumer clause.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -171,15 +171,15 @@ fn compress_chunk(data: &[u8], level: i32) -> Vec<u8> {
             rule_id: "batch-hash-probe-prefetch-two-pass".to_string(),
             name: "a many-key hash-table probe loop that hashes each key and immediately probes stalls on the bucket load before the next hash can issue → two passes per BLOCK: hash the whole block + prefetch the bucket addresses, THEN resolve — several lookups in flight per block; a table below the cache-residency floor skips the prefetch arm entirely (small tables fit in the cache)".to_string(),
             category: "io".to_string(),
-            buggy_code: r"// NAIVE: hash → probe, one key at a time. The bucket load is a
+            buggy_code: r#"// NAIVE: hash → probe, one key at a time. The bucket load is a
 // cache miss on a big table, and the next hash cannot start until
 // this probe resolves — the memory latency is exposed per key.
 
 fn probe_all(keys: &[K], table: &Table) -> u64 {
     keys.iter().map(|k| table.probe(hash(k))).sum()
 }
-".to_string(),
-            fixed_code: r"// OPT: two passes per block — hash the block + prefetch the
+"#.to_string(),
+            fixed_code: r#"// OPT: two passes per block — hash the block + prefetch the
 // bucket addresses, THEN resolve. polars pins BOTH the block size
 // and the regime gate as constants: 'Keys are hashed and prefetched
 // in blocks of this many' (256) and 'Smaller tables fit in the cache
@@ -205,7 +205,7 @@ fn probe_all_blocked(keys: &[K], table: &Table) -> u64 {
     }
     acc
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("NotBenchable ON THIS BOX — decision-content-only (the prefetch arm lowers to x86 core::arch::_mm_prefetch; this aarch64 box compiles the arm to NOTHING — the entries_17 posture, the M3/4090 GOAT re-gate rides an x86 window if ever owed; the fixture proves STRUCTURE + GATE, never a speed). SOURCE (pola-rs/polars @ 5c36cdd75a30a8ab12a9f70e251c0f267235b2a7, MIT; quotes verified byte-exact at the .raw/polars pin clone this batch). THE LAW (polars-expr/src/hash_keys.rs:29-32, verbatim): '/// Keys are hashed and prefetched in blocks of this many.' + 'pub(crate) const BLOCK_SIZE: usize = 256;' + '/// Smaller tables fit in the cache and aren't prefetched.' + 'pub(crate) const MIN_PREFETCH_BUCKETS: usize = 1 << 15;' — THE REGIME GATE IS THE DECISION CONTENT (cache-resident tables skip the arm; the fixture's counter-observable arms pin it: armed counts, disarmed never prefetches, the INVERTED gate is the tampered violation). THE BLOCK SHAPE (idx_table/single_key.rs:94-95, verbatim): '/// Probes the keys in blocks, first hashing (and prefetching) the whole' — hash-all THEN probe-all, the CPU works on several lookups at once. SECOND IN-SOURCE INSTANCE (verified this batch, the insert-side twin — single_key.rs ~L245-251): '// Reserve up front so the table doesn't move after prefetching.' + 'let prefetch = self.table.num_buckets() >= MIN_PREFETCH_BUCKETS;' + 'self.table.prefetch_insert(*hash);' — the INSERT path runs the same gated prefetch (a rehash after prefetching would invalidate the prefetched addresses — the reserve is load-bearing). ADJUDICATION IN-RULE BOTH DIRECTIONS vs software-prefetch-storage-bound (entries_05): THAT owns the bandwidth/storage-bound NEGATIVE arm (prefetch buys ≈nothing when bandwidth-bound, ACTIVELY HARMFUL at decode scale) and NAMED the positive regime without owning it; THIS owns the latency-bound POSITIVE arm with the cache-residency gate — a table below 2^15 buckets is the anti-regime HERE and the prefetch loop is the anti-regime THERE. REGIME: many-key probe loops over tables past L2 (joins, dedup maps, symbol tables); block-able key streams. ANTI-REGIMES: cache-resident tables (the gate); single-key or tiny lookups; bandwidth-bound streaming (the owner rule's arm). Batch 361 / Plan 372 / Research 405 (the staged residue).".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,

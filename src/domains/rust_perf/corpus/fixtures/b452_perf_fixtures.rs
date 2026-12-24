@@ -1,4 +1,4 @@
-//! Batch 452 `rust_perf` fixture preflight — the Rivet Actors transcription
+//! Batch 452 rust_perf fixture preflight — the Rivet Actors transcription
 //! (Plan 439 / Research 472, rivet-dev/rivet @
 //! `e0c3f070e76b3553e96800d03b091fcec0c647cc`, Apache-2.0; tip == pin at
 //! the claim T0 re-clone 2026-12-04 — HEAD == pin, `rev-list` 0, NO
@@ -6,55 +6,55 @@
 //! session). Original plain-Rust syntheses — the mechanisms' LAWS
 //! transcribed, never upstream code (the corpus convention; the source's
 //! own sqlite-prefetch/queue/durable crates are the law's provenance,
-//! cited in the rules' `context_notes`).
+//! cited in the rules' context_notes).
 //!
 //! Compiled AND executed BEFORE entry:
 //! `rustc --edition 2021 --test b452_perf_fixtures.rs`
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - `f452_r1a` R1 G1 exact counts: the window state machine's open/
+//! - f452_r1a R1 G1 exact counts: the window state machine's open/
 //!   double/close/direction transitions on hand-traced miss streams
 //!   (open at 16 on two adjacent misses; double to 32 past the
 //!   prefetched edge; close after two strays; size PRESERVED across a
 //!   direction flip's reopen at the same size branch; the cap edge).
-//! - `f452_r1b` R1 fetch-count: over a walk+stray stream the adaptive
+//! - f452_r1b R1 fetch-count: over a walk+stray stream the adaptive
 //!   window fetches STRICTLY FEWER pages than the fixed-distance arm
 //!   (the GOAT axis; the count oracle here is the fixture's own
 //!   hand-counted model).
-//! - `f452_r1c` R1 `sent_through`: a reply cap that cut the span moves the
+//! - f452_r1c R1 sent_through: a reply cap that cut the span moves the
 //!   edge back so the next walk miss still continues the window.
-//! - `f452_r1d` R1 defect arm: the fixed-distance arm pays the FULL
+//! - f452_r1d R1 defect arm: the fixed-distance arm pays the FULL
 //!   distance on every stray (the count falsifier — the adaptive arm
 //!   pays zero fetches for a stray).
-//! - `f452_r2a` R2 G1 space-saving counter: bounded table, present
+//! - f452_r2a R2 G1 space-saving counter: bounded table, present
 //!   counts up, absent replaces smallest (count,pgno) with count+1;
 //!   ceiling halving keeps every count under the max; load aging
 //!   fades unread pages by 2^-k through the min-count floor.
-//! - `f452_r2b` R2 cadence: the frequent row goes out on the every-N-
+//! - f452_r2b R2 cadence: the frequent row goes out on the every-N-
 //!   commits OR many-pages cadence, never per commit; the early row
 //!   once per opening; the dirty flag clears only when the commit
 //!   carried it.
-//! - `f452_r2c` R2 defect arms: the sidecar channel doubles IO (the
+//! - f452_r2c R2 defect arms: the sidecar channel doubles IO (the
 //!   persist call count), the never-aging table grows unbounded and
 //!   a once-read page outranks a thousand-read page.
-//! - `f452_r3a` R3 G1 wake law: the model Notify wakes only enabled
+//! - f452_r3a R3 G1 wake law: the model Notify wakes only enabled
 //!   registrations — enable-before-check never loses a wake across
 //!   the interleaving matrix (notify before enable / between check
 //!   and enable / after enable); check-before-enable loses it.
-//! - `f452_r3b` R3 three-valued outcome: Notified loops, `TimedOut`
+//! - f452_r3b R3 three-valued outcome: Notified loops, TimedOut
 //!   returns empty at the deadline, Aborted surfaces — never a bool
 //!   folding timeout and abort.
-//! - `f452_r3c` R3 defect arm: the unpinned create (never enabled) is
+//! - f452_r3c R3 defect arm: the unpinned create (never enabled) is
 //!   woken by nothing — the create-without-enable defect shape.
-//! - `f452_r5a` R5 G1 placement classifier: a network call inside the
+//! - f452_r5a R5 G1 placement classifier: a network call inside the
 //!   tx and a state write after commit are REFUSED (each names its
 //!   surface); a deadline-bound prepare, a tx-carried write, a
 //!   post-commit execute are ADMITTED.
-//! - `f452_r5b` R5 uncertainty contract: only Conflict replans; Unknown
+//! - f452_r5b R5 uncertainty contract: only Conflict replans; Unknown
 //!   propagates (never folded into Replan); the re-prepare loop
 //!   discards the plan and re-prepares against fresh state.
-//! - `f452_r5c` R5 tamper: folding Unknown into the replan arm changes
+//! - f452_r5c R5 tamper: folding Unknown into the replan arm changes
 //!   the outcome (the falsifier — the contract is load-bearing).
 
 // ────────────────────────── R1: the window ──────────────────────────
@@ -109,20 +109,23 @@ impl Window {
             Some(last) if last.checked_sub(1) == Some(pgno) => Some(Direction::Backward),
             _ => None,
         };
-        if let Some(direction) = direction {
+        match direction {
+            Some(direction) => {
                 self.strays = 0;
                 let size = match self.open {
                     Some(open) if open.direction == direction => open.size,
                     _ => INITIAL_PAGES,
                 };
                 self.extend(pgno, direction, size, size_pages)
-            } else {
+            }
+            None => {
                 self.strays += 1;
                 if self.strays >= STRAY_MISSES {
                     self.open = None;
                 }
                 None
             }
+        }
     }
 
     fn extend(&mut self, pgno: u64, direction: Direction, size: u32, size_pages: u64) -> Option<Span> {
@@ -198,7 +201,6 @@ fn walk_with_strays(n: u64, stride: u64) -> Vec<u64> {
             misses.push(n + 10_000 + step); // far stray, non-adjacent
         }
     }
-    misses.shrink_to_fit();
     misses
 }
 
@@ -256,7 +258,7 @@ impl Recency {
         }
     }
 
-    /// (`early_row_due`, `frequent_row_due`)
+    /// (early_row_due, frequent_row_due)
     fn rows_for_commit(&mut self, dirty_pages: usize) -> (bool, bool) {
         self.commits_since_frequent += 1;
         let early = !self.early_written && !self.early.is_empty();
@@ -284,7 +286,7 @@ impl Recency {
 
 // ─────────────────────── R3: the model Notify ───────────────────────
 
-/// A model of `tokio::Notify`'s waiter semantics: `notify_waiters` wakes
+/// A model of tokio::Notify's waiter semantics: `notify_waiters` wakes
 /// every registration that is enabled AND not yet woken; `enable`
 /// registers; `notified()` creates an UNREGISTERED future. The token
 /// counter models the wake delivery.
@@ -401,7 +403,7 @@ fn adjudicate_commit(c: Commit) -> Attempt {
 
 // ─────────────────────────── the arms ───────────────────────────────
 
-/// `f452_r1a` — the exact-count transitions on hand-traced streams.
+/// f452_r1a — the exact-count transitions on hand-traced streams.
 #[test]
 fn f452_r1a_window_transitions_exact() {
     // (a) two adjacent misses OPEN at INITIAL.
@@ -445,7 +447,7 @@ fn f452_r1a_window_transitions_exact() {
     assert_eq!(w5.miss(1001, 1000), None, "no pages past the end");
 }
 
-/// `f452_r1b` — the adaptive window fetches strictly fewer pages than
+/// f452_r1b — the adaptive window fetches strictly fewer pages than
 /// the fixed-distance arm on a walk+stray stream (the GOAT axis).
 #[test]
 fn f452_r1b_adaptive_beats_fixed_on_walk_with_strays() {
@@ -518,7 +520,7 @@ fn f452_r1b_adaptive_beats_fixed_on_walk_with_strays() {
     let _ = w2.is_open(); // the seam stays exercised
 }
 
-/// `f452_r1c` — `sent_through` moves the edge back after a reply cap.
+/// f452_r1c — sent_through moves the edge back after a reply cap.
 #[test]
 fn f452_r1c_sent_through_recovers_the_cap_cut() {
     let mut w = Window::default();
@@ -534,7 +536,7 @@ fn f452_r1c_sent_through_recovers_the_cap_cut() {
     // would be a stray — the second stray would close the window.
 }
 
-/// `f452_r1d` — the fixed arm pays the full distance on every stray.
+/// f452_r1d — the fixed arm pays the full distance on every stray.
 #[test]
 fn f452_r1d_fixed_arm_pays_full_distance_on_strays() {
     let size_pages = 10_000u64; // strays stay inside the store
@@ -548,7 +550,7 @@ fn f452_r1d_fixed_arm_pays_full_distance_on_strays() {
     assert_eq!(adaptive, 0, "strays never open the window");
 }
 
-/// `f452_r2a` — the space-saving counter's bounded-table + aging laws.
+/// f452_r2a — the space-saving counter's bounded-table + aging laws.
 #[test]
 fn f452_r2a_space_saving_counter_bounded_and_aging() {
     let mut r = Recency::default();
@@ -584,7 +586,7 @@ fn f452_r2a_space_saving_counter_bounded_and_aging() {
     assert_eq!(aged_twice, vec![(1, 2)], "4/2=2; 1/2=0 drops");
 }
 
-/// `f452_r2b` — the rider cadence: early once per opening, frequent on
+/// f452_r2b — the rider cadence: early once per opening, frequent on
 /// the every-N or many-pages cadence, never per commit.
 #[test]
 fn f452_r2b_rider_cadence() {
@@ -614,7 +616,7 @@ fn f452_r2b_rider_cadence() {
     assert!(frequent_big, "a commit of many pages fires the rider");
 }
 
-/// `f452_r2c` — the defect arms: sidecar IO + never-aging growth.
+/// f452_r2c — the defect arms: sidecar IO + never-aging growth.
 #[test]
 fn f452_r2c_defect_arms_sidecar_and_never_aging() {
     // Sidecar defect shape: every update persists a second file —
@@ -658,7 +660,7 @@ fn f452_r2c_defect_arms_sidecar_and_never_aging() {
     assert!(r2.frequent.contains_key(&(FREQUENT_COUNTERS as u32)), "the new page is in");
 }
 
-/// `f452_r3a` — enable-before-check never loses a wake; check-before-
+/// f452_r3a — enable-before-check never loses a wake; check-before-
 /// enable does.
 #[test]
 fn f452_r3a_enable_before_check_never_loses_a_wake() {
@@ -693,7 +695,7 @@ fn f452_r3a_enable_before_check_never_loses_a_wake() {
     assert_eq!(fut3.state, WaitState::Woken, "enable-before-check: the window is safe");
 }
 
-/// `f452_r3b` — the three-valued wait outcome.
+/// f452_r3b — the three-valued wait outcome.
 #[test]
 fn f452_r3b_three_valued_outcome() {
     #[derive(Debug, PartialEq, Eq)]
@@ -725,7 +727,7 @@ fn f452_r3b_three_valued_outcome() {
     assert_eq!(fold_bool(false, true, false), fold_bool(false, false, true), "the bool folds distinct outcomes — the falsifier");
 }
 
-/// `f452_r3c` — a created-but-never-enabled future is woken by nothing.
+/// f452_r3c — a created-but-never-enabled future is woken by nothing.
 #[test]
 fn f452_r3c_created_without_enable_is_woken_by_nothing() {
     let mut n = ModelNotify::default();
@@ -734,7 +736,7 @@ fn f452_r3c_created_without_enable_is_woken_by_nothing() {
     assert_eq!(fut.state, WaitState::Created, "unregistered: the wake passed it by");
 }
 
-/// `f452_r5a` — the placement classifier admits/refuses by surface.
+/// f452_r5a — the placement classifier admits/refuses by surface.
 #[test]
 fn f452_r5a_placement_classifier() {
     // A remote read inside the tx (needs durability + not local): the
@@ -756,7 +758,7 @@ fn f452_r5a_placement_classifier() {
     assert_eq!(classify(false, false, false, false), Placement::Ok(Surface::Prepare));
 }
 
-/// `f452_r5b` — only Conflict replans; Unknown is retained; the
+/// f452_r5b — only Conflict replans; Unknown is retained; the
 /// re-prepare loop discards the plan and re-prepares.
 #[test]
 fn f452_r5b_uncertainty_contract() {
@@ -787,7 +789,7 @@ fn f452_r5b_uncertainty_contract() {
     assert_eq!(plans_discarded, 1);
 }
 
-/// `f452_r5c` — tamper: folding Unknown into Replan changes the outcome.
+/// f452_r5c — tamper: folding Unknown into Replan changes the outcome.
 #[test]
 #[should_panic(expected = "unknown outcome propagated")]
 fn f452_r5c_tamper_folds_unknown_into_replan() {

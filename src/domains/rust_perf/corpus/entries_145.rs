@@ -36,7 +36,7 @@ pub fn b481_rules() -> Vec<PerfRule> {
             rule_id: "regime-epoch-invalidates-learned-prices".to_string(),
             name: "prices learned under one physical regime are keyed by a REGIME EPOCH that advances on any physical residency/tier input — a read at a newer epoch returns None BY CONSTRUCTION (stale measurements can never leak), a count at a newer epoch starts a fresh window, and the epoch advance carries its own absorption bands (small elastic growths preserve the epoch; material growth, any shrink, and partial↔whole crossings advance it)".to_string(),
             category: "caching".to_string(),
-            buggy_code: r"// THE DEFECT: the price cache keys on the ENTITY (the expert, the
+            buggy_code: r#"// THE DEFECT: the price cache keys on the ENTITY (the expert, the
 // tier, the shape) alone. When the physical regime changes — a tier
 // capacity resize, a residency-policy flip, async-DMA staging coming
 // up, cover reads starting to compete — the learned prices for the
@@ -74,7 +74,7 @@ fn resize_tier_buggy(cache: &mut PriceCacheBuggy, _new_slots: u64) {
     // still prices misses with pre-resize seconds.
     let _ = cache;
 }
-".to_string(),
+"#.to_string(),
             fixed_code: r#"// THE LAW: "Learned prices keyed by `RegimeEpoch` become inapplicable
 // by construction the instant the physical regime changes." The epoch
 // is a monotonic u64 advanced on ANY physical input (tier capacity
@@ -194,7 +194,7 @@ impl PriceCacheFixed {
             rule_id: "token-clock-integer-whole-normalized-frac".to_string(),
             name: "a monotone position/duration axis that advances by ratios (a token clock stepped by tokens-per-step across power-of-two batch sizes) is carried as an EXACT integer part + a normalized fractional part in [0, 1) — sums carry fractional overflow into the whole, so advancing and differencing never lose a whole unit to IEEE-754 power-of-two rounding".to_string(),
             category: "arithmetic".to_string(),
-            buggy_code: r"// THE DEFECT: the clock is ONE f64. Every advance multiplies or
+            buggy_code: r#"// THE DEFECT: the clock is ONE f64. Every advance multiplies or
 // divides by a batch size (tokens-per-step = accepted / requests),
 // so positions land on x + k/3 and x + 2k/3 fractions across
 // power-of-two steps; differencing two positions one step apart
@@ -222,7 +222,7 @@ impl ClockBuggy {
         at - prev
     }
 }
-".to_string(),
+"#.to_string(),
             fixed_code: r#"// THE LAW: "Stored as an exact integer part (`whole`) plus a
 // normalized fractional part (`0.0 <= frac < 1.0`) so advancing the
 // clock across powers of two never loses precision to IEEE-754
@@ -321,7 +321,7 @@ impl ClockFixed {
             rule_id: "unmeasured-prior-reads-bound-once-never-returns".to_string(),
             name: "an unmeasured admission key reads its optimistic bound exactly ONCE — it is admitted so its outcome measures it, a window once counted never reads unmeasured again (each key is tried at most once), and a measured row the run later stops computing keeps its last rate with its age forever: it never falls back to the bound it started at".to_string(),
             category: "caching".to_string(),
-            buggy_code: r"// TWO DEFECTS, one shape family. (1) The admission table reads
+            buggy_code: r#"// TWO DEFECTS, one shape family. (1) The admission table reads
 // UNMEASURED keys as 0.0 (or refuses them): a never-seen key is
 // never admitted, so its outcome can never measure it — the key is
 // permanently locked out by its own cold start. (2) The lazy
@@ -350,7 +350,7 @@ impl RatesBuggy {
         self.measured.get(&key).copied().unwrap_or(1.0)
     }
 }
-".to_string(),
+"#.to_string(),
             fixed_code: r#"// THE LAW: "An unmeasured key reads its bound, 1: a key never seen
 // is admitted, so its outcome measures it, and a window once counted
 // never reads unmeasured again, so each key is tried at most once."
@@ -419,7 +419,7 @@ impl RatesFixed {
             rule_id: "silent-measurement-expiry-reprobe-backoff".to_string(),
             name: "a measured rate whose row went silent (the run stopped computing it) expires from the LIVE read past a staleness window — the frozen pre-silence tally is dropped so the fresh probe stands on its own verdict, re-entry windows back off exponentially (x2, clamped [base, 8x base]) while probes keep failing and reset to base when one stands, and the raw judged history stays readable beside the live read the whole time".to_string(),
             category: "measurement-honesty".to_string(),
-            buggy_code: r"// THE DEFECT: the rate table has no silence policy. Row 2 was
+            buggy_code: r#"// THE DEFECT: the rate table has no silence policy. Row 2 was
 // measured 0/5 (a transient warmup dip) and then the run stopped
 // computing it — but every live read keeps returning that frozen
 // 0.0 forever, so the admission rank永远 skips the row: a transient
@@ -451,8 +451,8 @@ impl LiveRatesBuggy {
         self.rows.get(&key).map(|r| r.rate)
     }
 }
-".to_string(),
-            fixed_code: r"// THE LAW: a silent row's live read EXPIRES past a staleness window
+"#.to_string(),
+            fixed_code: r#"// THE LAW: a silent row's live read EXPIRES past a staleness window
 // derived from the live turnover horizon (base = tau_0, fallback 32
 // tokens before the first turnover). Expiry does NOT delete history —
 // the raw judged read stays — it stops the live read, drops the
@@ -521,7 +521,7 @@ impl LiveRatesFixed {
         self.rows.get(&key).map(|r| r.rate)
     }
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("SUGGESTION-ONLY NotBenchable-by-domain (measurement-validity/liveness class — the defect is a stale frozen measurement served live forever, trapping selection, never a hot-loop latency; the dial9/136 annotation class). SOURCE: magnitudedev/magnitude @ 328b2962 (Apache-2.0; T0 detached at the pin, HEAD == pin verified; every quote byte-verified at the pin; mining scope inference/ ONLY). FOLD LINEAGE: recorded as the strongest census lead at the T0 body read (plan 460), adjudicated RULE at T2 — the expiry+backoff axis verified UNOWNED (T1 dedup) and test-pinned upstream. THE LAW, verbatim at the pin. The backoff cap (interest.rs:892-894, STAND_STALE_MAX_FACTOR doc): 'Exponential-backoff multiplier cap (`2^3 = 8x` bank turnover) for a silent stand-rate row whose re-entry probes keep falling, bounding worst-case probe overhead below `1 / 8` of a bank turnover.' The base derivation (interest.rs:908-911): 'Derive the base staleness window (in tokens) for silent stand-rate rows from the bank's live turnover horizon (`tau_0` on tier 0): uses `tau_0` directly when finite, or falls back to `bank_epoch` / `32.0` before the first bank turnover is measured.' The state doc (interest.rs:923-929): 'A stand rate's state (§3.3): unjudged (its bound 1), or judged over a regime-scoped aged window on the bank-wide epochs, which holds its last measurement, with its age, while its row is not run within the same physical [`RegimeEpoch`]. Any physical tier/residency regime transition makes prior-regime judgements inapplicable by construction, while within a regime [`Stands::live_rate`] expires silent rows past `stale_after` tokens so a transient hard passage cannot permanently trap decode at a narrow width.' The expiry arm (interest.rs:1020-1030, the match in Stands::count): 'Re-entering after staleness expiry within the same regime: drop the frozen pre-silence epoch tally so the fresh probe stands on its own verdict, and back off exponentially if it still falls (or reset to base if it stands).' + `window.reset(regime, epoch)` + `(*stale_after * 2.0).clamp(stale_base, stale_max)`. THE TWO-SIDED READ CONTRACT is the honesty half: the LIVE read (live_rate) expires to None past the window while the RAW read (judged/rate) preserves the frozen history — interest.rs:3357-3359: 'assert_eq!(stands.live_rate(2, Form::Verify), None, \"expired at 32 tokens\"); assert_eq!(stands.rate(2, Form::Verify), Some(0.0), \"raw history preserved\");'. THE ATOM: a measurement is valid while its subject keeps running; silence is not stability — a rate frozen at its last tally and served live forever converts a transient dip (a warmup, a hard passage) into a permanent verdict the world can never re-open. But re-probing naively would blend the stale tally into the fresh probe (the frozen 0/5 pollutes the first new count), so expiry DROPS the pre-silence tally — the probe stands alone — and the BACKOFF bounds what re-probing costs: each failed re-entry doubles the wait (clamped at 8x base), so a permanently-falling row costs at most 1/8 of a turnover in probe overhead, while a single standing probe snaps the window back to base. The regime transition (R1's epoch) is the OTHER exit — prior-regime judgements are inapplicable wholesale; within a regime, expiry is the mechanism. RUST SHAPE: the row carries (rate, age_tokens, stale_after); the live read returns None past age >= stale_after; count on an expired row resets the window (fresh verdict, not a blend) and steps stale_after (x2 clamp [base, 8x] on a fall, base on a stand); the raw read stays. REGIME: any adaptive rate/quality table whose rows can go silent (admission ranks, route-quality ladders, per-key discount tables, health scores) with a measurable turnover to derive the base from. ANTI-REGIMES: rows that cannot go silent (hot keys measured every step — expiry adds a state machine for nothing); values whose staleness policy is the regime epoch's job (cross-regime rows — R1's wholesale invalidation applies first); probe costs so high the FIRST re-probe must be human-gated (the backoff floor is the wrong tool). DEDUP (live greps at HEAD 2026-12-09, 3+ vocabularies, rust_perf + kernel_opt + sec): 'stale_after|staleness expiry|silent.*row.*expire' ZERO owners; 'backoff.*clamp|re-entry probe' ZERO owners; the re-probe hits are gpu_97 resource-limit-first-dispatch-probe-decline-latch (kernel_opt — a capability probe that DECLINES and latches, never re-probes: the OPPOSITE posture, cited both directions — THIS rule is the expiry-forces-reprobe complement for measured rates), gpu_168 route-bound-at-construction-hot-closure-shape-predicate-only (route selection frozen at construction, never re-asked per shape: the FROZEN-AT-BUILD pole, cited), entries_130 idle-decay-half-life-lazy-on-read (B462 — the half-life fold computed lazily at the pressure read: DECAY melts a value continuously; THIS hard-expires the LIVE read at a window and the BACKOFF is new machinery — compose cite), B452 prefetch-metadata-persisted-inside-own-commits (halve-at-load aging of PREFETCH metadata — decay, not expiry-reprobe), entries_129 staleness-scan-bounded-by-store-horizon (a SCAN window clamp — different axis), and the request-amplification family (per-unit refusal caps — different axis). T0b PINNING TESTS (read before authoring): interest.rs:3329 silent_verify_row_expires_with_backoff_and_recovers_cleanly — the doc IS the law: 'Silent deeper `Form::Verify` rows expire from `live_rate` after `STAND_STALE_BASE` tokens so a transient warmup or hard-passage dip cannot trap decode at width 1 forever; re-entering drops the frozen pre-silence tally, restores `1.0` immediately when the probe stands, and backs off exponentially (`32 → 64 → 128 → 256`) when probes fall.' The body pins: fresh-before-32 (stale rate served), None-at-32 with raw history preserved, the failed re-entry dropping the tally + doubling (>= 4.0), re-expiry after backed_off tokens, the standing re-entry restoring 1.0 from the SINGLE probe (not 1/2 or 1/6) + stale_after reset <= backed_off; interest.rs:3392 stands_concurrent_reads_and_counts_never_regress_epoch (the concurrency arm — reads/counts under bank-epoch advance never regress the epoch). UPSTREAM: present at the pin — decision content only, never a PR. Fixture: b481_perf_fixtures.rs f481_r4a-r4c (the expiry + two-sided read, the backoff ladder + stand-reset, the never-expiring trap tamper). Plan 460 (the magnitude distill) / Research 494. Batch 481. FACE (Batch 544, Plan 520 / Research 520, count-neutral — the DRAFTER-RE-PROBE instance, the positive class, zach0028/oxil @ `6d55885b`, Apache-2.0, quotes read first-hand at the pin, adaptive_policy.rs): the two-drafter serving policy's re-probe interval is THIS law in the drafter surface — the fallback drafter re-probes the expensive drafter on a ladder `MTP_REPROBE_MIN_INTERVAL` 24 → `saturating_mul(2).min(MTP_REPROBE_MAX_INTERVAL)` 192 (doubling on immediate first-probe failure, `switch_to_mtp(backoff)` with `backoff = df_windows_passed == 0`), RESET to the floor on a content change (think-close/code-open sets `mtp_reprobe_interval = MTP_REPROBE_MIN_INTERVAL`) — x2-clamped re-probe with reset-on-stand, the tool-call zone holding the probe timer at zero so consecutive tool bursts never fire a spurious mid-burst probe. The zone-routing + dimensionless-ratio halves of that policy land as rust_perf `content-zone-bandwidth-invariant-drafter-selection` (entries_177, same batch) — the ladder itself stays THIS rule's law, pinned by the b544 fixture's f544_r4d arm. Batch 544, count-neutral. FACE (Batch 565, Plan 588 / Research 594 — the TWO-PROBE CATCH-UP instance, count-neutral — joshuaswarren/neuralsplice @ `149dc4d12`, Apache-2.0, adaptive_k.zig, quotes byte-verified at the pin this session): the parked request's re-probe is TWO full-depth rounds BY DESIGN — the header verbatim (lines 11-14): 'A parked request re-measures with a probe of two full-depth rounds, at exponentially longer intervals while probes find nothing: the first round pays the drafter catch-up and the shape change, the second prices a steady round, so a cost measured under a passing load spike cannot keep the request parked.' The pricing gate (lines 103-105): 'Tokens emitted since the drafter last drafted. Past one, the next model round includes a drafter catch-up (or, opening a request, the first multi-row VERIFY after prefill), so its wall time is not the steady cost of its depth.' — and observe() prices a model round only when `drafter_lag <= 1` (line 285). THE NEW ATOM beside THIS rule's ladder: probe hygiene WITHIN one probe episode — the ladder (expiry, x2-clamped backoff, reset-on-stand) is THIS rule's; the CATCH-UP LAW is the claim here: a re-entry probe whose FIRST round pays a cold drafter + verify-shape change is contaminated BY DESIGN and must never land in the price table (the fixture's f565_r2 arm: pricing probe-1 locks 90 ms into a 20.9 ms depth — the permanent mispricing shape THIS rule already owns for frozen tallies — while the lag gate consumes probe-1 for its verdict and lets probe-2 price steady). Compose-cite gpu_29 `speculation-scheduler-break-even-flip` (the re-probe-after-plain-rounds contrast) + B474-T2 beside the owner. Count-neutral.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,

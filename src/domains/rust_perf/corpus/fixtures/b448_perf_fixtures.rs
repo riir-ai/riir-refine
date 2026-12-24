@@ -1,4 +1,4 @@
-//! Batch 448 `rust_perf` fixture preflight — the fast-decomp transcription
+//! Batch 448 rust_perf fixture preflight — the fast-decomp transcription
 //! (Plan 426, Research 458; DimitriFourny/fast-decomp @
 //! `b64727aded1f6bcd60d866de425a349978522f7b`, MIT; tip == pin at the claim
 //! T0 re-clone 2026-12-02 — blobless clone, HEAD == pin, NO two-pin diff
@@ -12,39 +12,39 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - `f448_r1a` R1 G1 byte-exact: the computed-background store answers
+//! - f448_r1a R1 G1 byte-exact: the computed-background store answers
 //!   every read identically to a dense eager store (written words, unwritten
 //!   words, page-edge words, same-word rewrites) across seeds.
-//! - `f448_r1b` R1 census: pages allocated == pages WRITTEN on the fixed arm
+//! - f448_r1b R1 census: pages allocated == pages WRITTEN on the fixed arm
 //!   (reads of unwritten pages allocate ZERO); the buggy arm allocates per
 //!   touched page (reads included).
-//! - `f448_r1c` R1 background purity: `background(seed, addr)` is a pure
+//! - f448_r1c R1 background purity: `background(seed, addr)` is a pure
 //!   function — the same (seed, addr) always yields the same byte, any
 //!   query order.
-//! - `f448_r1d` R1 dense control: on a dense sequential footprint both arms
+//! - f448_r1d R1 dense control: on a dense sequential footprint both arms
 //!   allocate the same pages (the anti-regime — the rule buys nothing
 //!   there).
-//! - `f448_r3a` R3 G1 exhaustive: `KeyIndex::find` == whole-array
-//!   `binary_search` over sorted distinct keys, hits AND misses AND
+//! - f448_r3a R3 G1 exhaustive: KeyIndex::find == whole-array
+//!   binary_search over sorted distinct keys, hits AND misses AND
 //!   boundary keys (first, last, page-edge straddlers).
-//! - `f448_r4a` R4 fixpoint identity: forwarding-edges-only worklist ==
+//! - f448_r4a R4 fixpoint identity: forwarding-edges-only worklist ==
 //!   all-edges-every-round fixpoint over random layered DAGs.
-//! - `f448_r4b` R4 work census: the fixed arm walks each edge at most once;
+//! - f448_r4b R4 work census: the fixed arm walks each edge at most once;
 //!   the buggy arm re-walks per round (the census that IS the win).
-//! - `f448_r5a` R5 skip-is-a-no-op identity: rounds with removal-only edits
+//! - f448_r5a R5 skip-is-a-no-op identity: rounds with removal-only edits
 //!   leave the scan result byte-identical to a rescan.
-//! - `f448_r5b` R5 tripwire: any insert re-arms the scan (the skip never
+//! - f448_r5b R5 tripwire: any insert re-arms the scan (the skip never
 //!   hides a real change).
-//! - `f448_r6` R6 makespan + order-unobservability: longest-first makespan
+//! - f448_r6 R6 makespan + order-unobservability: longest-first makespan
 //!   <= arrival-order makespan over deterministic duration vectors; keyed
 //!   results identical either order.
-//! - `f448_r7a` R7 cap arithmetic: the cap fires exactly at the reference's
+//! - f448_r7a R7 cap arithmetic: the cap fires exactly at the reference's
 //!   cut; an uncut reference leaves the shadow uncapped.
-//! - `f448_r7b` R7 verdict identity: capped comparison == uncapped-on-
+//! - f448_r7b R7 verdict identity: capped comparison == uncapped-on-
 //!   common-events comparison.
-//! - `f448_r8a` R8 result identity: the overlapped run's texts equal the
+//! - f448_r8a R8 result identity: the overlapped run's texts equal the
 //!   wait-first run's for any solve-completion schedule.
-//! - `f448_r8b` R8 changed-set census: only solve-changed items re-run.
+//! - f448_r8b R8 changed-set census: only solve-changed items re-run.
 
 use std::collections::BTreeSet;
 use std::collections::HashMap;
@@ -52,8 +52,8 @@ use std::collections::HashMap;
 // ── shared deterministic LCG ────────────────────────────────────────────
 fn lcg(state: &mut u64) -> u64 {
     *state = state
-        .wrapping_mul(6_364_136_223_846_793_005)
-        .wrapping_add(1_442_695_040_888_963_407);
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407);
     *state >> 16
 }
 
@@ -128,7 +128,7 @@ impl SparseStore {
 
     fn write(&mut self, addr: u64, bytes: &[u8]) {
         let number = addr / PAGE;
-        if !self.pages.contains_key(&number) {
+        if self.pages.get(&number).is_none() {
             self.allocations += 1;
             self.pages.insert(
                 number,
@@ -199,7 +199,7 @@ fn f448_r1a_byte_exact_vs_dense() {
             ..Default::default()
         };
         // Stores: scattered word-aligned addresses (the regime).
-        let mut stores = Vec::with_capacity(400);
+        let mut stores = Vec::new();
         for _ in 0..400 {
             stores.push((lcg(&mut state) % (1 << 24)) & !7);
         }
@@ -242,7 +242,7 @@ fn f448_r1b_allocations_equal_writes() {
         seed: 7,
         ..Default::default()
     };
-    let mut stores = Vec::with_capacity(200);
+    let mut stores = Vec::new();
     for _ in 0..200 {
         stores.push((lcg(&mut state) % (1 << 22)) & !7);
     }
@@ -278,7 +278,7 @@ fn f448_r1b_allocations_equal_writes() {
 fn f448_r1c_background_is_pure() {
     // Same (seed, addr) => same byte, independent of query order/state.
     let mut state = 99;
-    let mut probes = Vec::with_capacity(300);
+    let mut probes = Vec::new();
     for _ in 0..300 {
         probes.push(lcg(&mut state));
     }
@@ -519,7 +519,7 @@ fn scan(live: &BTreeSet<u32>) -> u64 {
     live.iter()
         .map(|&v| u64::from(v))
         .sum::<u64>()
-        .wrapping_mul(2_654_435_761)
+        .wrapping_mul(2654435761)
 }
 
 /// The scan: collect MATCHES — value pairs (v, v+64) both present (the
@@ -587,7 +587,7 @@ fn makespan(items: Vec<(u32, u64)>, workers: usize, longest_first: bool) -> u64 
 fn f448_r6_longest_first_makespan_and_keyed_identity() {
     let mut state = 0x1_7_u64.wrapping_add(0x17);
     // Deterministic heavy-tailed durations (the regime: a few long items).
-    let mut items = Vec::with_capacity(64);
+    let mut items = Vec::new();
     for i in 0..64u32 {
         let dur = if lcg(&mut state) % 8 == 0 {
             900 + lcg(&mut state) % 100 // the long tail

@@ -1,4 +1,4 @@
-//! Batch 478 `rust_perf` fixture preflight — the vllm Rust metrics write-path
+//! Batch 478 rust_perf fixture preflight — the vllm Rust metrics write-path
 //! transcription (Plan 457 / Research 491; the metrics/observability
 //! family's WRITE-PATH source — the family's first three members own the
 //! merge/population/window axes of the PYTHON surface; this adds the
@@ -15,26 +15,26 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (the Plan-457 fixture plan, gate conditions C1/C2 carried):
-//! - `f478_r1a`  the dyadic exact-sum arm: interleaved multi-threaded
+//! - f478_r1a  the dyadic exact-sum arm: interleaved multi-threaded
 //!   observes over dyadic values — the atomic histogram's counts AND sum
 //!   stay BIT-EXACT under CAS races (the source's own test trick:
 //!   dyadic values keep the f64 sum exact in any addition order), and the
 //!   Mutex baseline's counts agree (G1 both arms).
-//! - `f478_r1b`  the torn-count-freedom arm: a scrape concurrent with
+//! - f478_r1b  the torn-count-freedom arm: a scrape concurrent with
 //!   in-flight observations NEVER sees count ≠ the +Inf bucket (the count
 //!   is derived from the bucket cells); repeated over interleavings.
-//! - `f478_r1c`  the torn-average DISCLOSURE arm (gate condition C1, the
+//! - f478_r1c  the torn-average DISCLOSURE arm (gate condition C1, the
 //!   rule's limit): sum/count CAN briefly read low under Relaxed ordering
 //!   — asserted as ALLOWED (the disclosure arm, never a failure).
-//! - `f478_r2a`  the ordering arm: catch-all-first untagged ordering
+//! - f478_r2a  the ordering arm: catch-all-first untagged ordering
 //!   swallows a typed payload the moment it gains a field; narrow-first
 //!   preserves it.
-//! - `f478_r2b`  the sibling-preservation arm: one child payload's new field
+//! - f478_r2b  the sibling-preservation arm: one child payload's new field
 //!   zeroes the STRICT aggregator's whole family (every sibling), the
 //!   tolerant twin keeps all.
-//! - `f478_r3`   the co-creation arm: one eviction with an empty reuse-gap
+//! - f478_r3   the co-creation arm: one eviction with an empty reuse-gap
 //!   list renders all three series (reuse at exact zero) in the co-creating
-//!   shape; the lazy twin leaves `reuse_gap` ABSENT.
+//!   shape; the lazy twin leaves reuse_gap ABSENT.
 //! + the provenance witness (the arm census).
 
 // ── f478_r1 shared models (neutral std-only reproductions of the two
@@ -44,8 +44,8 @@ mod hist {
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    pub const BOUNDS: [f64; 4] = [0.062_5, 0.5, 4.0, 64.0]; // dyadic
-    pub const VALUES: [f64; 4] = [0.062_5, 0.5, 4.0, 64.0];
+    pub const BOUNDS: [f64; 4] = [0.0625, 0.5, 4.0, 64.0]; // dyadic
+    pub const VALUES: [f64; 4] = [0.0625, 0.5, 4.0, 64.0];
     pub const OBS_PER_THREAD: usize = 4_000;
 
     pub struct Locked {
@@ -71,12 +71,6 @@ mod hist {
         }
         pub fn sum(&self) -> f64 {
             *self.sum.lock().unwrap()
-        }
-    }
-
-    impl Default for Locked {
-        fn default() -> Self {
-            Self::new()
         }
     }
 
@@ -137,12 +131,6 @@ mod hist {
         }
     }
 
-    impl Default for Atomic {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-
     // THE CONTROL (what the law avoids): a separate count counter beside
     // the bucket cells — even WITHIN one scrape pass the pair CAN tear
     // (the counter read at pass start, the cells read after — or the
@@ -155,7 +143,7 @@ mod hist {
     impl SeparateCounter {
         pub fn new() -> Self {
             Self {
-                counts: (0..=BOUNDS.len()).map(|_| AtomicU64::new(0)).collect(),
+                counts: (0..BOUNDS.len() + 1).map(|_| AtomicU64::new(0)).collect(),
                 total: AtomicU64::new(0),
             }
         }
@@ -173,12 +161,6 @@ mod hist {
                 self.total.load(Ordering::Relaxed),
                 self.counts.iter().map(|c| c.load(Ordering::Relaxed)).sum(),
             )
-        }
-    }
-
-    impl Default for SeparateCounter {
-        fn default() -> Self {
-            Self::new()
         }
     }
 

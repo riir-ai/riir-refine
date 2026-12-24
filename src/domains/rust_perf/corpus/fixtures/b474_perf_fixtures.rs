@@ -1,4 +1,4 @@
-//! Batch 474 `rust_perf` fixture preflight — the PcificLtd/perence batch,
+//! Batch 474 rust_perf fixture preflight — the PcificLtd/perence batch,
 //! tranche 1 (Plan 452 T1; Research 486). Source: PcificLtd/perence @
 //! `72e5739f161b5900a9305ee667d2bcfee42be761` (MIT — Pcific Marketplaces
 //! Ltd; T0 shallow clone `.raw/perence` 2026-12-08: HEAD == pin EXACT,
@@ -13,47 +13,47 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - `f474_r1a`  `prefix-eviction-value-cost-per-page`: the four-arm G1
+//! - f474_r1a  `prefix-eviction-value-cost-per-page`: the four-arm G1
 //!   parity — value-density, LRU, LFU-decayed and B461 tail-first all
 //!   free the SAME total page count and serve every replay lookup.
-//! - `f474_r1b`  the control-axis regime facts (pre-registered,
+//! - f474_r1b  the control-axis regime facts (pre-registered,
 //!   deterministic): value-density hit count >= LRU hit count AND its
 //!   recompute-fold total <= the LRU fold total on the straddling mix.
-//! - `f474_r1c`  the long-T LFU-tie cell, DISCLOSED (printed, never
+//! - f474_r1c  the long-T LFU-tie cell, DISCLOSED (printed, never
 //!   asserted — at T >> 300 the floor term amortizes and value-density
 //!   is expected to tie hit-frequency on the long-only lookups).
-//! - `f474_r1d`  falsifier F1: the phase-shift — an undecayed lifetime
+//! - f474_r1d  falsifier F1: the phase-shift — an undecayed lifetime
 //!   hit count keeps an old-hot-now-cold prefix ranked above a warm
 //!   one; the per-epoch decayed count flips the ranking (the caller's
 //!   decay duty, carried in the rule text).
-//! - `f474_r1e`  the bench-pair fold rehearsal: value-density fold <=
+//! - f474_r1e  the bench-pair fold rehearsal: value-density fold <=
 //!   LFU-decayed fold at the seeded sizes (deterministic pre-flight
 //!   for the bench cell — the cell itself is the authority).
 //! - f474_r3   `censored-quantile-failures-as-infinity-insufficient-n-
 //!   typed`: censored p99 with failures priced at +inf beside the
-//!   ok-only survivor read; the typed `InsufficientN` floor and its p99
+//!   ok-only survivor read; the typed InsufficientN floor and its p99
 //!   scaling; survivor-beside-not-instead; the ok-only-as-headline
 //!   tamper.
-//! - `f474_r4`   `report-refuses-without-preregistration-holm-family`:
+//! - f474_r4   `report-refuses-without-preregistration-holm-family`:
 //!   the missing-manifest refusal; the config-mismatch refusal; the
 //!   Holm step-down ordering on the source's own test vector; the
 //!   family denominator disclosure + the demote-to-Tie; the effort
 //!   cap; the unguarded-render tamper.
-//! - `f474_r5`   `harness-lag-canary-invalidates-the-run`: the healthy
+//! - f474_r5   `harness-lag-canary-invalidates-the-run`: the healthy
 //!   canary run valid with both p99s present; the lagged canary
 //!   invalidating with the typed reason; dispatch-side lag alone
 //!   invalidating; the validity-implied-from-silence tamper.
-//! - `f474_r6`   `throttle-probe-tri-state-never-silent-zero`: the parsed
-//!   reading passes through; `NotSupported` stays named; the `ProbeFailed`
+//! - f474_r6   `throttle-probe-tri-state-never-silent-zero`: the parsed
+//!   reading passes through; NotSupported stays named; the ProbeFailed
 //!   default is the loud not-probed state; the failed-probe-reads-as-
 //!   0x0 tamper.
-//! - `f474_r7`   `hw-equiv-tost-crossover-abab-design-recommendation`:
+//! - f474_r7   `hw-equiv-tost-crossover-abab-design-recommendation`:
 //!   the equivalent pair passes inside the caller's band; the
 //!   non-equivalent pair fails typed with its CI; the deterministic
 //!   seed replay bit-identical; the point-estimate-only tamper
 //!   (medians inside the band while the CI exits it); the process
 //!   allowlist.
-//! - `f474_r8`   `hash-chained-run-ledger-refuses-unverified-artifacts`:
+//! - f474_r8   `hash-chained-run-ledger-refuses-unverified-artifacts`:
 //!   the chain verifies; the prev-hash break bails naming the line;
 //!   the tamper bails naming the line; the unverified run dir + the
 //!   empty-digest refusals; the artifact-digest tamper; the
@@ -64,8 +64,8 @@
 
 fn lcg(state: &mut u64) -> u64 {
     *state = state
-        .wrapping_mul(6_364_136_223_846_793_005)
-        .wrapping_add(1_442_695_040_888_963_407);
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407);
     *state
 }
 
@@ -186,8 +186,8 @@ enum Policy {
 /// The shared replay: walk each lookup's requested overlap;
 /// all-resident = hit, any-missing = recompute (a real fold over the
 /// key table — the modeled proxy for serving-side recompute that makes
-/// the hit-rate split a time axis). Returns (served, hits, `fold_pages`,
-/// `long_hits`) — `fold_pages` is the WASTED-RECOMPUTE axis (the count of
+/// the hit-rate split a time axis). Returns (served, hits, fold_pages,
+/// long_hits) — fold_pages is the WASTED-RECOMPUTE axis (the count of
 /// pages recomputed), deterministic and monotone; the folded value
 /// itself is only a black-box feed.
 fn replay(inp: &Input, resident: &[bool]) -> (u64, u64, u64, u64) {
@@ -226,7 +226,7 @@ fn replay(inp: &Input, resident: &[bool]) -> (u64, u64, u64, u64) {
 }
 
 /// One eviction episode under `policy`. Returns
-/// (`evicted_pages`, served, hits, fold, `long_hits`).
+/// (evicted_pages, served, hits, fold, long_hits).
 fn run_arm(inp: &Input, policy: Policy) -> (usize, u64, u64, u64, u64) {
     let n = inp.tokens.len();
     let mut resident = vec![true; inp.total_pages];
@@ -304,7 +304,7 @@ fn run_arm(inp: &Input, policy: Policy) -> (usize, u64, u64, u64, u64) {
     )
 }
 
-/// `f474_r1a` — the four-arm G1 parity: identical eviction totals,
+/// f474_r1a — the four-arm G1 parity: identical eviction totals,
 /// identical replay service.
 #[test]
 fn f474_r1a_four_arm_g1_parity() {
@@ -324,7 +324,7 @@ fn f474_r1a_four_arm_g1_parity() {
     }
 }
 
-/// `f474_r1b` — the control-axis regime facts (pre-registered,
+/// f474_r1b — the control-axis regime facts (pre-registered,
 /// deterministic): per-page value normalization keeps the short
 /// prefixes the replay hammers — its hit count never loses to the
 /// recency incumbent, and its wasted-recompute fold never exceeds it.
@@ -345,7 +345,7 @@ fn f474_r1b_control_axis_regime_facts() {
     }
 }
 
-/// `f474_r1c` — the long-T LFU-tie cell, DISCLOSED. At T >> 300 the
+/// f474_r1c — the long-T LFU-tie cell, DISCLOSED. At T >> 300 the
 /// floor term amortizes away and value-density is EXPECTED to tie
 /// hit-frequency on the long-only lookups — printed, never asserted
 /// (the tie clause is pre-registered in the rule text: a full tie
@@ -373,7 +373,7 @@ fn f474_r1c_long_t_lfu_tie_cell_disclosed() {
     // EXPECTED regime and is never an assert here.
 }
 
-/// `f474_r1d` — falsifier F1, the phase-shift: an UNDECAYED lifetime hit
+/// f474_r1d — falsifier F1, the phase-shift: an UNDECAYED lifetime hit
 /// count keeps an old-hot-now-cold prefix ranked hotter than a warm
 /// one; the per-epoch decayed count flips the ranking. The caller's
 /// decay duty, carried in the rule text.
@@ -402,7 +402,7 @@ fn f474_r1d_decay_phase_shift_falsifier() {
     );
 }
 
-/// `f474_r1e` — the bench-pair fold rehearsal: value-density fold <=
+/// f474_r1e — the bench-pair fold rehearsal: value-density fold <=
 /// LFU-decayed fold at the seeded sizes (deterministic pre-flight for
 /// the bench cell; the cell itself is the authority and runs on a
 /// quiet box later).
@@ -492,7 +492,7 @@ fn censored_quantile(samples: &[(f64, bool)], p: f64) -> QuantileResult {
     }
 }
 
-/// `f474_r3a` — the censored p99 with failures priced at +inf, reported
+/// f474_r3a — the censored p99 with failures priced at +inf, reported
 /// BESIDE the ok-only survivor read: the failures land at the top of
 /// the censored series, so the censored p99 reads >= the survivor p99,
 /// and BOTH numbers ship.
@@ -532,7 +532,7 @@ fn f474_r3a_censored_beside_survivor() {
     );
 }
 
-/// `f474_r3b` — the typed `InsufficientN` floor, scaling with extremity:
+/// f474_r3b — the typed InsufficientN floor, scaling with extremity:
 /// p <= 0.5 needs 20; p99 needs ceil(10/0.01) = 1000.
 #[test]
 fn f474_r3b_insufficient_n_floor_scales() {
@@ -558,9 +558,9 @@ fn f474_r3b_insufficient_n_floor_scales() {
     );
 }
 
-/// `f474_r3c` — survivor-BESIDE, not instead: an all-ok input reports
+/// f474_r3c — survivor-BESIDE, not instead: an all-ok input reports
 /// both reads (identical there), and a NaN latency is a FAILURE (the
-/// `is_finite` half of the censoring map) — priced at +inf at the p99.
+/// is_finite half of the censoring map) — priced at +inf at the p99.
 #[test]
 fn f474_r3c_survivor_beside_not_instead_and_nan_is_failure() {
     let all_ok: Vec<(f64, bool)> = (0..40).map(|i| (10.0 + i as f64, true)).collect();
@@ -598,7 +598,7 @@ fn f474_r3c_survivor_beside_not_instead_and_nan_is_failure() {
     );
 }
 
-/// `f474_r3d` — THE TAMPER: the ok-only read reported AS the headline
+/// f474_r3d — THE TAMPER: the ok-only read reported AS the headline
 /// hides the failures — the same run reads ~10x faster at the tail.
 #[test]
 fn f474_r3d_ok_only_as_headline_tamper() {
@@ -756,7 +756,7 @@ fn rows_all() -> Vec<RawRow> {
     ]
 }
 
-/// `f474_r4a` — the missing-manifest refusal: the report bails BEFORE
+/// f474_r4a — the missing-manifest refusal: the report bails BEFORE
 /// any rendering, naming the flag.
 #[test]
 fn f474_r4a_missing_manifest_refusal() {
@@ -773,7 +773,7 @@ fn f474_r4a_missing_manifest_refusal() {
     );
 }
 
-/// `f474_r4b` — the config-mismatch refusal + the effort cap.
+/// f474_r4b — the config-mismatch refusal + the effort cap.
 #[test]
 fn f474_r4b_config_mismatch_and_effort_cap() {
     let m = manifest();
@@ -797,7 +797,7 @@ fn f474_r4b_config_mismatch_and_effort_cap() {
     );
 }
 
-/// `f474_r4c` — the Holm step-down ordering on the source's own test
+/// f474_r4c — the Holm step-down ordering on the source's own test
 /// vector (tests/stats_and_validators.rs:334-336): [0.001, 0.015,
 /// 0.04, 0.20] @ 0.05 => [true, true, false, false].
 #[test]
@@ -816,7 +816,7 @@ fn f474_r4c_holm_step_down_ordering() {
     assert!(apply_holm_bonferroni(&[], 0.05).is_empty());
 }
 
-/// `f474_r4d` — the family denominator disclosure + the demote-to-Tie:
+/// f474_r4d — the family denominator disclosure + the demote-to-Tie:
 /// the scoreboard prints tested/total with every verdict, and a
 /// primary Win that Holm does not sustain renders as TIE.
 #[test]
@@ -889,7 +889,7 @@ fn f474_r4d_denominator_and_demote_to_tie() {
     );
 }
 
-/// `f474_r4e` — THE TAMPER: the unguarded renderer renders whatever
+/// f474_r4e — THE TAMPER: the unguarded renderer renders whatever
 /// crossed 0.05 as WIN — the cherry-pick surface the gate closes.
 #[test]
 fn f474_r4e_unguarded_render_tamper() {
@@ -975,7 +975,7 @@ fn healthy_wakeups(n: usize) -> Vec<u64> {
     (0..n).map(|_| 40_000 + lcg(&mut s) % 60_000).collect() // 0.04-0.1 ms
 }
 
-/// `f474_r5a` — the healthy run is VALID with both p99s present.
+/// f474_r5a — the healthy run is VALID with both p99s present.
 #[test]
 fn f474_r5a_healthy_run_valid() {
     let canary = healthy_wakeups(400);
@@ -995,7 +995,7 @@ fn f474_r5a_healthy_run_valid() {
     assert!(r.canary_lag_p99_ms <= CLIENT_LAG_MAX_P99_MS);
 }
 
-/// `f474_r5b` — the lagged canary INVALIDATES the run with the typed
+/// f474_r5b — the lagged canary INVALIDATES the run with the typed
 /// reason (1% of wakeups stalled at 10 ms pushes the p99 over 5 ms).
 #[test]
 fn f474_r5b_lagged_canary_invalidates() {
@@ -1014,7 +1014,7 @@ fn f474_r5b_lagged_canary_invalidates() {
     assert!(r.canary_lag_p99_ms > CLIENT_LAG_MAX_P99_MS);
 }
 
-/// `f474_r5c` — the DISPATCH-side lag alone invalidates (the canary was
+/// f474_r5c — the DISPATCH-side lag alone invalidates (the canary was
 /// clean; the per-request dispatch loop stalled).
 #[test]
 fn f474_r5c_dispatch_lag_alone_invalidates() {
@@ -1033,7 +1033,7 @@ fn f474_r5c_dispatch_lag_alone_invalidates() {
     );
 }
 
-/// `f474_r5d` — THE TAMPER: validity implied from silence. The defective
+/// f474_r5d — THE TAMPER: validity implied from silence. The defective
 /// summary prints p99s with no verdict, so the lagged run and the
 /// healthy run render identically; the law's report answers the
 /// question the artifact must be able to answer.
@@ -1125,7 +1125,7 @@ fn report_throttle(r: &ThrottleReading) -> String {
     }
 }
 
-/// `f474_r6a` — the parsed reading passes through; marker, empty and
+/// f474_r6a — the parsed reading passes through; marker, empty and
 /// unrecognized content all REFUSE into named states — the parse can
 /// never hand a consumer a silent zero (only a directly-constructed
 /// `Parsed(empty)` — a caller's explicit decision — may render 0x0).
@@ -1159,7 +1159,7 @@ fn f474_r6a_parsed_reading_passes_through() {
     );
 }
 
-/// `f474_r6b` — `NotSupported` stays a NAMED state, never a zero.
+/// f474_r6b — NotSupported stays a NAMED state, never a zero.
 #[test]
 fn f474_r6b_not_supported_stays_named() {
     let r = parse_throttle("[Not Supported]", true);
@@ -1177,7 +1177,7 @@ fn f474_r6b_not_supported_stays_named() {
     );
 }
 
-/// `f474_r6c` — the DEFAULT is the loud not-probed state carrying its
+/// f474_r6c — the DEFAULT is the loud not-probed state carrying its
 /// reason: an unprobed report is visibly unprobed.
 #[test]
 fn f474_r6c_default_is_loud_not_probed() {
@@ -1194,7 +1194,7 @@ fn f474_r6c_default_is_loud_not_probed() {
     );
 }
 
-/// `f474_r6d` — THE TAMPER: the failed probe read as 0x0
+/// f474_r6d — THE TAMPER: the failed probe read as 0x0
 /// "never throttled" — the healthy claim fabricated from silence.
 #[test]
 fn f474_r6d_failed_probe_as_zero_tamper() {
@@ -1330,7 +1330,7 @@ fn stream_like_sample(seed: u64, spread_pct: f64) -> Vec<f64> {
         .collect()
 }
 
-/// `f474_r7a` — the equivalent pair passes inside the caller's band
+/// f474_r7a — the equivalent pair passes inside the caller's band
 /// ([0.97, 1.03] — the bounds live at the caller, the STREAM triad's).
 #[test]
 fn f474_r7a_equivalent_pair_passes() {
@@ -1345,7 +1345,7 @@ fn f474_r7a_equivalent_pair_passes() {
     assert!(r.equivalent, "the TOST verdict passes the equivalent pair");
 }
 
-/// `f474_r7b` — the non-equivalent pair fails TYPED, reporting its CI.
+/// f474_r7b — the non-equivalent pair fails TYPED, reporting its CI.
 #[test]
 fn f474_r7b_non_equivalent_pair_fails_typed() {
     let a = stream_like_sample(0x7A00_0003, 2.0);
@@ -1370,7 +1370,7 @@ fn f474_r7b_non_equivalent_pair_fails_typed() {
     );
 }
 
-/// `f474_r7c` — the deterministic seed replay is BIT-IDENTICAL: the same
+/// f474_r7c — the deterministic seed replay is BIT-IDENTICAL: the same
 /// seed reproduces the same CI bits (the verdict replays).
 #[test]
 fn f474_r7c_deterministic_seed_replay_bit_identical() {
@@ -1386,7 +1386,7 @@ fn f474_r7c_deterministic_seed_replay_bit_identical() {
     assert_eq!(r1.equivalent, r2.equivalent);
 }
 
-/// `f474_r7d` — THE TAMPER: the point-estimate-only claim. Two pools
+/// f474_r7d — THE TAMPER: the point-estimate-only claim. Two pools
 /// whose MEDIANS sit within 3% of each other (ratio 0.990 — the
 /// tamper's "equivalent") while one is bimodal: the bootstrap ratio CI
 /// exits the band, and the law refuses what the point estimate
@@ -1399,10 +1399,10 @@ fn f474_r7d_point_estimate_only_tamper() {
     // so the resampled medians jump between 101 and 105 and the ratio
     // CI spans ~[0.95, 0.99] — outside the caller's band
     let mut b = Vec::new();
-    b.extend(std::iter::repeat_n(40.0f64, 8));
-    b.extend(std::iter::repeat_n(101.0f64, 8));
-    b.extend(std::iter::repeat_n(105.0f64, 8));
-    b.extend(std::iter::repeat_n(160.0f64, 8));
+    b.extend(std::iter::repeat(40.0f64).take(8));
+    b.extend(std::iter::repeat(101.0f64).take(8));
+    b.extend(std::iter::repeat(105.0f64).take(8));
+    b.extend(std::iter::repeat(160.0f64).take(8));
     let r = tost_median_equivalence(&a, &b, 0.97, 1.03, 0x5EED);
     let point_ratio = r.median_a / r.median_b;
     assert!(
@@ -1416,7 +1416,7 @@ fn f474_r7d_point_estimate_only_tamper() {
     );
 }
 
-/// `f474_r7e` — the competing-compute screen: a named disallow list, a
+/// f474_r7e — the competing-compute screen: a named disallow list, a
 /// typed flag list, and the design recommendation riding the verdict.
 #[test]
 fn f474_r7e_allowlist_and_design_recommendation() {
@@ -1467,7 +1467,7 @@ fn entry_hash_of(e: &LedgerEntry) -> u64 {
 }
 
 fn append_entry(ledger: &mut Vec<LedgerEntry>, run_id: &str, rd: u64, cd: u64) -> LedgerEntry {
-    let prev = ledger.last().map_or(GENESIS, |e| e.entry_hash);
+    let prev = ledger.last().map(|e| e.entry_hash).unwrap_or(GENESIS);
     let mut e = LedgerEntry {
         run_id: run_id.to_string(),
         requests_digest: rd,
@@ -1576,7 +1576,7 @@ fn build_ledger() -> Vec<LedgerEntry> {
     ledger
 }
 
-/// `f474_r8a` — the chain verifies (GENESIS head, chained prevs).
+/// f474_r8a — the chain verifies (GENESIS head, chained prevs).
 #[test]
 fn f474_r8a_chain_verifies() {
     let ledger = build_ledger();
@@ -1587,7 +1587,7 @@ fn f474_r8a_chain_verifies() {
     assert!(load_run_dir("run-b", b"requests-b", &ledger).is_ok());
 }
 
-/// `f474_r8b` — the prev-hash break bails NAMING THE LINE.
+/// f474_r8b — the prev-hash break bails NAMING THE LINE.
 #[test]
 fn f474_r8b_prev_hash_break_names_the_line() {
     let mut ledger = build_ledger();
@@ -1599,7 +1599,7 @@ fn f474_r8b_prev_hash_break_names_the_line() {
     );
 }
 
-/// `f474_r8c` — the tamper bails NAMING THE LINE: an entry whose payload
+/// f474_r8c — the tamper bails NAMING THE LINE: an entry whose payload
 /// was edited after the fact fails the recomputed hash.
 #[test]
 fn f474_r8c_tamper_names_the_line() {
@@ -1613,7 +1613,7 @@ fn f474_r8c_tamper_names_the_line() {
     );
 }
 
-/// `f474_r8d` — the unverified run dir and the empty-digest entry both
+/// f474_r8d — the unverified run dir and the empty-digest entry both
 /// refuse before any rendering.
 #[test]
 fn f474_r8d_unverified_run_and_empty_digests_refuse() {
@@ -1648,7 +1648,7 @@ fn f474_r8d_unverified_run_and_empty_digests_refuse() {
     );
 }
 
-/// `f474_r8e` — the artifact digest tamper refuses (the recorded digest
+/// f474_r8e — the artifact digest tamper refuses (the recorded digest
 /// re-hashed against the bytes on disk).
 #[test]
 fn f474_r8e_artifact_digest_tamper_refuses() {
@@ -1662,7 +1662,7 @@ fn f474_r8e_artifact_digest_tamper_refuses() {
     );
 }
 
-/// `f474_r8f` — THE FACE: side-file cross-agreement, fail closed.
+/// f474_r8f — THE FACE: side-file cross-agreement, fail closed.
 /// Disagreements are typed reasons; a missing side-file is a
 /// fail-closed refusal; all-agree passes with no reasons.
 #[test]

@@ -4,20 +4,20 @@
 //! Compiled AND executed BEFORE entry: `rustc --edition 2021 --test
 //! b359_fixtures.rs -o /tmp/b359_fixtures && /tmp/b359_fixtures` (the
 //! B336→B358 discipline). Each rule's buggy/fixed arms in `entries_75.rs`
-//! (`rust_perf`) embed the same executed code. ORIGINAL Rust throughout —
+//! (rust_perf) embed the same executed code. ORIGINAL Rust throughout —
 //! the fixtures are original syntheses of the LAWS (a persisted store is a
 //! plain struct with byte fields + a name index; the fixture never links
 //! ajika, redb, wincode, or any real storage engine). Four-arm discipline
 //! per law: buggy / fixed / all-safe / tampered.
 //!
-//! F1 = named-outputs-lazy-handles-partial-decode (`rust_perf`, io, the
+//! F1 = named-outputs-lazy-handles-partial-decode (rust_perf, io, the
 //!      BENCHABLE GOAT lead — the fixture doubles as the bench harness
 //!      input: the arms, sizes and checksums here are the bench spec's)
-//! F2 = derived-cache-throwaway-version-reset-recovery (`rust_perf`, caching)
-//! F3 = pack-store-gc-decides-by-recovered-index (`rust_perf`, io)
+//! F2 = derived-cache-throwaway-version-reset-recovery (rust_perf, caching)
+//! F3 = pack-store-gc-decides-by-recovered-index (rust_perf, io)
 //! F4 = persisted-interner-assignments-checkpoint-with-refering-values
 //!      (rust_perf, caching)
-//! F5 = scope-scoped-memo-release-idle-holds-no-decoded-state (`rust_perf`,
+//! F5 = scope-scoped-memo-release-idle-holds-no-decoded-state (rust_perf,
 //!      caching)
 //!
 //! Source: rust-glancer/ajika @ `70c1e26df847d3da10d2a59a5a6aefe37db2bf55`
@@ -184,7 +184,7 @@ fn f1_named_outputs_partial_decode() {
     // visible through the OLD handle: it asks for the new answer.
     let replacement = {
         let mut bytes = vec![0u8; FIELD_WORDS * 8];
-        for (i, chunk) in bytes.as_chunks_mut::<8>().0.iter_mut().enumerate() {
+        for (i, chunk) in bytes.chunks_exact_mut(8).enumerate() {
             chunk.copy_from_slice(&field_word(slot, i).wrapping_add(1).to_le_bytes());
         }
         bytes
@@ -409,7 +409,6 @@ fn gc_by_stale_map(crash: &StoreAfterCrash, stale_known: &[String]) -> Vec<Strin
             survivors.push(file.name.clone());
         }
     }
-    survivors.shrink_to_fit();
     survivors
 }
 
@@ -665,7 +664,10 @@ fn f4_interner_assignments_checkpoint_with_their_values() {
         "restored resolution must be bit-identical to the live one"
     );
     assert_eq!(restored.resolve(shape), Some("shape"));
-    assert!(restored.assignments.iter().find(|(n, _)| n == "shape").is_some());
+    assert_eq!(
+        restored.assignments.iter().find(|(n, _)| n == "shape").is_some(),
+        true
+    );
     assert_eq!(good.records[0].payload, "decl for a.rs");
 
     // BUGGY arm: values committed without their assignments — restore

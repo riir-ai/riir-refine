@@ -171,8 +171,8 @@ fn forty_three_annotated_rules_carry_context_notes() {
         .collect();
     assert_eq!(
         annotated.len(),
-        697, // Batch 601 adds three annotated rules in entries_201 (Plan 595 / Research 601, the omlx v0.8.9 delta); Batch 599's two vLLM-eviction rules (entries_200), Batch 598's two anemll rules (entries_199), Batch 565's two (entries_198), Batch 580's two (entries_197) and Batch 564's two (entries_196) landed before them. (Plan 591 / Research 597); Batch 598's two anemll rules (entries_199), Batch 565's two NeuralSplice rules (entries_198), Batch 580's two (entries_197) and Batch 564's two (entries_196) landed before them.
-        "expected 697 annotated rules after Batch 601 (entries_201 — the three omlx rules carry context_notes; Batch 599 entries_200 — the two vLLM-eviction rules carry context_notes; Batch 598 entries_199 before them)"
+        692, // Batch 566 annotates simd-chunk and the new throughput rule.
+        "expected 692 annotated rules after Batch 566"
     );
     assert!(annotated.contains(&"neon-tbl-replicate-2bit-codec-sdot-block-rescale")); // Batch 204 -- the NotBenchable-on-x86_64 note + the staged M3 GOAT + the B62 bench-design law
     assert!(annotated.contains(&"dataflow-fixpoint-convergence-traversal-order")); // Batch 202 -- the NotBenchable decision-content note (the pin B202's landing missed)
@@ -290,7 +290,7 @@ fn context_notes_backward_compatible_serde() {
     let annotated = back.iter().filter(|e| e.context_notes.is_some()).count();
     assert_eq!(
         annotated,
-        697, // Batch 601 adds three annotated rules in entries_201 (Plan 595 / Research 601, the omlx v0.8.9 delta); Batch 599's two vLLM-eviction rules (entries_200), Batch 598's two anemll rules (entries_199), Batch 565's two (entries_198), Batch 580's two (entries_197) and Batch 564's two (entries_196) landed before them. (Plan 591 / Research 597); Batch 598's two anemll rules (entries_199), Batch 565's two (entries_198), Batch 580's two (entries_197) and Batch 564's two (entries_196) landed before them.
+        692 // Batch 566 annotates simd-chunk and the new throughput rule.
     );
     // Simulate a pre-field snapshot: strip `context_notes` from JSON.
     // (A real old snapshot simply omits the key; serde(default) → None.)
@@ -334,8 +334,8 @@ fn drafter_propagates_context_notes_from_perf_corpus() {
         .collect();
     assert_eq!(
         annotated.len(),
-        697, // Batch 601 adds three annotated rules in entries_201 (Plan 595 / Research 601, the omlx v0.8.9 delta); Batch 599's two vLLM-eviction rules (entries_200), Batch 598's two anemll rules (entries_199), Batch 565's two (entries_198), Batch 580's two (entries_197) and Batch 564's two (entries_196) landed before them. (Plan 591 / Research 597); Batch 598's two anemll rules (entries_199), Batch 565's two NeuralSplice rules (entries_198), Batch 580's two (entries_197) and Batch 564's two (entries_196) landed before them.
-        "expected 697 annotated rules after Batch 601 (entries_201 — the three omlx rules carry context_notes; Batch 599 entries_200 — the two vLLM-eviction rules carry context_notes; Batch 598 entries_199 before them)"
+        692, // Batch 566 annotates simd-chunk and the new throughput rule.
+        "expected 692 annotated rules after Batch 566"
     );
     assert!(
         annotated

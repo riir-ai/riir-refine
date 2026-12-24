@@ -1,4 +1,4 @@
-//! Batch 542 sec fixture preflight — the `ReFlex` findings-transcription
+//! Batch 542 sec fixture preflight — the ReFlex findings-transcription
 //! batch (Plan 541 / Research 541). Source: reflex-prover/reflex @
 //! `e244672c` (MIT, findings docs byte-verified at the pin by the batch
 //! lane's T0 re-derivation — two independent reader passes, the
@@ -13,30 +13,30 @@
 //! (both exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's report name starts f542):
-//! - `f542_c1`  the retry-after-ambiguous-create ownership law — the trap
-//!   arm: the retried create's `AlreadyExists` carries the attempt's OWN
+//! - f542_c1  the retry-after-ambiguous-create ownership law — the trap
+//!   arm: the retried create's AlreadyExists carries the attempt's OWN
 //!   payload, the buggy committer reports Conflict and re-commits at the
 //!   next version (the duplicate-commit defect); the fixed arm reads
 //!   back, compares payloads, reports Committed at v; the
 //!   genuinely-foreign payload still refuses as Conflict.
-//! - `f542_c2`  the config-bound-at-intake law — the trap arm: an
+//! - f542_c2  the config-bound-at-intake law — the trap arm: an
 //!   unchecked TTL setter survives intake, the inbound-request expiry
 //!   computation panics on the sentinel value; the fixed arm rejects at
 //!   the setter with a typed error, the use site stays in range; the
 //!   asymmetric arm mirrors the TCP-03 tell (one direction bounded, the
 //!   other not).
-//! - `f542_c3`  the credit-check-vs-counter arithmetic law — the trap arm:
+//! - f542_c3  the credit-check-vs-counter arithmetic law — the trap arm:
 //!   the plain-+ check panics when the externally-drivable counter
-//!   approaches `u64::MAX` (the peer-driven credit return drives it there);
+//!   approaches u64::MAX (the peer-driven credit return drives it there);
 //!   the fixed arm's saturating check accepts the same frames exactly as
 //!   the saturating counter would; the anti-regime arm: app-paced-only
 //!   credit return never reaches the sum.
-//! - `f542_c4`  the response-binds-to-request-instance law — the trap arm:
+//! - f542_c4  the response-binds-to-request-instance law — the trap arm:
 //!   a delayed echo for a reused context advances a deposed leader's
 //!   queued reads; the fixed arm's round-distinct binding refuses the
 //!   stale echo; the host-side arm: a fresh id per retry avoids the bug
 //!   at the caller.
-//! - `f542_c5`  the replayed-op-revalidation law — the trap arm: a crash
+//! - f542_c5  the replayed-op-revalidation law — the trap arm: a crash
 //!   after the op's side effect leaves the replay re-validating against
 //!   the mutated state and rejecting its own recorded op; the fixed arm
 //!   consults the recorded decision and completes idempotently; the
@@ -129,7 +129,7 @@ impl C2Config {
 
     fn set_record_ttl_fixed(&mut self, ttl: std::time::Duration) -> Result<(), String> {
         if ttl > C2_MAX_TTL {
-            return Err(format!("record_ttl {ttl:?} exceeds the {C2_MAX_TTL:?} bound"));
+            return Err(format!("record_ttl {:?} exceeds the {:?} bound", ttl, C2_MAX_TTL));
         }
         self.record_ttl = Some(ttl);
         Ok(())
@@ -260,13 +260,13 @@ fn f542_c3() {
 
 #[derive(Default)]
 struct C4ReadIndexBuggy {
-    /// (`leader_term`, ctx) — keyed on the context bytes alone.
+    /// (leader_term, ctx) — keyed on the context bytes alone.
     pending: Vec<(u64, Vec<u8>)>,
 }
 
 #[derive(Default)]
 struct C4ReadIndexFixed {
-    /// (`leader_term`, round, ctx) — bound to the issuing round.
+    /// (leader_term, round, ctx) — bound to the issuing round.
     pending: Vec<(u64, u64, Vec<u8>)>,
 }
 
@@ -291,7 +291,6 @@ impl C4ReadIndexBuggy {
                 answered.push(term);
             }
         }
-        answered.shrink_to_fit();
         answered
     }
 }

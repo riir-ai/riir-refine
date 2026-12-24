@@ -1,4 +1,4 @@
-//! Batch 458 `rust_perf` fixture preflight — the meshoptimizer mesh-processing
+//! Batch 458 rust_perf fixture preflight — the meshoptimizer mesh-processing
 //! transcription (Plan 442 / Research 475; zeux/meshoptimizer @
 //! `a225a5772c29aef9fc8c182791dcaba048817cf9` MIT, tip == pin at the
 //! 2026-12-06 T0 re-clone).
@@ -10,21 +10,21 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - `f458_r1a` R1 THE LEAD: the three-arm two-metric pipeline comparison —
+//! - f458_r1a R1 THE LEAD: the three-arm two-metric pipeline comparison —
 //!   naive / cache-then-fetch / fetch-then-cache (THE REVERSED-ORDER
 //!   FALSIFIER ARM: passes the ACMR bar, FAILS the overfetch bar — the
 //!   pre-registered proof that the single-ACMR axis is order-blind and
 //!   the two-metric pair load-bearing).
-//! - `f458_r1b` R1 determinism: the whole comparison re-run, identical.
-//! - `f458_r2a` R2 Morton: the interleave bit law on known values + the
+//! - f458_r1b R1 determinism: the whole comparison re-run, identical.
+//! - f458_r2a R2 Morton: the interleave bit law on known values + the
 //!   presort locality improvement on a seeded point cloud.
-//! - `f458_r3a` R3 the kind lattice: the seam collapse refused (wedges
+//! - f458_r3a R3 the kind lattice: the seam collapse refused (wedges
 //!   preserved) where the naive collapse welds them.
-//! - `f458_r3b` R3 tamper: flipping one lattice entry cracks the seam —
+//! - f458_r3b R3 tamper: flipping one lattice entry cracks the seam —
 //!   the table is load-bearing.
-//! - `f458_r4a` R4 the error budget: sloppy final-tier error booked
+//! - f458_r4a R4 the error budget: sloppy final-tier error booked
 //!   AMPLIFIED; near tiers refuse sloppy; raw error understates.
-//! - `f458_r5a` R5 the posture gate: default skip; armed only under
+//! - f458_r5a R5 the posture gate: default skip; armed only under
 //!   declared pixel-bound + overdraw-heavy census.
 
 use std::collections::VecDeque;
@@ -69,7 +69,7 @@ fn grid_mesh(w: u32, h: u32) -> GridMesh {
 /// pipeline optimizes FROM.
 fn scatter_labels(mesh: &mut GridMesh) {
     let n = mesh.vertices as u32; // power of two
-    let perm = |v: u32| -> u32 { v.wrapping_mul(2_654_435_761) & (n - 1) };
+    let perm = |v: u32| -> u32 { v.wrapping_mul(2654435761) & (n - 1) };
     for t in mesh.tris.iter_mut() {
         *t = perm(*t);
     }
@@ -84,7 +84,7 @@ fn scatter_triangle_order(mut tris: Vec<u32>) -> Vec<u32> {
     let mut out = Vec::with_capacity(tris.len());
     // emission order = the multiplicative permutation of triangle ids
     for t in 0..n {
-        let src = (t as u64).wrapping_mul(2_654_435_761) % n as u64;
+        let src = (t as u64).wrapping_mul(2654435761) % n as u64;
         out.extend_from_slice(&tris[src as usize * 3..src as usize * 3 + 3]);
     }
     tris = out;
@@ -149,7 +149,6 @@ fn first_use_layout(tris: &[u32], vertices: usize) -> Vec<u32> {
             order.push(v as u32);
         }
     }
-    order.shrink_to_fit();
     order
 }
 
@@ -206,22 +205,24 @@ fn cache_reorder(tris: &[u32]) -> Vec<u32> {
                 best = Some((s, t));
             }
         }
-        let t = if let Some((_, t)) = best {
-            t
-        } else {
-            // cold restart: continue from the last emitted triangle's
-            // neighborhood, else the lowest unemitted index.
-            let mut pick = None;
-            if let Some(lt) = last_emit {
-                let ltri = &tris[lt * 3..lt * 3 + 3];
-                for t2 in 0..n {
-                    if !emitted[t2] && tris[t2 * 3..t2 * 3 + 3].iter().any(|v| ltri.contains(v)) {
-                        pick = Some(t2);
-                        break;
+        let t = match best {
+            Some((_, t)) => t,
+            None => {
+                // cold restart: continue from the last emitted triangle's
+                // neighborhood, else the lowest unemitted index.
+                let mut pick = None;
+                if let Some(lt) = last_emit {
+                    let ltri = &tris[lt * 3..lt * 3 + 3];
+                    for t2 in 0..n {
+                        if !emitted[t2] && tris[t2 * 3..t2 * 3 + 3].iter().any(|v| ltri.contains(v))
+                        {
+                            pick = Some(t2);
+                            break;
+                        }
                     }
                 }
+                pick.unwrap_or((0..n).find(|&t2| !emitted[t2]).expect("tris remain"))
             }
-            pick.unwrap_or((0..n).find(|&t2| !emitted[t2]).expect("tris remain"))
         };
         emitted[t] = true;
         for v in &tris[t * 3..t * 3 + 3] {
@@ -337,10 +338,10 @@ fn f458_r1b_pipeline_comparison_determinism() {
 /// for u32 math; the bit law is identical).
 fn part1by2(mut x: u32) -> u32 {
     x &= 0x3ff; // 10 bits (fixture scale; the source spreads 20)
-    x = (x | (x << 16)) & 0x300_00ff;
-    x = (x | (x << 8)) & 0x300_f00f;
-    x = (x | (x << 4)) & 0x30c_30c3;
-    x = (x | (x << 2)) & 0x924_9249;
+    x = (x | (x << 16)) & 0x30000ff;
+    x = (x | (x << 8)) & 0x300f00f;
+    x = (x | (x << 4)) & 0x30c30c3;
+    x = (x | (x << 2)) & 0x9249249;
     x
 }
 
@@ -368,12 +369,12 @@ fn f458_r2a_morton_bit_law_and_presort_locality() {
     // deterministic SplitMix64 (seeded, disclosed — fixtures are not the
     // corpus; the corpus RNG discipline does not bind fixture-local
     // deterministic generators)
-    let mut s = 0x9E37_79B9_7F4A_7C15u64;
+    let mut s = 0x9E3779B97F4A7C15u64;
     let mut next = move || {
-        s = s.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        s = s.wrapping_add(0x9E3779B97F4A7C15);
         let mut z = s;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
         z ^ (z >> 31)
     };
     let points: Vec<[f32; 3]> = (0..n)
@@ -459,7 +460,7 @@ fn collapse_naive(mesh: &mut WedgeMesh, src: usize, dst: usize) {
 }
 
 /// The LATTICED collapse: the gate runs FIRST; seam/border locked by
-/// default (the `LockBorder` posture).
+/// default (the LockBorder posture).
 fn collapse_latticed(
     mesh: &mut WedgeMesh,
     kinds: &[Kind],

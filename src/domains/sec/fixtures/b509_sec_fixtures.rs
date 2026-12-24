@@ -15,7 +15,7 @@
 //! both GCC and Clang for the same reason (AGENTS.md :43).
 //!
 //! Arms (every arm's report name starts f509):
-//! - `f509_r1a`  the twiddle/mask MODEL arm — the naive spellings
+//! - f509_r1a  the twiddle/mask MODEL arm — the naive spellings
 //!   (`0-(v>>63)`, `!!mark` as `u32::from(x != 0)`) and the
 //!   black_box-folded forms produce IDENTICAL mask/transform values
 //!   (exhaustive u8 mark sweep + i64/u64 boundary arms). THE HAZARD IS
@@ -26,23 +26,23 @@
 //!   value, exactly as the source's own flip/norm forms rely on their
 //!   zero-initialized, never-written volatile globals (verified at the
 //!   pin: no store to `ttsort_optblocker_{32,64}` anywhere in src/).
-//! - `f509_r1b`  the fold-through arm — the source's `ct_lt_u64` circuit
+//! - f509_r1b  the fold-through arm — the source's ct_lt_u64 circuit
 //!   (ttsort_internal.h:124-130) transcribed with the opaque value
 //!   folded through every intermediate and cancelled at the return,
 //!   equal to the plain comparison over a boundary sweep (a==b, a==b±1,
 //!   MSB-set operands, extremes) plus a deterministic 10k-pair sweep.
-//! - `f509_r1c`  the verification-setup arm — the source's dudect lesson
+//! - f509_r1c  the verification-setup arm — the source's dudect lesson
 //!   (AGENTS.md :44): the branchless class-initialization form
 //!   (`rand() & mask`) and the branchy setup form (`cls ? rand() : 0`)
 //!   produce the same class VALUES; the branchy form's artifact is a
 //!   TIMING artifact (the source's measured false `|t| > 4.5` class) —
 //!   documented here, never measured (no timing claim of ours).
-//! - `f509_r2a`  the scrub arm — `fill(0)` + the `black_box` barrier
+//! - f509_r2a  the scrub arm — `fill(0)` + the black_box barrier
 //!   zeroes and the bytes read back zero AFTER the barrier point; the
-//!   plain-fill arm asserts against a `black_boxed` SNAPSHOT (defined
+//!   plain-fill arm asserts against a black_boxed SNAPSHOT (defined
 //!   behavior only — whether a release build deletes the dead stores
 //!   is codegen, documented in the arm, never asserted either way).
-//! - `f509_r2b`  the volatile-loop honesty arm — the `write_volatile`
+//! - f509_r2b  the volatile-loop honesty arm — the `write_volatile`
 //!   byte-loop model ALSO zeroes correctly at both postures
 //!   (correctness was never in question); THIS arm's comment carries
 //!   the source's ~20% large-array-sort regression figure as THEIR x86
@@ -203,8 +203,8 @@ impl Lcg {
     fn next(&mut self) -> u64 {
         self.0 = self
             .0
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         self.0
     }
 }

@@ -14,44 +14,44 @@
 //! zero mismatches (the receipt quoted in the plan's landing record).
 //!
 //! Arms:
-//! - `f449_r1_probe_goldens`  the full published probe battery (54 rows),
+//! - f449_r1_probe_goldens  the full published probe battery (54 rows),
 //!   chip model vs the published answers — any mismatch fails.
-//! - `f449_r1_tile_probe`     [B,-B,1]x16 and [B,1,-B]x16 at the seven B
+//! - f449_r1_tile_probe     [B,-B,1]x16 and [B,1,-B]x16 at the seven B
 //!   values: the chip keeps all 16 ones at every B (the paper's M1 model
-//!   keeps 4 at B >= 4096 — the published `m1_paper` column, cited, not
+//!   keeps 4 at B >= 4096 — the published m1_paper column, cited, not
 //!   ported).
-//! - `f449_r1_ones_probes`    4096 + 1024 ones = 5120 (M1 model: 5116);
+//! - f449_r1_ones_probes    4096 + 1024 ones = 5120 (M1 model: 5116);
 //!   16000 ones = 16000 exactly (the grid loses nothing).
-//! - `f449_r1_ceiling`        K=1 saturation at the 2^15 port (0x77ff stays,
+//! - f449_r1_ceiling        K=1 saturation at the 2^15 port (0x77ff stays,
 //!   0x7800/0x7bff/0xf800 stick at SIGNED inf).
-//! - `f449_r1_interior_stick` an interior partial > 2^15 sticks at inf even
+//! - f449_r1_interior_stick an interior partial > 2^15 sticks at inf even
 //!   when later terms cancel it; the sub-2^15 twin lands at +0.
-//! - `f449_r1_window`         the accumulator's 31-bit window: 256 + 64
+//! - f449_r1_window         the accumulator's 31-bit window: 256 + 64
 //!   spread 2^-14 - 256 keeps the 2^-8 residue next to A.
-//! - `f449_r1_denormals`      denormal inputs kept; the product dropped when
+//! - f449_r1_denormals      denormal inputs kept; the product dropped when
 //!   Ea+Eb < -16; per-product grid rounding.
-//! - `f449_r1_nan_sign`       a NaN acts as inf WITH ITS OWN SIGN; +Inf +
+//! - f449_r1_nan_sign       a NaN acts as inf WITH ITS OWN SIGN; +Inf +
 //!   -Inf -> +0; -NaN + finite stays -Inf.
-//! - `f449_r4_bias_first`     the bias enters the accumulator BEFORE the
+//! - f449_r4_bias_first     the bias enters the accumulator BEFORE the
 //!   products (lane -1 through the same product path); the 2e4 / +2e4 /
 //!   -2e4 order overflows BECAUSE bias-first reaches the stick threshold.
-//! - `f449_r4_scale_after`    the scale is a separate fp16 multiply AFTER the
+//! - f449_r4_scale_after    the scale is a separate fp16 multiply AFTER the
 //!   conversion (ties away; a zero result is +0: 0 x -2.5 -> +0).
-//! - `f449_r4_output_ties`    fixed-point -> fp16 output rounding is ties
+//! - f449_r4_output_ties    fixed-point -> fp16 output rounding is ties
 //!   AWAY: 2048+1 -> 2050, 2052+1 -> 2054, [-2048, -1] -> -2050 (RNE gives
 //!   2048/2052/2048 — the published discriminator).
-//! - `f449_r3_closed_form_fails`  the mathematical gelu(0) is +0; the chip's
+//! - f449_r3_closed_form_fails  the mathematical gelu(0) is +0; the chip's
 //!   measured table says -0.000754 — no computed activation is bit-parity;
 //!   the tolerance class and boundary facts pinned as data constants.
-//! - `f449_r3_mac_identity`   the K=1 MAC round-trip census over all 65,536
+//! - f449_r3_mac_identity   the K=1 MAC round-trip census over all 65,536
 //!   inputs: exactly 20479 inputs change bits through mac(x*1) (derived
 //!   from the published scalar reference — cross-validates the port).
-//! - `f449_falsifier_fails`   the host-IEEE wrong model (half-even output,
+//! - f449_falsifier_fails   the host-IEEE wrong model (half-even output,
 //!   f32 accumulation, NaN -> +Inf) MUST fail the discriminating goldens —
 //!   the falsification arm.
-//! - `f449_falsifier_valid`   the all-safe arm: the wrong model is itself a
+//! - f449_falsifier_valid   the all-safe arm: the wrong model is itself a
 //!   CORRECT IEEE implementation (known-answer vectors).
-//! - `f449_tamper_caught`     the tampered-verdict arm: one inverted golden
+//! - f449_tamper_caught     the tampered-verdict arm: one inverted golden
 //!   row is caught by the battery's own cross-check.
 
 // ── the measured M2 (h14g) MAC contract — original Rust port ────────────
@@ -441,11 +441,10 @@ struct Golden {
 }
 
 fn goldens() -> Vec<Golden> {
+    let mut g: Vec<Golden> = Vec::new();
     fn push(g: &mut Vec<Golden>, name: &'static str, x: Vec<u16>, want: u16) {
         g.push(Golden { name, x, want });
     }
-
-    let mut g: Vec<Golden> = Vec::new();
     // table 3.1 [B,-B,1]x16 and [B,1,-B]x16 — the published rows 0..=6:
     // B in {1024, 3000, 4090, 4096, 30010(0x6fd0), 16000, 30000}; the chip
     // keeps all 16 ones at EVERY B (4c00 = 16.0); the paper's M1 model
@@ -756,7 +755,7 @@ fn f449_r4_output_ties() {
 
 // ── R3: the activation tables are MEASURED — no closed form ─────────────
 
-/// The published boundary facts (`epilogue_summary.json` at the pin), as
+/// The published boundary facts (epilogue_summary.json at the pin), as
 /// data: the chip's tables answer these; no formula does.
 const GELU_F0_PUBLISHED: f64 = -0.000_753_879_547_119_140_6;
 const SIGMOID_MAX_ABS_ERR_LT16: f64 = 0.003_354_806_268_491_606;

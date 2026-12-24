@@ -1,4 +1,4 @@
-//! Batch 534 — the `TensorFold` 1.4.3 release delta, `rust_perf` fixture
+//! Batch 534 — the TensorFold 1.4.3 release delta, rust_perf fixture
 //! preflight (Plan 530 / Research 530). Source: ashhart/TensorFold v1.4.3
 //! @ `d3229b7fd64c3769e53cc522c8f2124f96a31712` (Apache-2.0; re-clone
 //! `/tmp/tf534-pin` HEAD == pin EXACT 12-17, quotes re-read first-hand
@@ -14,23 +14,23 @@
 #![allow(dead_code)]
 //!
 //! Arms (the four-arm discipline):
-//! `f534_r1a`  the WAIT arm: the reserved mark lands AHEAD of the
+//! f534_r1a  the WAIT arm: the reserved mark lands AHEAD of the
 //!           producer's reached position, the follower waits instead of
 //!           recomputing, and exactly ONE mark is inserted (the
 //!           fork_mark latch holds against a second follower);
-//! `f534_r1b`  the REFUSAL arms: a cut behind the producer's reached
+//! f534_r1b  the REFUSAL arms: a cut behind the producer's reached
 //!           position refuses (not future state), an off-grid cut
 //!           refuses (planned families start passes on chunk starts),
 //!           an over-budget cut refuses (bytes beyond free room),
 //!           discovery-off refuses everything (the incumbent read-only
 //!           probe) — every refusal falls through to the recompute arm
 //!           with ZERO mutations;
-//! `f534_r1c`  the PROMISE arm: the bytes/slot charge lands on the
+//! f534_r1c  the PROMISE arm: the bytes/slot charge lands on the
 //!           producer's outstanding promise BEFORE the pass reaches the
 //!           cut, so a later admission probe reading the promise sees
 //!           the reservation as spent capacity (double-charging the
 //!           same bytes is the tamper the charge prevents);
-//! `f534_r1d`  the COMMON-CUT arm: the cut is the grid floor inside the
+//! f534_r1d  the COMMON-CUT arm: the cut is the grid floor inside the
 //!           limit, present in BOTH prompts' chunk starts, with
 //!           identical earlier chunk lists — mismatched earlier chunks
 //!           refuse the candidate outright.
@@ -194,7 +194,7 @@ fn producer(reached: usize, marks: &[usize]) -> Producer {
 
 // ── arms ─────────────────────────────────────────────────────────────────
 
-/// `f534_r1a` — the WAIT arm: the mark lands ahead of the pass, the
+/// f534_r1a — the WAIT arm: the mark lands ahead of the pass, the
 /// follower waits, exactly one insertion, the latch holds for a second
 /// follower.
 fn f534_r1a() {
@@ -239,7 +239,7 @@ fn f534_r1a() {
     );
 }
 
-/// `f534_r1b` — the refusal arms: every refusal falls through to the
+/// f534_r1b — the refusal arms: every refusal falls through to the
 /// recompute arm with zero mutations.
 fn f534_r1b() {
     let rules = Rules { planned: true, discover: true, lookahead: 0, grid: 512 };
@@ -300,7 +300,7 @@ fn f534_r1b() {
     );
 }
 
-/// `f534_r1c` — the PROMISE arm: the charge lands before the pass reaches
+/// f534_r1c — the PROMISE arm: the charge lands before the pass reaches
 /// the cut; a later admission probe reading the promise sees spent room.
 fn f534_r1c() {
     let rules = Rules { planned: true, discover: true, lookahead: 0, grid: 512 };
@@ -327,7 +327,7 @@ fn f534_r1c() {
     );
 }
 
-/// `f534_r1d` — the COMMON-CUT arm: grid floor + shared earlier chunks;
+/// f534_r1d — the COMMON-CUT arm: grid floor + shared earlier chunks;
 /// mismatched earlier chunks refuse.
 fn f534_r1d() {
     // floor inside the limit: limit 1306, grid 512 -> 1024.
@@ -350,20 +350,20 @@ fn f534_r1d() {
     // the right prompt's boundary MISSING the left's floor cut -> refuse.
     report(
         "f534_r1d_missing_right_boundary_refuses",
-        common_cut(&[512, 1024], &[400, 1024], 1040, 512).is_none(),
+        common_cut(&[512, 1024], &[400, 1024], 1040, 512) == None,
         "the follower's chunks must contain the cut",
     );
     // identical cut but DIFFERENT earlier chunks -> refuse (the state at
     // the cut would not serve both prompts).
     report(
         "f534_r1d_mismatched_earlier_chunks_refuse",
-        common_cut(&[512, 1024], &[512, 990], 1040, 512).is_none(),
+        common_cut(&[512, 1024], &[512, 990], 1040, 512) == None,
         "earlier chunk lists must match for the mark to serve both",
     );
     // empty right list with a planned left -> refuse.
     report(
         "f534_r1d_empty_right_refuses",
-        common_cut(&[512, 1024], &[], 1040, 512).is_none(),
+        common_cut(&[512, 1024], &[], 1040, 512) == None,
         "a follower with no chunk boundaries has nothing to share",
     );
 }

@@ -12,27 +12,27 @@
 //! at debug AND `-C opt-level=3` (both green, zero warnings).
 //!
 //! Arms (the four-arm discipline):
-//! - `f530_d1_fence_worker_only_async`   the ABI-1 two-regime: concurrent
+//! - f530_d1_fence_worker_only_async   the ABI-1 two-regime: concurrent
 //!   execs QUEUE in the driver and serialize on the engine (the probe
-//!   reads wall >= sum of execs, no pipelining), and the `SUBMIT_SYNC`
+//!   reads wall >= sum of execs, no pipelining), and the SUBMIT_SYNC
 //!   out-fence is pre-signaled on return — so a host worker thread is
 //!   the ONLY async submit mechanism; the double-buffered order keeps
 //!   >= 2 execs of device runway ahead of every host bridge, and a
-//!   > pending-submit leak (submitting past the runway cap) is caught.
-//! - `f530_d1_serial_driver_async_demotes`  the falsifier arm: a posture
+//!   pending-submit leak (submitting past the runway cap) is caught.
+//! - f530_d1_serial_driver_async_demotes  the falsifier arm: a posture
 //!   where concurrent execs genuinely pipeline WITHOUT workers (wall <
 //!   sum of execs) violates the two-regime premise — the rule demotes
 //!   to a face and the fixture's worker-async necessity assert fires.
-//! - `f530_d3_exhaustive_65536_chain_nan_narrowing`  THE exhaustive gate:
+//! - f530_d3_exhaustive_65536_chain_nan_narrowing  THE exhaustive gate:
 //!   all 65536 fp16 patterns through the modeled chain (LUT value ->
 //!   operand -> product, per-operand NaN payload narrowing, RNE
 //!   elsewhere) equal the modeled numpy-chain oracle bit-for-bit, and
 //!   the HARDWARE arm (fcvt canonical qNaN + fmul canonicalization)
 //!   diverges on every NaN lane — the divergence the law exists for.
-//! - `f530_d3_tamper_caught`  the tampered arm: a bridge that lets ONE
+//! - f530_d3_tamper_caught  the tampered arm: a bridge that lets ONE
 //!   hardware fcvt through on a NaN operand (payload narrowed to the
 //!   canonical qNaN) is caught by the exhaustive equality.
-//! - `f530_d4_envelope_pick_lean_first_typed_refusal`  the rung pick:
+//! - f530_d4_envelope_pick_lean_first_typed_refusal  the rung pick:
 //!   smallest COVERING lean rung wins (walls flat in S), the fat rungs
 //!   are the fallback only for hosts without lean packs, K > S refuses
 //!   (never a silent truncation of the real rows), and the fat S >= 256
@@ -241,7 +241,7 @@ impl EngineModel {
         }
     }
 
-    /// The ABI-1 completion contract: `SUBMIT_SYNC` returns with the
+    /// The ABI-1 completion contract: SUBMIT_SYNC returns with the
     /// out-fence already signaled — the caller may read outputs (or
     /// hand the buffer to the next bridge) with NO wait after return.
     fn out_fence_signaled_on_return(&self) -> bool {
@@ -339,7 +339,7 @@ impl Host {
 // Arms
 // ═══════════════════════════════════════════════════════════════════════
 
-/// `f530_d1` — the fenced-submit two-regime: worker threads are the only
+/// f530_d1 — the fenced-submit two-regime: worker threads are the only
 /// async submit mechanism ABI 1 has, and the runway cap holds.
 fn f530_d1_fence_worker_only_async(eng: &EngineModel) -> Result<(), String> {
     // Arm 1: the fence contract — outputs readable after submit returns.
@@ -374,7 +374,7 @@ fn f530_d1_fence_worker_only_async(eng: &EngineModel) -> Result<(), String> {
     Ok(())
 }
 
-/// `f530_d1` falsifier — a driver-side-async posture breaks arm 2, which
+/// f530_d1 falsifier — a driver-side-async posture breaks arm 2, which
 /// is the rule's demotion predicate firing (demote to face).
 fn f530_d1_serial_driver_async_demotes() {
     let eng = EngineModel {
@@ -395,7 +395,7 @@ fn f530_d1_serial_driver_async_demotes() {
     );
 }
 
-/// `f530_d3` — THE exhaustive 65536-pattern equivalence gate.
+/// f530_d3 — THE exhaustive 65536-pattern equivalence gate.
 /// The chain arm must equal the numpy-chain oracle on ALL patterns;
 /// the hardware arm diverges on the NaN lanes (the law's reason).
 fn f530_d3_exhaustive_65536_chain_nan_narrowing() {
@@ -461,7 +461,7 @@ fn f530_d3_exhaustive_65536_chain_nan_narrowing() {
     );
 }
 
-/// `f530_d3` tamper — a bridge that lets the hardware fcvt through on ONE
+/// f530_d3 tamper — a bridge that lets the hardware fcvt through on ONE
 /// NaN operand class is caught by the exhaustive equality.
 fn f530_d3_tamper_caught() {
     // The tampered bridge: hardware narrowing on the LUT-NaN arm only.
@@ -491,7 +491,7 @@ fn f530_d3_tamper_caught() {
     );
 }
 
-/// `f530_d4` — the rung pick: lean-first, typed fat refusal, K>S exit.
+/// f530_d4 — the rung pick: lean-first, typed fat refusal, K>S exit.
 fn f530_d4_envelope_pick_lean_first_typed_refusal() {
     // Host A: lean 144 + fat 64/128 minted (the w7s posture before the
     // 256/512 rungs). K=128 picks the LEAN 144 over the fat 128 — the

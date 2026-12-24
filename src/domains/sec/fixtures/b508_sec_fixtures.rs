@@ -11,21 +11,21 @@
 //! `rustc --edition 2021 -O -o /tmp/b508_sec b508_sec_fixtures.rs && /tmp/b508_sec`
 //! (both exit 0, all PASS, zero warnings).
 //!
-//! Arms (every arm's report name starts `f508_r3`; the source's own
-//! test-blindness lesson is load-bearing — `f508_r3e)`:
-//! - `f508_r3a`  the plain-kill arm — a teardown that kills the shell's PID
+//! Arms (every arm's report name starts f508_r3; the source's own
+//! test-blindness lesson is load-bearing — f508_r3e):
+//! - f508_r3a  the plain-kill arm — a teardown that kills the shell's PID
 //!   only leaves the pipe-holding grandchild alive (the leak demonstrated);
-//! - `f508_r3b`  the group-kill arm — the double-sided setpgid models as
+//! - f508_r3b  the group-kill arm — the double-sided setpgid models as
 //!   group membership, kill(-pid) takes the shell AND the grandchild, the
 //!   loser-side setpgid is a no-op (first setter wins);
-//! - `f508_r3c`  the race-window arm — a hangup inside the fork-to-setpgid
+//! - f508_r3c  the race-window arm — a hangup inside the fork-to-setpgid
 //!   window finds the child UNTRACKED (kill(-pid) reaches nothing); the
 //!   parent-side setpgid closes the window, and descendants spawned after
 //!   the closure die with the next hangup;
-//! - `f508_r3d`  the escalation arm — TERM ignored by a trapping wrapper;
+//! - f508_r3d  the escalation arm — TERM ignored by a trapping wrapper;
 //!   the bounded wait (reap + kill(-pid, 0) group-empty probe) expires
 //!   and KILL follows; the group empties;
-//! - `f508_r3e`  the test-blindness arm — a checker asserting ONLY the shell
+//! - f508_r3e  the test-blindness arm — a checker asserting ONLY the shell
 //!   pid passes while the grandchild leaks (the planted blind test green
 //!   over a leak); the both-pids checker catches it (the law).
 
@@ -190,13 +190,14 @@ impl Registry {
 
     /// kill(-pgid, 0): the group-empty liveness probe (no signal).
     fn group_empty(&self, leader: u64) -> bool {
-        let Some(pgid) = self
+        let pgid = match self
             .procs
             .iter()
             .find(|p| p.pid == leader)
             .and_then(|p| p.pgid)
-        else {
-            return false;
+        {
+            Some(g) => g,
+            None => return false,
         };
         !self.procs.iter().any(|p| p.pgid == Some(pgid) && p.alive)
     }

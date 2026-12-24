@@ -145,7 +145,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
             category: "simd".to_string(),
             buggy_code: "fn sum(v: &[f32]) -> f32 {\n    let mut s = 0.0;\n    for i in 0..v.len() { s += v[i]; }\n    s\n}".to_string(),
             fixed_code: "fn sum(v: &[f32]) -> f32 {\n    let chunks = v.chunks_exact(4);\n    let rem = v.chunks_exact(4).remainder();\n    let mut acc = [0.0f32; 4];\n    for c in chunks {\n        acc[0] += c[0]; acc[1] += c[1]; acc[2] += c[2]; acc[3] += c[3];\n    }\n    acc.iter().chain(rem).copied().sum()\n}".to_string(),
-            context_notes: None,
+            context_notes: Some("Local reductions only. For dot products, estimate independent accumulators as FMA latency in cycles times sustained FMAs per cycle. Four cycles at two per cycle suggests eight chains on the tested x86 core. Four at four would suggest sixteen on Apple, a hypothesis to measure. A single FMA chain can lose to separate multiply and add. In simpleDots, eight chains reached 1.33 FMAs per cycle against a compute peak of two while the loads nearly saturated. Stop adding chains when bandwidth binds. Compare f32-counter-to-int for exact tallies, independent-accumulator-chains-hide-load-latency-at-capped-occupancy for GPU occupancy, and transposed-weight-register-gemv for matrix layout. The Batch 486 Apple BLAS rule exempts GEMV. Preserve dot_f32_ordered for synchronized results under katgpt-rs Issue 940. Source https://pker.xyz/posts/simpleDots (Research 593).".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(simd_chunk_bench_spec()),
         },
@@ -303,8 +303,8 @@ pub(super) fn entries() -> Vec<PerfRule> {
             // the verify loop. Fixable (the rewrite is local; the cast is
             // rustc-checked under verify).
             context_notes: Some(
-                r"Issue 255 T3 class-5 guard record (2026-11-24, zed-896d73d6@amo): the i250 census (riir-ai store) caught this generator emitting `Vec::with_capacity(<non-usize const>)` — a typed const (u64/u32) or non-usize call in the capacity position is E0308, and every census instance burned an escalated compile round then reverted to `Vec::new()`. GUARDS LANDED in the proposer (vec_with_capacity.rs, a666ddfd): (a) `file_const_int_types` — the in-file const census (file/impl/fn-local, ident-keyed, conflicting-name declarations DROP to absent); (b) `cast_as_usize_if_known_non_usize` — under verify-mode (untyped_paths) a PROVEN non-usize int const emits `(<expr>) as usize` (NodePlusOne composes: `as` binds tighter than `+`); DEFAULT posture UNCHANGED (non-param paths still decline — the usize gate holds at parse-only, pinned by test); (c) `usize_text` separator-strip (`6_u64` → `6`, interior separators intact) — the census's truncated-literal emit shape (`6_`) can never emit again (empirical rustc probe: `6_` COMPILES, so that one instance's revert rode its run's overall gate — normalized regardless, clean literals only). The ×6 u64/u32 E0308 breaks now draft compilable casts instead of burning the round; the miss class is closed at the source, not at the verify loop. Benchable as before (the capacity hint's allocation win has its own Pareto spec — the guards touch only the emit's typing, never the measured shape).
-".to_string(),
+                r##"Issue 255 T3 class-5 guard record (2026-11-24, zed-896d73d6@amo): the i250 census (riir-ai store) caught this generator emitting `Vec::with_capacity(<non-usize const>)` — a typed const (u64/u32) or non-usize call in the capacity position is E0308, and every census instance burned an escalated compile round then reverted to `Vec::new()`. GUARDS LANDED in the proposer (vec_with_capacity.rs, a666ddfd): (a) `file_const_int_types` — the in-file const census (file/impl/fn-local, ident-keyed, conflicting-name declarations DROP to absent); (b) `cast_as_usize_if_known_non_usize` — under verify-mode (untyped_paths) a PROVEN non-usize int const emits `(<expr>) as usize` (NodePlusOne composes: `as` binds tighter than `+`); DEFAULT posture UNCHANGED (non-param paths still decline — the usize gate holds at parse-only, pinned by test); (c) `usize_text` separator-strip (`6_u64` → `6`, interior separators intact) — the census's truncated-literal emit shape (`6_`) can never emit again (empirical rustc probe: `6_` COMPILES, so that one instance's revert rode its run's overall gate — normalized regardless, clean literals only). The ×6 u64/u32 E0308 breaks now draft compilable casts instead of burning the round; the miss class is closed at the source, not at the verify loop. Benchable as before (the capacity hint's allocation win has its own Pareto spec — the guards touch only the emit's typing, never the measured shape).
+"##.to_string(),
             ),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(vec_with_capacity_bench_spec()),
@@ -610,7 +610,7 @@ pub fn run_fixed(input: &Input) {
 fn bsearch_sorted_slice_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 100_000],
-        harness: r"
+        harness: r#"
 mod buggy {
     pub fn contains(sorted: &[u32], target: u32) -> bool {
         sorted.iter().any(|&x| x == target)
@@ -638,7 +638,7 @@ pub fn run_fixed(input: &[u32]) {
     let target = std::hint::black_box(input.len() as u32);
     std::hint::black_box(fixed::contains(input, target));
 }
-"
+"#
         .to_string(),
     }
 }
@@ -655,7 +655,7 @@ pub fn run_fixed(input: &[u32]) {
 fn dedupe_hashset_vs_vec_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 500, 1_000, 5_000],
-        harness: r"
+        harness: r#"
 mod buggy {
     pub fn unique(items: &[u32]) -> Vec<u32> {
         let mut seen = Vec::new();
@@ -692,7 +692,7 @@ pub fn run_fixed(input: &[u32]) {
     let v = fixed::unique(input);
     std::hint::black_box(v);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -759,7 +759,7 @@ pub fn run_fixed(input: &Input) {
 fn simd_chunk_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 100_000],
-        harness: r"
+        harness: r#"
 mod buggy {
     pub fn sum(v: &[f32]) -> f32 {
         let mut s = 0.0;
@@ -795,7 +795,7 @@ pub fn run_fixed(input: &[f32]) {
     let s = fixed::sum(input);
     std::hint::black_box(s);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -813,7 +813,7 @@ pub fn run_fixed(input: &[f32]) {
 fn bool_to_bitpack_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 100_000],
-        harness: r"
+        harness: r#"
 mod buggy {
     pub fn count_true(flags: &[bool]) -> usize {
         flags.iter().filter(|&&b| b).count()
@@ -855,7 +855,7 @@ pub fn run_fixed(input: &Input) {
     let c = fixed::count_true(&input.bits);
     std::hint::black_box(c);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -871,7 +871,7 @@ pub fn run_fixed(input: &Input) {
 fn mutex_to_atomic_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 100_000, 1_000_000],
-        harness: r"
+        harness: r#"
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -916,7 +916,7 @@ pub fn run_fixed(input: &Input) {
     for _ in 0..input.n { c.inc(); }
     std::hint::black_box(c.get());
 }
-"
+"#
         .to_string(),
     }
 }
@@ -934,7 +934,7 @@ pub fn run_fixed(input: &Input) {
 fn f32_counter_to_int_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 100_000],
-        harness: r"
+        harness: r#"
 mod buggy {
     pub fn tally(scores: &[u32]) -> f32 {
         let mut total = 0.0f32;
@@ -965,7 +965,7 @@ pub fn run_fixed(input: &[u32]) {
     let t = fixed::tally(input);
     std::hint::black_box(t);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -981,7 +981,7 @@ pub fn run_fixed(input: &[u32]) {
 fn collect_avoidance_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 100_000, 1_000_000],
-        harness: r"
+        harness: r#"
 mod buggy {
     pub fn transform_sum(vals: &[u64]) -> u64 {
         let mapped: Vec<u64> = vals.iter().map(|x| x.wrapping_mul(2)).collect();
@@ -1008,7 +1008,7 @@ pub fn run_fixed(input: &[u64]) {
     let s = fixed::transform_sum(input);
     std::hint::black_box(s);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -1024,7 +1024,7 @@ pub fn run_fixed(input: &[u64]) {
 fn dyn_to_enum_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 100_000],
-        harness: r"
+        harness: r#"
 mod buggy {
     trait Op {
         fn apply(&self, x: f64) -> f64;
@@ -1090,7 +1090,7 @@ pub fn run_fixed(input: &[f64]) {
     let r = fixed::run(input);
     std::hint::black_box(r);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -1106,7 +1106,7 @@ pub fn run_fixed(input: &[f64]) {
 fn entry_vs_contains_insert_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 100_000],
-        harness: r"
+        harness: r#"
 use std::collections::HashMap;
 
 mod buggy {
@@ -1145,7 +1145,7 @@ pub fn run_fixed(input: &[u32]) {
     fixed::insert_if_absent(&mut map, input);
     std::hint::black_box(map.len());
 }
-"
+"#
         .to_string(),
     }
 }
@@ -1163,7 +1163,7 @@ pub fn run_fixed(input: &[u32]) {
 fn branchless_conditional_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 100_000, 1_000_000],
-        harness: r"
+        harness: r#"
 mod buggy {
 pub fn conditional_sum(data: &[u32], cond: &[bool]) -> u64 {
     let mut sum: u64 = 0;
@@ -1208,7 +1208,7 @@ pub fn run_fixed(input: &Input) {
     let s = fixed::conditional_sum(&input.data, &input.cond);
     std::hint::black_box(s);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -1226,7 +1226,7 @@ pub fn run_fixed(input: &Input) {
 fn loop_fusion_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 100_000, 1_000_000],
-        harness: r"
+        harness: r#"
 mod buggy {
 pub fn sum_max(data: &[u64]) -> (u64, u64) {
     let sum: u64 = data.iter().copied().sum();
@@ -1260,7 +1260,7 @@ pub fn run_fixed(input: &[u64]) {
     let r = fixed::sum_max(input);
     std::hint::black_box(r);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -1275,7 +1275,7 @@ pub fn run_fixed(input: &[u64]) {
 fn prefix_sum_2d_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 100_000, 1_000_000],
-        harness: r"
+        harness: r#"
 mod buggy {
 pub fn region_sum(grid: &[Vec<i64>], x0: usize, y0: usize, x1: usize, y1: usize) -> i64 {
     let mut sum = 0i64;
@@ -1358,7 +1358,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(total);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -1368,7 +1368,7 @@ pub fn run_fixed(input: &Input) {
 fn precompute_table_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000],
-        harness: r"
+        harness: r#"
 mod buggy {
     pub fn parity_byte(b: u8) -> u8 {
         (0..8).filter(|i| b & (1 << i) != 0).count() as u8 & 1
@@ -1404,7 +1404,7 @@ pub fn run_fixed(input: &[u8]) {
     }
     std::hint::black_box(acc);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -1511,7 +1511,7 @@ std::hint::black_box(acc);
 fn vec_with_capacity_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 100_000],
-        harness: r"
+        harness: r#"
 mod buggy {
     pub fn build(n: usize) -> Vec<u32> {
         let mut v = Vec::new();
@@ -1549,7 +1549,7 @@ pub fn run_fixed(input: &Input) {
     let v = fixed::build(input.n);
     std::hint::black_box(v);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -1672,7 +1672,7 @@ pub fn run_fixed(input: &[Option<u32>]) {
 fn swap_remove_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![100, 1_000, 10_000, 100_000],
-        harness: r"
+        harness: r#"
 mod buggy {
     pub fn remove_front(data: &mut Vec<u32>, count: usize) {
         for _ in 0..count.min(data.len()) {
@@ -1706,7 +1706,7 @@ pub fn run_fixed(input: &Vec<u32>) {
     fixed::remove_front(&mut data, count);
     std::hint::black_box(data);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -1716,7 +1716,7 @@ pub fn run_fixed(input: &Vec<u32>) {
 fn chunks_exact_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1_000, 10_000, 100_000, 1_000_000],
-        harness: r"
+        harness: r#"
 mod buggy {
     pub fn sum_chunks(data: &[u32]) -> u64 {
         let mut sum = 0u64;
@@ -1749,7 +1749,7 @@ pub fn run_buggy(input: &[u32]) {
 pub fn run_fixed(input: &[u32]) {
     std::hint::black_box(fixed::sum_chunks(input));
 }
-"
+"#
         .to_string(),
     }
 }

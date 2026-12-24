@@ -806,8 +806,10 @@ fn token_stream_serde_to_mentions(tts: &proc_macro2::TokenStream, names: &[Strin
 fn group_mentions_ident(tts: proc_macro2::TokenStream, names: &[String]) -> bool {
     for tt in tts {
         match tt {
-            proc_macro2::TokenTree::Ident(id) if names.iter().any(|n| id == n.as_str()) => {
-                return true;
+            proc_macro2::TokenTree::Ident(id) => {
+                if names.iter().any(|n| id == n.as_str()) {
+                    return true;
+                }
             }
             proc_macro2::TokenTree::Group(g) if group_mentions_ident(g.stream(), names) => {
                 return true;

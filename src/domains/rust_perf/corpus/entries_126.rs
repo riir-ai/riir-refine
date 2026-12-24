@@ -73,7 +73,7 @@ fn r1_pipeline_order_cache_before_fetch_reorder() -> PerfRule {
         rule_id: "pipeline-order-cache-before-fetch-reorder".to_string(),
         name,
         category: "layout".to_string(),
-        buggy_code: r"//! ANTI-PATTERN: vertex-fetch optimization runs BEFORE the vertex-cache
+        buggy_code: r#"//! ANTI-PATTERN: vertex-fetch optimization runs BEFORE the vertex-cache
 //! pass. The fetch pass renumbers vertices to match the CURRENT triangle
 //! order; the cache pass then reorders triangles — and the vertex layout
 //! is now fitted to an order that no longer exists.
@@ -93,9 +93,9 @@ fn optimize_pipeline_naive(mesh: &mut Mesh, cache_size: usize) {
     fetch_reorder(&mut mesh.indices, &mut mesh.vertices);
     // 2. vertex cache — reorders TRIANGLES; the fetch layout is stale now
     cache_reorder(&mut mesh.indices, cache_size);
-}"
+}"#
         .to_string(),
-        fixed_code: r"//! THE LAW: cache BEFORE fetch ('the order is important!'). The cache
+        fixed_code: r#"//! THE LAW: cache BEFORE fetch ('the order is important!'). The cache
 //! pass produces the FINAL triangle order; the fetch pass then renumbers
 //! vertices to match it — post-transform cache behavior AND fetch
 //! locality are both optimal at once. Overdraw (optional, posture-gated)
@@ -113,7 +113,7 @@ fn optimize_pipeline(mesh: &mut Mesh, cache_size: usize) {
     // 4. vertex fetch — renumbers vertices for the FINAL triangle order
     fetch_reorder(&mut mesh.indices, &mut mesh.vertices);
     // 5. quantize / 6. filter / 7. (optional) shadow-index follow
-}"
+}"#
         .to_string(),
         context_notes: Some(notes),
         #[cfg(feature = "rust_perf_bench")]
@@ -133,7 +133,7 @@ fn r2_spatial_morton_presort_before_vertex_optimization() -> PerfRule {
         rule_id: "spatial-morton-presort-before-vertex-optimization".to_string(),
         name,
         category: "layout".to_string(),
-        buggy_code: r"//! ANTI-PATTERN: an unordered stream (point cloud, authored buffer) fed
+        buggy_code: r#"//! ANTI-PATTERN: an unordered stream (point cloud, authored buffer) fed
 //! straight into the downstream pass. Consecutive vertices have no
 //! spatial relationship — the compressor finds no repeated bit patterns
 //! and every locality-sensitive pass pays authored-order scatter.
@@ -145,9 +145,9 @@ fn encode_point_cloud_naive(points: &[[f32; 3]]) -> Vec<u8> {
     // authored order: spatially incoherent — the encoder's per-vertex
     // delta predictor sees noise, the compression ratio suffers.
     encode_stream(points)
-}"
+}"#
         .to_string(),
-        fixed_code: r"//! THE LAW: presort spatially first (Giesen Morton over ~20-bit
+        fixed_code: r#"//! THE LAW: presort spatially first (Giesen Morton over ~20-bit
 //! quantized axes), then run the SAME downstream pass — the encoder's
 //! predictor now sees spatial coherence and the locality-sensitive
 //! passes start coherent.
@@ -162,7 +162,7 @@ fn encode_point_cloud(points: &mut Vec<[f32; 3]>) -> Vec<u8> {
     morton_presort(points);
     // the SAME downstream pass as before, now over coherent data
     encode_stream(points)
-}"
+}"#
         .to_string(),
         context_notes: Some(notes),
         #[cfg(feature = "rust_perf_bench")]
@@ -256,7 +256,7 @@ fn r4_sloppy_simplify_fast_path_exact_for_final_tiers() -> PerfRule {
         rule_id: "sloppy-simplify-fast-path-exact-for-final-tiers".to_string(),
         name,
         category: "measurement-honesty".to_string(),
-        buggy_code: r"//! ANTI-PATTERN: the sloppy fast path for EVERY tier, with its raw
+        buggy_code: r#"//! ANTI-PATTERN: the sloppy fast path for EVERY tier, with its raw
 //! result error fed straight to LOD distance selection — the coarse
 //! tier's true deformation is understated, so the distance logic places
 //! it too close.
@@ -274,9 +274,9 @@ fn build_lod_naive(mesh: &Mesh, t: &LodTier) -> (Vec<u32>, f32) {
     // sloppy everywhere — near tiers lose seams and silhouette too
     let (idx, raw_error) = simplify_sloppy(mesh, t.target_tris);
     (idx, raw_error) // 0.05 booked as if it were the exact path's 0.05
-}"
+}"#
         .to_string(),
-        fixed_code: r"//! THE LAW: two-regime tier selection + the amplified error budget.
+        fixed_code: r#"//! THE LAW: two-regime tier selection + the amplified error budget.
 //! Near tiers: the exact quadric path. Final tiers: sloppy ADMITTED —
 //! with the error amplified by the disclosed factor (the reference
 //! ships 2.0) before it feeds distance selection.
@@ -297,7 +297,7 @@ fn build_lod(mesh: &Mesh, t: &LodTier) -> Result<(Vec<u32>, f32), NoSloppy> {
         let (idx, raw) = simplify_sloppy(mesh, t.target_tris);
         Ok((idx, raw * SLOPPY_ERROR_FACTOR))
     }
-}"
+}"#
         .to_string(),
         context_notes: Some(notes),
         #[cfg(feature = "rust_perf_bench")]
@@ -317,7 +317,7 @@ fn r5_overdraw_reorder_optional_two_regime() -> PerfRule {
         rule_id: "overdraw-reorder-optional-two-regime".to_string(),
         name,
         category: "measurement-honesty".to_string(),
-        buggy_code: r"//! ANTI-PATTERN: the overdraw pass runs UNCONDITIONALLY in the pipeline
+        buggy_code: r#"//! ANTI-PATTERN: the overdraw pass runs UNCONDITIONALLY in the pipeline
 //! — every mesh pays the vertex-cache regression of draw-order sorting,
 //! including the vertex-bound postures and the overdraw-light meshes
 //! where the pass buys nothing.
@@ -331,9 +331,9 @@ fn optimize_pipeline_naive(mesh: &mut Mesh, cache_size: usize) {
     // always: every target, every posture
     overdraw_reorder(&mut mesh.indices, &mesh.vertices);
     fetch_reorder(&mut mesh.indices, &mut mesh.vertices);
-}"
+}"#
         .to_string(),
-        fixed_code: r"//! THE LAW: the optional pass is GATED — declared pixel-bound posture
+        fixed_code: r#"//! THE LAW: the optional pass is GATED — declared pixel-bound posture
 //! + an overdraw-heavy census, else SKIP (the default the reference
 //! consumer itself chooses). When armed, it sits at step 3: between
 //! cache and fetch, so the order law holds.
@@ -352,7 +352,7 @@ fn optimize_pipeline(mesh: &mut Mesh, cache_size: usize, posture: Option<Posture
         overdraw_reorder(&mut mesh.indices, &mesh.vertices);
     }
     fetch_reorder(&mut mesh.indices, &mut mesh.vertices);
-}"
+}"#
         .to_string(),
         context_notes: Some(notes),
         #[cfg(feature = "rust_perf_bench")]

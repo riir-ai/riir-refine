@@ -10,32 +10,32 @@
 //!
 //! Arms (R3 `shared-scheduler-state-files-private-heal-existing` — the
 //! fold-to-face gate: all three arms must stand or the rule folds):
-//! - `f489_r3a`  mode-at-creation: a coordination file opened through the
+//! - f489_r3a  mode-at-creation: a coordination file opened through the
 //!   private opener is 0600 from birth (the mode rides the create call; a
 //!   umask can only clear bits), and its directory 0700.
-//! - `f489_r3b`  the foreign-flock starvation: a READ-ONLY handle — all a
+//! - f489_r3b  the foreign-flock starvation: a READ-ONLY handle — all a
 //!   0644 file grants another account — takes the exclusive advisory lock,
-//!   and the owner's own try-lock then reports `WouldBlock`: readable ==
+//!   and the owner's own try-lock then reports WouldBlock: readable ==
 //!   lockable. The fixed mode denies the open itself (the access predicate
 //!   over the mode bits; a second account cannot be created in-process —
 //!   disclosed).
-//! - `f489_r3c`  heal-existing: the tool's OWN state directory left 0755 by
+//! - f489_r3c  heal-existing: the tool's OWN state directory left 0755 by
 //!   an older version is tightened to 0700 in place; a directory owned by
 //!   another uid is never touched (decision fn), the user's home above it
 //!   keeps its mode, and a symlink planted at the state path is never
 //!   followed (the link's target keeps its mode).
 //!
 //! Arms (R4 `userns-gid0-identity-map-trust`):
-//! - `f489_r4a`  the identity map `0 0 4294967295` (any whitespace) trusts
+//! - f489_r4a  the identity map `0 0 4294967295` (any whitespace) trusts
 //!   gid 0 for group writes.
-//! - `f489_r4b`  non-identity maps refuse: `unshare -Ur` (`0 1000 1`),
+//! - f489_r4b  non-identity maps refuse: `unshare -Ur` (`0 1000 1`),
 //!   Podman keep-id (`1001 0 1`), a multi-range map.
-//! - `f489_r4c`  the nested-namespace conflation: `0 0 1` maps gid 0 to the
+//! - f489_r4c  the nested-namespace conflation: `0 0 1` maps gid 0 to the
 //!   PARENT's gid 0 — a "does 0 map to 0" half-check trusts it; the full
 //!   identity check refuses.
-//! - `f489_r4d`  absent / unreadable / garbled `gid_map` fails CLOSED; the
+//! - f489_r4d  absent / unreadable / garbled gid_map fails CLOSED; the
 //!   file-backed arm reads a written fake map.
-//! - `f489_r4e`  the consumer: a group-writable (0775, gid 0) path component
+//! - f489_r4e  the consumer: a group-writable (0775, gid 0) path component
 //!   is trusted by the naive `gid == 0` predicate inside a user namespace,
 //!   refused by the identity-gated predicate.
 

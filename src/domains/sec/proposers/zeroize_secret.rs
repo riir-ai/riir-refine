@@ -158,10 +158,12 @@ fn imports_zeroize(file: &File) -> bool {
 fn collect_drop_impls(items: &[Item], out: &mut Vec<String>) {
     for item in items {
         match item {
-            Item::Impl(imp) if let Some((_, tp, _)) = &imp.trait_ => {
-                if tp.segments.last().is_some_and(|s| s.ident == "Drop") {
-                    if let Some(name) = type_last_ident(&imp.self_ty) {
-                        out.push(name);
+            Item::Impl(imp) => {
+                if let Some((_, tp, _)) = &imp.trait_ {
+                    if tp.segments.last().is_some_and(|s| s.ident == "Drop") {
+                        if let Some(name) = type_last_ident(&imp.self_ty) {
+                            out.push(name);
+                        }
                     }
                 }
             }
@@ -290,7 +292,6 @@ fn name_segments(name: &str) -> Vec<String> {
     if !cur.is_empty() {
         segs.push(cur);
     }
-    segs.shrink_to_fit();
     segs
 }
 

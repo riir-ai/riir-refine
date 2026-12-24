@@ -1,4 +1,4 @@
-//! Batch 546 `rust_perf` fixture preflight — the oxil T2 residue R-A + R-C rows
+//! Batch 546 rust_perf fixture preflight — the oxil T2 residue R-A + R-C rows
 //! (Plan 542 T2). Source: zach0028/oxil @
 //! `6d55885b5cc81beb4a5ec89e7634f7aef266ea13` (Apache-2.0; quotes read
 //! first-hand AT THE PIN this window — the tip is +13 commits past the pin and
@@ -16,31 +16,31 @@
 //! Arms (per rule, the four-arm discipline; the face-or-rule adjudication's
 //! distinguishing half is pinned as its own arm):
 //! R1 commit-width-keyed-on-consumer-emission —
-//!   `f546_r1a`  the WIDTH arm: a full-emit round commits `accepted + 1`
+//!   f546_r1a  the WIDTH arm: a full-emit round commits `accepted + 1`
 //!             (emitted == accepted, the widths coincide, the law is free);
-//!   `f546_r1b`  the STOP arm: a consumer refusal mid-block truncates the
+//!   f546_r1b  the STOP arm: a consumer refusal mid-block truncates the
 //!             commit to `emitted + 1` — cache rows, ledger appends, and
 //!             the taps slice ALL ride the same width (all-writes-ride-
 //!             one-width), and the post-stop rows are never written;
-//!   `f546_r1c`  the PLUS-ONE arm: the terminating row is the next turn's
+//!   f546_r1c  the PLUS-ONE arm: the terminating row is the next turn's
 //!             resume point — a commit of exactly `emitted` (no +1)
 //!             desyncs the next turn's branch position (the align tamper);
-//!   `f546_r1d`  the DISTINCTNESS arm (the face-or-rule half): the R3-style
+//!   f546_r1d  the DISTINCTNESS arm (the face-or-rule half): the R3-style
 //!             DEFER law (pay-later flush) and THIS law (pay-less commit)
 //!             compose without overlapping — a stop consumes BOTH laws on
 //!             the same stream and the state work is the deferred flush
 //!             for the inactive side + the truncated commit for the
 //!             active side, never one substituted for the other.
 //! R2 position-carrying-windowed-cache-skip-span-invalidates-never-bridges —
-//!   `f546_r2a`  the INVALIDATE arm: a skipped span clears every layer's
+//!   f546_r2a  the INVALIDATE arm: a skipped span clears every layer's
 //!             resident rows and resets the resident length while the
 //!             position counter ADVANCES — a post-skip append starts a
 //!             clean window whose positional identity is coherent;
-//!   `f546_r2b`  the ZERO arm: `skipped == 0` touches nothing (no clears,
+//!   f546_r2b  the ZERO arm: `skipped == 0` touches nothing (no clears,
 //!             no counter move) — the skip path is free on the no-op;
-//!   `f546_r2c`  the SATURATING arm: an overflowing skip saturates the
+//!   f546_r2c  the SATURATING arm: an overflowing skip saturates the
 //!             counter instead of wrapping into stale identity;
-//!   `f546_r2d`  the BRIDGE tamper: keeping the window across a skip
+//!   f546_r2d  the BRIDGE tamper: keeping the window across a skip
 //!             (the naive form) leaves resident rows whose positional
 //!             identity disagrees with the post-skip positions — the
 //!             coherence check FAILS on the tampered form (the defect
@@ -416,6 +416,6 @@ fn f546_r2d_keeping_the_window_bridges_the_gap() {
     assert_eq!(w.ctx_len, 3);
     assert!(!w.coherent(), "the tampered form bridges the gap");
     // the fixed form on the same state: clear + reset, coherence restored
-    w.skip_prefix(1); // a real skip clears
+    w.skip_prefix(0.max(1)); // a real skip clears
     assert!(w.coherent());
 }

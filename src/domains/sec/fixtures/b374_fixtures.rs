@@ -127,7 +127,12 @@ struct Served {
 fn serve_naive_body(fields: &[Field]) -> Served {
     let mut text = String::new();
     for f in fields {
-        if let Field::Text(t) = f { text.push_str(t) }
+        match f {
+            Field::Text(t) => text.push_str(t),
+            // BUG: the hooks field is dropped on the floor — no refusal,
+            // no execution, no trace
+            _ => {}
+        }
     }
     Served {
         ran_hook: false,

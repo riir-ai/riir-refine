@@ -1,4 +1,4 @@
-//! Batch 401 `rust_perf` fixture preflight — the lane-split bar law
+//! Batch 401 rust_perf fixture preflight — the lane-split bar law
 //! (Plan 401 / Research 434 staged candidate #2, ddalcu/mlx-serve @
 //! 96311b26 MIT) as ONE standalone file (1 rule, 4 arms).
 //!
@@ -35,16 +35,16 @@ fn convert(jobs: &[usize], buggy: bool) -> Vec<i8> {
     let mut prev_was_straddler = false;
     for &rows in jobs {
         if buggy && prev_was_straddler && rows % STRIDE != 0 {
-            out.extend(std::iter::repeat_n(0i8, rows));
+            out.extend(std::iter::repeat(0i8).take(rows));
         } else {
-            out.extend(std::iter::repeat_n(1i8, rows));
+            out.extend(std::iter::repeat(1i8).take(rows));
         }
         prev_was_straddler = rows % STRIDE != 0;
     }
     out
 }
 
-/// the source's straddling lane shares: a 32-row `in_proj_b` halved per
+/// the source's straddling lane shares: a 32-row in_proj_b halved per
 /// lane yields 24- and 8-row jobs — neither a multiple of the 16-row step.
 const LANE_SHARES: [usize; 3] = [24, 8, 8];
 /// the straddle-blind fixture: stride multiples only

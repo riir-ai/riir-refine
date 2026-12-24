@@ -1,4 +1,4 @@
-//! Batch 439 (nominal; re-derives at landing HEAD) `rust_perf` fixture
+//! Batch 439 (nominal; re-derives at landing HEAD) rust_perf fixture
 //! preflight — the nvdriver kernel-init/hygiene distill (Plan 433 /
 //! Research 466, QuixiAI/nvdriver @ `faf69d527585e6e98b866774df315481265a6566`,
 //! tip == pin at the batch T0 re-clone 2026-12-01, MIT). Original plain-Rust
@@ -29,7 +29,7 @@
 //!   the maintenance invariant bans; (c) the sentinel mechanism: with 0 =
 //!   free, a freshly zeroed slot table answers queries correctly with no
 //!   initialization pass; (d) the in-place arm: initializing storage by
-//!   byte writes is ONE pass of `size_of` writes, while the
+//!   byte writes is ONE pass of size_of writes, while the
 //!   construct-then-copy alternative materializes the value AND copies it.
 //! - R2 `static-template-byte-copy-preserves-padding-no-fcns`:
 //!   (a) padding preservation: garbage planted in the destination's

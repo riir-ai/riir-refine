@@ -1,4 +1,4 @@
-//! Batch 427 (nominal) `rust_perf` fixture preflight — the pico-dgx-ds4
+//! Batch 427 (nominal) rust_perf fixture preflight — the pico-dgx-ds4
 //! engine distill (Plan 420 / Research 454, Picom-code/pico-dgx-ds4 @
 //! 922dddb1a35e521148022ee11264632da1f0ddc0, tip == pin at authoring, MIT).
 //! Original plain-Rust syntheses — the mechanisms' LAWS transcribed, never
@@ -7,7 +7,7 @@
 //! 74-95 spread) are PROVENANCE quoted in the entries file, never bars
 //! here — the fixtures assert the MECHANISMS (which branch fires, which
 //! counter moves) in deterministic integer/small-float arithmetic over a
-//! `SplitMix64` stream (no wall clock).
+//! SplitMix64 stream (no wall clock).
 //!
 //! Compiled AND executed BEFORE entry:
 //! `rustc --edition 2021 --test b427_perf_fixtures.rs`
@@ -36,7 +36,7 @@
 //!   refuses), best-per-row across versions vs a single-version column,
 //!   and the cross-project misattribution caught by the source archive's
 //!   own config label.
-//! - R10: the `MoE` expert-union collapse under copies vs distinct (the
+//! - R10: the MoE expert-union collapse under copies vs distinct (the
 //!   mechanism), the class-labeling law (comparisons refuse across
 //!   classes; the competitor copies-only disclosure carried on the row).
 //! - R12: a zero-row fold returning the seed constant — the unfixed path
@@ -115,7 +115,7 @@ fn r6_group_prunable(step: usize, group: u64, bound_scale: f64) -> bool {
         let abs = step as u64 * R6_GROUPS_PER_STEP + group;
         abs == 7 || abs == 777 // the x4 world: all but two groups read
     } else {
-        !group.is_multiple_of(10) // the serving world: 10% of groups are read
+        group % 10 != 0 // the serving world: 10% of groups are read
     }
 }
 
@@ -852,7 +852,7 @@ fn r10_class_law_and_moe_union() {
 
 // ══════════════ R12 — a digest that folds nothing equals its seed ══════════════
 
-/// The source's `chosen_hash` init constant — 0x14650fb0739d0383, published
+/// The source's chosen_hash init constant — 0x14650fb0739d0383, published
 /// in decimal as 1469598103934665603. The const assert below pins the two
 /// spellings to each other.
 const R12_SEED_HEX: u64 = 0x1465_0fb0_739d_0383;
@@ -943,20 +943,20 @@ fn r12_seed_digest_refuses_loud() {
 // ══════════════ R13 — pad the io tail to the interrupt threshold ══════════════
 
 const R13_READ_BATCH: u32 = 8;
-/// kPad = kDiscard | 2 — the `user_data` bit that flags a pad read for
+/// kPad = kDiscard | 2 — the user_data bit that flags a pad read for
 /// discard at completion
 const R13_K_PAD: u64 = 0b11;
 const R13_K_REAL: u64 = 0b00;
 const R13_COALESCE_THRESHOLD: u32 = 8;
 
-/// One tail decision. Returns (pads issued, their `user_data` flags). The
+/// One tail decision. Returns (pads issued, their user_data flags). The
 /// gate is the source's own condition: padding fires only when the pending
 /// queue has nothing more to issue — under a deep queue completions keep
 /// coming and no padding is needed.
 fn r13_tail_pad(mut unseen: u32, queue_empty: bool) -> (u32, u32, Vec<u64>) {
     let mut flags = Vec::new();
     if R13_READ_BATCH > 1 && queue_empty {
-        while !unseen.is_multiple_of(R13_READ_BATCH) {
+        while unseen % R13_READ_BATCH != 0 {
             flags.push(R13_K_PAD);
             unseen += 1; // the pad read joins the outstanding set
         }

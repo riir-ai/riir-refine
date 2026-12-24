@@ -9,7 +9,7 @@
 //! `rustc --edition 2021 --test b410_fixtures.rs`
 //! at debug AND -O. Each arm names the honest and the adversary half;
 //! a defect caught here is fixed HERE first, then synced into
-//! `entries_gpu_166.rs` in the same landing commit.
+//! entries_gpu_166.rs in the same landing commit.
 //!
 //! Arms:
 //! - R1 winograd-fixed-transform-as-simdgroup-mma-chain: the mma-chain
@@ -20,7 +20,7 @@
 //!   returns the input); the tamper arm (a perturbed constant reds).
 //! - R2 winograd-admission-budget-floor-routes-to-generalist: the
 //!   budget arithmetic (used subtracted first); the floor fires on
-//!   BOTH conjuncts (`safe_n` < `total_n` AND rows < 32); the route (None
+//!   BOTH conjuncts (safe_n < total_n AND rows < 32); the route (None
 //!   = the caller's generalist); the tamper arm (floor removed admits
 //!   an under-amortized tiling).
 //! - R3 identity-guarded-atomic-elision-packed-bool-word: the elision
@@ -68,7 +68,7 @@ fn transpose8(a: &Mat8) -> Mat8 {
     t
 }
 
-/// the scalar closed form: out[i][j] = `Σ_k` `Σ_l` B[k][i]·tile[k][l]·B[l][j]
+/// the scalar closed form: out[i][j] = Σ_k Σ_l B[k][i]·tile[k][l]·B[l][j]
 /// (the elementwise expansion of (Bt·I)·B).
 fn winograd_scalar(tile: &Mat8, b: &Mat8) -> Mat8 {
     let mut out = [[0.0; 8]; 8];
@@ -93,8 +93,8 @@ fn winograd_chain(tile: &Mat8, b: &Mat8) -> Mat8 {
     matmul8(&inner, b)
 }
 
-/// the source's Winograd input-transform constant (`WinogradTransforms`
-/// <`6,3,8>::in_transform`, f64 for the exactness pin).
+/// the source's Winograd input-transform constant (WinogradTransforms
+/// <6,3,8>::in_transform, f64 for the exactness pin).
 const IN_TRANSFORM: Mat8 = [
     [1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00],
     [0.00, 1.00, -1.00, 0.50, -0.50, 2.00, -2.00, -1.00],
@@ -184,7 +184,7 @@ fn admit_winograd(
     working_set: usize,
     env_tile_batch: usize,
 ) -> Option<usize> {
-    let shape_ok = c.is_multiple_of(32) && o.is_multiple_of(32) && n * in_hw >= 4096 && c + o >= 256;
+    let shape_ok = c % 32 == 0 && o % 32 == 0 && n * in_hw >= 4096 && c + o >= 256;
     if !shape_ok {
         return None;
     }

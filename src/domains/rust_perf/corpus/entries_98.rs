@@ -67,7 +67,7 @@ fn r1_benchmark_input_distribution_realism() -> PerfRule {
                reported, never one synthetic point presented as the number"
             .to_string(),
         category: "measurement-honesty".to_string(),
-        buggy_code: r"// NAIVE: a benchmark suite that times a gather/lookup kernel on
+        buggy_code: r#"// NAIVE: a benchmark suite that times a gather/lookup kernel on
 // one synthetic input distribution and reports the number as THE number.
 
 #[bench]
@@ -85,9 +85,9 @@ fn bench_moe_grouped_gemm(b: &mut Bencher) {
     b.iter(|| grouped_gemm(&weights, &routes));
     // reads 4-21% slower than the real routing distribution
 }
-"
+"#
         .to_string(),
-        fixed_code: r"// FIXED: the deciding measurement runs on the workload's real input
+        fixed_code: r#"// FIXED: the deciding measurement runs on the workload's real input
 // distribution; the synthetic extremes are swept as a BOUND and reported
 // as a band, never as the number.
 
@@ -114,7 +114,7 @@ fn distribution_band_brackets_the_truth() {
     // when memory behavior is distribution-dependent; a real-distribution
     // reading outside the band means the band is mis-measured.
 }
-"
+"#
         .to_string(),
         context_notes: Some(
             "Grade B, NotBenchable-by-domain (the metric-mismatch class — the win is a \
@@ -210,7 +210,7 @@ fn r2_isolated_bench_cache_state_vs_live() -> PerfRule {
                reported together"
             .to_string(),
         category: "measurement-honesty".to_string(),
-        buggy_code: r"// NAIVE: candidates ranked only under the flushed isolated posture;
+        buggy_code: r#"// NAIVE: candidates ranked only under the flushed isolated posture;
 // the selection ships on numbers the live sequence will never see.
 
 fn select_kernel(candidates: &[KernelBench]) -> &KernelBench {
@@ -223,9 +223,9 @@ fn select_kernel(candidates: &[KernelBench]) -> &KernelBench {
 //   candidate B (flushed) 1.22 us
 // live in the forward pass (predecessor leaves the KV slice hot):
 //   candidate A 1.40 us   candidate B 1.31 us  <- the ranking FLIPS
-"
+"#
         .to_string(),
-        fixed_code: r"// FIXED: both postures measured; the in-situ reading decides, the
+        fixed_code: r#"// FIXED: both postures measured; the in-situ reading decides, the
 // isolated reading stays beside it as the controlled comparison.
 
 struct KernelBench {
@@ -244,7 +244,7 @@ fn flushed_ranking_flip_is_disclosed() {
     // disagree, the report names the flip — never ships the flushed
     // ranking silently.
 }
-"
+"#
         .to_string(),
         context_notes: Some(
             "Grade B, NotBenchable-by-domain (the metric-mismatch class). SOURCE: \

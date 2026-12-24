@@ -12,37 +12,37 @@
 //! (both exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's report name starts f512):
-//! - `f512_r1a`  the sliding-window soundness arm — a private prefix SPLIT
+//! - f512_r1a  the sliding-window soundness arm — a private prefix SPLIT
 //!   across an artificial chunk boundary is caught by the overlap-carry
-//!   window (`max_prefix_len` − 1 carried) at every split offset, and is
+//!   window (max_prefix_len − 1 carried) at every split offset, and is
 //!   MISSED by a chunk-local check that carries nothing; the
 //!   prefix-subsumption dedup and the short-read (retained != length)
 //!   refuse ride the same arm.
-//! - `f512_r1b`  the canonicalize-pairing arm — a symlinked root whose
+//! - f512_r1b  the canonicalize-pairing arm — a symlinked root whose
 //!   canonical form differs is caught by the raw+canonical pair, never
 //!   by the raw form alone.
-//! - `f512_r2a`  the first-publication-wins arm — a second publish under
+//! - f512_r2a  the first-publication-wins arm — a second publish under
 //!   the same action key with a DIFFERENT tree refuses with the source's
 //!   message, an IDENTICAL tree is idempotent Ok(false), the first
 //!   publication is never overwritten, and a planted unsigned record
 //!   refuses BEFORE comparison.
-//! - `f512_r3a`  the key-derived sampler arm — the selection is
+//! - f512_r3a  the key-derived sampler arm — the selection is
 //!   deterministic over replays, the audited MISMATCH refuses with
-//!   `InvalidData` semantics, the matched rebuild is consumed, and the
+//!   InvalidData semantics, the matched rebuild is consumed, and the
 //!   selection rate over a uniform key sweep lands in a smoke band
 //!   around 1/N (never a statistical claim).
-//! - `f512_r4a`  the stop-token wrap arm — text containing `::` or `##[`
+//! - f512_r4a  the stop-token wrap arm — text containing `::` or `##[`
 //!   is wrapped between stop/resume whose token differs per process
 //!   instance; clean text passes unwrapped.
-//! - `f512_r4b`  the escape arm — the message escape keeps the command one
+//! - f512_r4b  the escape arm — the message escape keeps the command one
 //!   line and round-trips under the runner's unescape order (%25 LAST),
 //!   the property escape adds %3A/%2C, and a table cell cannot start a
 //!   new cell through the markdown escape.
-//! - `f512_r5a`  the shard binding arm — a record of another plan refuses
+//! - f512_r5a  the shard binding arm — a record of another plan refuses
 //!   Missing-with-typed-reason, TWO matching records refuse Failed
 //!   (never pick-one), a foreign host covers nothing under native, and
 //!   exactly one fully-binding record verifies.
-//! - `f512_r6a`  the httpoxy reader arm — upper-case `HTTP_PROXY` is never
+//! - f512_r6a  the httpoxy reader arm — upper-case HTTP_PROXY is never
 //!   consulted for the http lane, the other variables count in both
 //!   cases lower-first, the empty value counts as none.
 
@@ -71,7 +71,7 @@ fn report(name: &str, ok: bool, detail: &str) {
 /// The scan model: sliding window with the overlap carry, hashed in the
 /// same pass; returns None on a private-prefix hit or a short read.
 fn scan(bytes: &[u8], chunk: usize, private: &[Vec<u8>]) -> Option<u64> {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325; // FNV-1a basis (a model digest)
+    let mut hash: u64 = 0xcbf29ce484222325; // FNV-1a basis (a model digest)
     let overlap = private
         .iter()
         .map(Vec::len)
@@ -83,7 +83,7 @@ fn scan(bytes: &[u8], chunk: usize, private: &[Vec<u8>]) -> Option<u64> {
     for chunk_at in (0..bytes.len()).step_by(chunk) {
         let piece = &bytes[chunk_at..(chunk_at + chunk).min(bytes.len())];
         for &b in piece {
-            hash = (hash ^ u64::from(b)).wrapping_mul(0x100_0000_01b3);
+            hash = (hash ^ u64::from(b)).wrapping_mul(0x100000001b3);
         }
         if portable {
             window.extend_from_slice(piece);
@@ -297,11 +297,13 @@ enum Served {
 }
 
 fn fetch(hit_tree: [u8; 8], action: [u8; 8], built: [u8; 8], n: u32) -> Served {
-    if sampled(&action, n) && (built != hit_tree) {
-        return Served::AuditedMismatch {
-            expected: hit_tree,
-            built,
-        };
+    if sampled(&action, n) {
+        if built != hit_tree {
+            return Served::AuditedMismatch {
+                expected: hit_tree,
+                built,
+            };
+        }
     }
     Served::Hit(hit_tree)
 }
@@ -397,10 +399,10 @@ fn f512_r4a() {
     let b = Reporter::new(0x5678);
     let injected = "note: overflow\n::error file=evil.rs::attacker annotation\n";
     let line = a.plain(injected);
-    let stop_at = line.find("::stop-commands::").unwrap_or(usize::MAX);
+    let stop_at = line.find("::stop-commands::").map_or(usize::MAX, |i| i);
     let hit_at = line
         .find("::error file=evil.rs::attacker annotation")
-        .unwrap_or(usize::MAX);
+        .map_or(usize::MAX, |i| i);
     let resume_at = line.rfind(&format!("::{}::", a.token)).map_or(0, |i| i);
     let wrapped = stop_at < hit_at && hit_at < resume_at;
     let clean_unwrapped = a.plain("all good\n") == "all good\n";

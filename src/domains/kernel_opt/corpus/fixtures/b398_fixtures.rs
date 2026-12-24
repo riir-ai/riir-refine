@@ -8,7 +8,7 @@
 //! `rustc --edition 2021 --test b398_fixtures.rs`
 //! at debug AND -O. Each arm names the honest and the adversary half;
 //! a defect caught here is fixed HERE first, then synced into
-//! `entries_gpu_161.rs` in the same landing commit.
+//! entries_gpu_161.rs in the same landing commit.
 //!
 //! Arms (the b380 discipline):
 //! - R1 dispatch budget: the chunk closed form (budget, block-aligned,
@@ -19,7 +19,7 @@
 //!   VALUES pass (the oracle blind); the fixed arm materializes in the
 //!   activation dtype (no moves to log); the tampered arm — a "narrow"
 //!   that keeps the wide dtype — reds.
-//! - R3 round-cost controller: `MIN_SAMPLES` trust, the exponentiated step
+//! - R3 round-cost controller: MIN_SAMPLES trust, the exponentiated step
 //!   refusal, the self-spike, the settle-at-once, the hysteresis, the
 //!   extrapolation cap; the adversary arm — one sample anchoring — reds.
 //! - R4 gate denominators: the per-round lie at block 4 (armed above the
@@ -27,7 +27,7 @@
 //!   tripping where rounds cannot accumulate.
 //! - R5 arch floors: the (arch × class) floor applied AFTER width
 //!   scaling (max, never min); the global-floor adversary under-fires
-//!   the `MoE` target.
+//!   the MoE target.
 //! - R6 sticky + re-enable: the stateful drafter never re-arms (the
 //!   context is gone), the lookup re-arms on prompt-contained grams,
 //!   the measured cost outranks the calibrated bar.
@@ -304,7 +304,7 @@ fn gate_per_draft(attempted: u64, accepted: u64, dpr: u32, warmup: u64) -> bool 
     if dpr == 0 {
         return false;
     }
-    let rate = accepted as f64 / (attempted * u64::from(dpr)) as f64;
+    let rate = accepted as f64 / (attempted * dpr as u64) as f64;
     rate < PER_DRAFT_RATE
 }
 

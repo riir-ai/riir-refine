@@ -69,7 +69,7 @@ pub fn b486_rules() -> Vec<PerfRule> {
             rule_id: "apple-matrix-unit-via-platform-blas-over-hand-neon-gemm".to_string(),
             name: "on macOS aarch64, a compute-bound f32 GEMM family served by a hand-written NEON register tile should route through the platform BLAS (Accelerate's cblas_sgemm, the system framework, zero new crates) when the caller is not reduction-order-pinned — measured 2.4-2.6× on the production nt shapes and 7-9× on the k-heavy head shape on M5-class, and the SAME Accelerate entry point serves AMX (M1-M3) and SME (M4+) generations, so the routing decision is made by a one-time in-process probe, never assumed from the type width or the CPU brand; the cache-blocking reorder is a ~1% rider on the tile and is NOT why the win exists".to_string(),
             category: "simd".to_string(),
-            buggy_code: r"// THE INCUMBENT SHAPE (the port's default path — a hand
+            buggy_code: r#"// THE INCUMBENT SHAPE (the port's default path — a hand
 // NEON 4x16 register tile, three entry points nt/nn/ata,
 // zero dependencies): every GEMM in the family goes through
 // the tile no matter what the platform offers.
@@ -81,7 +81,7 @@ pub fn gemm_nt(a: &[f32], w: &[f32], m: usize, k: usize, n: usize,
     assert_eq!(c.len(), m * n);
     nt_block(a, w, 0, m, k, n, c); // always the hand tile
 }
-".to_string(),
+"#.to_string(),
             fixed_code: r#"// FIXED: the opt-in platform-BLAS arm measured ON, with the
 // hand tile as the default where the platform link cannot be
 // taken (zero-dep builds, other OSes) or the caller pins the

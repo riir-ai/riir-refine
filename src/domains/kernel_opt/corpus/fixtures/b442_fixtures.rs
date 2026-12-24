@@ -1,4 +1,4 @@
-//! Batch 442 kernel fixture preflight — the RES dLLM-serving `kernel_opt`
+//! Batch 442 kernel fixture preflight — the RES dLLM-serving kernel_opt
 //! tranche (Plan 431, Research 464; patrickpynadath1/vllm `res` branch @
 //! `3e034c8f55ea400e32fdfdd33cd0bb04636ea86a`, tip UNMOVED at the T0 clone,
 //! Apache-2.0; the paper arXiv:2611.29066).
@@ -11,7 +11,7 @@
 //! pin are the RELATIONSHIPS the rules price (the pass-count census, the
 //! max-shift combine algebra with its second-order correction, the
 //! zero-mass dead-tile gate, the first-index tie rule at both passes, the
-//! cumprod run + `min_shift` + budget clamp + stop truncation, and the
+//! cumprod run + min_shift + budget clamp + stop truncation, and the
 //! stale-hoist vs premature-commit contrast), never the hardware's
 //! numbers (both rules are NotBenchable-by-platform).
 //!
@@ -24,17 +24,17 @@
 //!   partials + max-shift combine match a direct single-pass reference
 //!   exactly on random and adversarial rows; a fully-masked (-inf) tile
 //!   is weighted to zero (finite entropy, never NaN) while exclusion
-//!   from the max would corrupt `m_max`; duplicated maxima resolve to the
+//!   from the max would corrupt m_max; duplicated maxima resolve to the
 //!   first index through tile boundaries; the tie rule is the same rule
 //!   (first index) at the stats pass and the combine pass; the draw's
 //!   Gumbel score reuses the streaming pass (no third read).
 //! - R2 (rolling-prefix-commit-min-shift-revisable-tail): below
-//!   `min_shift` commits NOTHING; the commit length is the cumprod RUN
+//!   min_shift commits NOTHING; the commit length is the cumprod RUN
 //!   (stops at the first rejection), never the acceptance count; the
 //!   whole tail commits at run == len; the budget clamps; the stop
 //!   token truncates BEFORE itself; the contrasting arms — a static
-//!   hoist serves stale bytes under mutation (`gpu_05`'s failure mode)
-//!   while the rolling form's `min_shift` gate keeps an early flip in the
+//!   hoist serves stale bytes under mutation (gpu_05's failure mode)
+//!   while the rolling form's min_shift gate keeps an early flip in the
 //!   revisable tail (the premature-commit failure mode never fires).
 
 const TILE: usize = 8;
@@ -178,8 +178,8 @@ fn fused_matches_direct_reference_on_random_rows() {
     let mut state = 0x1234_5678_u64;
     let mut next = move || {
         state = state
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         ((state >> 33) as f32 / (u32::MAX as f32)) * 20.0 - 10.0
     };
     for len in [1, 7, 8, 9, 16, 33, 64, 100] {

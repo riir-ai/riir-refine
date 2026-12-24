@@ -1,5 +1,5 @@
 //! Batch 525 fixtures — the 12-14c delta-sweep staged pool REMAINDER,
-//! `rust_perf` half (Plan 501; `entries_172`). ORIGINAL deterministic models
+//! `rust_perf` half (Plan 501; entries_172). ORIGINAL deterministic models
 //! of each rule's decision — never source text. Standalone: `rustc
 //! --edition 2021 --test b525_perf_fixtures.rs` (debug AND
 //! `-C opt-level=3`), zero deps, zero warnings under `-D warnings` at the
@@ -80,7 +80,7 @@ struct P1Geometry {
 }
 
 impl P1Geometry {
-    /// tokens are bucketed per (lora, expert) — `block_m` reads the bucket.
+    /// tokens are bucketed per (lora, expert) — block_m reads the bucket.
     fn block_m(&self) -> usize {
         let bucket = 2 * self.num_tokens * self.top_k / (self.num_experts * self.max_loras);
         p1_next_pow2(bucket).clamp(16, 64)
@@ -98,8 +98,8 @@ struct P1TileConfig {
 
 /// the derivation: one pure fn over (geometry, device facts), no probe
 /// inside. Occupancy ask -> power-of-two, capped, floored; the K tile
-/// bounded; the smem fit halves `block_k` while the staged tile exceeds the
-/// budget (never below the floor); `split_k` re-derived from the fitted
+/// bounded; the smem fit halves block_k while the staged tile exceeds the
+/// budget (never below the floor); split_k re-derived from the fitted
 /// block so every split keeps columns.
 fn p1_derive_config(geo: &P1Geometry, block_n: usize, num_stages: usize, device: &P1DeviceFacts) -> P1TileConfig {
     let block_m = geo.block_m();
@@ -121,7 +121,7 @@ fn p1_derive_config(geo: &P1Geometry, block_n: usize, num_stages: usize, device:
 }
 
 /// THE DEFECT: the raw occupancy ratio — no quantization, no cap, no
-/// floor: it lands on ZERO once programs pass `2*num_sms`, and the raw K
+/// floor: it lands on ZERO once programs pass 2*num_sms, and the raw K
 /// division tracks the broken split.
 fn p1_derive_config_naive(geo: &P1Geometry, block_n: usize, _num_stages: usize, device: &P1DeviceFacts) -> P1TileConfig {
     let block_m = geo.block_m();
@@ -735,7 +735,7 @@ impl P4Pool {
     }
 }
 
-/// the descriptor access: reads max(logical, `MIN_OPERAND_BYTES`) past
+/// the descriptor access: reads max(logical, MIN_OPERAND_BYTES) past
 /// each base.
 fn p4_descriptor_read(pool: &P4Pool, op: &P4BareView) -> (Vec<u8>, P4Outcome) {
     let reached = op.logical_bytes.max(P4_MIN_OPERAND_BYTES);

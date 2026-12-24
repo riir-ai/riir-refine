@@ -1,5 +1,5 @@
 //! Batch 356 fixture laws — the r/rust AI borrow-checker-appeasement
-//! `rust_perf` distill (Research 400 / Plan 366): four laws + one drop
+//! rust_perf distill (Research 400 / Plan 366): four laws + one drop
 //! adjudication, as ONE standalone file.
 //!
 //! ORIGINAL plain-Rust reproductions — the source is a POST-ONLY case
@@ -454,7 +454,8 @@ fn submit_and_wait(queue: &Queue, data: &Arc<Vec<u64>>, workers: usize) -> u64 {
     while *p > 0 {
         p = queue.pending_cv.wait(p).unwrap();
     }
-    *sink.lock().unwrap()
+    let total = *sink.lock().unwrap();
+    total
 }
 
 static POOL: OnceLock<Pool> = OnceLock::new();
@@ -491,7 +492,7 @@ fn frame_pooled_rebuilt_per_call(data: &Arc<Vec<u64>>, workers: usize) -> u64 {
 #[test]
 fn f3_equality_across_sizes_and_worker_counts() {
     for len in [1usize, 255, 4096] {
-        let data: Arc<Vec<u64>> = Arc::new((0..len).map(w).collect());
+        let data: Arc<Vec<u64>> = Arc::new((0..len).map(|i| w(i)).collect());
         let closed = data.iter().fold(0u64, |a, &b| a.wrapping_add(b));
         for workers in [1usize, 2, 4] {
             let naive = frame_naive(&data, workers);

@@ -1,4 +1,4 @@
-//! Batch 367 `rust_perf` fixtures — the opal harness measurement-integrity
+//! Batch 367 rust_perf fixtures — the opal harness measurement-integrity
 //! half (Plan 381 / Research 413): `xingjian-bai/opal` @
 //! `97762859ba5e2527e5c6f63d9890dfbab860d51f` (MIT). ORIGINAL plain-Rust
 //! stand-ins — zero opal source pasted (the detector ALGEBRA is re-authored
@@ -9,7 +9,7 @@
 //!
 //! Indexing convention (one, everywhere): rows[k] is the sampled vector
 //! AFTER update k; m[k] (k in 1..L) is the sampled change of update k;
-//! big[k] says update k's change is a jump. Opal's own `analyze()` carries
+//! big[k] says update k's change is a jump. Opal's own analyze() carries
 //! the same law shifted by one (their D[j-1] is the change of update j) —
 //! the first draft of this fixture mixed the two conventions and the
 //! pre-entry gate caught it (three reds), which is what the gate is for.
@@ -86,7 +86,7 @@ fn stride_for(numel: usize, count: usize, rows: usize, cols: usize) -> usize {
     s
 }
 
-/// The ring: the sampled entries after each of the last `RING_LEN` updates.
+/// The ring: the sampled entries after each of the last RING_LEN updates.
 struct SampleRing {
     spec: SampleSpec,
     samples: Vec<Vec<f64>>, // samples[slot] = the sampled values after that update
@@ -101,8 +101,8 @@ impl SampleRing {
         let count = count.min((numel - 1) / stride + 1);
         // seeded offset (a tiny LCG stands in for the seeded RNG)
         let mut st = seed
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         st ^= st >> 33;
         let offset = (st as usize) % (numel - (count - 1) * stride);
         Self {
@@ -172,7 +172,7 @@ fn dist(a: &[f64], b: &[f64]) -> f64 {
 /// classify the subject's sampled trajectory. `typical` = the median of the
 /// NON-zero per-update sampled changes in the window (a frozen subject has
 /// none — typical 0); a jump is an update whose sampled change exceeds
-/// THRESHOLD x typical AND `JUMP_FLOOR` x the sampled norm (the absolute
+/// THRESHOLD x typical AND JUMP_FLOOR x the sampled norm (the absolute
 /// floor is what keeps a zero-typical window quiet). Isolation both sides:
 /// a contiguous stretch of jumps (a high-lr regime, a sustained
 /// oscillation) is not a round trip.
@@ -223,8 +223,9 @@ fn detect(ring: &SampleRing, t: usize) -> Verdict {
 
     // a = the last jump at or before the evaluation (a row index)
     let before: Vec<usize> = (1..=it).filter(|&k| big[k]).collect();
-    let Some(&a) = before.last() else {
-        return Verdict::Quiet;
+    let a = match before.last() {
+        Some(&a) => a,
+        None => return Verdict::Quiet,
     };
     // the evaluation saw the moved point: |s_t - s_(a-1)| >= SEEN * m_a
     let away = dist(rows[it], rows[a - 1]);
@@ -318,7 +319,7 @@ fn run_scenario(
     script: impl Fn(usize, &mut ScriptedSubject),
 ) -> (SampleRing, Verdict) {
     let mut subject = ScriptedSubject::new(12 * 16);
-    let mut ring = SampleRing::new(12, 16, 20_261_018);
+    let mut ring = SampleRing::new(12, 16, 20261018);
     ring.record(0, &subject.table);
     for u in 1..=steps {
         subject.drift();
@@ -445,7 +446,7 @@ fn f1_falsifier_smeared_move_across_subfloor_updates_is_not_detected() {
     let t = 76usize; // the ring at steps=80 holds updates 43..80
     let ramp = 1.2e-4;
     let mut subject = ScriptedSubject::new(12 * 16);
-    let mut ring = SampleRing::new(12, 16, 20_261_018);
+    let mut ring = SampleRing::new(12, 16, 20261018);
     ring.record(0, &subject.table);
     for u in 1..=80usize {
         subject.drift();
@@ -599,7 +600,7 @@ impl SwapHarness {
     fn new(n: usize) -> Self {
         Self {
             state: (0..n as u64).collect(),
-            rng_stream: 0xC0_FFEE,
+            rng_stream: 0xC0FFEE,
             events: Vec::new(),
             last_undo: None,
         }
@@ -630,7 +631,7 @@ impl SwapHarness {
         }
         self.rng_stream = self
             .rng_stream
-            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_mul(6364136223846793005)
             .wrapping_add(1);
     }
 

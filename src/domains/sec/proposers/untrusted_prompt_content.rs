@@ -210,7 +210,6 @@ fn name_segments(name: &str) -> Vec<String> {
     if !cur.is_empty() {
         segs.push(cur);
     }
-    segs.shrink_to_fit();
     segs
 }
 
@@ -267,8 +266,10 @@ fn collect_local_idents(block: &syn::Block, out: &mut Vec<String>) {
 fn collect_interpolation_sites(stmts: &[syn::Stmt], source: &str, out: &mut Vec<Range<usize>>) {
     for stmt in stmts {
         match stmt {
-            syn::Stmt::Local(l) if let Some(init) = &l.init => {
-                scan_interp_expr(&init.expr, source, out);
+            syn::Stmt::Local(l) => {
+                if let Some(init) = &l.init {
+                    scan_interp_expr(&init.expr, source, out);
+                }
             }
             syn::Stmt::Expr(e, _) => scan_interp_expr(e, source, out),
             syn::Stmt::Item(Item::Fn(f)) => {

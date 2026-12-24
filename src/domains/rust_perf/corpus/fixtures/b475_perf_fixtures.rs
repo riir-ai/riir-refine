@@ -1,4 +1,4 @@
-//! Batch 475 `rust_perf` fixture preflight — the tiny-skia UI-render/simd-raster
+//! Batch 475 rust_perf fixture preflight — the tiny-skia UI-render/simd-raster
 //! transcription (Plan 454 / Research 489). Source: RazrFalcon/tiny-skia @
 //! `5d4754777746eef0828be166896eaf482c49f8f2` (v0.12.0, BSD-3-Clause — Google
 //! Inc. 2011 + Yevhenii Reizner 2020; now under the linebender org as a
@@ -14,48 +14,48 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (4-arm discipline: buggy / fixed / positive + tamper-or-anti-regime):
-//! - `f475_r1a`  `tile-loop-path-round-trip-bounds-cull`: the CULL-ONLY arm is
+//! - f475_r1a  `tile-loop-path-round-trip-bounds-cull`: the CULL-ONLY arm is
 //!   byte-identical to the incumbent over planted geometries (the skipped
 //!   tiles are exactly the ones whose scan run early-returns).
-//! - `f475_r1b`  the DRIFT arm: the incumbent's round-trip accumulates f32
+//! - f475_r1b  the DRIFT arm: the incumbent's round-trip accumulates f32
 //!   error across tiles near 8191+ (measured, non-zero on the planted
 //!   adversarial coordinates); the forward-from-original arm has ZERO
 //!   accumulated drift (the coordinates derive from the immutable
 //!   original every hit); the max pixel-deviation band between the two
 //!   raster models is DISCLOSED (measured here, pinned with margin), the
 //!   drift-fix framing — never exactness-vs-incumbent.
-//! - `f475_r1c`  BOTH entry points: the fill loop shape AND the stroke loop
+//! - f475_r1c  BOTH entry points: the fill loop shape AND the stroke loop
 //!   shape (the stroke carries the extra pre-tiler transform+clone) cull
 //!   identically — the reviewer's own read (both entry points, one fix).
-//! - `f475_r1d`  THE CONSERVATIVE-BOUNDS TAMPER: a cull keyed on a TIGHT
+//! - f475_r1d  THE CONSERVATIVE-BOUNDS TAMPER: a cull keyed on a TIGHT
 //!   rounded rect (ceil/floor instead of the conservative expansion)
 //!   skips a tile whose only coverage is the AA fringe and loses pixels;
 //!   the conservative cull keeps them.
-//! - `f475_r2a`  `scalar-u16-lanes-autovec-over-explicit-simd-by-target`:
+//! - f475_r2a  `scalar-u16-lanes-autovec-over-explicit-simd-by-target`:
 //!   the by-target dispatch carries BOTH regimes (the cfg-selected arm
 //!   asserted on this host + the fallback tier exercised on a tail).
-//! - `f475_r3a`  `blend-fast-reject-construction-ladder`: every rung fires —
+//! - f475_r3a  `blend-fast-reject-construction-ladder`: every rung fires —
 //!   Destination skip, DestinationIn+opaque+solid skip, SO+opaque reduce
 //!   (the reduced arm observed), solid-Source memset, Clear memset, and
 //!   the fall-throughs (masked / non-solid / AA keep the generic path).
-//! - `f475_r3b`  the ladder tamper: the memset rung WITHOUT the mask guard
+//! - f475_r3b  the ladder tamper: the memset rung WITHOUT the mask guard
 //!   corrupts a masked draw; the guarded ladder stays correct.
-//! - `f475_r4a`  `sweep-gradient-atan-fpminimax-polynomial`: the full
+//! - f475_r4a  `sweep-gradient-atan-fpminimax-polynomial`: the full
 //!   angle map (reduction + polynomial + octant completion) vs the f64
 //!   atan2 reference over the domain grid — the MEASURED max-ulp band
 //!   pinned in the header below (fidelity, never bit-identity).
-//! - `f475_r5a`  `cubic-flattening-tolerance-quadruple-ladder`: planted
+//! - f475_r5a  `cubic-flattening-tolerance-quadruple-ladder`: planted
 //!   deviations land each rung's exact segment count (1/2/4/16/64/cap),
 //!   the niceness pre-check accepts a zero-chop curve, and the tamper
 //!   shows an UNBOUNDED ladder blowing past the cap on a degenerate
 //!   control set while the capped ladder holds 2^9.
-//! - `f475_d2a`  the D2 micro-atoms recorded (`bad_int` sentinel +
-//!   `contribution_64` clamp semantics) — a compile-and-run witness that
+//! - f475_d2a  the D2 micro-atoms recorded (bad_int sentinel +
+//!   contribution_64 clamp semantics) — a compile-and-run witness that
 //!   the recorded drop's shapes behave as described, count-neutral.
 //!
 //! Measured pins (from THIS file's runs, quoted in the landing record):
 //! r1b drift: see the test's printed/asserted value; r4a ulp band: see
-//! `f475_r4a`'s header pin.
+//! f475_r4a's header pin.
 
 // ───────────────────────── shared model scaffolding ─────────────────────
 
@@ -173,7 +173,6 @@ fn fill_incumbent(path: &Path, tiles: &[Tile]) -> Vec<Vec<u8>> {
             out.push(Vec::new()); // the scan's early-return: no pixels written
         }
     }
-    out.shrink_to_fit();
     out
 }
 
@@ -202,7 +201,6 @@ fn fill_cull_only(path: &Path, tiles: &[Tile]) -> Vec<Vec<u8>> {
         cur = (tile.ox, tile.oy);
         out.push(raster_model(&work, tile));
     }
-    out.shrink_to_fit();
     out
 }
 
@@ -340,7 +338,6 @@ fn stroke_incumbent(path: &Path, pre_transform: bool, tiles: &[Tile]) -> Vec<Vec
         cur = (tile.ox, tile.oy);
         out.push(raster_model(&work, tile));
     }
-    out.shrink_to_fit();
     out
 }
 
@@ -748,7 +745,7 @@ fn f475_r4a_max_ulp_band_vs_the_f64_reference() {
     cases.push((0.0, -1.0));
     for &(x, y) in &cases {
         let got = xy_to_unit_angle(x, y);
-        let reference = ((f64::from(y)).atan2(x as f64) / (std::f64::consts::PI * 2.0)) as f32;
+        let reference = ((y as f64).atan2(x as f64) / (std::f64::consts::PI * 2.0)) as f32;
         // the angle maps' units differ by a possible direction convention —
         // the pin compares MAGNITUDES of the same unit-turn value; the
         // source's atan(x) reduced form maps atan2's range [0, 1) turns.
@@ -906,7 +903,7 @@ fn f475_d2a_recorded_drop_shapes_behave_as_described() {
     // contribution_64 (alpha_mul, :41): the alpha multiply clamps — the
     // model: (v * a + 128) >> 8 with the saturating store.
     fn alpha_mul(value: u8, alpha256: i32) -> u8 {
-        let v = (i32::from(value) * alpha256 + 128) >> 8;
+        let v = (value as i32 * alpha256 + 128) >> 8;
         v.clamp(0, 255) as u8
     }
     assert_eq!(alpha_mul(255, 256), 255);

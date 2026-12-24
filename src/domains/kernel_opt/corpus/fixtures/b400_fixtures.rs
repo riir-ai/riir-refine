@@ -9,7 +9,7 @@
 //! `rustc --edition 2021 --test b400_fixtures.rs`
 //! at debug AND -O. Each arm names the honest and the adversary half;
 //! a defect caught here is fixed HERE first, then synced into
-//! `entries_gpu_162.rs` in the same landing commit.
+//! entries_gpu_162.rs in the same landing commit.
 //! (First run caught FOUR arm defects — the ids-vs-program-order
 //! conflation, a guard that dropped before publish, a publisher gated on
 //! the parked budget, and a scan with a hardcoded need — all fixed here,
@@ -28,7 +28,7 @@
 //!   runnable window excludes parked; waiters park under their OWN
 //!   budget; the publisher bundle admits behind a full parked set); the
 //!   park/scan/release state machine (release the met, re-park the
-//!   unmet, `PARK_STALL` the over-budget); the fast path (an already-met
+//!   unmet, PARK_STALL the over-budget); the fast path (an already-met
 //!   waiter never parks); the adversary arms — the single-budget wedge
 //!   (bundle 2 never fits) and the no-recheck waiter (the lost-wakeup
 //!   mutant class) — red.
@@ -321,7 +321,7 @@ const PARK_BUDGET: usize = 8;
 
 /// The custody pool: the runnable window (runnable admitted work) and
 /// the parked set (version-waiters) are TWO budgets — admission's window
-/// arithmetic excludes parked (admitted - done - parked + n <= `live_cap`).
+/// arithmetic excludes parked (admitted - done - parked + n <= live_cap).
 #[derive(Default)]
 struct Pool {
     runnable: usize,
@@ -351,7 +351,7 @@ impl Pool {
     fn can_admit(&self, n_new: usize) -> bool {
         self.runnable + n_new <= LIVE_CAP
     }
-    /// `release_task`: enqueue now if the version wait is met, else park
+    /// release_task: enqueue now if the version wait is met, else park
     /// on the variable's list — under the SECOND budget.
     fn release_task(&mut self, task: u32, var: usize, need: u32) -> Admit {
         if self.version[var] >= need {
@@ -500,7 +500,7 @@ fn r2_adversary_single_budget_wedges_the_publisher() {
 }
 
 /// The adversary: a waiter that parks and never re-checks loses the
-/// wakeup when the publish raced its push (the `MVM_BREAK_PARK_RECHECK`
+/// wakeup when the publish raced its push (the MVM_BREAK_PARK_RECHECK
 /// mutant class — measured 12,834 lost wakeups / 0.3M upstream).
 #[derive(Default)]
 struct NoRecheckPool {

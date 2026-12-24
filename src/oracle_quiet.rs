@@ -223,7 +223,6 @@ fn silencer_attrs(text: &str) -> Vec<String> {
         }
     }
     out.sort();
-    out.shrink_to_fit();
     out
 }
 

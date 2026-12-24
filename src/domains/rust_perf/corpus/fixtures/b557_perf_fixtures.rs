@@ -14,35 +14,35 @@
 //!   rustc --edition 2021 -C opt-level=3 --test b557_perf_fixtures.rs
 //!
 //! Arms:
-//! - `f557_exhaustive`: EVERY imm8 x EVERY 3-input combination — the SWAR
+//! - f557_exhaustive: EVERY imm8 x EVERY 3-input combination — the SWAR
 //!   word form (the trilinear mux-nest DNF) is bit-exact with the
 //!   per-sample truth-table lookup (the rule's inference-shape claim;
 //!   the R2 falsifier — a mismatch kills the batch).
-//! - `f557_snap`: the compile-time snap is a pure deterministic sign test
+//! - f557_snap: the compile-time snap is a pure deterministic sign test
 //!   (theta > 0 -> bit m; the 0.0 gate snaps to 0 — the STRICT sign).
-//! - `f557_csa_unit`: the Wallace/CSA tree decodes exactly per lane for
+//! - f557_csa_unit: the Wallace/CSA tree decodes exactly per lane for
 //!   ALL 2^6 slot patterns (lane i carries pattern i); the ripple add
 //!   matches scalar adds per lane across four branch groups.
-//! - `f557_pipeline_bitexact`: seeded random net + random inputs — the
+//! - f557_pipeline_bitexact: seeded random net + random inputs — the
 //!   SWAR pipeline (pack -> gate-graph -> CSA -> bit-serial argmax)
 //!   matches the per-sample oracle on class ids AND per-class vote
 //!   counts.
-//! - `f557_threearm`: THE PRE-REGISTERED CELL — correctness first (arms
+//! - f557_threearm: THE PRE-REGISTERED CELL — correctness first (arms
 //!   a/b/oracle agree on the net shape, arms a/b agree on the timing
 //!   shape), then the coarse timing PRINTED with the decision inputs.
 //!   FALSIFIER (pre-registered, never re-tuned): (a) <= (b) at any size
-//!   demotes the `rust_perf` rule to a face on B83 — adjudicated from
+//!   demotes the rust_perf rule to a face on B83 — adjudicated from
 //!   these printed numbers, never asserted here (a timing assert would
 //!   re-tune the bar on every box). Timing cells are allocation-
 //!   inclusive (the output Vecs are part of the epilogue's shape).
-//! - `f557_tie`: planted exact ties resolve to the EARLIER class in both
+//! - f557_tie: planted exact ties resolve to the EARLIER class in both
 //!   arms (the strict-compare construction).
-//! - `f557_tamper`: a single flipped imm8 bit is LOAD-BEARING (the vote
+//! - f557_tamper: a single flipped imm8 bit is LOAD-BEARING (the vote
 //!   words move — the flip is observable) while the pipeline stays
 //!   bit-exact with its own tables — the imm8 bytes ARE the weights,
 //!   and a wrong table shifts results silently, which the exhaustive +
 //!   pipeline-vs-oracle arms exist to catch in any future edit.
-//! - `f557_zero_weight_model`: the compiled artifact holds wire indices +
+//! - f557_zero_weight_model: the compiled artifact holds wire indices +
 //!   const imm8 tables ONLY — its size is O(gates) metadata bytes, no
 //!   weight buffer exists in the type.
 
@@ -73,7 +73,7 @@ fn lut3(a: u8, b: u8, c: u8, imm: u8) -> u8 {
 }
 
 /// The same gate word-wide (LANES lanes per u64) — the DNF over the
-/// imm's set patterns; bit-exact with `lut3` per lane (`f557_exhaustive`).
+/// imm's set patterns; bit-exact with `lut3` per lane (f557_exhaustive).
 fn lut3_word(a: u64, b: u64, c: u64, imm: u8) -> u64 {
     let mut acc = 0u64;
     for m in 0..8u32 {
@@ -89,7 +89,7 @@ fn lut3_word(a: u64, b: u64, c: u64, imm: u8) -> u64 {
 }
 
 /// The compile-time snap: the training bridge's deterministic end —
-/// `theta_m` > 0 sets bit m (the strict sign test; 0.0 snaps to 0).
+/// theta_m > 0 sets bit m (the strict sign test; 0.0 snaps to 0).
 fn snap(theta: &[[f32; 8]]) -> Vec<u8> {
     theta
         .iter()
@@ -110,7 +110,7 @@ fn maj3(a: u64, b: u64, c: u64) -> u64 {
 }
 
 fn bit_len(x: usize) -> usize {
-    (x.bit_width()) as usize
+    (usize::BITS - x.leading_zeros()) as usize
 }
 
 /// Wallace/CSA tree: fold 1-bit-slice words into a bit-sliced integer
@@ -255,7 +255,7 @@ fn argmax_bitsliced(accs: &[Vec<u64>], n_classes: usize) -> (Vec<u64>, Vec<u64>)
 }
 
 /// The compiled artifact: wire indices + const imm8 tables ONLY — no
-/// weight buffer exists in the type (`f557_zero_weight_model` pins the
+/// weight buffer exists in the type (f557_zero_weight_model pins the
 /// shape: O(gates) metadata bytes, not O(params) weight bytes).
 #[derive(Clone)]
 struct CompiledGateNet {
@@ -315,7 +315,7 @@ impl CompiledGateNet {
     }
 
     /// Pack raw per-sample input bytes into warp-tiled bit-planes:
-    /// `in_words[feat` * `n_words` + w], lane = sample % LANES.
+    /// in_words[feat * n_words + w], lane = sample % LANES.
     fn pack(&self, x: &[u8], n_words: usize) -> Vec<u64> {
         let mut in_words = vec![0u64; N_IN * n_words];
         for (s, &byte) in x.iter().enumerate() {
@@ -331,7 +331,7 @@ impl CompiledGateNet {
     }
 
     /// SWAR gate-graph: two register banks ping-pong through the layers.
-    /// Returns the final layer's words: [gate * `n_words` + w].
+    /// Returns the final layer's words: [gate * n_words + w].
     fn eval_swar(&self, in_words: &[u64], n_words: usize) -> Vec<u64> {
         let mut banks: [Vec<u64>; 2] = [
             vec![0u64; WIDTH * n_words],
@@ -371,7 +371,7 @@ impl CompiledGateNet {
         banks[last].clone()
     }
 
-    /// Vote words per class: [(c * VOTES + v) * `n_words` + w] from the
+    /// Vote words per class: [(c * VOTES + v) * n_words + w] from the
     /// final layer's gate words.
     fn vote_words(&self, final_words: &[u64], n_words: usize) -> Vec<u64> {
         let mut vw = vec![0u64; N_OUT * VOTES * n_words];
@@ -610,7 +610,7 @@ fn f557_csa_unit() {
     let mut prev = 0usize;
     let mut scalar_sums = [0u64; LANES];
     for _ in 0..branches {
-        let mut cur = Vec::with_capacity(6);
+        let mut cur = Vec::new();
         for _ in 0..6 {
             cur.push(lcg(&mut st));
         }
@@ -673,7 +673,7 @@ fn f557_tie() {
     let mut vw2 = vec![0u64; N_OUT * VOTES * n_words];
     let lane = 3u32;
     vw2[(0 * VOTES + 0) * n_words] |= 1 << lane;
-    vw2[(VOTES + 1) * n_words] |= 1 << lane;
+    vw2[(1 * VOTES + 1) * n_words] |= 1 << lane;
     vw2[(2 * VOTES + 2) * n_words] |= 1 << lane;
     let mut classes2 = Vec::new();
     let mut votes2 = Vec::new();

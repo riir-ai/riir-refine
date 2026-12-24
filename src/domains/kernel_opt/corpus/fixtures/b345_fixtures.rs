@@ -7,7 +7,7 @@
 //! ORIGINAL Rust throughout — the accelerator/Core ML surface is modeled as
 //! a pluggable backend trait; the fixture never calls any real ML runtime.
 //!
-//! F1 = accelerator-backend-first-tile-acceptance-gate (`kernel_opt)`:
+//! F1 = accelerator-backend-first-tile-acceptance-gate (kernel_opt):
 //! (a) the acceptance gate: a new backend must reproduce the reference
 //! result within the quality floor on the FIRST REAL INPUT and must not be
 //! meaningfully slower than the reference path, or the job keeps the

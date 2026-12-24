@@ -1,4 +1,4 @@
-//! Batch 364 kernel fixture preflight — the `InferenceForge` tranche (Plan 375,
+//! Batch 364 kernel fixture preflight — the InferenceForge tranche (Plan 375,
 //! Research 408; jcaip/sglang-fork PR3 `perf/mla-decode-split-floor` @
 //! adc91c6, Apache-2.0; T0-diff read at the pin 2026-12-02).
 //!
@@ -30,7 +30,7 @@
 //! - tamper A: a floor that LOWERS the natural choice is slower than doing
 //!   nothing.
 //! - tamper B: skipping the K-tile normalization returns unusable splits
-//!   (empty partial groups — the `gpu_42` clamp class).
+//!   (empty partial groups — the gpu_42 clamp class).
 
 // -- the shared model ----------------------------------------------------
 

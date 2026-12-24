@@ -4035,7 +4035,7 @@ pub static RAW_ATOMS_V7: &[(&str, &str)] = &[
     // ── flat (the control: same lints, disjoint — expected 1 pass) ──
     (
         "gen7-flat-nrl-identity",
-        r"pub fn sum_all(hits: &[u32]) -> u32 {
+        r#"pub fn sum_all(hits: &[u32]) -> u32 {
     let mut total = 0;
     for i in 0..hits.len() {
         total += hits[i];
@@ -4046,11 +4046,11 @@ pub static RAW_ATOMS_V7: &[(&str, &str)] = &[
 pub fn twice(v: u32) -> u32 {
     v * 1
 }
-",
+"#,
     ),
     (
         "gen7-flat-cif-smx",
-        r"pub fn gate(a: bool, b: bool) -> u32 {
+        r#"pub fn gate(a: bool, b: bool) -> u32 {
     let mut n = 0;
     if a {
         if b {
@@ -4066,21 +4066,21 @@ pub fn pick(kind: Option<u8>) -> u8 {
         _ => { let fallback = 2; fallback }
     }
 }
-",
+"#,
     ),
     // ── chain d2 (the outer atomic rewrite drops the inner edit; it
     //    re-fires on pass 2) ──
     (
         // The Issue-032 canonical case.
         "gen7-d2-nrl-identity",
-        r"pub fn weighted(hits: &[u32]) -> u32 {
+        r#"pub fn weighted(hits: &[u32]) -> u32 {
     let mut total = 0;
     for i in 0..hits.len() {
         total += hits[i] * 1;
     }
     total
 }
-",
+"#,
     ),
     (
         "gen7-flat-nrl-format",
@@ -4099,7 +4099,7 @@ pub fn pick(kind: Option<u8>) -> u8 {
     ),
     (
         "gen7-d2-nrl-semi",
-        r"pub fn measure(hits: &[u32]) -> u32 {
+        r#"pub fn measure(hits: &[u32]) -> u32 {
     let mut n = 0;
     for i in 0..hits.len() {
         if hits[i] > 2 {
@@ -4108,45 +4108,45 @@ pub fn pick(kind: Option<u8>) -> u8 {
     }
     n
 }
-",
+"#,
     ),
     (
         "gen7-d2-nrl-dblparen",
-        r"pub fn scaled(hits: &[u32], k: u32) -> u32 {
+        r#"pub fn scaled(hits: &[u32], k: u32) -> u32 {
     let mut total = 0;
     for i in 0..hits.len() {
         total += ((hits[i] * k));
     }
     total
 }
-",
+"#,
     ),
     (
         "gen7-d2-smx-identity",
-        r"pub fn pick(kind: Option<u8>) -> u8 {
+        r#"pub fn pick(kind: Option<u8>) -> u8 {
     match kind {
         Some(k) => k * 1,
         _ => { let fallback = 2; fallback }
     }
 }
-",
+"#,
     ),
     (
         "gen7-d2-mm-identity",
-        r"pub fn half(x: Option<i32>) -> Option<i32> {
+        r#"pub fn half(x: Option<i32>) -> Option<i32> {
     match x {
         Some(v) => Some(v * 1),
         None => None,
     }
 }
-",
+"#,
     ),
     (
         // Formerly gen7-ref-nrl-nrl (the collision-guard persist): Plan 097
         // T2's fresh-binding uniquing lets level 2 heal with `__elem2` at
         // pass 2 — the persist became a real 2-pass chain.
         "gen7-d2-nrl-nrl",
-        r"pub fn grid(outer: &[u32], inner: &[u32]) -> u32 {
+        r#"pub fn grid(outer: &[u32], inner: &[u32]) -> u32 {
     let mut acc = 0;
     for i in 0..outer.len() {
         for j in 0..inner.len() {
@@ -4155,7 +4155,7 @@ pub fn pick(kind: Option<u8>) -> u8 {
     }
     acc
 }
-",
+"#,
     ),
     (
         // Cross-domain (single_match_else outer, distance-sq inner): the
@@ -4163,17 +4163,17 @@ pub fn pick(kind: Option<u8>) -> u8 {
         // oracle, so only the clippy member is scored. The probe measured
         // the CHAIN (2 passes: whole-match rewrite, then the inner refire).
         "gen7-d2-sme-distsq",
-        r"pub fn near(kind: Option<(f64, f64, f64)>) -> bool {
+        r#"pub fn near(kind: Option<(f64, f64, f64)>) -> bool {
     match kind {
         Some((x, y, r)) => (x * x + y * y).sqrt() < r,
         _ => { let eps = 0.5; eps < 1.0 }
     }
 }
-",
+"#,
     ),
     (
         "gen7-d2-cif3",
-        r"pub fn gates(a: bool, b: bool, c: bool) -> u32 {
+        r#"pub fn gates(a: bool, b: bool, c: bool) -> u32 {
     let mut n = 0;
     if a {
         if b {
@@ -4184,12 +4184,12 @@ pub fn pick(kind: Option<u8>) -> u8 {
     }
     n
 }
-",
+"#,
     ),
     // ── chain d3 / d4 (one collapsible pair merges per pass) ──
     (
         "gen7-d3-cif4",
-        r"pub fn gates(a: bool, b: bool, c: bool, d: bool) -> u32 {
+        r#"pub fn gates(a: bool, b: bool, c: bool, d: bool) -> u32 {
     let mut n = 0;
     if a {
         if b {
@@ -4202,12 +4202,12 @@ pub fn pick(kind: Option<u8>) -> u8 {
     }
     n
 }
-",
+"#,
     ),
     (
         // Converges EXACTLY at the cap: 4 merges, 4 passes.
         "gen7-d4-cif5",
-        r"pub fn gates(a: bool, b: bool, c: bool, d: bool, e: bool) -> u32 {
+        r#"pub fn gates(a: bool, b: bool, c: bool, d: bool, e: bool) -> u32 {
     let mut n = 0;
     if a {
         if b {
@@ -4222,12 +4222,12 @@ pub fn pick(kind: Option<u8>) -> u8 {
     }
     n
 }
-",
+"#,
     ),
     // ── capped (the depth the chain needs exceeds MAX_FIX_PASSES = 4) ──
     (
         "gen7-cap-cif6",
-        r"pub fn gates(a: bool, b: bool, c: bool, d: bool, e: bool, f: bool) -> u32 {
+        r#"pub fn gates(a: bool, b: bool, c: bool, d: bool, e: bool, f: bool) -> u32 {
     let mut n = 0;
     if a {
         if b {
@@ -4244,13 +4244,13 @@ pub fn pick(kind: Option<u8>) -> u8 {
     }
     n
 }
-",
+"#,
     ),
     (
         // The 4 merges consume the cap; the identity member needs pass 5 —
         // collapsible_if resolves, identity_op persists (1/2).
         "gen7-cap-cif5-identity",
-        r"pub fn layered(a: bool, b: bool, c: bool, d: bool, e: bool) -> u32 {
+        r#"pub fn layered(a: bool, b: bool, c: bool, d: bool, e: bool) -> u32 {
     let mut n = 3;
     if a {
         if b {
@@ -4265,7 +4265,7 @@ pub fn pick(kind: Option<u8>) -> u8 {
     }
     n
 }
-",
+"#,
     ),
     // ── refused (a guard refusal under overlap pressure) ──
     (
@@ -4276,7 +4276,7 @@ pub fn pick(kind: Option<u8>) -> u8 {
         // through its slot (`inner[j] += 1`), the place-write guard refuses
         // REGARDLESS of uniquing — 1 pass, needless_range_loop persists.
         "gen7-ref-nrl-write",
-        r"pub fn tally(outer: &[u32], inner: &mut [u32]) -> u32 {
+        r#"pub fn tally(outer: &[u32], inner: &mut [u32]) -> u32 {
     let mut acc = 0;
     for i in 0..outer.len() {
         for j in 0..inner.len() {
@@ -4286,7 +4286,7 @@ pub fn pick(kind: Option<u8>) -> u8 {
     }
     acc
 }
-",
+"#,
     ),
 ];
 
@@ -4506,70 +4506,70 @@ pub static RAW_ATOMS_V8: &[(&str, &str)] = &[
     // ── closure-birth: fn-call (redundant_closure, style/VERIFY-only) ──
     (
         "gen8-birth-fncall",
-        r"pub fn apply(o: Option<u32>, f: fn(u32) -> u32) -> Option<u32> {
+        r#"pub fn apply(o: Option<u32>, f: fn(u32) -> u32) -> Option<u32> {
     match o {
         Some(v) => Some(f(v)),
         None => None,
     }
 }
-",
+"#,
     ),
     // ── closure-birth: associated-fn path call (redundant_closure) ──
     (
         "gen8-birth-pathcall",
-        r"pub fn words(o: Option<&str>) -> Option<String> {
+        r#"pub fn words(o: Option<&str>) -> Option<String> {
     match o {
         Some(v) => Some(String::from(v)),
         None => None,
     }
 }
-",
+"#,
     ),
     // ── closure-birth: inherent method (redundant_closure_for_method_calls,
     //    pedantic — outside the fixable vocabulary entirely) ──
     (
         "gen8-birth-method",
-        r"pub fn lens(o: Option<String>) -> Option<usize> {
+        r#"pub fn lens(o: Option<String>) -> Option<usize> {
     match o {
         Some(v) => Some(v.len()),
         None => None,
     }
 }
-",
+"#,
     ),
     // ── closure-birth: clone method (redundant_closure_for_method_calls) ──
     (
         "gen8-birth-clone",
-        r"pub fn twin(o: Option<String>) -> Option<String> {
+        r#"pub fn twin(o: Option<String>) -> Option<String> {
     match o {
         Some(v) => Some(v.clone()),
         None => None,
     }
 }
-",
+"#,
     ),
     // ── closure-birth: trait method via deref (redundant_closure_for_method_calls) ──
     (
         "gen8-birth-traitmethod",
-        r"pub fn labels(o: Option<u32>) -> Option<String> {
+        r#"pub fn labels(o: Option<u32>) -> Option<String> {
     match o {
         Some(v) => Some(v.to_string()),
         None => None,
     }
 }
-",
+"#,
     ),
     // ── closure-birth: identity arm (map_identity, pedantic — the born
     //    closure `|v| v` IS the identity) ──
     (
         "gen8-birth-identity",
-        r"pub fn passthru(o: Option<u32>) -> Option<u32> {
+        r#"pub fn passthru(o: Option<u32>) -> Option<u32> {
     match o {
         Some(v) => Some(v),
         None => None,
     }
 }
-",
+"#,
     ),
     // ── iterable-splice: the needless_range_loop rewrite's emitted shape
     //    (the class that produced v7's created-chain before Plan 097 T1
@@ -4577,7 +4577,7 @@ pub static RAW_ATOMS_V8: &[(&str, &str)] = &[
     //    creation the current splice still makes; the freeze adjudicates) ──
     (
         "gen8-splice-nrl",
-        r"pub fn count_filled(names: &[String]) -> usize {
+        r#"pub fn count_filled(names: &[String]) -> usize {
     let mut n = 0;
     for i in 0..names.len() {
         if !names[i].is_empty() {
@@ -4586,7 +4586,7 @@ pub static RAW_ATOMS_V8: &[(&str, &str)] = &[
     }
     n
 }
-",
+"#,
     ),
 ];
 

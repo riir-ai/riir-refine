@@ -1,8 +1,8 @@
-//! Batch 362 fixtures — the `rust_perf` half (Plan 373 / Research 406 R6):
-//! the `ThreeRT` sealed driver pipeline-cache law. ORIGINAL std-only model,
+//! Batch 362 fixtures — the rust_perf half (Plan 373 / Research 406 R6):
+//! the ThreeRT sealed driver pipeline-cache law. ORIGINAL std-only model,
 //! never pasted source. Standalone-compiled AND executed BEFORE entry:
 //! `rustc --edition 2021 --test b362_fixtures.rs && ./b362_fixtures`
-//! (the B353/B359/B360/B361 pre-entry discipline). The `kernel_opt` half of
+//! (the B353/B359/B360/B361 pre-entry discipline). The kernel_opt half of
 //! this batch lives in `src/domains/kernel_opt/corpus/fixtures/b362_fixtures.rs`.
 //!
 //! Arms (per the rule's FIXTURES note):
@@ -14,7 +14,7 @@
 //!   the old file or the new one, WHOLE, and no tmp litter remains;
 //! - the stale sweep ages: an orphaned pid-suffixed tmp past STALE is
 //!   removed on open, a fresh one survives;
-//! - the cap refuses BEFORE read: past `MAX_BYTES` the cache starts empty,
+//! - the cap refuses BEFORE read: past MAX_BYTES the cache starts empty,
 //!   never truncated mid-read;
 //! - the no-op save: a save of unchanged data writes nothing.
 
@@ -24,7 +24,7 @@ use std::sync::Arc;
 const MAGIC: &[u8; 8] = b"KPIPE001";
 const HEADER: usize = 8 + 8 + 32; // magic + len + digest
 
-/// stand-in for `sha2::Sha256` in this fixture model; the real rule pins the
+/// stand-in for sha2::Sha256 in this fixture model; the real rule pins the
 /// real digest crate.
 fn digest(data: &[u8]) -> [u8; 32] {
     let mut h = [0u8; 32];
@@ -106,7 +106,7 @@ fn concurrent_saves_leave_one_whole_file_and_no_litter() {
     let dir = std::env::temp_dir().join(format!("b362_cache_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = Arc::new(cache_path(&dir, "test-adapter"));
-    let mut handles = Vec::with_capacity(4);
+    let mut handles = Vec::new();
     for t in 0..4u32 {
         let path = Arc::clone(&path);
         handles.push(std::thread::spawn(move || {

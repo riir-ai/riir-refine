@@ -60,7 +60,7 @@ fn r1_cross_thread_free_allocator_contention_override() -> PerfRule {
         rule_id: "cross-thread-free-allocator-contention-override-global-allocator".to_string(),
         name,
         category: "allocation".to_string(),
-        buggy_code: r"// NAIVE: the default allocator, values dropped across threads.
+        buggy_code: r#"// NAIVE: the default allocator, values dropped across threads.
 // A tokio worker deserializes; the value moves to the pool; the
 // pool drops it. Every cross-thread free pays the owning-arena
 // lock, malloc_consolidate, and the cache-line flight — none of
@@ -72,7 +72,7 @@ fn route(req: Request) -> Response {
         respond(out)
     });
     accepted()
-}"
+}"#
         .to_string(),
         fixed_code: r#"// FIXED: the two-line global-allocator override (the dial9
 // change verbatim in shape) — slab-served smalls, nothing to
@@ -154,7 +154,7 @@ fn r3_per_op_shared_counter_local_fold_drift_threshold() -> PerfRule {
         rule_id: "per-op-shared-counter-local-fold-drift-threshold".to_string(),
         name,
         category: "concurrency".to_string(),
-        buggy_code: r"// NAIVE: every op touches the one shared total.
+        buggy_code: r#"// NAIVE: every op touches the one shared total.
 static TOTAL: AtomicIsize = AtomicIsize::new(0);
 
 fn account_op(delta: isize) {
@@ -166,9 +166,9 @@ fn account_op(delta: isize) {
 
 fn current() -> isize {
     TOTAL.load(Ordering::Relaxed)
-}"
+}"#
         .to_string(),
-        fixed_code: r"// FIXED: per-worker local counts folded on drift (the thresher
+        fixed_code: r#"// FIXED: per-worker local counts folded on drift (the thresher
 // shape). The total is approximate by <= BATCH per worker until
 // flush(); exact reads call flush() first; the limit check reads
 // shared + the caller's own pending.
@@ -204,7 +204,7 @@ impl Ledger {
             .saturating_add(size as usize) as isize
             >= limit
     }
-}"
+}"#
         .to_string(),
         context_notes: Some(notes),
         #[cfg(feature = "rust_perf_bench")]

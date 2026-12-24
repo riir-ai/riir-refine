@@ -1,5 +1,5 @@
 //! Batch 412 kernel fixture preflight — the mlxfast staged pool's
-//! `kernel_opt` member (Plan 411 / Research 445, the Research 437 staged
+//! kernel_opt member (Plan 411 / Research 445, the Research 437 staged
 //! candidates, Layr-Labs/mlxfast-bonsai2-27b-engine @ 0c7c3923, MIT —
 //! the route law lives in the vendored model-finalizer surface) as ONE
 //! standalone file (1 rule, the four-arm discipline).
@@ -61,7 +61,7 @@ const MAX_ROWS: usize = 16;
 enum Router {
     /// permanently the stock lane
     StockOnly,
-    /// the installed Metal lane for rows `1..=MAX_ROWS`, stock beyond
+    /// the installed Metal lane for rows 1..=MAX_ROWS, stock beyond
     RowOwnedLane,
 }
 

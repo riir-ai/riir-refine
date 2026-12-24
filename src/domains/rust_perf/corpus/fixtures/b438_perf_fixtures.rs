@@ -1,4 +1,4 @@
-//! Batch 438 (nominal; re-derives at landing HEAD) `rust_perf` fixture
+//! Batch 438 (nominal; re-derives at landing HEAD) rust_perf fixture
 //! preflight — the unkernel kwemu distill (Plan 432 / Research 465,
 //! pithings/unkernel @ `ad2302694d52105f94d9ea5afeaf92ad22deca12`, tip ==
 //! pin at T0 2026-12-01, GPL-2.0-or-later core). Original plain-Rust
@@ -7,7 +7,7 @@
 //! workloads) are PROVENANCE quoted in the entries file, never bars here —
 //! the fixtures assert the MECHANISMS (which artifact survives, which
 //! compare fires, which group forms) in deterministic integer/float
-//! arithmetic over a `SplitMix64` stream (no wall clock, no RNG in verdicts).
+//! arithmetic over a SplitMix64 stream (no wall clock, no RNG in verdicts).
 //!
 //! Compiled AND executed BEFORE entry:
 //! `rustc --edition 2021 --test b438_perf_fixtures.rs`
@@ -15,7 +15,7 @@
 //!
 //! Arms:
 //! - R1 `rne-host-op-fast-path-with-exact-flag-derivation`:
-//!   (a) G1 BIT-IDENTITY: the mode-gated host fast path (host op + `TwoSum`
+//!   (a) G1 BIT-IDENTITY: the mode-gated host fast path (host op + TwoSum
 //!   flag derivation, exponent-window gate) vs a full software RNE
 //!   reference (unpack/shift-jam/round-pack, implemented from the IEEE
 //!   definition) over a deterministic corpus INCLUDING boundary-adjacent
@@ -25,7 +25,7 @@
 //!   take the slow path (gate closed) and match exactly — any fast-path
 //!   admission there = the rule dies; (c) the f32 arm's exact-f64-product
 //!   flag derivation matches a software f32 reference; (d) the flag
-//!   derivation's exactness identity: `TwoSum`'s err != 0 <=> the hardware
+//!   derivation's exactness identity: TwoSum's err != 0 <=> the hardware
 //!   inexact flag would set, verified against the reference's lost-tail
 //!   bit; (e) the gate-placement law: the window test precedes any flag
 //!   test (structure assert — the window is checked first in the fixed
@@ -135,8 +135,8 @@ fn f64_ref_add(a: u64, b: u64) -> (u64, bool) {
     }
 }
 
-/// The rule's fast path (the entries' `fixed_code` shape): host op under the
-/// exponent-window gate + `TwoSum` flag derivation.
+/// The rule's fast path (the entries' fixed_code shape): host op under the
+/// exponent-window gate + TwoSum flag derivation.
 fn add_rne_fast(a: u64, b: u64) -> Option<(u64, bool)> {
     let x = f64::from_bits(a);
     let y = f64::from_bits(b);
@@ -206,20 +206,23 @@ fn r1() {
     let mut slow_path = 0usize;
     for &a in &specials {
         for &b in &specials {
-            if let Some((got, _)) = add_rne_fast(a, b) {
-                panic!(
-                    "r1b FALSIFIER: the fast path admitted a special pair a={a:#x} b={b:#x} -> {got:#x} — the rule dies"
-                );
-            } else {
-                slow_path += 1;
-                // and the gate's rejection is CORRECT: the result is
-                // outside the window (the falsifier's structural half)
-                let r = f64::from_bits(a) + f64::from_bits(b);
-                let ef = (r.to_bits() >> 52) & 0x7ff;
-                assert!(
-                    !(ef >= 2 && ef < 0x7fe),
-                    "r1b gate closed on an in-window special pair a={a:#x} b={b:#x}"
-                );
+            match add_rne_fast(a, b) {
+                Some((got, _)) => {
+                    panic!(
+                        "r1b FALSIFIER: the fast path admitted a special pair a={a:#x} b={b:#x} -> {got:#x} — the rule dies"
+                    );
+                }
+                None => {
+                    slow_path += 1;
+                    // and the gate's rejection is CORRECT: the result is
+                    // outside the window (the falsifier's structural half)
+                    let r = f64::from_bits(a) + f64::from_bits(b);
+                    let ef = (r.to_bits() >> 52) & 0x7ff;
+                    assert!(
+                        !(ef >= 2 && ef < 0x7fe),
+                        "r1b gate closed on an in-window special pair a={a:#x} b={b:#x}"
+                    );
+                }
             }
         }
     }

@@ -1,17 +1,17 @@
-//! Batch 565 fixtures, Plan 588 / Research 594 (the `NeuralSplice` batch).
+//! Batch 565 fixtures, Plan 588 / Research 594 (the NeuralSplice batch).
 //! Original std-only models of the mined laws at 149dc4d1. Run with rustc
 //! --edition 2021, with and without -O, zero warnings both postures.
 //!
 //! Arms:
 //! - `f565_r1` — staged-batch-send capacity adapts to socket splits (rule).
 //! - `f565_r3` — asymmetric cost EMA under one-sided interference (rule).
-//! - `f565_r2` — FACE on `entries_145`'s reprobe-backoff: the two-probe
+//! - `f565_r2` — FACE on entries_145's reprobe-backoff: the two-probe
 //!   catch-up law (probe 1 contaminated by design, probe 2 prices steady).
-//! - `f565_r6` — FACE on `entries_145`'s regime-epoch rule: the exact-rational
+//! - `f565_r6` — FACE on entries_145's regime-epoch rule: the exact-rational
 //!   bandit shift (mean invariant) + unit-change law + WHT shift detection.
-//! - `f565_r7` — FACE on `entries_53`'s seqlock rule: the advisory-publisher
+//! - `f565_r7` — FACE on entries_53's seqlock rule: the advisory-publisher
 //!   liveness law (fail-open poll, TTL expiry = controller death).
-//! - `f565_f1` — FACE on `gpu_161`'s measured-round-cost rule: per-box
+//! - `f565_f1` — FACE on gpu_161's measured-round-cost rule: per-box
 //!   persisted calibration + pool-seeded request priors.
 
 use std::time::Instant;
@@ -492,7 +492,7 @@ impl Arm {
         }
     }
 
-    /// rate * mass, the shift-invariant quantity (`shift_mean`).
+    /// rate * mass, the shift-invariant quantity (shift_mean).
     fn mean_times_mass(&self) -> u128 {
         u128::from(self.reward) * u128::from(self.mass)
     }
@@ -676,7 +676,7 @@ impl BoxState {
 }
 
 /// A new request's per-request estimate: seeded from the box's pooled
-/// acceptance at `PRIOR_TRIALS` weight (2.0) — never from scratch.
+/// acceptance at PRIOR_TRIALS weight (2.0) — never from scratch.
 fn seed_request_prior(box_state: &BoxState) -> (f32, f32) {
     let prior_trials = 2.0_f32;
     (prior_trials * box_state.pooled_alpha(), prior_trials)

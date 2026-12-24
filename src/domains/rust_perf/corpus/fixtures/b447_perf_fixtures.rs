@@ -1,4 +1,4 @@
-//! Batch 447 `rust_perf` fixture preflight — the codegraph kernel-transcription
+//! Batch 447 rust_perf fixture preflight — the codegraph kernel-transcription
 //! REMAINDER (Plan 385 / Research 418, colbymchenry/codegraph @
 //! `cc17b69a66adeb41eab9b4bf6d2f61e8cd311b81`, MIT; tip == pin at the claim
 //! T0 re-clone 2026-12-02 — rev-list pin..HEAD = 0, NO two-pin diff owed, the
@@ -12,16 +12,16 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R3 `memory-headroom-cgroup-honest-not-host-counter`):
-//! - `f447_r3a` THE CREDIT-BACK FLIP (the rule's founding measured incident):
+//! - f447_r3a THE CREDIT-BACK FLIP (the rule's founding measured incident):
 //!   one deterministic table — max 6 GB, current 5.97 GB of which 4.0 GB is
 //!   `inactive_file` — the naive `max − current` arm reads 30 MiB of
 //!   headroom and DISABLES the pool; the credited arm reads 4.03 GB and
 //!   runs it. The pool-disabled-vs-enabled verdict flips on the credit.
-//! - `f447_r3b` THE V1 SENTINEL: a v1 `limit_in_bytes` at the ~2^60 no-limit
+//! - f447_r3b THE V1 SENTINEL: a v1 `limit_in_bytes` at the ~2^60 no-limit
 //!   sentinel refuses as UNCONTAINED (falls through to the host arm);
 //!   a real 7 GB v1 limit computes normally. Composition `min` — the
 //!   cgroup headroom wins the min when it is the smaller number.
-//! - `f447_r3c` THE CPU TERM: the host-count arm (8 cores) sizes 6 workers;
+//! - f447_r3c THE CPU TERM: the host-count arm (8 cores) sizes 6 workers;
 //!   the affinity-honest arm (2-CPU cpuset) sizes 2 — the same law the
 //!   source's §7a.1 incident demonstrates (six ~1GB workers OOM-killed a
 //!   7GB container); the floor-at-2 and cap-at-MAX clamp arms.
@@ -73,7 +73,10 @@ impl Cgroup {
     }
 
     fn inactive_file(&self, stat_path: &str) -> u64 {
-        let Some(raw) = self.files.get(stat_path) else { return 0 };
+        let raw = match self.files.get(stat_path) {
+            Some(r) => r,
+            None => return 0,
+        };
         raw.lines()
             .find_map(|l| l.strip_prefix("inactive_file ")?.trim().parse::<u64>().ok())
             .unwrap_or(0)
@@ -99,7 +102,7 @@ impl Cgroup {
 
 const GIB: u64 = 1024 * 1024 * 1024;
 
-/// The NAIVE arm: `max − current` with no `inactive_file` credit.
+/// The NAIVE arm: `max − current` with no inactive_file credit.
 fn naive_headroom_v2(c: &Cgroup) -> Option<u64> {
     let max = c.read("/sys/fs/cgroup/memory.max")?;
     let current = c.read("/sys/fs/cgroup/memory.current").unwrap_or(0);
@@ -143,7 +146,7 @@ fn f447_r3a_credit_back_flips_the_pool_verdict() {
             ),
             (
                 "/sys/fs/cgroup/memory.current",
-                Box::leak(format!("{cur}\n").into_boxed_str()) as &'static str,
+                Box::leak(format!("{}\n", cur).into_boxed_str()) as &'static str,
             ),
             (
                 "/sys/fs/cgroup/memory.stat",

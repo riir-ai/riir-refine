@@ -65,7 +65,7 @@ fn round_against_account(
     owes_protocol: bool,
 ) -> u128 {
     let raw = (amount * u128::from(numerator)) / u128::from(denominator);
-    let exact = (amount * u128::from(numerator)).is_multiple_of(u128::from(denominator));
+    let exact = (amount * u128::from(numerator)) % u128::from(denominator) == 0;
     if exact || !owes_protocol {
         raw // floor: user-favorable dust impossible
     } else {
@@ -338,8 +338,8 @@ fn f4_account_pair_aliasing_arms() {
     // overwritten by the credit (bal - amt then bal + amt on the same cell)
     let mut bal = 1_000u64;
     let amt = 200u64;
-    bal -= amt; // read + write as "from"
-    bal += amt; // read + write as "to": the debit vanished
+    bal = bal - amt; // read + write as "from"
+    bal = bal + amt; // read + write as "to": the debit vanished
     assert_eq!(bal, 1_000, "the amount teleported — no debit ever landed");
 
     // the distinct-key arm: the check refuses both aliasings up front

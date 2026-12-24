@@ -1,5 +1,5 @@
 //! Batch 362 fixtures (Plan 373 / Research 406) — ORIGINAL std-only
-//! reproductions of the `ThreeRT` laws, never pasted source. One standalone
+//! reproductions of the ThreeRT laws, never pasted source. One standalone
 //! file per the B336/B338/B339/B341/B357 discipline: compiled AND executed
 //! BEFORE entry as `rustc --edition 2021 --test b362_fixtures.rs &&
 //! ./b362_fixtures`. Each rule's ref/opt arms in `entries_gpu_157.rs`
@@ -79,7 +79,7 @@ enum Answer {
 const STEPS_SHADOW: u32 = 64;
 const STEPS_CLOSEST: u32 = 16;
 
-/// the landed remedy: every query `FORCE_OPAQUE`; the cutouts are handled by
+/// the landed remedy: every query FORCE_OPAQUE; the cutouts are handled by
 /// an ordered restart walk — each query starts past the last cutout its
 /// alpha passed, the epsilon DISTANCE-SCALED, the step budget per mode and
 /// exhaustion TYPED.
@@ -190,8 +190,8 @@ struct Cand {
 /// and one is DROPPED per seed — the run-to-run loss, "confirmed ones too".
 fn trace_candidate_loop(cands: &[Cand], seed: u64) -> Option<u32> {
     let skip = (seed
-        .wrapping_mul(6_364_136_223_846_793_005)
-        .wrapping_add(1_442_695_040_888_963_407)
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407)
         >> 33)
         % cands.len() as u64;
     let mut best: Option<(f32, u32)> = None;
@@ -617,7 +617,9 @@ impl NodeBuffer {
     }
 
     fn release_fill(&mut self, root: usize, len: usize) {
-        self.nodes[root..root + len].fill(FILL);
+        for slot in &mut self.nodes[root..root + len] {
+            *slot = FILL;
+        }
     }
 
     fn release_zero(&mut self, root: usize, len: usize) {
@@ -1108,7 +1110,7 @@ impl std::ops::Div<f32> for Vec3 {
 }
 
 fn luminance(c: Vec3) -> f32 {
-    0.212_6 * c.0 + 0.715_2 * c.1 + 0.072_2 * c.2
+    0.2126 * c.0 + 0.7152 * c.1 + 0.0722 * c.2
 }
 
 /// the naive arm: the width reads THIS pixel's own variance — no floor, no
@@ -1400,7 +1402,8 @@ fn f6_all_provided_compiles_and_missing_constants_refuse() {
     let src = "@if(hwrt)\nfn hw() {}\nimport constants::GUARD_WORDS;\nfn core() {}\n";
     let lookup = |name: &str| match name {
         "hwrt" => Ok(true),
-        "merged" | "use_media" => Ok(false),
+        "merged" => Ok(false),
+        "use_media" => Ok(false),
         other => Err(CompileError::UnknownFlag(other.to_string())),
     };
     let consts = |c: &str| {
@@ -1446,11 +1449,11 @@ fn f6_variant_keys_compose_over_the_total_flag_set() {
 fn hash_hp(x: u32) -> u32 {
     let mut i = x;
     i ^= i >> 16;
-    i = i.wrapping_mul(0x21f0_aaad);
+    i = i.wrapping_mul(0x21f0aaad);
     i ^= i >> 15;
-    i = i.wrapping_mul(0xd35a_2d97);
+    i = i.wrapping_mul(0xd35a2d97);
     i ^= i >> 15;
-    i ^ 0xe6fe_3beb
+    i ^ 0xe6fe3beb
 }
 
 /// uniform [0, 1): 24 mantissa bits under a fixed exponent, minus one.

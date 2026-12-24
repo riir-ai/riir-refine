@@ -42,18 +42,13 @@ fn seed_corpus_has_expected_entry_count() {
     // Research 539 — 3 rules @ re-pin 8d5850662: the fenced-submit
     // two-regime, the host-LUT chain NaN narrowing, the envelope rung
     // pick — + 4 count-neutral faces on their owners).
-    // + Batch 598: the anemll qwen4-35B wave (Plan 592 / Research 598 —
-    // 2 rules @ 3a819580: the boot-scoped warmup guard, the pure-kernel
-    // probe + proactive backend switch — + the vision chunk-chain face
-    // on two owners + the compile-mode kin note on the split-share
-    // rule).
     // Hard-pinned
     // the flat-key way (the dist_gates precedent — the manifest key is
     // FLAT, `ane_rules: N`, so there is no nested count() read):
     // `scripts/pins_manifest.py` reconcile-checks this count against the
     // committed manifest at every posture, so a drift reds the gate —
     // never a silent count change.
-    assert_eq!(corpus.entries.len(), 40);
+    assert_eq!(corpus.entries.len(), 38);
 }
 
 #[test]
@@ -1256,30 +1251,4 @@ fn b530_omarchy_ane_rules_present() {
         assert!(notes.contains("NotBenchable-by-domain"));
         assert!(notes.contains("@ "));
     }
-}
-
-/// Batch 601 — the CUDA-upload-ring sibling face lands on the
-/// iosurface mutable-weights owner (Plan 595 / Research 601, the omlx
-/// v0.8.9 delta, #6925's `take()` in-place rebind + the `begin()` guard).
-#[test]
-fn batch601_face_present_on_iosurface_owner() {
-    let corpus = build_ane_seed_corpus();
-    let host = corpus
-        .entries
-        .iter()
-        .find(|e| e.rule_id == "iosurface-variable-weights-mutable-without-recompile")
-        .expect("iosurface owner present");
-    let notes = host.context_notes().expect("iosurface notes");
-    assert!(
-        notes.contains("FACE (Batch 601, Plan 595 / Research 601, count-neutral"),
-        "the upload-ring sibling face must ride the iosurface owner"
-    );
-    assert!(
-        notes.contains("reading an upload buffer on the CPU moved it"),
-        "the face must carry the begin() exactness guard quote"
-    );
-    assert!(
-        notes.contains("array[...] = weights"),
-        "the face must carry the in-place rebind quote"
-    );
 }

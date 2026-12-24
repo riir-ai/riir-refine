@@ -547,8 +547,10 @@ fn clippy_scan(root: &Path, toolchain: Option<&str>) -> (Vec<LintEvent>, BTreeSe
             .unwrap_or("");
         let (file, line) = primary_span_file_line(message);
         match level {
-            "error" if let Some(f) = file => {
-                error_files.insert(norm_path(f));
+            "error" => {
+                if let Some(f) = file {
+                    error_files.insert(norm_path(f));
+                }
             }
             "warning" => {
                 let Some(code) = message

@@ -1,16 +1,16 @@
-//! Plan 393 `rust_perf` fixture preflight — the humanfia pair distill
+//! Plan 393 rust_perf fixture preflight — the humanfia pair distill
 //! (Plan 393 / Research 427): `humanfia/qda`
 //! @ `dc39a02bfd87bb2790e34001708d54ce9131e076` (Apache-2.0; the T0.1
 //! lane re-cloned and verified HEAD == pin; this batch's re-fetch kept
 //! qda AT the pin — upstream drift ZERO; the contamination filter, the
-//! gencheck report shape and the `is_loop` detector read at the pin).
+//! gencheck report shape and the is_loop detector read at the pin).
 //! ORIGINAL plain-Rust reproductions — zero repo source pasted (the
 //! LAWS are re-authored; the source quotes stay in the corpus
-//! `context_notes`). Compiled AND executed BEFORE entry (the
+//! context_notes). Compiled AND executed BEFORE entry (the
 //! b340..b394 pre-entry discipline):
-//!   cd `src/domains/rust_perf/corpus/fixtures`
+//!   cd src/domains/rust_perf/corpus/fixtures
 //!   rustc --edition 2021 --test b393_fixtures.rs -o /tmp/b393_perf_fixtures
-//!   /`tmp/b393_perf_fixtures`
+//!   /tmp/b393_perf_fixtures
 //!
 //! Arms per rule (buggy / fixed / anti-regime / tamper):
 //! - F1 `tuning-source-contamination-filter-vs-scorer-reference`: a
@@ -509,7 +509,7 @@ fn proxy_score(candidate: &str, answer: &Generation) -> f64 {
 
 /// The periodic-suffix detector: only complete periods ending at the
 /// answer's END count (repetition EARLIER is not a loop); the periodic
-/// suffix must cover at least half the tail and ≥ `min_repeats` full
+/// suffix must cover at least half the tail and ≥ min_repeats full
 /// periods; at most 2% of the compared tokens may differ (the fixture
 /// uses exact matching — stricter than the source's 2%).
 fn is_loop(token_ids: &[u32], window: usize, min_repeats: usize, max_period: usize) -> bool {
@@ -542,7 +542,7 @@ fn is_loop(token_ids: &[u32], window: usize, min_repeats: usize, max_period: usi
     false
 }
 
-/// The per-domain catch report: {n, cut, loops, `mean_tokens`} — the
+/// The per-domain catch report: {n, cut, loops, mean_tokens} — the
 /// paired control (the original) is carried beside it.
 #[derive(Default)]
 struct StageReport {

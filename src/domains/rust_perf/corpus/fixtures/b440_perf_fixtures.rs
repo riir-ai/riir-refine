@@ -1,4 +1,4 @@
-//! Batch 440 `rust_perf` fixture preflight — the git-coworktree CoW-worktree
+//! Batch 440 rust_perf fixture preflight — the git-coworktree CoW-worktree
 //! distill (Plan 430 / Research 462, dwisiswant0/git-coworktree @
 //! `0e6c0234ad7cb14b69d1f35e4ed1c0a6a2a0b771` v0.1.0, Apache-2.0; the tip
 //! moved to v0.1.1 `4f5e1810` (3 commits, a checkout-identity refactor +
@@ -8,7 +8,7 @@
 //! syntheses — the mechanisms' LAWS transcribed, never upstream code (the
 //! corpus convention; the source is Go). Every fixture is deterministic
 //! integer/flag arithmetic — no wall-clock, no real filesystem clone (the
-//! `CoW` primitives are platform syscalls; the LAWS are what transcribe).
+//! CoW primitives are platform syscalls; the LAWS are what transcribe).
 //!
 //! Compiled AND executed BEFORE entry:
 //! `rustc --edition 2021 --test b440_perf_fixtures.rs`
@@ -59,7 +59,7 @@
 //! - R7 `stable-temp-name-safe-only-when-identity-derived-and-swept-before-decide`:
 //!   (a) identity-derived stable name — a later run finds + deletes a
 //!   dead run's leftover, never reuses it; (b) the clock-derived name is
-//!   the `entries_56` bug arm (the leftover is invisible to the next
+//!   the entries_56 bug arm (the leftover is invisible to the next
 //!   run); (c) the sweep runs BEFORE every decide and covers skipped
 //!   entries' leftovers; (d) tamper: a sweep that only covers placed
 //!   entries leaves the skipped entry's temp behind.
@@ -67,7 +67,7 @@
 //!   switch — per-attribute refusals skip ONE attribute, keep the entry
 //!   (data intact); (b) ENOTSUP disables attributes for the whole tree;
 //!   (c) the fstype gate — non-native volumes copy ZERO attributes (the
-//!   `AppleDouble` `._*` law); (d) the defect arms: EPERM misread as
+//!   AppleDouble `._*` law); (d) the defect arms: EPERM misread as
 //!   tree-disable loses every attribute; ENOSPC misread as fatal drops
 //!   an entry whose data is already in place.
 //! - R9 `wrapper-passes-through-on-any-parse-doubt`: (a) the passthrough
@@ -267,11 +267,11 @@ fn combine(tree: &BTreeMap<&'static str, Node>, dirs: &[&'static str]) -> (Vec<&
         .collect();
 
     // real chains: a dir is in a real chain if it and every ancestor are real
-    let mut chain: HashMap<&'static str, bool> = HashMap::with_capacity(sorted.len());
+    let mut chain: HashMap<&'static str, bool> = HashMap::new();
     for d in &sorted {
-        let parent = d.rsplit_once('/').map_or(".", |(p, _)| p);
+        let parent = d.rsplit_once('/').map(|(p, _)| p).unwrap_or(".");
         let parent_real = parent == "." || chain.get(parent).copied().unwrap_or(false);
-        let real = scans.get(*d).is_some_and(|(r, _, _)| *r);
+        let real = scans.get(*d).map(|(r, _, _)| *r).unwrap_or(false);
         chain.insert(*d, real && parent_real);
     }
 
@@ -289,7 +289,7 @@ fn combine(tree: &BTreeMap<&'static str, Node>, dirs: &[&'static str]) -> (Vec<&
         .iter()
         .filter(|d| {
             let me = pure.get(**d).copied().unwrap_or(false);
-            let parent = d.rsplit_once('/').map_or(".", |(p, _)| p);
+            let parent = d.rsplit_once('/').map(|(p, _)| p).unwrap_or(".");
             // the worktree root is never scanned, so it is NEVER pure —
             // a pure child of the root is a top.
             let parent_pure = parent != "." && pure.get(parent).copied().unwrap_or(false);
@@ -441,7 +441,7 @@ struct Probe {
 
 /// The batch classifier: Ok keeps the item; Unsupported before any success
 /// means the FS can't clone at all (stop silently — the whole seeding
-/// declines); Unsupported after a success (or `ItemFailure` always) skips the
+/// declines); Unsupported after a success (or ItemFailure always) skips the
 /// item.
 fn classify_batch(errors: &[CloneErr], probe: &mut Probe) -> BatchVerdict {
     let mut kept = 0usize;
@@ -527,7 +527,7 @@ mod r3_probe_classification {
 // ─────────────────────────────────────────────────────────────────────────
 
 /// A model binary record file: [trailer(4)][entry0(12)][entry1(12)], an
-/// entry = [`stat_off` u32][oid u32][pad u32]. The writer patches stat fields
+/// entry = [stat_off u32][oid u32][pad u32]. The writer patches stat fields
 /// at statOffsets (u32 units within the entry).
 struct RecordFile {
     bytes: Vec<u32>,
@@ -677,7 +677,7 @@ impl Volume {
     fn write_plain(&mut self, size: u64) {
         self.free = self.free.saturating_sub(size);
     }
-    /// a `CoW` clone: metadata only — the free delta is ~one block.
+    /// a CoW clone: metadata only — the free delta is ~one block.
     fn write_clone(&mut self) {
         self.free = self.free.saturating_sub(4096);
     }
@@ -722,7 +722,7 @@ mod r5_free_delta {
         }
         let truth = v.free_delta();
         assert!(truth < 20 * 4096 * 2, "clones cost metadata, not bytes: {truth}");
-        let du_verdict_gone = Volume::du_sum(&[each_logical; 20]);
+        let du_verdict_gone = Volume::du_sum(&vec![each_logical; 20]);
         assert!(du_verdict_gone > 100 * truth, "du overstates by orders of magnitude");
         // the discriminating contrast: the plain arm's delta is ~the du-sum
         assert!(plain.free_delta() >= 20 * each_logical - 1024, "plain writes pay in bytes");
@@ -901,10 +901,10 @@ mod r6_layout_judge {
 /// tempName: identity-derived, stable (the same entry gets the same name,
 /// so a later run finds what an earlier one left).
 fn temp_name_identity(entry: &str) -> String {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut h: u64 = 0xcbf29ce484222325;
     for b in entry.bytes() {
         h ^= b as u64;
-        h = h.wrapping_mul(0x100_0000_01b3);
+        h = h.wrapping_mul(0x100000001b3);
     }
     format!(".tmp-{h:016x}")
 }
@@ -1024,7 +1024,7 @@ fn xattr_decision(err: XattrErr) -> XattrDecision {
 }
 
 /// The fstype gate: attributes are copied ONLY where the volume stores
-/// them natively — otherwise each one becomes an `AppleDouble` "._" file
+/// them natively — otherwise each one becomes an AppleDouble "._" file
 /// git sees as untracked, so NOTHING is copied.
 fn xattrs_native(fstype: &str) -> bool {
     fstype == "apfs" || fstype == "hfs"

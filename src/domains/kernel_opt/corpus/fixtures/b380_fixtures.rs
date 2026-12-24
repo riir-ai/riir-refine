@@ -19,7 +19,7 @@
 //!   once); a second computed miss inside the same call is COMPUTE-ONLY
 //!   (per-call bound) and evicts nothing.
 //! - MISS-COMPUTED-SERIALIZED (the negative, the ref shape): on a narrow
-//!   link (the copy priced high, `IK2_UP_MS`) the free-first comparison
+//!   link (the copy priced high, IK2_UP_MS) the free-first comparison
 //!   degenerates to compute-every-miss — never a stall; the ref shape's
 //!   static copy-first precedence is what the free-first law replaces.
 //! - TAMPERED: a pool that posts but never completes refuses LOUD (typed

@@ -1,4 +1,4 @@
-//! Batch 554 — the 12-17 delta sweep's `rust_perf` pool head, fixture
+//! Batch 554 — the 12-17 delta sweep's rust_perf pool head, fixture
 //! preflight (Research 557). Sources: ml-explore/mlx @ `61e4d2d5` (#5143,
 //! MIT) + `b8f99ef9` (#5138, MIT) at pin `807cf1d88`; vllm-project/vllm @
 //! `150ddcc` (#67610, Apache-2.0) at pin `20c2094c5`. T0 reader sheets
@@ -10,19 +10,19 @@
 //!   rustc --edition 2021 b554_perf_fixtures.rs && ./b554_perf_fixtures
 //!
 //! Arms:
-//! `f554_r1a`  R1's write-reach battery: thread B's cached copy misses the
+//! f554_r1a  R1's write-reach battery: thread B's cached copy misses the
 //!           write until its NEXT read (lazy reach), the read returns the
 //!           new value after the epoch check, the sweep-only tamper (a
 //!           writer-side clear of its own arrays leaves B stale forever)
 //!           is caught, a scoped override survives a foreign update, the
 //!           unreached generation is never adopted.
-//! `f554_r2a`  R2's stratified-denominator battery: short drafts make the
+//! f554_r2a  R2's stratified-denominator battery: short drafts make the
 //!           global-denominator rates read low at depth, the reach-cohort
 //!           rates read true, an unreached stratum is NaN/absent (never a
 //!           fabricated 0), the well-formedness witness (per-pos sums to
 //!           total; drafted >= accepted per pos), the global mean stays
 //!           global, the old-form tamper reads the under-report.
-//! `f554_r3a`  R3's snapshot-release battery: an insert arriving mid-sweep
+//! f554_r3a  R3's snapshot-release battery: an insert arriving mid-sweep
 //!           waits only for the snapshot (never for a slow per-set call),
 //!           a change to one set does not wait for another set's slow
 //!           call (the per-instance tier), snapshot members stay usable

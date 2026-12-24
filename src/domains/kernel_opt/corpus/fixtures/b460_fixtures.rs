@@ -1,4 +1,4 @@
-//! Batch 460 `kernel_opt` fixture preflight — the 12-02 delta-sweep staged
+//! Batch 460 kernel_opt fixture preflight — the 12-02 delta-sweep staged
 //! pool's slice B kernel half (Plan 444). Sources:
 //! ggml-org/llama.cpp @ `a14280f` ("server : avoid re-verifying tokens on
 //! checkpoint replay at temp 0" #33373, MIT — the ONE-line gate drop,
@@ -8,7 +8,7 @@
 //! again"; T0 re-clone 2026-12-07 at the pool pin lineage, the commit
 //! resolves at tip `8e821c7`, tip drift from `0df40737c` disclosed, the
 //! diff + the function body byte-verified at the pin) +
-//! llama.cpp @ `cdaf1d9` ("rpc : add `SUPPORTS_OP` command" #32532, MIT —
+//! llama.cpp @ `cdaf1d9` ("rpc : add SUPPORTS_OP command" #32532, MIT —
 //! the RPC device used to report every op as supported, so the scheduler
 //! and fused-op probes picked ops the remote backend cannot run; the
 //! command takes a serialized graph and returns one support flag per
@@ -23,30 +23,30 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R2 `checkpoint-replay-reaccepts-never-reverifies`):
-//! - `f460_r2a` THE REPLAY RE-ACCEPT: the replay path advances the sampler
+//! - f460_r2a THE REPLAY RE-ACCEPT: the replay path advances the sampler
 //!   over each position and accepts the RECORDED tokens — the verification
 //!   counter stays 0, every accepted token is the recorded one.
-//! - `f460_r2b` THE MODE-INDEPENDENCE: the replay arm fires under BOTH
+//! - f460_r2b THE MODE-INDEPENDENCE: the replay arm fires under BOTH
 //!   rejection and non-rejection modes (the pre-fix conjunction starved
 //!   the non-rejection replay into the verification arms).
-//! - `f460_r2c` THE TAMPER (the falsifier): gating the replay arm on the
+//! - f460_r2c THE TAMPER (the falsifier): gating the replay arm on the
 //!   verify mode routes a non-rejection replay through re-verification —
 //!   the re-decided tokens DIVERGE from the recorded ones.
-//! - `f460_r2d` THE NO-ROLLBACK INVARIANT: a replay batch always accepts
+//! - f460_r2d THE NO-ROLLBACK INVARIANT: a replay batch always accepts
 //!   the whole draft (rollback 0) — the checkpoint-restore path is never
 //!   taken on replay.
 //!
 //! Arms (R3 `remote-capability-reported-by-query-never-blanket-supported`):
-//! - `f460_r3a` THE BLANKET-YES DEFECT: a proxy reporting supported for
+//! - f460_r3a THE BLANKET-YES DEFECT: a proxy reporting supported for
 //!   every op lets the scheduler pick an op the remote cannot run — the
 //!   compute fails (the flash-attention-over-K/V-rows class).
-//! - `f460_r3b` THE PER-NODE QUERY: the proxy asks the backing device per
+//! - f460_r3b THE PER-NODE QUERY: the proxy asks the backing device per
 //!   node; the unsupported op answers false and the scheduler falls back.
-//! - `f460_r3c` THE EXACT/COARSE CACHE: identical nodes answer from the
+//! - f460_r3c THE EXACT/COARSE CACHE: identical nodes answer from the
 //!   exact key (one query); the coarse key (AND-ed over every seen node
 //!   sharing op+params+types) answers an unseen shape without a round
 //!   trip; an op absent from both caches is queried one at a time.
-//! - `f460_r3d` THE TAMPER: the coarse key OR-ed instead of AND-ed (one
+//! - f460_r3d THE TAMPER: the coarse key OR-ed instead of AND-ed (one
 //!   unsupported instance claimed) — an unseen shape passes the gate and
 //!   fails at compute, proving the AND is load-bearing.
 
@@ -80,7 +80,7 @@ impl ReplayMachine {
         Self { verifications: 0, accept_advances: 0, position: 0, draws: 0 }
     }
 
-    /// `server_accept_replay`: advance the sampler over each draft position
+    /// server_accept_replay: advance the sampler over each draft position
     /// (the call's side effect IS the advance — the token is discarded),
     /// accept the RECORDED token unconditionally, then sample+accept the
     /// final position normally. Never re-verifies. Returns draft+1 tokens.
@@ -94,7 +94,6 @@ impl ReplayMachine {
         self.advance(); // the final position: sampled fresh, not re-verified
         self.accept_advances += 1;
         accepted.push(200); // the final sample
-        accepted.shrink_to_fit();
         accepted
     }
 

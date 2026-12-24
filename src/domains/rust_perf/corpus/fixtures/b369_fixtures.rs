@@ -1,9 +1,9 @@
-//! Batch 369 `rust_perf` fixtures — the sybil inference-optimisation-skill
+//! Batch 369 rust_perf fixtures — the sybil inference-optimisation-skill
 //! distill (Plan 384 / Research 417): `sybil-solutions/inference-optimisation-skill`
 //! @ `fda968e7fc1996aa23c67139c755fe541c9d4be0` (MIT). ORIGINAL plain-Rust
 //! stand-ins — zero skill source pasted (the MECHANISMS are re-authored with
 //! our own constants and MODEL harnesses; the source's in-skill quotes stay in
-//! the corpus `context_notes`, never re-typed here). Compiled AND executed
+//! the corpus context_notes, never re-typed here). Compiled AND executed
 //! BEFORE entry:
 //! `rustc --edition 2021 --test b369_fixtures.rs && ./b369_fixtures`
 //! (the b363/b365/b366/b367/b368 pre-entry discipline).
@@ -203,8 +203,8 @@ fn varied_text(words: usize) -> String {
     let mut state: u64 = 0xB369_5EED_0001;
     let mut next = || {
         state = state
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         V[((state >> 33) % 12) as usize]
     };
     (0..words)

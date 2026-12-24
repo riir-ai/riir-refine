@@ -76,7 +76,7 @@ member against the manifest the save wrote, touch the tree only after every \
 member verifies; any mismatch is a miss (rebuild), never a partial restore"
             .to_string(),
         category: "caching".to_string(),
-        buggy_code: r"// restore that copies each artifact as it verifies: a corrupt LATE
+        buggy_code: r#"// restore that copies each artifact as it verifies: a corrupt LATE
 // member is detected only AFTER the early members were installed —
 // the tree mixes cache bytes and stale bytes and every existence
 // check passes. The bench then measures a composite engine that no
@@ -92,9 +92,9 @@ fn restore(cache: &Cache, arts: &[Art]) -> Result<(), Miss> {
     Ok(())
 }
 // caller: match restore(..) { Err(_) => rebuild() } — too late: the
-// tree already carries half the cache generation."
+// tree already carries half the cache generation."#
             .to_string(),
-        fixed_code: r"// the transaction: pass one VERIFIES (tree untouched), pass two
+        fixed_code: r#"// the transaction: pass one VERIFIES (tree untouched), pass two
 // INSTALLS. Any absent/mismatched member voids the whole entry —
 // the refusal message names the member, so the rebuild is
 // attributable.
@@ -111,7 +111,7 @@ fn restore(cache: &Cache, arts: &[Art]) -> Result<(), Miss> {
         install(a); // only after every member verifies
     }
     Ok(())
-}"
+}"#
         .to_string(),
         context_notes: Some(
             "MECHANISM (cache-admission integrity; caching): a build-artifact \
@@ -190,7 +190,7 @@ the prior era's band) — never one shared tolerance copied across axes or carri
 over unexamined from a prior era"
             .to_string(),
         category: "measurement-honesty".to_string(),
-        buggy_code: r"// one shared tolerance for both axes, carried over unexamined:
+        buggy_code: r#"// one shared tolerance for both axes, carried over unexamined:
 // the decode axis (CV 0.09%) accepts readings the prefill axis
 // (CV 0.65%) would call noise — the shared band is tuned to the
 // LOUDER axis and blind to the quieter one.
@@ -205,9 +205,9 @@ fn decode_healthy(delta: f64) -> bool {
 fn passes(speedup: f64) -> bool {
     speedup >= 1.02 // the decode floor; the prefill floor is not
                     // consulted — one verb gated, one rides free
-}"
+}"#
         .to_string(),
-        fixed_code: r"// per-axis furniture, derived from each axis's own noise:
+        fixed_code: r#"// per-axis furniture, derived from each axis's own noise:
 struct AxisCalibration { cv: f64, spread: f64, prior_band: f64 }
 
 fn derive_band(c: &AxisCalibration) -> f64 {
@@ -225,7 +225,7 @@ fn composite(d: Option<f64>, p: Option<f64>) -> Option<f64> {
             Some(a * 0.75 + b * 0.25),
         _ => None,
     }
-}"
+}"#
         .to_string(),
         context_notes: Some(
             "MECHANISM (gate-furniture honesty; measurement-honesty): a \
@@ -321,7 +321,7 @@ loop {
 }
 // a crashed resident costs the full 5400 s here — per lane, per boot."#
             .to_string(),
-        fixed_code: r"// liveness-first: poll 1 names a dead child; the deadline bounds
+        fixed_code: r#"// liveness-first: poll 1 names a dead child; the deadline bounds
 // only the SLOW class; both failures carry the log tail.
 loop {
     if !alive(&child) { // liveness BEFORE readiness
@@ -332,7 +332,7 @@ loop {
         return Err(BootFault::NotHealthyWithin(DEADLINE, log_tail()));
     }
     sleep(POLL);
-}"
+}"#
         .to_string(),
         context_notes: Some(
             "MECHANISM (wait-loop ordering; concurrency): a readiness wait \
@@ -404,7 +404,7 @@ calibration can only STOP a score, never move one (the live ratio is the \
 denominator, never the calibration)"
             .to_string(),
         category: "measurement-honesty".to_string(),
-        buggy_code: r"// the calibration file IS the denominator and the band is
+        buggy_code: r#"// the calibration file IS the denominator and the band is
 // whatever the last run said: a sub-1.0 baseline silently shrinks
 // every candidate's ratio (score inflation), and a suspiciously
 // perfect repetition (CV = 0) is recorded as a GREAT box.
@@ -414,7 +414,7 @@ fn score(candidate: f64, calibration: f64) -> f64 {
 
 fn accept(entry: &Cal) -> bool {
     entry.high >= 1.0 // one-sided: improvements can never be judged
-}"
+}"#
         .to_string(),
         fixed_code: r#"// the band is a HEALTH GATE on the control leg, never the
 // denominator; it straddles 1; its edges and the CV are positive;

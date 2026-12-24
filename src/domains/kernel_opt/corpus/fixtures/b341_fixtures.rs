@@ -2,14 +2,14 @@
 //!
 //! Compiled AND executed BEFORE entry: `rustc --edition 2021 --test
 //! b341_fixtures.rs` (the B336/B338/B339 discipline). Each rule's ref/opt
-//! arms in `entries_gpu_153.rs` (`kernel_opt`) and `entries_68.rs` (`rust_perf`)
+//! arms in `entries_gpu_153.rs` (kernel_opt) and `entries_68.rs` (rust_perf)
 //! embed the same executed code. ORIGINAL Rust throughout (the source is
 //! Apache-2.0; the fixtures are still original syntheses, never pasted
 //! source).
 //!
-//! F1 = replay-group-eligibility-excludes-mutable-surface (`kernel_opt`)
-//! F2 = patch-validity-against-declared-resource-contract (`kernel_opt`)
-//! F3 = amortized-reuse-claim-break-even-artifact (`rust_perf`)
+//! F1 = replay-group-eligibility-excludes-mutable-surface (kernel_opt)
+//! F2 = patch-validity-against-declared-resource-contract (kernel_opt)
+//! F3 = amortized-reuse-claim-break-even-artifact (rust_perf)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // F1 — the replay-eligibility classifier: replay is the opt-in fast path;
@@ -163,7 +163,7 @@ fn validate_patch(
         };
     }
     let (base, dlen) = c.range.ok_or(PatchErr::NoDeclaredRange)?;
-    if !off.is_multiple_of(c.align) || off + len > base + dlen {
+    if off % c.align != 0 || off + len > base + dlen {
         return Err(PatchErr::RangeIncompatible);
     }
     Ok(())

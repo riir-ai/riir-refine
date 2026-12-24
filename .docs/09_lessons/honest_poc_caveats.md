@@ -85,7 +85,3 @@ draft, validate), not end-to-end lint resolution rate on real codebases.
 
 - [`../04_pruner/honesty_contract.md`](../04_pruner/honesty_contract.md) — the L2 honesty contract
 - [`modelless_first.md`](modelless_first.md) — why L4 is deferred
-
-## Seek method dispatch
-
-[Research 599](../../.research/599_clippy_seek.md) shows that a machine-applicable stream_position edit can call an inherent method and silently change the returned offset. Require a method resolution check before automating this rewrite.

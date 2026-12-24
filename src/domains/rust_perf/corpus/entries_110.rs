@@ -34,7 +34,7 @@ pub fn b429_rules() -> Vec<PerfRule> {
             rule_id: "caller-fair-round-robin-dispatch".to_string(),
             name: "a batched job multiplexer shared by many concurrent callers schedules for CALLER FAIRNESS, not job order: a lone request runs immediately (no window); under contention the first idle caller becomes the dispatcher and waits ONE collection window for stragglers (paid only while under the in-flight cap); workers then take jobs ROUND-ROBIN ACROSS callers (a BTreeMap range-scan from the last-served caller, wrapping) and LONGEST-FIRST WITHIN one caller's batch (so its batch doesn't end waiting on one long text); workers LINGER a short idle window instead of tearing down (a resubmitting caller finds them alive — otherwise every round pays full spawn); each job's result publishes at once; a mid-dispatch arrival takes the next free slot so one caller's large batch delays others by about one pass, never a whole batch; and a panicking job is isolated per-job (the caller's other results survive)".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r"// A shared batched engine: jobs run in ARRIVAL order on
+            buggy_code: r#"// A shared batched engine: jobs run in ARRIVAL order on
 // a freshly-spawned worker per request. Two hazards: one
 // caller's 512-text batch head-of-line blocks every other
 // caller's single request behind the whole batch, and each
@@ -46,8 +46,8 @@ fn submit(engine: &Engine, texts: Vec<String>) -> Vec<Output> {
     }
     outs
 }
-".to_string(),
-            fixed_code: r"// Caller-fair dispatch: queue per caller, workers pick
+"#.to_string(),
+            fixed_code: r#"// Caller-fair dispatch: queue per caller, workers pick
 // round-robin ACROSS callers (wrapping from the last one
 // served), longest-first WITHIN the picked caller's batch,
 // a short collection window under the in-flight cap, worker
@@ -67,7 +67,7 @@ fn pick(queue: &BTreeMap<CallerId, VecDeque<Job>>, last_caller: &mut CallerId) -
     *last_caller = *next.0;
     next.1.front().cloned()
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("NotBenchable — contention-fairness domain reason (the deciding metric is p99 latency under multi-caller contention; the validator has no multi-caller harness; the source numbers are THEIR workload, quoted as motivation: 86 req/s @ 32 callers, p99 466 ms). THE NAMED LAW, verbatim at the pin (undrgrnd-labs/hunch @ 22cf73010b0d, eg2cpu/src/sched.rs, MIT OR Apache-2.0; module doc lines 1-9): 'A lone request runs at once' + 'waits a short collection window so stragglers can join (only when fewer than max_in_flight() are queued)' — the window knob EG2_BATCH_WINDOW_US default 1000 µs, 'Only paid under contention; a lone request never waits' (:64-65); workers 'take the next job round-robin across callers' via a BTreeMap range-scan 'queue.range(self.last_caller + 1..).next().or_else(|| self.queue.iter().next())' — the WRAP (:46) — and 'last_caller' is stamped per pick (:52); within-caller order: 'A caller's own jobs go longest first, so its batch doesn't end waiting on one long text' (:97, the sort_by_key Reverse(len)); worker linger EG2_LINGER_US default 2000 µs, 'how long an idle dispatch worker waits for another request before leaving' (:58) — the teardown-else hazard named in the module doc: callers 'find the workers gone and the whole round restarts'; per-job panic isolation: catch_unwind per job, the result publishes as None and ONLY the owning caller's expect fires (:156-157, :108) — the other callers' results survive; mid-dispatch arrivals: 'a large batch from one caller delays others' single requests by about one pass, not by the whole batch' (module doc :9-10). ⛔ ADJUDICATIONS: distinct-from entries_28 `empty-slot-first-victim-order-save-before-overwrite` (victim ORDERING inside one cache pool vs caller-FAIRNESS ACROSS pools of requests — placement vs scheduling, compose never merge); distinct-from entries_02 `async-yield-point` (cooperative fairness INSIDE one task's executor vs cross-caller dispatch fairness ACROSS independent callers); the linger half composes with entries_13's wake-economics family (steal-batch/stealer side, send-batching/sender side — this is the DISPATCH-side linger). REGIME: in-process batched multiplexers over a bounded worker pool with heterogeneous job costs and multiple concurrent callers (embed/encode servers, batch-verify lanes, e2e harness drivers). ANTI-REGIME: single-caller pipelines (the solo fast-path is the whole story); uniform-cost jobs where arrival order IS fair. Batch 429 / Plan 311 / Research 350. FACE (Batch 439, Plan 433 / Research 466, count-neutral — the fixed-array eligibility-skip instance): QuixiAI/nvdriver @ `faf69d527585e6e98b866774df315481265a6566` (MIT, src/nvidia/src/fifo/timeslice.rs:221-237 `select_round_robin`, read at the pin) — a GPU FIFO timeslice picker schedules ACROSS members for fairness with ONE 32-bit cursor: `index = (index.wrapping_add(1) as usize % count)` advances past INELIGIBLE members (`if !member.eligible { continue; }`), a `limit == 1` member takes its turn and stops the scan early (`if member.limit == 1 { ...; return; }`), and a member below its runtime threshold either keeps running (`index == 0` arm) or is skipped — the plain-cursor instance of the caller-fairness family (no per-caller bookkeeping, no map scan; the cursor + eligibility array is the whole mechanism). The `needs_switch` follow-up (:243-249) shows the fairness CONSUMER: 'A member may require a switch even when the numeric index stays identical' — the cursor decides, the policy dispatches (least_runtime/scan_usage are the sibling selectors, ambient). Compose with this rule's caller-fairness law; never a second rule — same axis, fewer dimensions (members not callers, no batch shape).".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -88,7 +88,7 @@ fn pick_matmul(isa: Isa, sme_available: bool) -> MatMulImpl {
     }
 }
 "#.to_string(),
-            fixed_code: r"// FIXED: the measured-rate router — bf16 BFMMLA only
+            fixed_code: r#"// FIXED: the measured-rate router — bf16 BFMMLA only
 // where it actually wins (or where SME is present, which
 // takes the matmuls anyway), fp32 NEON as the default on
 // M5-class where BFMMLA measures HALF the FMLA rate.
@@ -110,7 +110,7 @@ fn bfmmla_wins_locally() -> bool {
     let bf_rate = measure_gflops(MatMulImpl::Bf16Mla);
     bf_rate > f32_rate // M5-class: false (68 vs 90-93 GFLOP/s)
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("NotBenchable-by-platform at the validator (hardware-gated: aarch64 + FEAT_BF16 + SME absent-or-off; the row's fixture gates on std::arch::is_aarch64_feature_detected!(\"bf16\") with a scalar/fp32-NEON fallback, so non-ARM builds compile the fallback arm only). THE MEASURED TABLE, verbatim at the pin (undrgrnd-labs/hunch @ 22cf73010b0d, docs/performance.md:55-67, the source's own M5 Pro measured A/B — provenance, never a bar): 'a P-core issues 2.1 G BFMMLA/s (68 GFLOP/s), half its fp32 FMLA rate, so the bf16 path is slower than NEON fp32'; matmul one P-core 90–93 vs 65–68 GFLOP/s; 6 threads 410–460 vs 300–357; 18 threads 550–1,030 vs 300–683; 1×16tok 16.8–17.0 vs 22.5–23.0 ms; 1×128tok 68.8–69.0 vs 96.5–98.0 ms; 256×32tok 3,810–3,920 vs 2,520–2,790 tokens/s; e2e ×1.4 worse. THE COUPLING, verbatim (:55): 'applies only with EG2_SME=off here, since SME takes the matmuls when present' — and the dispatch site (:445-447): 'SME matmuls take precedence: with sme::available, bfmmla is ignored'. The corpus's measured-anti-regime class ('so the shape is not re-tried blind'): the row exists so a future bf16-kernel port does not re-derive the loss. This row is the SMALLEST sibling of the SME lane intel (Research 350 candidate 4: SME fp32 FMOPA is the WINNER arm at 1.5 TFLOP/s single-core / 2–2.7 TFLOP/s matmul shapes — routed to the riir-infer laya CPU posture, never a corpus rule). REGIME: compute-bound encoder-shaped GEMMs on aarch64 with FEAT_BF16, SME absent-or-off. ANTI-REGIME: bandwidth-bound matmuls (bf16's narrower loads can still win there — the rate is an ALU-rate statement, not a bandwidth one); x86 (bf16 VNNI-family rates differ); GPUs. OUR-BAR RECORD (plan 311 T3b, discharged 2026-11-28 — riir-infer issue 1258 closed with it; the standalone harness `.raw/t3b_bfmmla_ab.rs`, paired interleaved 31-pair medians, black_box ends, on a quiet bmo M5 Ultra load 8.96, job af7d621a): the RAW BFMMLA ISSUE RATE REPRODUCES — 2.197 G inst/s vs their 2.1 G (the row's headline quantity, cross-box stable); the SEMANTICS CORRECTION is new decision content: the harness's empirical lane probe (single-sourced A/B lanes read back through st1) PROVED the instruction is 2x4 by 4x2 -> 2x2, K=4 per inst, 8 MACs = 16 FLOP — NOT the 32 FLOP the source's own arithmetic implies (their '68 GFLOP/s at 2.1 G inst/s' over-counts 2x vs the true instruction semantics; OUR 2.197 G x 16 = 35.15 GFLOP/s measured, which contradicts their GFLOP figure while matching their inst figure — the discrepancy is THEIR record's, pinned here as regime content, never folded in); the FLOP-rate ratio lands NEAR HALF (35.15 vs 61.12 GFLOP/s = 0.575 on the raw-rate arms — the 'half its fp32 FMLA rate' class reproduces on the FLOP axis); the GEMM-SHAPE RATIO DOES NOT REPRODUCE their 0.72-class matmul loss — matched simple-vs-simple arms at 512^3 and 128x512x512 land 0.937/0.943 (bf16 near-parity: f32 39.5 vs bf16 37.0/37.3 GFLOP/s; both arms simple micro-arms, NOT their production kernels — the recorded box split, per the pre-registered falsifier discipline the non-reproduction is the content, never folded into the source number); SME present on the box (feat_sme: 1) but the harness arms never enable it — the coupling clause stands untested by this run. THE VERDICT CLASS: partial reproduction — the issue-rate row stands (cross-box stable), the FLOP-ratio half stands, the matmul-loss magnitude is source-recorded-only (their 90-93/65-68 production-kernel table untested — our simple-arm pair cannot adjudicate it, disclosed). Batch 429 / Plan 311 / Research 350.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -120,7 +120,7 @@ fn bfmmla_wins_locally() -> bool {
             rule_id: "per-length-thread-pool-selection".to_string(),
             name: "a variable-length small-forward serving lane sizes its thread pool PER INPUT-LENGTH BAND, not one global pool: short texts want the SMALL pool (8 threads), longer texts the larger one (12) — both measured directions (under-threading costs 2× at mid lengths: with 4 threads a 32-token text takes twice as long as a 16-token text; over-threading straggles on heterogeneous cores: past the P-core count, matmul tasks land on the efficiency cores' slower matrix units and stall the wave) — with a floors table (e.g. 40:8,160:12) tuned against ALTERNATING A/B runs per band".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r"// One global pool for every input length: short texts
+            buggy_code: r#"// One global pool for every input length: short texts
 // oversubscribe (straggle on E-core matrix units), mid
 // texts under-thread (the 2x cliff), long texts never
 // reach the bigger pool.
@@ -131,7 +131,7 @@ static POOL: LazyLock<ThreadPool> = LazyLock::new(|| {
 fn forward(texts: &[&str]) -> Vec<Embedding> {
     POOL.install(|| texts.par_iter().map(embed).collect())
 }
-".to_string(),
+"#.to_string(),
             fixed_code: r#"// FIXED: a floors table keyed by input length — the band
 // picks the pool; the table is tuned per machine with
 // ALTERNATING A/B runs per band (never one-shot).

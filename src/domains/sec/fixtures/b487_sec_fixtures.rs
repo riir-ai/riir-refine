@@ -11,39 +11,39 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - `f487_r1a`  the naive full-sum-then-subtract-1 form reads INFINITY
+//! - f487_r1a  the naive full-sum-then-subtract-1 form reads INFINITY
 //!   (maximal confidence) on a tail mass of 1e-12 — the catastrophic
 //!   cancellation the law names; the direct excluded form reads
 //!   -ln(1e-12) within fp32 tolerance.
-//! - `f487_r1b`  the tie law: a 3-way tie drops exactly one maximum and
+//! - f487_r1b  the tie law: a 3-way tie drops exactly one maximum and
 //!   keeps k-1 in the complement (feature = -ln(2), NOT +∞ and NOT
 //!   -ln(3)); excluding by value without the add-back is the tamper.
-//! - `f487_r1c`  the padding arm: an all--inf block contributes NOTHING
-//!   (no spurious `BLOCK_SIZE` - 1 term leaks into the complement).
-//! - `f487_r1d`  the adversarial inversion named upstream: a maximally
+//! - f487_r1c  the padding arm: an all--inf block contributes NOTHING
+//!   (no spurious BLOCK_SIZE - 1 term leaks into the complement).
+//! - f487_r1d  the adversarial inversion named upstream: a maximally
 //!   ambiguous row (two equal maxima, tiny tail) — the naive form
 //!   reports maximal confidence, the exact inversion of the truth; the
 //!   direct form reports -ln(tie mass + tail).
-//! - `f487_r2a`  the naive local-IPC form: remove-and-rebind steals an
+//! - f487_r2a  the naive local-IPC form: remove-and-rebind steals an
 //!   existing socket path's identity, the parent dir is uninspected,
 //!   and a foreign-uid peer is served.
-//! - `f487_r2b`  the three-layer model: an existing path is refused
+//! - f487_r2b  the three-layer model: an existing path is refused
 //!   (never replaced), a parent writable-by-others without the sticky
 //!   bit is refused, a foreign-uid peer is closed, and an UNKNOWN-uid
 //!   peer is closed too (fail closed).
-//! - `f487_r2c`  the sticky carve: a parent writable-by-others WITH the
+//! - f487_r2c  the sticky carve: a parent writable-by-others WITH the
 //!   sticky bit passes the parent gate (the peer check still binds —
 //!   the mode is never sufficient).
-//! - `f487_r2d`  the custody law: close unlinks the path ONLY while it
+//! - f487_r2d  the custody law: close unlinks the path ONLY while it
 //!   is still the recorded dev+ino file; a replaced path survives.
-//! - `f487_r3a`  the sentinel: a decoder that warns-after-a-warning and
+//! - f487_r3a  the sentinel: a decoder that warns-after-a-warning and
 //!   writes only part of the buffer — the zeros pre-fill leaks through,
 //!   the 0xFF second pass disagrees, the law refuses.
-//! - `f487_r3b`  the clean decode keeps its bytes with NO sentinel pass
+//! - f487_r3b  the clean decode keeps its bytes with NO sentinel pass
 //!   (one decode call, not two).
-//! - `f487_r3c`  the second decode's own fatal error also refuses (the
+//! - f487_r3c  the second decode's own fatal error also refuses (the
 //!   first pass warned, the twin pass errors non-warning).
-//! - `f487_r3d`  the no-prefill naive caller cannot detect anything: with
+//! - f487_r3d  the no-prefill naive caller cannot detect anything: with
 //!   an arbitrary incoming buffer, the partial write is indistinguishable
 //!   from success — the pre-fill is the load-bearing half.
 
@@ -104,7 +104,7 @@ mod r2 {
 
     #[derive(Clone, Copy, PartialEq, Eq, Debug)]
     pub enum Bind {
-        /// `bind()` succeeded: the path is now ours (this session created it).
+        /// bind() succeeded: the path is now ours (this session created it).
         Bound,
         /// EADDRINUSE: the path already exists — refused, never replaced.
         PathExists,
@@ -132,7 +132,7 @@ mod r2 {
     }
 
     /// The three-layer gate, modeled check-for-check with the corpus
-    /// `fixed_code`. `parent_mode` and `peer` are caller-provided state —
+    /// fixed_code. `parent_mode` and `peer` are caller-provided state —
     /// the SAME seam the real service reads from the kernel/fs.
     pub fn serve(
         fs: &mut Fs,
@@ -172,7 +172,7 @@ mod r3 {
         Fatal,
     }
 
-    /// The modeled decoder: writes `pix[..wrote_through`] on the partial
+    /// The modeled decoder: writes pix[..wrote_through] on the partial
     /// arm, everything on the clean/complete arms. The fill the caller
     /// pre-wrote LEAKS through wherever it never wrote — that leak is
     /// the whole detection mechanism.
@@ -215,7 +215,8 @@ mod r3 {
         plan: Outcome,
     ) -> Result<(), String> {
         match decompress(data, pix, plan) {
-            Ok(()) | Err(Error::Warning) => Ok(()), // the partial write sails through
+            Ok(()) => Ok(()),
+            Err(Error::Warning) => Ok(()), // the partial write sails through
             Err(Error::Fatal) => Err("fatal".to_string()),
         }
     }

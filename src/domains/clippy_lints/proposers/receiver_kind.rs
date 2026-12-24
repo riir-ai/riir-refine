@@ -288,13 +288,15 @@ fn collect_safe_lets(
         }
         fn visit_expr(&mut self, e: &'ast Expr) {
             match e {
-                Expr::Assign(a) if let Some(name) = assign_target_ident(&a.left) => {
-                    self.assigned.insert(name);
+                Expr::Assign(a) => {
+                    if let Some(name) = assign_target_ident(&a.left) {
+                        self.assigned.insert(name);
+                    }
                 }
                 // Compound assignment (`+=`, `|=`, ..) — every BinOp variant
                 // ending in `Assign`; enumerated so a plain `x + y` never
                 // counts against candidate `x`.
-                Expr::Binary(b)
+                Expr::Binary(b) => {
                     if matches!(
                         b.op,
                         BinOp::AddAssign(_)
@@ -307,10 +309,10 @@ fn collect_safe_lets(
                             | BinOp::BitOrAssign(_)
                             | BinOp::ShlAssign(_)
                             | BinOp::ShrAssign(_)
-                    ) =>
-                {
-                    if let Some(name) = assign_target_ident(&b.left) {
-                        self.assigned.insert(name);
+                    ) {
+                        if let Some(name) = assign_target_ident(&b.left) {
+                            self.assigned.insert(name);
+                        }
                     }
                 }
                 _ => {}

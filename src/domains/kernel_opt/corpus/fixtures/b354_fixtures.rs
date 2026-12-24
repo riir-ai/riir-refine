@@ -3,15 +3,15 @@
 //!
 //! Compiled AND executed BEFORE entry: `rustc --edition 2021 --test
 //! b354_fixtures.rs` (the B336/B338/B339/B341/B356/B357 discipline). Each
-//! rule's ref/opt arms in `entries_gpu_156.rs` (`kernel_opt`) embed the same
+//! rule's ref/opt arms in `entries_gpu_156.rs` (kernel_opt) embed the same
 //! executed code. ORIGINAL Rust throughout (the source is MIT; the fixtures
 //! are still original syntheses, never pasted source — the CUDA device-code
 //! surface is modeled as a mock text/line layer; the fixture never calls a
 //! real GPU).
 //!
-//! K1 = launch-time-code-as-data-l2-warm (`kernel_opt`, the GOAT lead)
-//! K2 = dry-pass-icache-warm-before-real (`kernel_opt`)
-//! K3 = speculative-expert-prefetch-prev-step-routing (`kernel_opt`)
+//! K1 = launch-time-code-as-data-l2-warm (kernel_opt, the GOAT lead)
+//! K2 = dry-pass-icache-warm-before-real (kernel_opt)
+//! K3 = speculative-expert-prefetch-prev-step-routing (kernel_opt)
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Shared mock: a kernel's text as LINEs; a mock L2 keyed by (line, priority)
@@ -24,7 +24,7 @@ const ICACHE_WINDOW_LINES: usize = 4; // the launch prefetch window (mock ~64 KB
 
 #[derive(Default)]
 struct MockL2 {
-    /// lines pinned `evict_last` (the warm pass's policy).
+    /// lines pinned evict_last (the warm pass's policy).
     pinned: std::collections::BTreeSet<usize>,
     /// lines held normal-priority (evicted by inter-layer streams).
     normal: std::collections::BTreeSet<usize>,
@@ -32,7 +32,7 @@ struct MockL2 {
 
 impl MockL2 {
     /// The inter-layer stream: normal-priority bytes from the layers in
-    /// between wash unpinned lines out. Pinned (`evict_last`) lines survive.
+    /// between wash unpinned lines out. Pinned (evict_last) lines survive.
     fn stream_other_layers(&mut self) {
         self.normal.clear();
     }
@@ -389,7 +389,7 @@ impl ExpertPrefetcher {
         }
         let mut order: Vec<usize> = (0..EXPERTS).collect();
         order.sort_by_key(|&e| (std::cmp::Reverse(hist[e]), e));
-        let mut picked = Vec::with_capacity(order.len());
+        let mut picked = Vec::new();
         let mut used = 0;
         for &e in &order {
             if used + PACK_UNITS > self.budget_units {
@@ -405,11 +405,10 @@ impl ExpertPrefetcher {
             picked.push(e);
             used += PACK_UNITS;
         }
-        picked.shrink_to_fit();
         picked
     }
 
-    /// The `MoE` phase streams its packs: bytes not in L2 are fetched.
+    /// The MoE phase streams its packs: bytes not in L2 are fetched.
     fn moe_phase_fetch(&self, selected: &[usize]) -> usize {
         selected
             .iter()

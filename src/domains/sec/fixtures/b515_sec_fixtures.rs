@@ -12,27 +12,27 @@
 //! (both exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's report name starts f515):
-//! - `f515_r5a`  the strictly-inside uniform arm — the +1/2 shift keeps
+//! - f515_r5a  the strictly-inside uniform arm — the +1/2 shift keeps
 //!   EVERY 23-bit hash's uniform strictly inside (0, 1) with the
 //!   endpoint hashes (0 and full-scale) finite through the Gumbel
 //!   transform; the no-shift zero and the wrong-divisor past-1 NaN are
 //!   caught; the shared-noise poison demonstrated (one +inf hijacks the
 //!   sampled argmax AND the speculative tree pick); the anti-regime arm
 //!   where an endpoint-finite transform gains nothing from the shift.
-//! - `f515_r12a` the loopback-exemption arm — the six truth-table rows
+//! - f515_r12a the loopback-exemption arm — the six truth-table rows
 //!   pinned exactly (strict removes exactly the loopback exemption),
 //!   the strict-without-provisioning broken shape (the unprovisioned
 //!   local client's 401), the provisioning repair (the env export)
 //!   making the same client pass, and the default-off posture asserted
 //!   NOT a finding.
-//! - `f515_r19a` the timing-oracle arm — the hit/miss delta made
+//! - f515_r19a the timing-oracle arm — the hit/miss delta made
 //!   observable, the off-lane refusal carrying NO shape, the opt-in
 //!   admitted, the KEY-BLINDNESS pinned (the gate identical with and
 //!   without a key), and the unkeyed wildcard-bind posture flagged
 //!   while the keyed and narrow-bind boots are not.
-//! - `f515_r22a` the noop-option arm — the closed-set parse refusing an
+//! - f515_r22a the noop-option arm — the closed-set parse refusing an
 //!   unknown spelling by name, the bind refusing the declared-value
-//!   mismatch by name, the planted `unknown_mode` arm, the
+//!   mismatch by name, the planted unknown_mode arm, the
 //!   tolerated-unread module disclosed at load, and the naive
 //!   accepted-and-ignored shape demonstrated as the defect.
 

@@ -13,7 +13,7 @@
 //!     the declared adaptive scale rule evaluates both candidate
 //!     divisors per block, picks strictly-lower block MAE, ties keep the
 //!     legacy rule, and the warp-quad form is uniform across lanes.
-//! F3 (S3 face, `gpu_77` per-pair specials fallback): the paired
+//! F3 (S3 face, gpu_77 per-pair specials fallback): the paired
 //!     placement decode stays exhaustive over all 256 codes — either
 //!     lane a special routes the pair through the exact decoder; both
 //!     arms agree bit-for-bit everywhere.
@@ -115,7 +115,7 @@ impl Pool {
     }
 
     /// the charged holder drops: the bytes transfer to the cache's own
-    /// counted spare (`orphan_bytes`) — never off the books.
+    /// counted spare (orphan_bytes) — never off the books.
     fn charged_holder_dropped(&mut self, page_idx: usize) -> usize {
         let page = &mut self.pages[page_idx];
         page.owner = 0;

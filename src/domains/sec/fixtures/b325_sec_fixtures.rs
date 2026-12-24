@@ -25,8 +25,8 @@
 //! Arms:
 //! - R1 `arc-refcount-across-raw-boundary` (DropLeak):
 //!   (a) the mixed-regime bug: the borrowed handout (increment) and the
-//!   consuming path (`from_raw`) collapse into one fn and the consume is
-//!   forgotten — each call nets +1 standing (increment +1, `from_raw`'s
+//!   consuming path (from_raw) collapse into one fn and the consume is
+//!   forgotten — each call nets +1 standing (increment +1, from_raw's
 //!   own handle −1, forget cancels the consume); after 3 calls the
 //!   strong count reads 5 over the 1-reference base (the standing leak,
 //!   read deterministically through `Arc::strong_count`); (b) the fixed
@@ -55,7 +55,7 @@
 //!   slot: the caller reads the field the callee never wrote and gets
 //!   the poison sentinel while the status line says ok — the UB stand-in
 //!   is a deterministic garbage read, structurally; (b) the fixed
-//!   `ManuallyDrop` contract at a full-write site: every field written
+//!   ManuallyDrop contract at a full-write site: every field written
 //!   exactly once (a per-field write counter asserts 1) and a set-twice
 //!   is VISIBLE (the counter reads 2 and the arm flags it — the
 //!   single-writer violation the contract makes detectable); (c) the
@@ -71,7 +71,7 @@
 //!   graceful fallback (an empty buffer) is the spoken contract; (c) the
 //!   happy path: the guarded handler renders normally; (d) the
 //!   payload-hygiene arm: a failing handler payload is dropped (and
-//!   leaked-payload dropped again) exactly per the `drop_catching_panic`
+//!   leaked-payload dropped again) exactly per the drop_catching_panic
 //!   discipline — the observed-drop counter reads 2 for the
 //!   double-failing payload path.
 
@@ -86,9 +86,9 @@ use std::sync::{Arc, Mutex};
 struct InstinctWaker;
 
 /// THE BUG (the corpus buggy arm, executed): the borrowed handout
-/// (increment) and the consuming path (`from_raw`) collapse into one fn,
+/// (increment) and the consuming path (from_raw) collapse into one fn,
 /// and the consume is FORGOTTEN — the count is over-handed (+1 explicit
-/// increment, +1 `from_raw`'s own handle) and never retired (forget
+/// increment, +1 from_raw's own handle) and never retired (forget
 /// blocks the drop).
 unsafe fn clone_waker_buggy(ptr: *const InstinctWaker) {
     Arc::increment_strong_count(ptr);
@@ -263,8 +263,9 @@ fn r2() {
                     None
                 }
                 State::Set(_) => {
-                    let State::Set(old) = std::mem::replace(&mut *s, State::Set(id)) else {
-                        unreachable!()
+                    let old = match std::mem::replace(&mut *s, State::Set(id)) {
+                        State::Set(old) => old,
+                        _ => unreachable!(),
                     };
                     Some((old, "Wake"))
                 }
@@ -286,8 +287,9 @@ fn r2() {
             let mut s = state.lock().expect("state");
             match &*s {
                 State::Set(_) => {
-                    let State::Set(old) = std::mem::replace(&mut *s, State::Empty) else {
-                        unreachable!()
+                    let old = match std::mem::replace(&mut *s, State::Empty) {
+                        State::Set(old) => old,
+                        _ => unreachable!(),
                     };
                     Some(old)
                 }
@@ -533,7 +535,7 @@ fn r4() {
     );
 }
 
-/// The payload-hygiene arm: the `drop_catching_panic` discipline — a
+/// The payload-hygiene arm: the drop_catching_panic discipline — a
 /// failing payload is dropped; a payload whose OWN drop fails is dropped
 /// again and then forgotten (the leak is the bounded, deliberate end
 /// state). Observed through a drop counter.
@@ -609,7 +611,8 @@ fn install_quiet_hook() {
             .unwrap_or("non-str payload");
         let loc = info
             .location()
-            .map_or_else(|| "?".to_string(), |l| format!("{}:{}", l.file(), l.line()));
+            .map(|l| format!("{}:{}", l.file(), l.line()))
+            .unwrap_or_else(|| "?".to_string());
         eprintln!("[b325 controlled] {msg} ({loc})");
     }));
 }

@@ -13,7 +13,7 @@ pub fn entries() -> Vec<PerfRule> {
         rule_id: "ephemeral-side-request-must-not-evict-hot-session".to_string(),
         name: "Bypass hot-session cache replacement on a short unrelated miss. Admit reusable media only within both spare slot and byte budgets.".to_string(),
         category: "caching".to_string(),
-        buggy_code: r"// Every miss enters replacement. A short title request can
+        buggy_code: r#"// Every miss enters replacement. A short title request can
 // discard a long interactive prefix. A free slot alone cannot
 // protect the prefix when admission also enforces a byte limit.
 fn serve(pool: &mut Pool, request: Request) -> Response {
@@ -23,8 +23,8 @@ fn serve(pool: &mut Pool, request: Request) -> Response {
     pool.make_room(request.bytes());
     pool.run_resident(request)
 }
-".to_string(),
-        fixed_code: r"// Under the pool's existing exclusive owner, route direct hits,
+"#.to_string(),
+        fixed_code: r#"// Under the pool's existing exclusive owner, route direct hits,
 // checkpoint rewinds and forks before deciding how to handle a miss.
 fn serve(pool: &mut Pool, request: Request) -> Response {
     if let Some(path) = pool.reusable_path(&request) {
@@ -46,7 +46,7 @@ fn serve(pool: &mut Pool, request: Request) -> Response {
     pool.make_room(request.bytes());
     pool.run_resident(request)
 }
-".to_string(),
+"#.to_string(),
         context_notes: Some("Grade B, suggestion only. NotBenchable-by-domain. Measure the next long turn's prefix reuse and first-token latency in a mixed workload. A side request must still run with separately bounded scratch. Use the longest live prefix already collected by lookup. Tune both absolute cutoffs to the workload. The relative comparison avoids overflow. Under one owner reserve a free slot and sufficient uncommitted bytes together. Reservation failure must leave all residents intact. A media session can benefit from immediate reuse, but the pinned source's free-slot check alone can still enter byte-driven eviction. This admission decision precedes victim selection (entries_20 and entries_129). It complements the protected tracker in entries_133 and the restoring-consumer test in entries_27. Avoid bypass when short requests carry substantial future reuse.".to_string()),
         #[cfg(feature = "rust_perf_bench")]
         bench_spec: None,

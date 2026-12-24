@@ -1,5 +1,5 @@
-//! Batch 436 (nominal) `rust_perf` fixture preflight — the llm.asm 05-ebpf-jev
-//! eBPF-LSM egress gate, `rust_perf` member (Plan 429 / Research 461,
+//! Batch 436 (nominal) rust_perf fixture preflight — the llm.asm 05-ebpf-jev
+//! eBPF-LSM egress gate, rust_perf member (Plan 429 / Research 461,
 //! alesha-pro/llm.asm @ 677cd6c893ae884842c21d3776f44d4b0663148d, tip == pin
 //! at authoring, MIT). ORIGINAL Rust synthesis — the law transcribed from the
 //! pin's own lookup (`bpf/ebpf_jev_common.h:59-61,81-82`), never upstream
@@ -52,7 +52,7 @@ fn sigmoid(x: f64) -> f64 {
     1.0 / (1.0 + (-x).exp())
 }
 
-/// The deployed temperature (`ml/out/eval_metrics.json:21`).
+/// The deployed temperature (ml/out/eval_metrics.json:21).
 const T_DEPLOYED: f64 = 0.604_342_161_813_290_8;
 
 /// The reference table (ml/evaluate.py:17-19): rint(255·σ(k/(8t))), k = -128..127.
@@ -103,7 +103,7 @@ const fn sigmoid_q16(x: i64) -> i64 {
     }
 }
 
-/// The deployed temperature as an integer ratio: t = 604342 / `1_000_000`.
+/// The deployed temperature as an integer ratio: t = 604342 / 1_000_000.
 const T_NUM: i64 = 604_342;
 const T_DEN: i64 = 1_000_000;
 
@@ -127,7 +127,7 @@ const fn integer_lut() -> [u8; 256] {
 /// The per-call soft-float path (the rule's buggy half): the same math,
 /// evaluated on EVERY call instead of once per entry.
 fn sigmoid_softfloat_per_call(logit: i32) -> u8 {
-    let s = sigmoid_q16(axis_q16(i64::from(logit)));
+    let s = sigmoid_q16(axis_q16(logit as i64));
     ((s * 255 + ONE / 2) / ONE) as u8
 }
 

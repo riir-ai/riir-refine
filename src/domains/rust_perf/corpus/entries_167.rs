@@ -70,7 +70,7 @@ impl Store {
 }
 "#
             .to_string(),
-            fixed_code: r"// fixed_code: finish is the LAST thing run does to the job, so an
+            fixed_code: r#"// fixed_code: finish is the LAST thing run does to the job, so an
 // ended job detaches at DELETE — remove uncharges and unlists it AT
 // ONCE; a worker still returning from run frees it as before (the
 // late-free path unchanged). The reply no longer precedes the
@@ -116,7 +116,7 @@ impl Store {
         self.charged_bytes // no deleted-clip charge ever visible
     }
 }
-"
+"#
             .to_string(),
             context_notes: Some("GRADE: B+ decision content, suggestion-only NotBenchable-by-domain — the win metric is ACCOUNTING VISIBILITY (a deleted resource's bytes are invisible to every reader the moment the success reply lands), no latency axis the validator hosts; the dial9/Batch-136 annotation class. SOURCE: ashhart/tensorfold @ acd0b6eb \"server: uncharge a deleted video clip before DELETE replies\", Apache-2.0 — the commit body attributed verbatim: \"The videos cancel test failed under heavy -j32 load with 'expected 0, found 32'. The finished clip is 32 bytes. When DELETE arrived after the job's finish but before the worker relocked the store on its way out of run, remove took no branch: it only marked the job deleted and replied 204, and the worker uncharged the bytes later. A stats read, or a create that needed the room, could see the deleted clip still charged.\" + the fix half: \"finish is the last thing run does to the job, so an ended job can be detached at DELETE. remove now uncharges and unlists it at once, and a worker still returning from run frees it as before.\" + the test discipline: \"A store test reopens that window deterministically (it fails without the fix with the same 'expected 0, found 32'), and a server test repeats complete-then-DELETE 64 times checking no bytes stay charged.\" THE LAW: (a) THE REPLY IS A CONTRACT ON VISIBLE STATE — a success reply (204) asserts the accounting a subsequent reader (stats, an admission needing room) will see; any release the reply still owes is a lie with a deterministic reproducer; (b) SETTLE-AT-THE-REQUEST-SITE — the ended-job detach uncharges and unlists in the SAME critical section that answers the request, never on a later worker-exit path (the late path stays for jobs still running — the branch structure preserved, not deleted); (c) THE ORDERING HALF IS THE DETACH RULE — \"finish is the last thing run does to the job\" is what licenses detaching an ended job at DELETE: once the terminal state is reached, custody of the accounting moves to whichever lock holder arrives first; (d) THE WINDOW TEST IS DETERMINISTIC — reopen the exact interleaving (finish → DELETE-before-worker-relock) and assert the post-reply charge is zero, 64× repeated. REGIME: job/object stores with caller-visible accounting (bytes/token/memory charged per resource), DELETE/evict/cancel handlers replying before cleanup, quota admission reading the same ledger, dashboards reading charged totals. ANTI-REGIMES: eventually-consistent ledgers whose readers are TOLD the lag (the contract is disclosed, not lied); resources freed without any accounting surface (nothing to settle); release-vs-QUIESCE ordering under failure (B465 creator-election / entries_129 never-release-inflight own WHEN-custody under failure/timeout — THIS the success-path reply ordering, compose both directions); entries_58 reserve-then-commit-capacity-accounting owns the ALLOCATION side (reserve before work; THIS the RELEASE side before the reply — the two poles of one ledger, compose). UPSTREAM: the source's own landed fix at the pin — decision content. Fixture: fixtures/b519_perf_fixtures.rs f519_rp1 (the trap: remove replies 204 with the bytes still charged and the stats reader sees them; the fixed detach uncharges at the request site; the worker-still-returning branch frees in finish; the deterministic window arm repeats the interleaving and asserts zero). Plan 495 / Batch 519 (the 12-14 delta-sweep staged pool).".to_string()),
             #[cfg(feature = "rust_perf_bench")]
@@ -130,7 +130,7 @@ impl Store {
             rule_id: "position-independent-single-row-projection-memo".to_string(),
             name: "Memo position-independent projections by full token id".to_string(),
             category: "caching".to_string(),
-            buggy_code: r"// buggy_code: block 0's one-row qkv/zba projections recompute on
+            buggy_code: r#"// buggy_code: block 0's one-row qkv/zba projections recompute on
 // every decode step even though the input IS the token id — the same
 // id at a different position recomputes identical bits. Worse: the
 // memo (when someone adds one) is kept armed under a kernel-override
@@ -158,7 +158,7 @@ impl ProjKernel {
 fn decode_step(k: &ProjKernel, tok: &TokenId, _pos: usize) -> [f32; 8] {
     k.project(tok) // recompute; the memo case is absent
 }
-"
+"#
             .to_string(),
             fixed_code: r#"// fixed_code: a bounded full-id-tagged memo (≤ 512 rows) with the
 // BIT-STABILITY ADMISSION: installing it is REFUSED while a mid-run
@@ -228,7 +228,7 @@ fn decode_step(k: &ProjKernel, tok: &TokenId, _pos: usize, memo: &mut Memo) -> [
             rule_id: "visibility-gated-skip-preserves-its-change-flags".to_string(),
             name: "Visibility-gated skips must consume change flags first".to_string(),
             category: "complexity".to_string(),
-            buggy_code: r"// buggy_code: the layout update filters cameras by sprite-visibility
+            buggy_code: r#"// buggy_code: the layout update filters cameras by sprite-visibility
 // class BEFORE checking the change flags. With every entity off
 // screen (or on the first frame before visibility runs) no camera
 // passes the filter — the change flags are never consumed, and once
@@ -263,9 +263,9 @@ fn update_layout_buggy(cameras: &[Camera], text: &mut Text2d, frame: &mut Frame)
     }
     let _ = frame;
 }
-"
+"#
             .to_string(),
-            fixed_code: r"// fixed_code: the change flags are consumed BEFORE (independent of)
+            fixed_code: r#"// fixed_code: the change flags are consumed BEFORE (independent of)
 // the visibility filter — a skipped frame's dirty state survives the
 // skip, so re-visible output updates on the first visible frame. The
 // filter still skips the WORK; only the signal is frame-independent.
@@ -307,7 +307,7 @@ impl Text2d {
         self.text.push('\u{2713}'); // the layout pass happened
     }
 }
-"
+"#
             .to_string(),
             context_notes: Some("GRADE: B decision content, suggestion-only NotBenchable-by-domain — the win metric is CORRECTNESS of a skip path (re-visible output updates; an off-screen grow becomes visible), no latency axis the validator hosts; the dial9/Batch-136 annotation class. SOURCE: bevyengine/bevy @ dd2c413 \"Fix Text2d not updating when off screen (#26969)\" (fixes #26968), MIT OR Apache-2.0 — the commit body attributed verbatim: \"When all Sprite and Text2d entities are off screen (or hidden, or on the first frame before CheckVisibility runs), VisibleEntities on the camera contains no Sprite visibility-class entities. update_text2d_layout filtered cameras using !visible_entities.get(TypeId::of::<Sprite>()).is_empty(), yielding no target scale factor and skipping layout before checking single-frame change flags like text2d.is_changed(), bounds.is_changed(), or hinting.is_changed(). Once the frame ended, those change ticks were lost, so moving the Text2d back on screen left it permanently displaying stale text (and off-screen text that grew wide enough to enter the frustum could never update its Aabb to become visible).\" THE LAW: (a) THE SIGNAL OUTLIVES THE FILTER — a visibility-gated skip may skip the WORK but must consume (or durably carry) the change signal BEFORE the filter: change ticks are frame-scoped, so a skipped tick's dirty state evaporates at frame end and the re-visible consumer never learns it changed; (b) THE ONE-WAY STALENESS IS THE FAILURE SHAPE — the bug is not a wrong frame, it is a PERMANENT one: the flag-less path can never catch up (re-visible text stays stale forever; the newly-visible Aabb never recomputes), so any test must exercise the re-entry transition, not one skipped frame; (c) THE FIRST-FRAME HOLE IS THE SAME CLASS — visibility itself is uninitialized on the first frame (CheckVisibility has not run); a filter keyed on visibility classes silently skips frame one too — the signal-first order covers both holes with one rule; (d) THE SKIP STAYS — the fix keeps the visibility gate on the work (the perf win is real); only the signal read moves out from under it. REGIME: frame/tick schedulers with visibility or activity gating (render-adjacent layout passes, ECS systems filtered by visibility classes, UI update passes keyed on window exposure, any skip keyed on a predicate computed LATER than the change flags). ANTI-REGIMES: skips whose predicate is computed from state that does not expire (a config flag read every frame — the skip cannot lose a signal); work with no dirty-state semantics (recompute is idempotent and cheap — no catch-up contract to break); deferred-work queues that PERSIST the signal themselves (the queue IS the durable carry — compose: the rule binds where no queue exists). UPSTREAM: merged in bevy main at the pin — decision content, never a PR. Fixture: fixtures/b519_perf_fixtures.rs f519_rp3 (the trap: all cameras empty → the buggy filter returns, the frame ends, the tick is lost, re-entry never updates; the fixed order consumes the flag first — the pending marker survives the off-screen frames and the first visible frame lays out; the first-frame arm (visibility uninitialized) updates too; the skip-stays arm proves visible idle frames do no layout work). Plan 495 / Batch 519.".to_string()),
             #[cfg(feature = "rust_perf_bench")]

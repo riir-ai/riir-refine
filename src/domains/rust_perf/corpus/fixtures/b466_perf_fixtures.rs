@@ -1,4 +1,4 @@
-//! Batch 466 `rust_perf` fixture preflight — the vLLM KV-offload distill
+//! Batch 466 rust_perf fixture preflight — the vLLM KV-offload distill
 //! pool's Batch 6 (Plan 445; Research 478). Source: vllm-project/vllm @
 //! `a43016526` (the verdict pin — T0 re-clone 2026-12-08: the live tip
 //! has MOVED to `890899c7` (3 commits) and ZERO of them touch the
@@ -12,7 +12,7 @@
 //! Lane B B− first tranche — the step-scoped exclusion region (R6), the
 //! transient source's single-shot store (R7), the state checkpoint's
 //! single-position announcement (R8), and the store boundary at the GPU
-//! cache's commit boundary (R9). ALL suggestion-only `NotBenchable` — no
+//! cache's commit boundary (R9). ALL suggestion-only NotBenchable — no
 //! GOAT cell owed by grade.
 //!
 //! Original plain-Rust synthesis — every LAW re-authored as a neutral
@@ -23,93 +23,93 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `store-threshold-counts-once-per-request`):
-//! - `f466_r1a` THE ONCE-PER-REQUEST COUNT: a retry re-offer admits the
+//! - f466_r1a THE ONCE-PER-REQUEST COUNT: a retry re-offer admits the
 //!   already-at-threshold key and does NOT count the still-under key's
 //!   skip again (one skip per key per request).
-//! - `f466_r1b` THE PREEMPTION RE-OFFER: restart-from-chunk-0 re-offers
+//! - f466_r1b THE PREEMPTION RE-OFFER: restart-from-chunk-0 re-offers
 //!   move nothing; another request's offer still counts.
-//! - `f466_r1c` THE REUSED ID: a NEW request context reusing a finished
+//! - f466_r1c THE REUSED ID: a NEW request context reusing a finished
 //!   request's id counts again (the counted set is per-context).
-//! - `f466_r1d` THE TAMPER: the count-every-offer form lets ONE request
+//! - f466_r1d THE TAMPER: the count-every-offer form lets ONE request
 //!   self-admit its own key past the threshold via retries.
 //!
 //! Arms (R2 `expedited-load-own-channel-not-queue-jump`):
-//! - `f466_r2a` THE OWN CHANNEL: an expedited submit lands in its own
+//! - f466_r2a THE OWN CHANNEL: an expedited submit lands in its own
 //!   queue; the regular queue's FIFO order is untouched.
-//! - `f466_r2b` BOTH CLASSES PROGRESS: under sustained expedited traffic
+//! - f466_r2b BOTH CLASSES PROGRESS: under sustained expedited traffic
 //!   the regular load completes within a bounded poll count.
-//! - `f466_r2c` LIFECYCLE COVERAGE: poll drains all three channels
+//! - f466_r2c LIFECYCLE COVERAGE: poll drains all three channels
 //!   (nothing submitted is left behind).
-//! - `f466_r2d` THE TAMPER: the queue-jump form regresses the regular
+//! - f466_r2d THE TAMPER: the queue-jump form regresses the regular
 //!   load's head-of-line position past the bound (starvation).
 //!
 //! Arms (R3 `partial-batch-keeps-loaded-prefix-reports-succeeded-count`):
-//! - `f466_r3a` THE PREFIX REPORT: the last block corrupt — the job fails,
+//! - f466_r3a THE PREFIX REPORT: the last block corrupt — the job fails,
 //!   reports the two loaded keys, and they stay in the primary tier.
-//! - `f466_r3b` THE PROMOTION KEEPS IT: the manager splits kept-vs-failed
+//! - f466_r3b THE PROMOTION KEEPS IT: the manager splits kept-vs-failed
 //!   off the report; only the failed tail recomputes.
-//! - `f466_r3c` THE EMPTY PREFIX: the FIRST block bad — nothing kept, the
+//! - f466_r3c THE EMPTY PREFIX: the FIRST block bad — nothing kept, the
 //!   honest None report.
-//! - `f466_r3d` THE TAMPER: the all-or-nothing form recomputes every good
+//! - f466_r3d THE TAMPER: the all-or-nothing form recomputes every good
 //!   block (work discarded).
 //!
 //! Arms (R4 `slot-registration-chunked-at-driver-limit-worth-it-gate`):
-//! - `f466_r4a` THE CAP CHUNKS: a region past the cap registers in
+//! - f466_r4a THE CAP CHUNKS: a region past the cap registers in
 //!   row-aligned chunks, none straddling a row.
-//! - `f466_r4b` THE WORTH-IT GATE: savings over the floor take the slot
+//! - f466_r4b THE WORTH-IT GATE: savings over the floor take the slot
 //!   path; savings under it keep ONE whole-region call.
-//! - `f466_r4c` THE ROLLBACK: a failed chunk unregisters the ones before
+//! - f466_r4c THE ROLLBACK: a failed chunk unregisters the ones before
 //!   it — nothing partly pinned.
-//! - `f466_r4d` THE TAMPER: the whole-region form is refused by the cap —
+//! - f466_r4d THE TAMPER: the whole-region form is refused by the cap —
 //!   nothing pins at all.
 //!
 //! Arms (R5 `orphan-inflight-lookup-retained-until-drained-store-drops`):
-//! - `f466_r5a` THE RETAIN + SHARE: a request ends mid-probe; the joiner
+//! - f466_r5a THE RETAIN + SHARE: a request ends mid-probe; the joiner
 //!   shares it — ONE backend probe total.
-//! - `f466_r5b` THE STORE DROPS: ground truth removes the orphan at once;
+//! - f466_r5b THE STORE DROPS: ground truth removes the orphan at once;
 //!   a later drain does not resurrect it.
-//! - `f466_r5c` THE DRAIN RESOLVES: the joiner reads the drained verdict.
-//! - `f466_r5d` THE TAMPER: cleanup-drops-the-probe makes the joiner pay a
+//! - f466_r5c THE DRAIN RESOLVES: the joiner reads the drained verdict.
+//! - f466_r5d THE TAMPER: cleanup-drops-the-probe makes the joiner pay a
 //!   second backend probe.
 //!
 //! Arms (R6 `step-scoped-exclusion-region`):
-//! - `f466_r6a` THE ONE-REGION CHAIN: lookup -> pin -> store inside one
+//! - f466_r6a THE ONE-REGION CHAIN: lookup -> pin -> store inside one
 //!   region; the region closes at the step's end.
-//! - `f466_r6b` THE POLL BLOCKED MID-STEP: the tier-poll thread cannot
+//! - f466_r6b THE POLL BLOCKED MID-STEP: the tier-poll thread cannot
 //!   evict between the hooks — the pin's premise holds.
-//! - `f466_r6c` THE SHORT HOOK + STALE-OPEN RECOVERY: an out-of-step hook
+//! - f466_r6c THE SHORT HOOK + STALE-OPEN RECOVERY: an out-of-step hook
 //!   opens/closes around itself; a raised step's leftover region is
 //!   recovered, never deadlocked on.
-//! - `f466_r6d` THE TAMPER: per-hook release lets the evict through — the
+//! - f466_r6d THE TAMPER: per-hook release lets the evict through — the
 //!   pin lands on a stale premise.
 //!
 //! Arms (R7 `transient-source-store-single-shot`):
-//! - `f466_r7a` THE SINGLE SHOT: a declined hand-off key is recorded as an
+//! - f466_r7a THE SINGLE SHOT: a declined hand-off key is recorded as an
 //!   allocation failure and never re-offered.
-//! - `f466_r7b` THE PARTIAL STORE: the admitted key keeps; the leftover is
+//! - f466_r7b THE PARTIAL STORE: the admitted key keeps; the leftover is
 //!   the recorded loss.
-//! - `f466_r7c` THE DURABLE CONTRAST: a declined durable key re-offers on
+//! - f466_r7c THE DURABLE CONTRAST: a declined durable key re-offers on
 //!   the next step; the metric counts the attempts.
-//! - `f466_r7d` THE TAMPER: re-offering the transient key reads the freed
+//! - f466_r7d THE TAMPER: re-offering the transient key reads the freed
 //!   source.
 //!
 //! Arms (R8 `state-checkpoint-announces-single-position`):
-//! - `f466_r8a` THE SINGLE POSITION: a 4-hash recurrent chunk announces
+//! - f466_r8a THE SINGLE POSITION: a 4-hash recurrent chunk announces
 //!   [last], chained to its predecessor, no tokens.
-//! - `f466_r8b` THE CONSUMER ALIGNS: the announced position resumes; the
+//! - f466_r8b THE CONSUMER ALIGNS: the announced position resumes; the
 //!   unannounced ones are not offered.
-//! - `f466_r8c` THE ATTENTION CONTRAST: a non-recurrent chunk announces
+//! - f466_r8c THE ATTENTION CONTRAST: a non-recurrent chunk announces
 //!   its full hash list (per-hash resumable).
-//! - `f466_r8d` THE TAMPER: the range announcement sends the consumer to a
+//! - f466_r8d THE TAMPER: the range announcement sends the consumer to a
 //!   position no state covers.
 //!
 //! Arms (R9 `store-excludes-undecided-final-sample-block`):
-//! - `f466_r9a` THE FINAL SLOT EXCLUDED: at the decode boundary the block
+//! - f466_r9a THE FINAL SLOT EXCLUDED: at the decode boundary the block
 //!   ending on the sampled slot is refused; the one under it stores.
-//! - `f466_r9b` THE MID-PREFILL DEATH: only computed prompt blocks store.
-//! - `f466_r9c` THE PREFILL-COMMITTED CONTRAST: a fully computed prompt
+//! - f466_r9b THE MID-PREFILL DEATH: only computed prompt blocks store.
+//! - f466_r9c THE PREFILL-COMMITTED CONTRAST: a fully computed prompt
 //!   stores its last block.
-//! - `f466_r9d` THE TAMPER: the `num_tokens` boundary publishes the
+//! - f466_r9d THE TAMPER: the num_tokens boundary publishes the
 //!   unwritten slot — a later load reads it (corruption).
 
 #![allow(dead_code)]
@@ -374,19 +374,22 @@ struct LookupManager {
 
 impl LookupManager {
     fn lookup(&mut self, key: u64, req: &'static str) -> Verdict {
-        if let Some(p) = self.state.get_mut(&key) {
-            p.ids.push(req);
-            p.result.clone().unwrap_or(Verdict::Pending)
-        } else {
-            self.backend_probes += 1;
-            self.state.insert(
-                key,
-                Probe {
-                    ids: vec![req],
-                    result: None,
-                },
-            );
-            Verdict::Pending
+        match self.state.get_mut(&key) {
+            Some(p) => {
+                p.ids.push(req);
+                p.result.clone().unwrap_or(Verdict::Pending)
+            }
+            None => {
+                self.backend_probes += 1;
+                self.state.insert(
+                    key,
+                    Probe {
+                        ids: vec![req],
+                        result: None,
+                    },
+                );
+                Verdict::Pending
+            }
         }
     }
     fn cleanup(&mut self, key: u64, req: &'static str) {
@@ -631,10 +634,10 @@ fn f466_r1a_retry_reoffer_never_recounts_the_skip() {
 fn f466_r1b_preemption_reoffer_moves_nothing_other_requests_still_count() {
     let mut t = ThresholdTracker::new(2);
     let mut ctx = BTreeSet::new();
-    assert_eq!(t.prepare_fixed(&[11], &mut ctx), [] as [u64; 0]);
+    assert!(t.prepare_fixed(&[11], &mut ctx).is_empty());
     assert_eq!(t.skipped, 1);
     // Preempted: restarts from chunk 0, re-offers through the same ctx.
-    assert_eq!(t.prepare_fixed(&[11], &mut ctx), [] as [u64; 0]);
+    assert!(t.prepare_fixed(&[11], &mut ctx).is_empty());
     assert_eq!(t.skipped, 1, "re-offer after preemption is not a skip");
     assert_eq!(t.counts[&11], 1, "re-offer after preemption is not a count");
     // Another request's offer still counts.
@@ -648,7 +651,7 @@ fn f466_r1b_preemption_reoffer_moves_nothing_other_requests_still_count() {
 fn f466_r1c_reused_request_id_counts_again() {
     let mut t = ThresholdTracker::new(2);
     let mut ctx_a = BTreeSet::new();
-    assert_eq!(t.prepare_fixed(&[13], &mut ctx_a), [] as [u64; 0]);
+    assert!(t.prepare_fixed(&[13], &mut ctx_a).is_empty());
     // A NEW request reuses the finished request's id: fresh context.
     let mut ctx_b = BTreeSet::new();
     let out = t.prepare_fixed(&[13], &mut ctx_b);

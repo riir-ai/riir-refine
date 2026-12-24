@@ -404,7 +404,6 @@ fn format_string_literals(tokens: &str) -> Vec<String> {
             break;
         }
     }
-    out.shrink_to_fit();
     out
 }
 

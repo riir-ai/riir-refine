@@ -1,4 +1,4 @@
-//! Batch 497 `kernel_opt` fixture preflight — the fusion reuse-admission
+//! Batch 497 kernel_opt fixture preflight — the fusion reuse-admission
 //! slice (Plan 474). Source: ggml-org/llama.cpp @ `5feeada592b0` (#34163,
 //! the CUDA guard) + `a420321aa41a6` (#34108, the Metal guard), MIT; the
 //! T0 clones `.raw/b497-*` 2026-12-12, both commits verified merged into
@@ -22,8 +22,8 @@
 //! The faces (count-neutral, their OWNERS' files) carry no fixture
 //! arms of their own — the argmax all-neg-inf atom, the
 //! no-shared-input-no-barrier overlap atom and the estimator
-//! NaN-exclusion atom are note edits on `entries_gpu_149`,
-//! `entries_gpu_111` and sec `entries_04`.
+//! NaN-exclusion atom are note edits on entries_gpu_149,
+//! entries_gpu_111 and sec entries_04.
 //!
 //! Compiled AND executed BEFORE entry:
 //! `rustc --edition 2021 --test b497_fixtures.rs`
@@ -353,7 +353,7 @@ const INPUTS: [f32; 1] = [2.0];
 
 // ── arms ────────────────────────────────────────────────────────────
 
-/// `f497_r1a` THE REFUSAL BATTERY: the clean chain is admitted; every
+/// f497_r1a THE REFUSAL BATTERY: the clean chain is admitted; every
 /// reuse shape refuses BY NAME — mul(a, a), a rope factor sourced from
 /// the chain, an external second consumer.
 #[test]
@@ -380,7 +380,7 @@ fn f497_r1a_refusal_battery() {
     );
 }
 
-/// `f497_r1b` THE NEVER-WRITTEN DEMONSTRATOR: the unguarded admission
+/// f497_r1b THE NEVER-WRITTEN DEMONSTRATOR: the unguarded admission
 /// executes the fused kernel, whose second consumer reads a buffer the
 /// kernel never wrote — the read returns the allocation's stale content
 /// (None → the model's stand-in for garbage), silently wrong against
@@ -412,7 +412,7 @@ fn f497_r1b_never_written_demonstrator() {
     assert!(admit_guarded(&g, &c).is_err());
 }
 
-/// `f497_r1c` THE USE-COUNT SEMANTICS: uses are counted per consuming SRC
+/// f497_r1c THE USE-COUNT SEMANTICS: uses are counted per consuming SRC
 /// SLOT, so mul(a, a) is two uses of `a` — the count guard alone would
 /// catch it, and the identity arm catches it first with a typed name.
 #[test]
@@ -433,7 +433,7 @@ fn f497_r1c_use_count_edge_semantics() {
     assert_eq!(g.use_count(2), 1);
 }
 
-/// `f497_r1d` THE PLANTED CONTROL: an admitted chain is value-preserving —
+/// f497_r1d THE PLANTED CONTROL: an admitted chain is value-preserving —
 /// the fused execution (only the last node stored) produces the same
 /// stored value as the unfused reference.
 #[test]

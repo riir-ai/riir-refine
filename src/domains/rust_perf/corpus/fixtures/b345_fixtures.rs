@@ -1,8 +1,8 @@
-//! Batch 345 fixture laws — the `LocalSR` distill (the measurement-honesty
+//! Batch 345 fixture laws — the LocalSR distill (the measurement-honesty
 //! pair + the slow-consumer pair + the download-integrity pair) as ONE
 //! standalone file.
 //!
-//! ORIGINAL plain-Rust reproductions — zero `LocalSR` code pasted (the source
+//! ORIGINAL plain-Rust reproductions — zero LocalSR code pasted (the source
 //! is MIT; the fixtures are original syntheses of the laws; the Tauri/torch
 //! surfaces are modeled as data, never called). Compiled AND executed BEFORE
 //! entry: `rustc --edition 2021 --test b345_fixtures.rs` (the
@@ -140,7 +140,7 @@ fn f1_warmup_settles_on_consecutive_low_cv_not_fixed_count() {
     // a workload that settles only late: the first 6 samples are bimodal,
     // the rest steady. A fixed-count warmup would measure inside the noise.
     let mut samples = vec![100.0, 210.0, 95.0, 215.0, 98.0, 205.0];
-    samples.extend(std::iter::repeat_n(100.0, 20));
+    samples.extend(std::iter::repeat(100.0).take(20));
     let verdict = bench_fixed(&samples, false);
     assert!(
         matches!(verdict, Verdict::Stable { .. }),
@@ -524,7 +524,8 @@ impl Gate {
     /// sampled; the last item force-forwards.
     fn should_forward(&mut self, event: &Event, now_ms: u64, is_last: bool) -> bool {
         match event {
-            Event::JobCompleted | Event::JobFailed | Event::TileStarted { .. } => true,
+            Event::JobCompleted | Event::JobFailed => true,
+            Event::TileStarted { .. } => true,
             Event::Progress { done, total } => {
                 let last = &mut self.last_progress_ms;
                 let interval = self.interval_ms;

@@ -152,7 +152,7 @@ fn chunk_bytes_for(weights: &[Tensor]) -> usize {
             rule_id: "encoder-constant-table-dedup-verifies-bytes".to_string(),
             name: "Dedupe encoder uniforms by hash-locate byte-verify, elide unchanged pushes".to_string(),
             category: "io".to_string(),
-            buggy_code: r"// buggy_code: every set writes the slot and marks dirty — the
+            buggy_code: r#"// buggy_code: every set writes the slot and marks dirty — the
 // encoder emits a push-constants packet per pass even when no
 // address changed; every uniform struct gets a fresh device
 // buffer write even when an identical struct was already
@@ -179,7 +179,7 @@ impl Encoder {
         off
     }
 }
-"
+"#
             .to_string(),
             fixed_code: r#"// fixed_code: slots elide until the FIRST push (pushed_once) and
 // only mark dirty on a real change; repeated uniform structs
@@ -279,7 +279,7 @@ impl Encoder {
             rule_id: "padded-extent-bound-checked-before-partition".to_string(),
             name: "Check the padded extent bound before partitioning".to_string(),
             category: "arithmetic".to_string(),
-            buggy_code: r"// buggy_code: the raw row count fits u32, so the partitioner
+            buggy_code: r#"// buggy_code: the raw row count fits u32, so the partitioner
 // computes tiles and shard endpoints in u32 — but the PADDED
 // total (rows rounded up to the 16-row tile alignment) can need
 // a 33rd bit: near maxInt(u32) the tile math wraps and the
@@ -307,7 +307,7 @@ fn assign_row_shards(rows: u32, world: usize) -> [u32; MAX_RANKS] {
     }
     out
 }
-"
+"#
             .to_string(),
             fixed_code: r#"// fixed_code: the PADDED bound is checked BEFORE partition
 // arithmetic — rows > maxInt(u32) - (align - 1) refuses TYPED

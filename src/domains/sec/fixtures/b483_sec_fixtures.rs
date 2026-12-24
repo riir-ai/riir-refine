@@ -9,28 +9,28 @@
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms:
-//! - `f483_r2a`  the compliant chain — every component owned by euid/root,
+//! - f483_r2a  the compliant chain — every component owned by euid/root,
 //!   nothing world- or group-writable, the symlink owned by euid: the
 //!   walk passes and the RESOLVED path is what loads (never the asked
 //!   path).
-//! - `f483_r2b`  a world-writable, non-sticky component: refused
+//! - f483_r2b  a world-writable, non-sticky component: refused
 //!   fail-closed; the override const is NOT set, so the load site
 //!   refuses.
-//! - `f483_r2c`  a symlink owned by another user inside a sticky
+//! - f483_r2c  a symlink owned by another user inside a sticky
 //!   directory: refused (the sticky-symlink law — the sticky dir itself
 //!   passes, the foreign-owned link does not).
-//! - `f483_r2d`  the 40-link hop cap trips on a 41-hop chain, and an
+//! - f483_r2d  the 40-link hop cap trips on a 41-hop chain, and an
 //!   uninspectable component (its metadata read errors) fails closed.
-//! - `f483_r5a`  verify-on-hit: a stored entry whose bytes' digest
+//! - f483_r5a  verify-on-hit: a stored entry whose bytes' digest
 //!   differs from the recorded digest counts as a MISS; the output dir
 //!   never receives the damaged bytes (the control: a good hit
 //!   restores; a missing entry is a miss, never an error).
-//! - `f483_r5b`  quarantine-not-delete: the damaged entry is MOVED into
+//! - f483_r5b  quarantine-not-delete: the damaged entry is MOVED into
 //!   the quarantine dir (present there, absent from the store), and
 //!   the build read path never resolves into quarantine (the
 //!   separation pinned — the bytes survive in quarantine, unreachable
 //!   through the reader's only entry).
-//! - `f483_r5c`  gc-by-age: quarantine entries older than the cutoff are
+//! - f483_r5c  gc-by-age: quarantine entries older than the cutoff are
 //!   drained, fresh ones kept (the real-mtime posture drains nothing
 //!   fresh; the scripted-age posture pins the law deterministically —
 //!   std cannot backdate an mtime).
@@ -41,7 +41,7 @@
 //! the hop cap and the uninspectable component are modeled as a path →
 //! node map the walk reads; euid is a PARAMETER (std has no geteuid —
 //! the source reads it via rustix/libc). The walk logic mirrors the
-//! corpus `fixed_code` check-for-check. The R5 arms run on the real
+//! corpus fixed_code check-for-check. The R5 arms run on the real
 //! filesystem under a pid-unique temp dir.
 #![allow(dead_code)]
 
@@ -61,7 +61,7 @@ mod r2 {
 
     /// The explicit override, pinned as a const so the model stays
     /// self-contained: the source arms on the exact literal
-    /// `FLINT_ALLOW_UNTRUSTED_BACKEND` (non-empty, not "0"). The bypass
+    /// FLINT_ALLOW_UNTRUSTED_BACKEND (non-empty, not "0"). The bypass
     /// prints a warning and loads the UNCHECKED path — the operator's
     /// explicit act, never a silent fallback. It is NOT set in any arm.
     pub const ALLOW_UNTRUSTED_BACKEND: bool = false;
@@ -257,8 +257,8 @@ mod r5 {
     /// FNV fold stands in — the LAW is verify-before-restore, not the
     /// hash).
     pub fn digest(bytes: &[u8]) -> u64 {
-        bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
-            (h ^ u64::from(*b)).wrapping_mul(0x100_0000_01b3)
+        bytes.iter().fold(0xcbf29ce484222325u64, |h, b| {
+            (h ^ u64::from(*b)).wrapping_mul(0x100000001b3)
         })
     }
 
@@ -290,7 +290,10 @@ mod r5 {
         /// an error. A damaged entry counts as a miss and MOVES to the
         /// quarantine — never deleted in place.
         pub fn hit(&self, key: &str, expected: u64) -> Restore {
-            let Ok(bytes) = fs::read(self.blob(key)) else { return Restore::Miss };
+            let bytes = match fs::read(self.blob(key)) {
+                Ok(b) => b,
+                Err(_) => return Restore::Miss,
+            };
             if digest(&bytes) != expected {
                 let q = self.root.join("quarantine").join(key);
                 match fs::rename(self.blob(key), &q) {

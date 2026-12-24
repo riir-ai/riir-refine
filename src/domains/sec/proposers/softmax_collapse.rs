@@ -695,9 +695,11 @@ impl<'ast> Visit<'ast> for Scan<'_> {
                     self.mark(&a.left);
                 }
             }
-            Expr::Call(c) if let Some(name) = callee_name(e) => {
-                let args: Vec<&Expr> = c.args.iter().collect();
-                self.check_call_marks(&name, &args, None);
+            Expr::Call(c) => {
+                if let Some(name) = callee_name(e) {
+                    let args: Vec<&Expr> = c.args.iter().collect();
+                    self.check_call_marks(&name, &args, None);
+                }
             }
             Expr::MethodCall(m) => {
                 let args: Vec<&Expr> = m.args.iter().collect();

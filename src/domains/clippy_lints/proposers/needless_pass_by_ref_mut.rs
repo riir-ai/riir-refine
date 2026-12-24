@@ -139,8 +139,10 @@ fn for_each_inherent_method(file: &File, f: &mut impl FnMut(&syn::ImplItemFn)) {
                         }
                     }
                 }
-                Item::Mod(m) if let Some((_, inner)) = &m.content => {
-                    walk_items(inner, f);
+                Item::Mod(m) => {
+                    if let Some((_, inner)) = &m.content {
+                        walk_items(inner, f);
+                    }
                 }
                 _ => {}
             }
@@ -169,8 +171,10 @@ fn method_table(file: &File) -> Vec<MethodDecl> {
                         }
                     }
                 }
-                Item::Mod(m) if let Some((_, inner)) = &m.content => {
-                    walk_items(inner, table);
+                Item::Mod(m) => {
+                    if let Some((_, inner)) = &m.content {
+                        walk_items(inner, table);
+                    }
                 }
                 _ => {}
             }
@@ -389,8 +393,10 @@ fn cascade_candidates(file: &File) -> Vec<CascadeCandidate> {
                         }
                     }
                 }
-                Item::Mod(m) if let Some((_, inner)) = &m.content => {
-                    walk_items(inner, out);
+                Item::Mod(m) => {
+                    if let Some((_, inner)) = &m.content {
+                        walk_items(inner, out);
+                    }
                 }
                 _ => {}
             }

@@ -1,4 +1,4 @@
-//! Batch 496 `kernel_opt` fixture preflight — the top-k cluster slice B
+//! Batch 496 kernel_opt fixture preflight — the top-k cluster slice B
 //! (Plan 473 / Research 505). Source: ashhart/tensorfold @ `b9adcc3b7`
 //! (#850 step 2, Apache-2.0); the T0 clone `.raw/b496-tf` 2026-12-12, tip
 //! `903c7d8b4` (drift past the pool pin `952b54b2` disclosed), the
@@ -22,28 +22,28 @@
 //!
 //! The faces (count-neutral, their OWNERS' files) carry no fixture
 //! arms of their own — the tie cluster and the NaN cluster are note
-//! edits on `entries_gpu_187` + sec `entries_04`.
+//! edits on entries_gpu_187 + sec entries_04.
 //!
 //! Compiled AND executed BEFORE entry:
 //! `rustc --edition 2021 --test b496_fixtures.rs`
 //! at debug AND -O (both green, zero warnings).
 //!
 //! Arms (R1 `group-limited-selection-typed-route-refusals-sass-identity`):
-//! - `f496_r1a` THE REFUSAL BATTERY: the Ling shape passes; the
+//! - f496_r1a THE REFUSAL BATTERY: the Ling shape passes; the
 //!   ungrouped identity passes; every misfit (not the score form,
 //!   groups that do not divide the experts, groups under two experts,
 //!   keep out of range, top-k beyond the kept experts, groups over the
 //!   warp, experts over the warp) refuses BY NAME.
-//! - `f496_r1b` THE IDENTITY CLAUSE: the template-default and the
+//! - f496_r1b THE IDENTITY CLAUSE: the template-default and the
 //!   template-grouped forms both leave the ungrouped source unchanged;
 //!   a body splice moves it (refused).
-//! - `f496_r1c` THE TIE RULE: equal group sums keep the LOWER group
+//! - f496_r1c THE TIE RULE: equal group sums keep the LOWER group
 //!   (the strictly-greater scan never swaps on equality).
-//! - `f496_r1d` THE NEAR-TIE SKIP: a cut inside the 2^-18 relative band
+//! - f496_r1d THE NEAR-TIE SKIP: a cut inside the 2^-18 relative band
 //!   returns None (skipped, never judged); a clear cut is judged.
-//! - `f496_r1e` THE PLANTED CONTROL: the group mask applied over the
+//! - f496_r1e THE PLANTED CONTROL: the group mask applied over the
 //!   ungrouped top-k reproduces the grouped picks exactly.
-//! - `f496_r1f` THE BAND SHAPE: the band is RELATIVE to |low| + 1 (a
+//! - f496_r1f THE BAND SHAPE: the band is RELATIVE to |low| + 1 (a
 //!   large-scale near tie refuses; a small-scale same-delta cut may
 //!   pass), and keep == groups never applies the band (nothing
 //!   dropped, no cut to test).
@@ -170,7 +170,7 @@ fn pick_kept(sums: &[f64], keep: usize) -> usize {
 
 /// The ungrouped form the planted control replays: top-k over the
 /// masked scores, larger first, ties to the lower expert (the score
-/// form's own tie rule, the source's `pick_rule`).
+/// form's own tie rule, the source's pick_rule).
 fn ungrouped_topk(masked: &[f64], k: usize) -> Vec<usize> {
     let mut idx: Vec<usize> = (0..masked.len()).collect();
     idx.sort_by(|&x, &y| {

@@ -168,11 +168,12 @@ fn expr_hits_vocabulary(e: &Expr) -> bool {
                         }
                     }
                 }
-                Expr::Lit(l)
-                    if let syn::Lit::Str(s) = &l.lit
-                        && is_credential_literal(&s.value()) =>
-                {
-                    self.0 = true;
+                Expr::Lit(l) => {
+                    if let syn::Lit::Str(s) = &l.lit {
+                        if is_credential_literal(&s.value()) {
+                            self.0 = true;
+                        }
+                    }
                 }
                 _ => {}
             }

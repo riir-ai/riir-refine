@@ -75,9 +75,11 @@ fn collect_in_item(source: &str, item: &Item, edits: &mut Vec<SourceEdit>) {
                 }
             }
         }
-        Item::Mod(m) if let Some((_, items)) = &m.content => {
-            for nested in items {
-                collect_in_item(source, nested, edits);
+        Item::Mod(m) => {
+            if let Some((_, items)) = &m.content {
+                for nested in items {
+                    collect_in_item(source, nested, edits);
+                }
             }
         }
         _ => {}
@@ -196,12 +198,16 @@ impl NanCmpWalker<'_> {
                 self.visit_expr(&a.left);
                 self.visit_expr(&a.right);
             }
-            Expr::Return(r) if let Some(e) = &r.expr => {
-                self.visit_expr(e);
+            Expr::Return(r) => {
+                if let Some(e) = &r.expr {
+                    self.visit_expr(e);
+                }
             }
             Expr::Try(t) => self.visit_expr(&t.expr),
-            Expr::Yield(y) if let Some(e) = &y.expr => {
-                self.visit_expr(e);
+            Expr::Yield(y) => {
+                if let Some(e) = &y.expr {
+                    self.visit_expr(e);
+                }
             }
             Expr::Await(a) => self.visit_expr(&a.base),
             Expr::Range(r) => {

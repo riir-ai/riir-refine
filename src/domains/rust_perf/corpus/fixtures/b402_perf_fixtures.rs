@@ -1,5 +1,5 @@
-//! Batch 402 `rust_perf` fixture preflight — the mlxfast-27b delta
-//! residue's `rust_perf` half (Plan 402 / Research 437,
+//! Batch 402 rust_perf fixture preflight — the mlxfast-27b delta
+//! residue's rust_perf half (Plan 402 / Research 437,
 //! Layr-Labs/mlxfast-bonsai2-27b-engine @ 0c7c3923, MIT) as ONE
 //! standalone file (2 rules, the four-arm discipline).
 //!
@@ -16,7 +16,7 @@
 //!   parity arms (odd -> middle, even -> LOWER of the two central);
 //!   the artifact arm (the scored pair IS a measured pair, the others
 //!   stay recorded as measured).
-//! - F2 (caller-exclusive-lock): the held arm (try-lock `WouldBlock` ->
+//! - F2 (caller-exclusive-lock): the held arm (try-lock WouldBlock ->
 //!   ok); the not-held arm (try-lock succeeds -> refuse BY NAME); the
 //!   acquire-and-drop defect arm (the helper's lock outlives nothing —
 //!   the resident would outlive it); the poisoned arm (refuse by name).
@@ -196,8 +196,8 @@ fn f2_helper_lock_does_not_cover_the_resident() {
     // the acquire-and-drop defect: the helper holds the lock only for
     // its own body; probing AFTER it exits finds the window unheld even
     // though the resident is running — the residency leaked the window
-    let resident = boot_resident_acquire_and_drop(&window);
-    drop(resident);
+    let _resident = boot_resident_acquire_and_drop(&window);
+    drop(_resident);
     let probe = GpuWindow::assert_caller_holds(&window);
     // with no caller guard, the probe lock would SUCCEED — proving no
     // window is held; the fixed path REFUSES here instead of booting

@@ -17,7 +17,7 @@
 //!   reuse COUNT alone (the R > 1 rows still stage nothing); the PREFILL
 //!   anti-regime (Tq > 1: cross-query tile reuse is real, the tile form
 //!   wins the census and the admission picks it); the cross-warp reuse arm
-//!   (rows shared ACROSS warps → tiles, the `gpu_106` reuse-arithmetic pole);
+//!   (rows shared ACROSS warps → tiles, the gpu_106 reuse-arithmetic pole);
 //!   the FP8-vs-FP16 materialization census (smem form converts every
 //!   staged element; register form converts per consumed fragment only).
 //! - R2 `fp32-input-hi-lo-two-fp16-mma-columns`: the Dekker split
@@ -104,7 +104,7 @@ fn f32_bits_to_f16_bits(v: u32) -> u16 {
 
 /// f16 bits → f32 bits (exact widening).
 fn f16_bits_to_f32_bits(h: u16) -> u32 {
-    let sign = ((u32::from(h)) & 0x8000) << 16;
+    let sign = ((h as u32) & 0x8000) << 16;
     let exp = ((h >> 10) & 0x1F) as u32;
     let mant = (h & 0x03FF) as u32;
     if exp == 0 {
@@ -294,7 +294,7 @@ fn r1_narrow_cache_materialization_census() {
 // R2 — fp32-input-hi-lo-two-fp16-mma-columns
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// the `route_token_kernel` limb build, verbatim arithmetic: hi = f2h(x),
+/// the route_token_kernel limb build, verbatim arithmetic: hi = f2h(x),
 /// lo = f2h(x − h2f(hi)).
 fn build_limbs(x: f32) -> (f32, f32) {
     let hi = f16_rt(x);
@@ -503,7 +503,7 @@ fn r2_limb_form_matches_wide_reference_within_pair_bound() {
 /// arbitrary bytes in flight). It WAITS for its whole block before the
 /// next block's requests (the dependency through the compute consuming
 /// the block). Bytes in flight = outstanding streams × min(requested
-/// width, per-stream reach); throughput = `min(bytes_in_flight` / latency,
+/// width, per-stream reach); throughput = min(bytes_in_flight / latency,
 /// bandwidth ceiling).
 #[derive(Clone)]
 struct Pipe {
@@ -669,6 +669,9 @@ fn r3_one_step_lookahead_not_a_deeper_ring() {
 fn fixture_is_rng_free_and_replay_stable() {
     // run the deterministic sweeps twice through a thread-local witness:
     // identical outcomes.
+    thread_local! {
+        static WITNESS: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
+    }
     fn sweep_digest() -> u64 {
         let mut acc = 0u64;
         let mut m: u32 = 0x3C00_0000;
@@ -679,10 +682,6 @@ fn fixture_is_rng_free_and_replay_stable() {
             m += 0x0200_0000;
         }
         acc
-    }
-
-    thread_local! {
-        static WITNESS: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
     }
     let a = sweep_digest();
     WITNESS.with(|w| w.borrow_mut().push(a));

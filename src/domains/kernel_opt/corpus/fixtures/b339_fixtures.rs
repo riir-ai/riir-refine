@@ -1,4 +1,4 @@
-//! Batch 339 fixtures — the `TriAttention` laws as ONE standalone file.
+//! Batch 339 fixtures — the TriAttention laws as ONE standalone file.
 //!
 //! Compiled AND executed BEFORE entry: `rustc --edition 2021 --test
 //! b339_fixtures.rs` (the B336/B338 discipline). Each rule's ref/opt arms in
@@ -89,7 +89,7 @@ fn adversarial_row(outlier_axis: usize, outlier: f32, seed: u64) -> [f32; 16] {
     let mut s = seed;
     let mut x = [0.0f32; 16];
     for i in 0..16 {
-        s = s.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         // noise in [-0.3, 0.3)
         let n = (((s >> 33) as f32 / (1u64 << 31) as f32) - 0.5) * 0.6;
         x[i] = if i == outlier_axis { outlier } else { n };
@@ -387,7 +387,7 @@ impl AllocProblem {
         for k in 0..12 {
             lams.push(10f32.powf(-9.0 + 10.0 * k as f32 / 11.0));
         }
-        let mut frontier = Vec::with_capacity(lams.len());
+        let mut frontier = Vec::new();
         for &lam in &lams {
             let mut choice = vec![0usize; heads];
             for h in 0..heads {
@@ -412,7 +412,6 @@ impl AllocProblem {
                 .sum();
             frontier.push((mean_cost, sum_err, choice));
         }
-        frontier.shrink_to_fit();
         frontier
     }
 

@@ -16,21 +16,21 @@
 //! (both exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's report name starts f520):
-//! - `f520_r3a`  the pinned double-buffer law — the identity arm: the
+//! - f520_r3a  the pinned double-buffer law — the identity arm: the
 //!   streamed digest equals the serial digest at an odd chunk with
 //!   a partial tail, twice; the fallback arm: a failed pinned copy
 //!   falls back to serial, still identical, one warning; the
 //!   locality arm: the staging pair is created once per worker,
 //!   never per chunk; the overlap arm: chunk i+1's copy ISSUES
 //!   before chunk i's hash runs.
-//! - `f520_r4a`  the encoder dedup law — the elision arm: an
+//! - f520_r4a  the encoder dedup law — the elision arm: an
 //!   unchanged slot after the first push marks dirty ONCE; the
 //!   dedup arm: an identical uniform written twice lands once and
 //!   returns the same offset; the collision arm: two payloads with
 //!   the SAME hash but different bytes both write (the byte verify
 //!   catches the collision); the wrap arm: the ring wraparound
 //!   clears the table; the end arm: encoder end clears it.
-//! - `f520_r5a`  the padded-extent law — the refuse arm: each of the
+//! - f520_r5a  the padded-extent law — the refuse arm: each of the
 //!   sixteen top-of-u32 counts refuses typed BEFORE partition; the
 //!   exact arm: the largest aligned extent partitions; the
 //!   conservation arm: every legal top-of-u32 count's shards sum
@@ -79,8 +79,8 @@ impl Tensor {
 fn shaish(bytes: &[u8]) -> u64 {
     // a deterministic fold standing in for sha256 — the identity
     // property is what the arms pin, not the hash's strength.
-    bytes.iter().fold(0xcbf2_9ce4_u64, |h, b| {
-        (h ^ *b as u64).wrapping_mul(0x100_0000_01b3)
+    bytes.iter().fold(0xcbf29ce4_u64, |h, b| {
+        (h ^ *b as u64).wrapping_mul(0x100000001b3)
     })
 }
 
@@ -91,7 +91,7 @@ struct Worker {
     warnings: u32,
     warned: bool,
     pinned_ok: bool,
-    /// interleaving witness: (`copy_issue_seq`, `hash_seq`) per chunk.
+    /// interleaving witness: (copy_issue_seq, hash_seq) per chunk.
     events: Vec<(&'static str, usize)>,
     seq: usize,
 }
@@ -128,7 +128,7 @@ impl Worker {
         let mut bufs = self.stream_bufs(chunk).clone();
         let mut slot = 0_usize;
         let mut off = 0_usize;
-        let mut hasher = 0xcbf2_9ce4_u64;
+        let mut hasher = 0xcbf29ce4_u64;
         // (buf slot, chunk offset, len) for the chunk copied but not
         // yet hashed — the in-flight side of the double buffer.
         let mut pending: Option<(usize, usize, usize)> = None;
@@ -163,14 +163,14 @@ impl Worker {
 
 fn fold(mut h: u64, bytes: &[u8]) -> u64 {
     for b in bytes {
-        h = (h ^ *b as u64).wrapping_mul(0x100_0000_01b3);
+        h = (h ^ *b as u64).wrapping_mul(0x100000001b3);
     }
     h
 }
 
 /// the serial digest — the identity oracle.
 fn serial_digest(w: &Tensor) -> u64 {
-    fold(0xcbf2_9ce4, &w.data)
+    fold(0xcbf29ce4, &w.data)
 }
 
 fn f520_r3a() {
@@ -182,10 +182,10 @@ fn f520_r3a() {
             ..Default::default()
         };
         let a = worker
-            .digest(&t, CHUNK_BYTES, |b: &[u8]| fold(0xcbf2_9ce4, b))
+            .digest(&t, CHUNK_BYTES, |b: &[u8]| fold(0xcbf29ce4, b))
             .unwrap();
         let b = worker
-            .digest(&t, CHUNK_BYTES, |b: &[u8]| fold(0xcbf2_9ce4, b))
+            .digest(&t, CHUNK_BYTES, |b: &[u8]| fold(0xcbf29ce4, b))
             .unwrap();
         check(
             "f520_r3a_1_identity_odd_chunk",
@@ -201,7 +201,7 @@ fn f520_r3a() {
             ..Default::default()
         };
         let a = worker
-            .digest(&t, CHUNK_BYTES, |b: &[u8]| fold(0xcbf2_9ce4, b))
+            .digest(&t, CHUNK_BYTES, |b: &[u8]| fold(0xcbf29ce4, b))
             .unwrap();
         check(
             "f520_r3a_2_fallback_serial_identical",
@@ -210,7 +210,7 @@ fn f520_r3a() {
         check("f520_r3a_3_fallback_one_warning", worker.warnings == 1);
         // a second run warns no more (warning_once).
         let _ = worker
-            .digest(&t, CHUNK_BYTES, |b: &[u8]| fold(0xcbf2_9ce4, b))
+            .digest(&t, CHUNK_BYTES, |b: &[u8]| fold(0xcbf29ce4, b))
             .unwrap();
         check("f520_r3a_4_fallback_warning_once", worker.warnings == 1);
     }
@@ -224,13 +224,13 @@ fn f520_r3a() {
             ..Default::default()
         };
         let _ = worker
-            .digest(&t1, CHUNK_BYTES, |b: &[u8]| fold(0xcbf2_9ce4, b))
+            .digest(&t1, CHUNK_BYTES, |b: &[u8]| fold(0xcbf29ce4, b))
             .unwrap();
         let _ = worker
-            .digest(&t2, CHUNK_BYTES, |b: &[u8]| fold(0xcbf2_9ce4, b))
+            .digest(&t2, CHUNK_BYTES, |b: &[u8]| fold(0xcbf29ce4, b))
             .unwrap();
         let _ = worker
-            .digest(&t1, CHUNK_BYTES, |b: &[u8]| fold(0xcbf2_9ce4, b))
+            .digest(&t1, CHUNK_BYTES, |b: &[u8]| fold(0xcbf29ce4, b))
             .unwrap();
         check("f520_r3a_5_locality_one_build", worker.builds == 1);
     }
@@ -243,7 +243,7 @@ fn f520_r3a() {
             ..Default::default()
         };
         let _ = worker
-            .digest(&t, CHUNK_BYTES, |b: &[u8]| fold(0xcbf2_9ce4, b))
+            .digest(&t, CHUNK_BYTES, |b: &[u8]| fold(0xcbf29ce4, b))
             .unwrap();
         // the witness: every copy after the first precedes the hash
         // of the chunk before it.
@@ -300,7 +300,7 @@ fn f520_r3a() {
             ..Default::default()
         };
         let a = worker
-            .digest(&t, CHUNK_BYTES, |b: &[u8]| fold(0xcbf2_9ce4, b))
+            .digest(&t, CHUNK_BYTES, |b: &[u8]| fold(0xcbf29ce4, b))
             .unwrap();
         check(
             "f520_r3a_7_noncontig_sync_path",
@@ -309,7 +309,7 @@ fn f520_r3a() {
         let mut h = Tensor::new(100, 9);
         h.on_device = false;
         let b = worker
-            .digest(&h, CHUNK_BYTES, |d: &[u8]| fold(0xcbf2_9ce4, d))
+            .digest(&h, CHUNK_BYTES, |d: &[u8]| fold(0xcbf29ce4, d))
             .unwrap();
         check(
             "f520_r3a_8_host_sync_path",
@@ -342,8 +342,8 @@ struct Encoder {
 }
 
 fn wyhash(bytes: &[u8]) -> u64 {
-    bytes.iter().fold(0xcbf2_9ce4_u64, |h, b| {
-        (h ^ *b as u64).wrapping_mul(0x100_0000_01b3).rotate_left(3)
+    bytes.iter().fold(0xcbf29ce4_u64, |h, b| {
+        (h ^ *b as u64).wrapping_mul(0x100000001b3).rotate_left(3)
     })
 }
 
@@ -621,9 +621,12 @@ fn f520_r5a() {
             for k in 0..16_u32 {
                 // the legal side of the boundary: top−16 and below.
                 let rows = (top - 16).saturating_sub(k);
-                let Ok(shards) = assign_row_shards(rows, world) else {
-                    all_conserve = false;
-                    break;
+                let shards = match assign_row_shards(rows, world) {
+                    Ok(s) => s,
+                    Err(_) => {
+                        all_conserve = false;
+                        break;
+                    }
                 };
                 let sum: u64 = shards.iter().take(world).map(|s| *s as u64).sum();
                 if sum != rows as u64 {

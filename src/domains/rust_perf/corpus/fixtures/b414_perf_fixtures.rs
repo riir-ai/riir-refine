@@ -1,4 +1,4 @@
-//! Batch 414 (nominal) `rust_perf` fixture preflight — the relate
+//! Batch 414 (nominal) rust_perf fixture preflight — the relate
 //! storage/durability distill (Plan 388 / Research 422, relatedb/relate @
 //! 144a9c14de697aabb12dc2ab64460a4c9cab69bc, Apache-2.0, re-pinned 2026-11-25)
 //! as ONE standalone file (6 rules, the four-arm discipline where the rule
@@ -46,13 +46,13 @@
 //!   seeded-Fx-rejection arm (two keys colliding through the fixed-
 //!   constant compression stage collide under EVERY seed — the seed
 //!   cannot defeat precomputation); the one-seed arm (the shared state
-//!   reads once vs per-table `RandomState` construction).
+//!   reads once vs per-table RandomState construction).
 //! - F6 (checkpoint-coalesce-rewrite-units-anti-oscillation-manifest-bound):
 //!   the unit arm (two adjacent small misses absorb into one unit — one
 //!   encode); the oscillation arm (two TOGETHER-oversized halves without
 //!   the manifest bound merge past the envelope, get halved, and
 //!   re-encode every checkpoint — the count falsifier); the width-bound
-//!   arm (a unit over `MAX_WINDOW` refuses to absorb); the tamper arm (a
+//!   arm (a unit over MAX_WINDOW refuses to absorb); the tamper arm (a
 //!   planner measuring before the bounds check pays the live-row measure
 //!   on an unjoinable slot).
 
@@ -121,7 +121,7 @@ mod f1_membership_inline_words {
         mask & ((1u32 << len) - 1) != 0
     }
 
-    /// The buggy arm: a heap `HashSet` per set.
+    /// The buggy arm: a heap HashSet per set.
     #[derive(Default)]
     pub struct NaiveWordSet(std::collections::HashSet<u64>);
 
@@ -206,9 +206,9 @@ mod f1_membership_inline_words {
         let mut tiered = WordSet::default();
         let mut naive = NaiveWordSet::default();
         let mut lcg = 0x1234_5678_9ABC_DEF0u64;
-        let mut live = Vec::with_capacity(500);
+        let mut live = Vec::new();
         for _ in 0..500 {
-            lcg = lcg.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            lcg = lcg.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
             let w = (lcg >> 16) % 1000;
             tiered.admit(w);
             naive.admit(w);
@@ -257,7 +257,7 @@ mod f2_torn_tail_trim {
     }
 
     /// THE BUGGY ARM: truncate the log in place. If the (injected)
-    /// failure hits after `set_len`, the tail bytes are already gone.
+    /// failure hits after set_len, the tail bytes are already gone.
     fn trim_in_place(path: &std::path::Path, good_end: u64, fail_after_len: bool) -> std::io::Result<u64> {
         let f = fs::OpenOptions::new().read(true).write(true).open(path)?;
         let total = f.metadata()?.len();
@@ -454,7 +454,12 @@ mod f3_tolerance_taxonomy {
         match frame {
             // regime 1: incomplete at EOF — torn, WHEREVER it sits
             FrameState::Incomplete => TailVerdict::TrimTorn,
-            FrameState::CrcFailed => if segment_is_active { TailVerdict::TrimRelaxedAppend } else { TailVerdict::BitrotFatal },
+            FrameState::CrcFailed => match segment_is_active {
+                // regime 2: a relaxed append was mid-flight
+                true => TailVerdict::TrimRelaxedAppend,
+                // regime 3: nothing innocent writes a closed segment
+                false => TailVerdict::BitrotFatal,
+            },
             // regime 4: intact bytes an OLDER reader cannot name
             FrameState::CrcValidUndecodable => TailVerdict::VersionSkewFatal,
             FrameState::Good => unreachable!("no failure to adjudicate"),
@@ -556,7 +561,7 @@ mod f4_barrier_latch {
     }
 
     /// THE FIXED ARM: the synced latch. The counters live on the Wal —
-    /// rotate replaces the `LogFile`, so per-file counters would erase.
+    /// rotate replaces the LogFile, so per-file counters would erase.
     pub struct Wal {
         pub file: LogFile,
         durable: bool,
@@ -695,7 +700,7 @@ mod f4_barrier_latch {
         broken.synced = true; // THE TAMPER: the latch lies
         broken.rotate(false);
         assert_eq!(broken.barriers, 0, "the broken latch skips a REQUIRED barrier");
-        assert!(!broken.needs_sync(), "and needs_sync lies too — the defect the test names");
+        assert_eq!(broken.needs_sync(), false, "and needs_sync lies too — the defect the test names");
     }
 }
 
@@ -771,14 +776,6 @@ mod f5_hasher_provenance {
     fn f5_arms() {
         // (a) the provenance decision table: each class in, the typed
         // policy out.
-        struct CountingRandomState;
-        impl CountingRandomState {
-            fn new(counter: &std::cell::Cell<u32>) -> Self {
-                counter.set(counter.get() + 1);
-                Self
-            }
-        }
-
         assert_eq!(policy_for(Provenance::EngineGenerated), HasherPolicy::KeylessFast);
         assert_eq!(policy_for(Provenance::ClientInfluenceable), HasherPolicy::SeededKeyed);
 
@@ -809,6 +806,13 @@ mod f5_hasher_provenance {
         // RandomState construction — the shared state constructs once
         // (counted), the per-table shape pays a construction per table.
         let constructions = std::cell::Cell::new(0u32);
+        struct CountingRandomState;
+        impl CountingRandomState {
+            fn new(counter: &std::cell::Cell<u32>) -> Self {
+                counter.set(counter.get() + 1);
+                Self
+            }
+        }
         let per_table = || {
             let _t1 = CountingRandomState::new(&constructions);
             let _t2 = CountingRandomState::new(&constructions);
@@ -871,7 +875,6 @@ mod f6_coalesce_units {
             plan.push((lo, hi));
             i += 1;
         }
-        plan.shrink_to_fit();
         plan
     }
 

@@ -33,7 +33,7 @@ use std::cell::Cell;
 // fixture 1 — checkpoint-boot-staged-upload-bounded-bytes (rule 1, A)
 // ═══════════════════════════════════════════════════════════════════
 
-/// [in-diff] `host_stage.zig`, verbatim: the bounded stage's chunk.
+/// [in-diff] host_stage.zig, verbatim: the bounded stage's chunk.
 const UPLOAD_CHUNK: usize = 64 << 20; // 64 MiB
 
 #[derive(Debug, PartialEq)]
@@ -80,7 +80,7 @@ impl Device {
     }
 }
 
-/// The REUSABLE bounded host stage ([in-diff] `copy_source.zig` shape):
+/// The REUSABLE bounded host stage ([in-diff] copy_source.zig shape):
 /// grows only when a request exceeds the kept size; the wait-before-reuse
 /// is PRE-EXISTING inside `Stage.take` (`try s.wait()` — reuses, never
 /// adds). `pinned` is the opened source's custody; `freed` counts frees.
@@ -151,11 +151,11 @@ impl Weights {
             .map(|(_, base)| *base)
     }
 
-    /// [in-diff] `cuda_weights.zig` upload loop, verbatim shape: offset
+    /// [in-diff] cuda_weights.zig upload loop, verbatim shape: offset
     /// accumulates per ITEM; chunks bounded by the chunk bound (`@min`);
     /// the scale/pointer map computed from the same accumulating offset.
     /// `chunk` is the bound — the REAL `UPLOAD_CHUNK` (64 MiB) in
-    /// production; the byte-scale stand-in `CHUNK_BYTES` here (64 B), the
+    /// production; the byte-scale stand-in CHUNK_BYTES here (64 B), the
     /// identical partition shape.
     fn upload(
         &mut self,
@@ -190,7 +190,7 @@ impl Weights {
         Ok(())
     }
 
-    /// [in-diff] `load_chunk_test.zig` arm: a failed upload's close errors
+    /// [in-diff] load_chunk_test.zig arm: a failed upload's close errors
     fn close(&mut self) -> Result<(), Upload> {
         if self.failed {
             return Err(Upload::NotReady);
@@ -234,9 +234,9 @@ fn two_items() -> Vec<Item> {
     ]
 }
 
-/// The byte-scale stand-in for `UPLOAD_CHUNK`: 64 B ↔ 64 MiB — the
+/// The byte-scale stand-in for UPLOAD_CHUNK: 64 B ↔ 64 MiB — the
 /// partition shape 64+64+64+8 is IDENTICAL at both scales (the real
-/// constant's partition is pinned by `r1_chunk_partition`_... below).
+/// constant's partition is pinned by r1_chunk_partition_... below).
 const CHUNK_BYTES: usize = 64;
 
 #[test]
@@ -519,12 +519,12 @@ fn r2_naive_boot_double_hashes_and_fails_hermetically() {
 // attribute (rule 3, D)
 // ═══════════════════════════════════════════════════════════════════
 
-/// [in-diff] hazard comment, VERBATIM (appears TWICE — `iq1_s` AND `iq1_m`
+/// [in-diff] hazard comment, VERBATIM (appears TWICE — iq1_s AND iq1_m
 /// dp4a kernels):
 const HAZARD: &str = "// Pass staged operands by value; local dp4a operands miscompile on X2.";
 
 /// [in-diff] the vendor scheduling attribute, verbatim, on
-/// `kernel void kernel_gemm_noshuffle_iq1_s_q8_1_dp4a(` and the `iq1_m` twin:
+/// `kernel void kernel_gemm_noshuffle_iq1_s_q8_1_dp4a(` and the iq1_m twin:
 const QCOM_WAVE_PAIR_MODE_ATTR: &str = "__attribute__((qcom_wave_pair_mode(1)))";
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -553,7 +553,7 @@ enum OperandShape {
     LocalPointer(usize, usize),
 }
 
-/// [in-diff] `dot_acc_sat_4x8packed_ss_int(qw.s0`, a0.x, r) — the Qualcomm
+/// [in-diff] dot_acc_sat_4x8packed_ss_int(qw.s0, a0.x, r) — the Qualcomm
 /// packed dp4a intrinsic under `#ifdef cl_khr_integer_dot_product`
 /// (deterministic stand-in: byte-lane products into the accumulator).
 fn dot_acc_sat(qw: u8, a: u32, r: &mut i32) {

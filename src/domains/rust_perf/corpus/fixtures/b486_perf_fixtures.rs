@@ -1,4 +1,4 @@
-//! Batch 486 `rust_perf` fixture preflight — the Pixel-port measured-GOAT
+//! Batch 486 rust_perf fixture preflight — the Pixel-port measured-GOAT
 //! distill (Plan 465 / Research 497). Source 2: OUR OWN riir-ai POC port
 //! (`crates/riir-poc/examples/pixel_compare` @ `0ef1d452a` / `0f328698e`,
 //! with Bench 1313/1314 the measured records). ORIGINAL MODELS ONLY —
@@ -17,21 +17,21 @@
 #![allow(dead_code)]
 //!
 //! Arms:
-//! - `f486_r1a`  the GEMM correctness band: the hand-tile model, the
+//! - f486_r1a  the GEMM correctness band: the hand-tile model, the
 //!   platform stand-in and the f64 oracle agree within the registered
 //!   mean-abs/rms band (1e-5) on the pixel-class shapes — the two fast
 //!   arms reduce differently BY CONSTRUCTION (different summation
 //!   orders), so bit-identity is NOT the contract.
-//! - `f486_r1b`  the routing arm: the measured-rate router (one-time
+//! - f486_r1b  the routing arm: the measured-rate router (one-time
 //!   paired probe) picks the platform kernel where it wins and the
 //!   hand tile where it cannot; the assumed-width router (picks bf16/
 //!   narrow types or "hand-optimized" by default) is the defect.
-//! - `f486_r1c`  the zero-dep anti-regime: with the platform link
+//! - f486_r1c  the zero-dep anti-regime: with the platform link
 //!   refused (the mandate flag), the router MUST return the hand tile.
-//! - `f486_r1d`  the pinned-reduction anti-regime: a caller that
+//! - f486_r1d  the pinned-reduction anti-regime: a caller that
 //!   replays/verifies bit-identical outputs keeps the hand tile even
 //!   when the platform kernel is measured faster.
-//! - `f486_r1e`  the one-latch law: the routing decision is made once
+//! - f486_r1e  the one-latch law: the routing decision is made once
 //!   per process (a second call reuses the latch); per-call probing is
 //!   the defect the rule kills.
 
@@ -165,7 +165,7 @@ mod r1 {
 
     /// THE MEASURED-RATE ROUTER (the law): route to the platform kernel
     /// only where the link exists AND the caller is not pinned AND the
-    /// platform measurably wins. One latch per process (`f486_r1e`).
+    /// platform measurably wins. One latch per process (f486_r1e).
     #[derive(Default)]
     pub struct MeasuredRouter {
         decision: Option<Kernel>,

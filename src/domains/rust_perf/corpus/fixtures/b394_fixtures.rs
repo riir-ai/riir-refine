@@ -1,4 +1,4 @@
-//! Plan 394 `rust_perf` fixture preflight — the colorless write-once
+//! Plan 394 rust_perf fixture preflight — the colorless write-once
 //! controlflow family seed (Plan 394 / Research 428): veecore/colorless-rs
 //! @ `b5db6b95cf2f18efbb12fabe5709ac003fcde622` (MIT OR Apache-2.0 (+ZLIB);
 //! the pin clone was re-created for this batch — HEAD == pin verified, the
@@ -6,11 +6,11 @@
 //! crates/library/core/src/{lib.rs,colored.rs}, SAFETY.md, README.md,
 //! CHANGELOG.md). ORIGINAL plain-Rust reproductions — zero repo source
 //! pasted (the PROBLEM PATTERNS are re-authored with our own types and
-//! bodies; the source quotes stay in the corpus `context_notes`). Compiled
+//! bodies; the source quotes stay in the corpus context_notes). Compiled
 //! AND executed BEFORE entry (the b340..b389 pre-entry discipline):
-//!   cd `src/domains/rust_perf/corpus/fixtures`
+//!   cd src/domains/rust_perf/corpus/fixtures
 //!   rustc --edition 2021 --test b394_fixtures.rs -o /tmp/b394_perf_fixtures
-//!   /`tmp/b394_perf_fixtures`
+//!   /tmp/b394_perf_fixtures
 //!
 //! Arms per rule (positive / anti-regime / tamper / legal-erase):
 //! - F1 `sync-async-twin-duplication`: a name-suffix twin pair
@@ -25,7 +25,7 @@
 //!   colors) demonstrates the fix is total — one body, zero twins, both
 //!   behaviors preserved.
 //! - F2 `box-dyn-future-in-hot-path-colorless`: a hot poll loop stepping a
-//!   boxed future allocates per step (`Box::pin` per iteration) while the
+//!   boxed future allocates per step (Box::pin per iteration) while the
 //!   same loop over an inline generic future allocates ZERO — the erase
 //!   cost is measured, not asserted; the LEGAL-ERASE arms do not fire the
 //!   rule's remedy: a RECURSIVE walk whose future must erase itself to
@@ -101,7 +101,7 @@ unsafe impl std::alloc::GlobalAlloc for Counting {
         std::alloc::System.alloc(layout)
     }
     unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
-        std::alloc::System.dealloc(ptr, layout);
+        std::alloc::System.dealloc(ptr, layout)
     }
 }
 

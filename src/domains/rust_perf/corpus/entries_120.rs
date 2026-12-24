@@ -60,7 +60,7 @@ pub(super) fn b448_rules() -> Vec<PerfRule> {
             rule_id: "sparse-store-materialises-written-words-computes-background".to_string(),
             name: "a scratch store whose address space dwarfs its written footprint (an interpreter's memory under randomized-state checks: stores go through random pointers and touch a few words of each touched page) pays a full page allocation for pages reads merely LOOKED at, and the unwritten words hold zeros the program never wrote → materialise ONLY on write: a page exists once something wrote it; a written word's fill is computed once from a pure (seed, addr) mix and remembered by a per-word fill bitmap; an UNWRITTEN word answers its read by COMPUTING the same pure function, never by allocating — the background is the store's content, not zeros, so reads of untouched memory stay deterministic AND allocation-free".to_string(),
             category: "allocation".to_string(),
-            buggy_code: r"// NAIVE: every touched page materialises eagerly, zero-filled — and
+            buggy_code: r#"// NAIVE: every touched page materialises eagerly, zero-filled — and
 // a READ of never-written memory allocates the page just to answer
 // the read (randomized-state checks write through random pointers:
 // one fresh page per store, of which they touch a few words; reads
@@ -95,7 +95,7 @@ impl Mem {
         page[off..off + bytes.len()].copy_from_slice(bytes);
     }
 }
-".to_string(),
+"#.to_string(),
             fixed_code: r#"// OPT: pages materialise ONLY on write; a written word's fill is
 // computed ONCE from the pure (seed, addr) mix and remembered by a
 // per-word bitmap; a page nothing wrote holds the background —
@@ -304,7 +304,7 @@ fn sum_inline_args(ops: &[Op]) -> u32 {
             rule_id: "page-index-exact-key-lookup-sorted-keys".to_string(),
             name: "exact membership/rank over a large sorted key set whose hot path resolves the SAME few keys repeatedly (call sites, symbol addresses) pays a whole-range binary search — log2(n) cold-cache compares per lookup — → keys in one dense sorted array plus a page index: per fixed-size key-page the index holds the first key's position, so a lookup is one page-table read and a binary search among that page's few keys; the build is one linear pass, the lookup path never touches the whole range".to_string(),
             category: "layout".to_string(),
-            buggy_code: r"// NAIVE: the hot address resolver binary-searches the WHOLE
+            buggy_code: r#"// NAIVE: the hot address resolver binary-searches the WHOLE
 // sorted key range on every lookup — log2(n) compares spread over
 // a range the cache cannot hold, per lookup, several times per
 // call site.
@@ -329,8 +329,8 @@ fn resolve_all(addrs: &Addrs, sites: &[u32]) -> u64 {
     }
     hits
 }
-".to_string(),
-            fixed_code: r"// OPT: keys in one dense sorted array + a page index: per 4 KiB
+"#.to_string(),
+            fixed_code: r#"// OPT: keys in one dense sorted array + a page index: per 4 KiB
 // key-page the index holds its first key's position (one linear
 // build pass); a lookup is ONE page-table read and a binary search
 // among that page's few keys — the hot path never touches the
@@ -382,7 +382,7 @@ fn resolve_all(addrs: &KeyIndex, sites: &[u32]) -> u64 {
     }
     hits
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("B+ BENCHABLE — the batch's co-lead. MEASURED ParetoDominant on the lookup-heavy mixes (the perf-bench validator, 2026-12-02, amo arm64 --release; N = 16K/138K keys; the row in the landing record). SOURCE (DimitriFourny/fast-decomp @ b64727aded1f6bcd60d866de425a349978522f7b, MIT; tip == pin, quotes byte-verified): fd-discover/src/program.rs:663-700 `KeyIndex` verbatim — the doc 'Exact lookup of a sorted list of distinct u32 keys (function entries, call sites): the keys in a dense array, and per 4 KiB page of keys the index of its first key, so that a lookup is one table read and a search among the few keys of one page instead of a binary search over the whole program (`function_at` and `import_at` run several times per call site)' + the build loop (one linear pass, `pages.push(at as u32)` with the while-advance) + `find` (the two-level get + page-local binary_search). Their ledger's win (PERF.md §4): 'function_at / import_at through a page index (KeyIndex) — a binary search over 138,000 function records ran in the resolver, the headers and the emitter's names; with the memo, Godot thread time 83.6 → 79.1 s (`emit.print` 7.2 → 5.8 s)' (the memo half is F1's face on entries_29 — the INDEX half is this rule). ⛔ ADJUDICATIONS (the plan T1 set, landed in-rule, the ladder all four directions): `range-table-page-memoization` (entries_29) owns LAZY PREDICATE-ANSWER pages over a dense char domain (the page axis is shared, the mechanism is not: memoized ANSWERS vs an exact-membership INDEX over sparse sorted keys, eager build, immutable); `dense-id-domain-hashmap-to-slot-array` (entries_72) owns dense id→slot arrays (keys here are SPARSE — the page index is the bridge structure for exactly the not-dense case); `bsearch-sorted-slice` (entries_01) is the corpus's endorsed ONE-SHOT sparse rung (entries_29's own notes name the ladder: full-domain const table > per-page lazy memo > binary search) — R3 is the hot-lookup rung BETWEEN the memo and the one-shot bsearch; `minimal-perfect-hash-static-lookup` (entries_33) owns FROZEN keysets (the MPH build is heavier and the keyset never mutates). REGIME: repeated exact lookups over a large sorted key set (address resolvers, symbol tables, xref maps) — the lookup count regime where the linear build pays (the plan's falsifier: wins ONLY at absurd counts ⇒ demote to a FACE on bsearch-sorted-slice, same commit; the G2 cell ran, the falsifier did NOT fire). ANTI-REGIME: one-shot or few-shot lookups (bsearch wins — the build never pays); keys that are their own dense index (entries_72's slot array); keysets mutated after build (the index must rebuild — a HashMap is honest there); 32-bit-unfriendly key widths (the page-table read assumes the key space splits on a fixed bit boundary). Fixtures: fixtures/b448_perf_fixtures.rs f448_r3a-r3b (G1 exhaustive find == whole-array binary_search over sorted distinct keys + boundary/absent arms; locality-skewed AND uniform query mixes). Plan 426 / Research 458. Batch 448.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(page_index_exact_key_lookup_bench_spec()),
@@ -394,7 +394,7 @@ fn resolve_all(addrs: &KeyIndex, sites: &[u32]) -> u64 {
             name: "a MONOTONE dataflow fixpoint (a value's answer only refines: callers-known, forwarding, may/must lattices) seeded in reverse-postorder but iterated over ALL edges in sorted order re-walks edges whose source never changed → iterate over the FORWARDING edges only — the edges whose source actually changed this round, pushed in whatever order they come; monotonicity (the result is the same lattice fixpoint for any order) carries the determinism, never a sort — and derive the caller-side dependency once instead of recomputing it per round".to_string(),
             category: "complexity".to_string(),
 
-            buggy_code: r"// NAIVE: the monotone fixpoint re-walks EVERY edge of EVERY known
+            buggy_code: r#"// NAIVE: the monotone fixpoint re-walks EVERY edge of EVERY known
 // node each round (sorted by node id) — an edge whose source did
 // not change this round is walked again and answers the same
 // nothing.
@@ -427,8 +427,8 @@ fn closure_buggy(g: &Graph, seeds: &[u32]) -> u32 {
     }
     known.iter().filter(|&&k| k).count() as u32
 }
-".to_string(),
-            fixed_code: r"// OPT: a worklist over FORWARDING edges only — an edge is walked when
+"#.to_string(),
+            fixed_code: r#"// OPT: a worklist over FORWARDING edges only — an edge is walked when
 // its source becomes known; monotonicity makes the order irrelevant
 // (the same fixpoint for any order, any thread count), so the walk
 // is unsorted and each edge is visited once.
@@ -455,7 +455,7 @@ fn closure_fixed(g: &Graph, seeds: &[u32]) -> u32 {
     }
     known.iter().filter(|&&k| k).count() as u32
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("B BENCHABLE — MEASURED ParetoDominant (the perf-bench validator, 2026-12-02, amo arm64 --release; the row in the landing record). SOURCE (DimitriFourny/fast-decomp @ b64727aded1f6bcd60d866de425a349978522f7b, MIT; tip == pin, quotes byte-verified): PERF.md §7 verbatim — 'Return demand’s fixpoints over the forwarding edges only, unsorted (monotone: the order changes the number of passes, not the result); one computation of the callers instead of two' with the measured cell 'Godot 375 → 50–62 ms of serial time' (6–7x); the mechanism half is in-source: fd-pipeline/src/run.rs’s demand fixpoints (the callers-known rule — PIPELINE.md ‗a function whose callers are all known ... and none of which uses the register ... is Unused for it‘ — a forwarding caller counts as its own callers’ use, to a fixpoint). THE LAW’S TWO HALVES: (1) forwarding-edges-only work — the round walks what CHANGED’s out-edges, never the whole known set; (2) unsorted determinism — monotone lattices give the same fixpoint for ANY iteration order, so no sort is needed for determinism (their own determinism pillar: whole-output byte-identity across thread counts, scripts/determinism.sh). ⛔ ADJUDICATIONS (the plan T1 set, landed in-rule): `dataflow-fixpoint-convergence-traversal-order` (entries_16) owns the SEED/TRAVERSAL-ORDER axis (a FIFO worklist re-dirtied in the wrong order costs ITERATIONS — its fix is min-rank/dataflow-ordered seeding; THIS owns the PER-ROUND EDGE SET (forwarding only, order-free) — compose: seed in dataflow order AND re-walk changed sources’ edges only); `async-yield-point`/fairness families unrelated. REGIME: monotone dataflow/lattice fixpoints — callers-known propagation, forwarding-parameter inference, may/must liveness, reachability closures. ANTI-REGIME: NON-monotone fixpoints (a field’s owner can move with its base’s class — their own class-flow solve REJECTS parallel/non-forwarding rounds for exactly this: PERF.md §7 'Measured and not kept' — the order changes the result, so determinism needs the order PINNED there, never unsorted); one-shot queries (a DFS beats a fixpoint). Fixtures: fixtures/b448_perf_fixtures.rs f448_r4a-r4b (fixpoint identity: both arms’ final answers equal over random layered DAGs; the round-census: buggy’s edge-walks >> fixed’s). Plan 426 / Research 458. Batch 448.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(monotone_fixpoint_forwarding_edges_bench_spec()),
@@ -466,7 +466,7 @@ fn closure_fixed(g: &Graph, seeds: &[u32]) -> u32 {
             rule_id: "skip-fixpoint-round-when-edits-removal-only".to_string(),
             name: "an expensive analysis pass re-run inside a fixpoint loop (CSE over an edited function, a re-solve after incremental edits) rescans after EVERY edit round even though the round’s edits were all REMOVALS — and a removal cannot enable the pass (a CSE run whose only edits since the last run were deletions provably finds nothing) → track the edits-since-last-run class and SKIP the pass when every edit was a removal; the invariant is the decision content — name WHY the skipped run is vacuous (nothing new can be found), never just 'fewer scans'".to_string(),
             category: "complexity".to_string(),
-            buggy_code: r"// NAIVE: the fixpoint’s edit phase removes dead instructions in
+            buggy_code: r#"// NAIVE: the fixpoint’s edit phase removes dead instructions in
 // most rounds, and the analysis pass re-scans the whole function
 // after EVERY round anyway.
 struct Simplifier {
@@ -492,8 +492,8 @@ impl Simplifier {
         self.live.iter().map(|&v| u64::from(v)).sum::<u64>().wrapping_mul(2654435761)
     }
 }
-".to_string(),
-            fixed_code: r"// OPT: track the edits-since-last-scan class; skip the scan when
+"#.to_string(),
+            fixed_code: r#"// OPT: track the edits-since-last-scan class; skip the scan when
 // every edit was a removal — the skipped run is PROVABLY vacuous
 // (nothing a removal did can enable a new match), not just rare.
 struct Simplifier {
@@ -527,7 +527,7 @@ impl Simplifier {
         self.last_scan
     }
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("B− content — decision-content with the measured cell DISCLOSED (the GOAT cell recorded honestly: the skip-vs-rescan synthetic harness measured Mixed 0/0/3 — all ties at --release on amo 2026-12-02: the BTreeSet scan stands in for the CSE pass and the fixture’s round mix lands below the regime’s removal-heavy knee; their own ledger’s honest magnitude is 9% of runs — the win is real but small and regime-conditional, exactly what the B− grade carried). MEASURED on the perf-bench validator (2026-12-02, amo arm64 --release): the skip-vs-rescan cell Mixed on the fixture mix (the honest 9%-of-runs magnitude their own ledger disclosed — quoted below — and the same order here; the fixture pins the skip arm byte-identical results). SOURCE (DimitriFourny/fast-decomp @ b64727aded1f6bcd60d866de425a349978522f7b, MIT; tip == pin, quotes byte-verified): fd-opt/src/simplify/cse.rs:11-13 verbatim — 'So until an edit other than a removal (a new or rewritten instruction, an operand replaced, a moved instruction, a changed graph), another run would find nothing: the simplifier skips it (`SimplifyScratch::cse_clean`)'; the bookkeeping: simplify/mod.rs:149-151 ('Since the last common-subexpression run, every edit removed an instruction: a run now would find nothing') + :252-256 ('Only removals since the last run, on the same dominator tree: a run would replace nothing' — the `cse_clean && dom_valid` guard: the dominator-tree precondition rides the skip, a GRAPH change invalidates it too); their ledger's measured cell (PERF.md §7): 'The simplifier skips a common-subexpression run when every edit since the last one was a removal — 9% of the runs on sqlite'. ⛔ ADJUDICATIONS (the plan T1 set, landed in-rule): `vacuous-digest-equals-its-seed-refuse-loud` (B427, sec) is unrelated (a digest proving nothing); `incremental-prefix-hash-wordpiece-scan` (B349) owns prefix-hash reuse across reads; THIS owns the SKIP-VACUOUS-ROUND decision inside an edit loop. Joins R4's fixpoint family (the verdict's pairing). REGIME: fixpoint loops with an expensive inner pass whose enabling condition is monotone in the edit class (CSE, def-use rebuilds, index compactions, verifier passes over incrementally-edited structures). ANTI-REGIME: passes a removal CAN enable (dead-code removal finds MORE to remove after a removal — the skip must never gate a pass whose feed grows under deletion; their own simplifier skips ONLY the CSE run, not dce); graph-shape edits (their guard carries dom_valid — a restructure is not a removal); passes whose result feeds an order-sensitive consumer. Fixtures: fixtures/b448_perf_fixtures.rs f448_r5a-r5b (skip-is-a-no-op identity: the fixed arm's skipped rounds return the last scan byte-identical; the inserted-since-scan tripwire arm). Plan 426 / Research 458. Batch 448.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(skip_round_removal_only_bench_spec()),
@@ -538,7 +538,7 @@ impl Simplifier {
             rule_id: "parallel-tail-longest-first".to_string(),
             name: "a parallel phase’s TAIL batch (the re-runs a second pass must process: demand re-writes, flow re-writes, follow-up work) queued in arrival/id order clusters the SLOWEST items together at the end, where few workers remain and the wall clock waits on them → order the tail batch LONGEST-FIRST by the first pass’s measured thread time (each worker takes the next item); the results are kept by item, so the processing order changes nothing — the wall time is what the order buys".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r"// NAIVE: the second pass queues its re-runs in arrival order —
+            buggy_code: r#"// NAIVE: the second pass queues its re-runs in arrival order —
 // the slowest functions happen to arrive late and run together
 // while the other workers have gone idle.
 use std::collections::VecDeque;
@@ -556,8 +556,8 @@ fn tail_pass(arrival: Vec<(u32, u64)>, workers: usize) -> u64 {
     }
     busy.iter().max().copied().unwrap_or(0)
 }
-".to_string(),
-            fixed_code: r"// OPT: longest-first by the first pass’s measured time — the slowest
+"#.to_string(),
+            fixed_code: r#"// OPT: longest-first by the first pass’s measured time — the slowest
 // items start while every worker is still free; results are keyed by
 // item so the processing order is unobservable.
 fn tail_pass(first_pass_times: Vec<(u32, u64)>, workers: usize) -> u64 {
@@ -571,7 +571,7 @@ fn tail_pass(first_pass_times: Vec<(u32, u64)>, workers: usize) -> u64 {
     }
     busy.iter().max().copied().unwrap_or(0)
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("B− content, NotBenchable-by-domain (the win is N-thread WALL time under a pool — the Pareto validator prices CPU + allocs, not wall under contention; the dial9/Batch-136 annotation class, disclosed never a demotion). SOURCE (DimitriFourny/fast-decomp @ b64727aded1f6bcd60d866de425a349978522f7b, MIT; tip == pin, quotes byte-verified): fd-pipeline/src/rerun.rs:137-141 verbatim — 'Longest first by the first pass's time (ties by function), so that the slowest functions do not end up together at the end' + the sort site `longest_first(&mut known, durations)` (:44) and the re-queue sort (:96); the durations feed: `durations: &[AtomicU64]` (the first pass records per-function thread time); their ledger cell (PERF.md §4): 'Return demand's second pass longest first, each thread taking the next — its wall time 468 → 340 ms on OpenTTD (the slowest functions no longer end up together at the end)'; the safety clause (PIPELINE.md): 'The functions go to the threads longest first ... the results are kept by function, so the order changes nothing'. THE FAMILY: the rayon-pool scheduling member (the corpus's second scheduling-order member after the Batch-136 Lattimore precedents per the verdict). ⛔ ADJUDICATIONS (the plan T1 set, landed in-rule): `caller-fair-round-robin-dispatch` (entries_110) owns the CALLER-FAIRNESS axis (whose batch goes first across CALLERS; longest-first WITHIN the picked caller’s batch is its inner half — THIS owns the ORDER OF ONE POOL'S OWN TAIL batch by measured duration, no callers axis; compose on a shared multiplexer whose per-caller queues tail-order longest-first); `dataflow-fixpoint-convergence-traversal-order` (entries_16) owns fixpoint ITERATION order (a different axis: convergence speed, not wall under a pool). REGIME: any two-pass pipeline whose second pass re-processes a measurable subset with per-item durations known from pass one (re-render queues, re-validation batches, LSP re-analysis). ANTI-REGIME: durations UNKNOWN before the tail (no first-pass timing to sort by — estimate honestly or skip); items whose results interact in order (the keyed-results clause is load-bearing); single-worker pools (the order is irrelevant). Fixtures: fixtures/b448_perf_fixtures.rs f448_r6 (the makespan census: longest-first's simulated makespan <= arrival-order's over deterministic duration vectors; order-unobservability: keyed results identical). Plan 426 / Research 458. Batch 448.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -582,7 +582,7 @@ fn tail_pass(first_pass_times: Vec<(u32, u64)>, workers: usize) -> u64 {
             rule_id: "shadow-run-capped-at-reference-event-budget".to_string(),
             name: "a differential/shadow check (run the reference and the candidate on the same input, compare the observable traces) lets the shadow run past the reference’s step-limit cut — comparing the shadow’s extra events against NOTHING, all unobserved work paid per case → when the reference run was CUT at its event budget, cap the shadow at the reference’s event count: comparing beyond a cut reference compares nothing; an uncut reference keeps the shadow uncapped".to_string(),
             category: "measurement-honesty".to_string(),
-            buggy_code: r"// NAIVE: the AST shadow run walks on after the IR reference was cut
+            buggy_code: r#"// NAIVE: the AST shadow run walks on after the IR reference was cut
 // at its step limit — four times the steps, every one compared
 // against nothing.
 fn compare_shadows(ir_trace: &Trace, ast: &mut AstInterp) -> bool {
@@ -595,8 +595,8 @@ fn compare_shadows(ir_trace: &Trace, ast: &mut AstInterp) -> bool {
     }
     Trace::first_difference(ir_trace.events, ast.events()).is_none()
 }
-".to_string(),
-            fixed_code: r"// OPT: when the reference was cut, the shadow stops once it has
+"#.to_string(),
+            fixed_code: r#"// OPT: when the reference was cut, the shadow stops once it has
 // produced as many events as the reference did — an uncut reference
 // keeps the shadow uncapped.
 fn compare_shadows(ir_trace: &Trace, ast: &mut AstInterp) -> bool {
@@ -609,7 +609,7 @@ fn compare_shadows(ir_trace: &Trace, ast: &mut AstInterp) -> bool {
     ast.run_until_events(DEFAULT_STEP_LIMIT, event_limit);
     Trace::first_difference(ir_trace.events, ast.events()).is_none()
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("B− content (measurement-honesty family; the win is validation WALL time, NotBenchable-by-domain — disclosed, never a demotion). SOURCE (DimitriFourny/fast-decomp @ b64727aded1f6bcd60d866de425a349978522f7b, MIT; tip == pin, quotes byte-verified): fd-emit/src/check.rs:112-117 verbatim — 'A run cut off by the step limit is compared on the events both produced: when the IR's was, the AST needs to produce no more events than it did.' + the code shape (`let cut = |trace: &Trace| matches!(trace.events.last()..., Some(EventKind::StepLimit)); let event_limit = if cut(&self.ir_trace) { self.ir_trace.events.len() - 1 } else { usize::MAX };`); their ledger's cell (PERF.md §4 'The checked mode'): the AST check was 79% of thread time on a 20,000-function Godot sample (705 s) and 'when the IR run of a seed was cut at its step limit, the AST run went on for four times as many steps, all compared with nothing' — with R1's memory arm this carried sqlite selfcheck 14.1 → 2.6 s and Godot --sample 150 → 26.5 s (5.4–5.5x checked-run cells). ⛔ ADJUDICATIONS (the plan T1 set, landed in-rule): `dead-result-timing-loop-eliminated-under-lto` (entries_05) owns TIMING-loop instrumentation honesty (the measurement loop must do real work); `work-removed-build-is-not-a-valid-lower-bound` (entries_84) owns executed-work census vs timing claims; `aa-control-prices-the-fidelity-instrument` (entries_108) owns comparator noise floors; THIS owns comparison-BUDGET SYMMETRY between a reference run and its shadow (one differential-checking axis, zero prior owners — the verdict's grep: 'step limit|event|shadow|differential|budget' zero owners). Compose: a differential harness caps the shadow HERE and prices its comparator floor with entries_108. REGIME: any differential/shadow validation (interpreter-vs-printed-AST, new-vs-old engine parity, spec-vs-impl conformance) where the reference can stop early on a budget. ANTI-REGIME: references that always complete (the cap never arms); shadows whose extra events ARE the finding (an over-production detector must let the shadow run — the rule is for EQUALITY comparison, not over-run detection); non-deterministic event counts (the cap needs a stable reference count). Fixtures: fixtures/b448_perf_fixtures.rs f448_r7a-r7b (the cap fires exactly at the reference's cut; the uncut reference keeps the shadow uncapped; the verdict identity: capped comparisons return the same verdict as uncapped-on-common-events). Plan 426 / Research 458. Batch 448.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -620,7 +620,7 @@ fn compare_shadows(ir_trace: &Trace, ast: &mut AstInterp) -> bool {
             rule_id: "serial-solve-beside-parallel-pass".to_string(),
             name: "a whole-program pass waits on a slow SERIAL pre-dependency (a global solve, a whole-run analysis) before starting its parallel phase even though MOST items do not read the dependency’s answer → run the serial solve on ONE thread BESIDE the parallel phase: items without the dependency process against the conservative default; the solve’s answer (function, dependency-values) decides at most a re-run of the few items it actually changes — the result equals the wait-first run because the text is a pure function of (item, dependency-values), and the re-run set is checked once when the solve lands".to_string(),
             category: "concurrency".to_string(),
-            buggy_code: r"// NAIVE: the whole-program pass blocks on the serial solve before
+            buggy_code: r#"// NAIVE: the whole-program pass blocks on the serial solve before
 // processing anything — the pool idles while one thread solves.
 fn run_whole_program(items: &[Item]) -> Vec<Text> {
     // THE DEFECT: every item waits for the solve, though only a few
@@ -631,8 +631,8 @@ fn run_whole_program(items: &[Item]) -> Vec<Text> {
         .map(|item| process(item, Some(&solution)))
         .collect()
 }
-".to_string(),
-            fixed_code: r"// OPT: the solve runs beside the pass; items process against the
+"#.to_string(),
+            fixed_code: r#"// OPT: the solve runs beside the pass; items process against the
 // conservative default, and only the items the solve changes re-run.
 fn run_whole_program(items: &[Item]) -> Vec<Text> {
     let handle = std::thread::spawn(|| serial_solve(items));
@@ -651,7 +651,7 @@ fn run_whole_program(items: &[Item]) -> Vec<Text> {
     }
     texts.into_iter().map(|(_, t)| t).collect()
 }
-".to_string(),
+"#.to_string(),
             context_notes: Some("C+/B− content, NotBenchable-by-domain (decision-content; the overlap win is N-thread wall under a pool), landed as a RULE (the verdict's face-or-drop pre-registration: the STANDALONE overlap decision is unowned — T1 grep 'overlap|beside|concurrent phase' zero owners of serial-phase-beside-parallel run placement; the SPECULATIVE-reprocess half is F3's face on entries_gpu_152 and is NEVER duplicated here). SOURCE (DimitriFourny/fast-decomp @ b64727aded1f6bcd60d866de425a349978522f7b, MIT; tip == pin, quotes byte-verified): fd-pipeline/src/rerun.rs:1-5 module doc verbatim — 'The demands and the virtual calls' arguments are known before the solve; the class flow's values only after it. The functions with a demand are processed at once, on the other threads, as if the flow gave them nothing (no class): that is their final text unless the solve gives one of their values a class, and then they are processed once more with it.' + the determinism clause (:6): 'Every text is a function of (function, demand, flow values) only, so the result is the same as processing each function once after the solve, in any order and for any thread count.'; their ledger cell (PERF.md §7): 'The second pass beside the class-flow solve ... Godot: solve + second pass 6.15 → 4.20 s of wall time (317 of 15,324 functions run twice); node 4.63 → 2.87 s'. ⛔ ADJUDICATIONS (landed in-rule): `overlap-continuation-lease-reuse-under-lookahead-window` (B426, resin) owns REQUEST-scheduling overlap under a lookahead window in a serving topology (lease reuse — a different axis; run-phase PLACEMENT is this rule’s); `spawn-blocking-queue-wait-split-from-compute` (entries_80) owns ATTRIBUTION of queue-wait vs compute in a measurement (this rule places work, that one splits the measurement); entries_gpu_152 owns keep-on-agree speculative processing (the re-run half). THE PURE-FUNCTION CLAUSE IS LOAD-BEARING: the overlap is sound only because the item’s output is a pure function of (item, dependency-values) — an output that reads wall-clock/order state cannot re-run cleanly. REGIME: whole-batch passes gated on one serial pre-dependency (whole-program analyses, global solves, cross-batch unifications) where the dependency touches a minority of items. ANTI-REGIME: items whose default-processing has SIDE EFFECTS (a re-run would duplicate them — the conservative default must be pure); the dependency touching MOST items (the re-run set’s cost swallows the overlap — their own predictor cell measured the boundary: a first-pass predictor keeping re-run candidates saved more than it kept, 62,317 likely results for 7,800 reruns, PERF.md §6); a dependency that can FAIL (the pass would have processed against a default the failed solve invalidates). Fixtures: fixtures/b448_perf_fixtures.rs f448_r8a-r8b (result identity: the overlapped run’s texts equal the wait-first run’s for any schedule; the changed-set census: only solve-changed items re-run). Plan 426 / Research 458. Batch 448.".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: None,
@@ -792,7 +792,7 @@ pub fn run_fixed(input: &Input) {
 fn op_property_const_table_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1024, 16_384, 262_144],
-        harness: r"
+        harness: r#"
 #[derive(Clone, Copy)]
 enum Op {
     Nop,
@@ -880,7 +880,7 @@ pub fn run_fixed(input: &Input) {
     debug_assert_eq!(n, input.expected);
     std::hint::black_box(n);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -891,7 +891,7 @@ pub fn run_fixed(input: &Input) {
 fn page_index_exact_key_lookup_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![16_384, 65_536, 138_419],
-        harness: r"
+        harness: r#"
 pub struct Input {
     keys: Vec<u32>,
     queries: Vec<u32>,
@@ -973,7 +973,7 @@ pub fn run_fixed(input: &Input) {
     debug_assert_eq!(hits, input.expected);
     std::hint::black_box(hits);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -985,7 +985,7 @@ pub fn run_fixed(input: &Input) {
 fn monotone_fixpoint_forwarding_edges_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1024, 16_384, 262_144],
-        harness: r"
+        harness: r#"
 pub struct Input {
     edges: Vec<Vec<u32>>,
     seeds: Vec<u32>,
@@ -1071,7 +1071,7 @@ pub fn run_fixed(input: &Input) {
     debug_assert_eq!(count, input.expected);
     std::hint::black_box(count);
 }
-"
+"#
         .to_string(),
     }
 }
@@ -1082,7 +1082,7 @@ pub fn run_fixed(input: &Input) {
 fn skip_round_removal_only_bench_spec() -> BenchSpec {
     BenchSpec {
         sizes: vec![1024, 16_384, 262_144],
-        harness: r"
+        harness: r#"
 pub struct Input {
     rounds: Vec<Vec<(bool, u32)>>,
     expected: u64,
@@ -1160,7 +1160,7 @@ pub fn run_fixed(input: &Input) {
     }
     std::hint::black_box(last);
 }
-"
+"#
         .to_string(),
     }
 }

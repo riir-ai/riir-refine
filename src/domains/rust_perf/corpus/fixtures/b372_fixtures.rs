@@ -1,9 +1,9 @@
-//! Batch 372 `rust_perf` fixture preflight — the infinity tokio-family distill
+//! Batch 372 rust_perf fixture preflight — the infinity tokio-family distill
 //! (Plan 310 / Research 349): `hydro-project/infinity`
 //! @ `1abc6fcff1f186124f924b56aa92c3a3684c90c5` (Apache-2.0). ORIGINAL
 //! plain-Rust reproductions — zero repo source pasted (the MECHANISMS are
 //! re-authored with our own constants and model harnesses; the source quotes
-//! stay in the corpus `context_notes`). Compiled AND executed BEFORE entry
+//! stay in the corpus context_notes). Compiled AND executed BEFORE entry
 //! (the b363..b371 pre-entry discipline):
 //! `rustc --edition 2021 --test b372_fixtures.rs && ./b372_fixtures`
 //!
@@ -376,7 +376,7 @@ struct PoolState {
 /// (one wake) on the first mail addressed to an idle actor and STAYS
 /// alive through the input wave, its wake handler draining the whole
 /// backlog in one pass; at the idle boundary (the wave's end) every
-/// machine is DROPPED. `BTreeMap` keeps the drain order deterministic.
+/// machine is DROPPED. BTreeMap keeps the drain order deterministic.
 fn pooled_dispatch(mails: &[(u32, u32)]) -> PoolState {
     let mut st = PoolState::default();
     let mut machines: std::collections::BTreeMap<u32, Vec<u32>> = std::collections::BTreeMap::new();
@@ -475,7 +475,7 @@ enum Outcome {
     SyntheticHandled(u32),
 }
 
-/// A model pending call: `join()` returns the real result if the caller
+/// A model pending call: join() returns the real result if the caller
 /// waits for it; discarding the handle (without joining) is the abort.
 struct PendingCall(std::thread::JoinHandle<String>);
 

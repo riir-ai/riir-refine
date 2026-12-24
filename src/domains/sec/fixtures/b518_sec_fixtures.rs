@@ -13,7 +13,7 @@
 //! (both exit 0, all PASS, zero warnings).
 //!
 //! Arms (every arm's report name starts f518):
-//! - `f518_r8a`  the expm1 band law — the naive exp(x)-1 spelling loses
+//! - f518_r8a  the expm1 band law — the naive exp(x)-1 spelling loses
 //!   ~1e-3-class relative accuracy at the old 1e-5 band edge (the loss
 //!   grows toward the band edge); the Horner x·p series holds ≤1e-6
 //!   across both signs in the band; the FOLD arm: the (s+1)-1 spelling
@@ -21,7 +21,7 @@
 //!   crosses +1/−1; the dtype arm: the comptime degree key (9 vs 15);
 //!   the specials arm: 0/−0/±inf/NaN map exactly; the fixed band: the
 //!   naive form only beyond |x| ≥ 0.5 where it genuinely holds.
-//! - `f518_r9a`  the poison-and-retain law — a failed drain poisons, the
+//! - f518_r9a  the poison-and-retain law — a failed drain poisons, the
 //!   owner is RETAINED (no dispose), every downstream gate answers the
 //!   same typed error, checkHealthy refuses the next submit at the
 //!   door; the trap: the discarded-drain spelling reads unproven state;

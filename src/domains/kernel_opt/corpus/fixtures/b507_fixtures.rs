@@ -1,4 +1,4 @@
-//! Batch 507 `kernel_opt` fixture preflight — the 12-13c delta-sweep staged
+//! Batch 507 kernel_opt fixture preflight — the 12-13c delta-sweep staged
 //! rows (Plan 485). Sources: ashhart/tensorfold @ `3a4422ecd…` +
 //! `45e4a9415…` + `556ee3a86…` + `5a2d137b8…` (Apache-2.0, the parallel-V GDN
 //! split) + @ `a34917a69…` + `729eaf33c…` + `af82774fc…` (Apache-2.0, the HIP VMM
@@ -6,7 +6,7 @@
 //! `.raw/b507-tensorfold` 2026-12-13 — every pin exists in the clone, every
 //! quote in the entries byte-verified via `git cat-file`/`git show` at its
 //! pin. The pool's R3 and the vllm `fbf80a6` rows landed as count-neutral
-//! RIDERS on their owners (`entries_gpu_01` + `entries_135`) — no fixture arms
+//! RIDERS on their owners (entries_gpu_01 + entries_135) — no fixture arms
 //! of their own (faces are in-note, the B505 convention).
 //!
 //! ORIGINAL plain-Rust syntheses — zero upstream source pasted (the corpus
@@ -18,7 +18,7 @@
 //!   decomposition law — a delta-rule recurrence's output channels are
 //!   independent given the shared coupling input, so splitting the V axis
 //!   across "blocks" is bit-identical to the monolithic form at every
-//!   split factor (f32 `to_bits` equality, readouts AND state lanes), while
+//!   split factor (f32 to_bits equality, readouts AND state lanes), while
 //!   the coupled K-axis split re-associates the ⟨k,s⟩ fold and MOVES the
 //!   bits (the adversarial-magnitude demonstrator); the admission-chain
 //!   mirror (single-rank, rows ≥ 64, log == 0, full attention, flag on)
@@ -31,7 +31,7 @@
 //!   translation gate sets pending, and the same address maps again only
 //!   after a flush succeeds; (b) the flush-gate arm: after any unmap (or
 //!   failed map/clear) NOTHING maps anywhere until a flush succeeds — the
-//!   typed `KvFlush` refusal, pool-global; (c) the flush-aid arm: the aid is
+//!   typed KvFlush refusal, pool-global; (c) the flush-aid arm: the aid is
 //!   held from creation and admission's room subtraction charges it; a
 //!   pool without the spare reports the flush not-done and the gate stays
 //!   shut (never a silent best-effort flush).
@@ -103,14 +103,14 @@ fn step_all_split(rows: &[Row], splits: usize) -> ([f32; NV], [[f32; DK]; NV]) {
 }
 
 fn adversarial_rows() -> Vec<Row> {
-    let mut rows = Vec::with_capacity(NV);
+    let mut rows = Vec::new();
     for j in 0..NV {
         let mut k = [0.0f32; DK];
         let mut q = [0.0f32; DK];
         for i in 0..DK {
             // mixed magnitudes: the fold order matters for these
             k[i] = 1.0e4 / ((i + 1) as f32) + (j as f32) * 0.125;
-            q[i] = 0.5 - (i as f32) * 0.125 - (j as f32) * 0.062_5;
+            q[i] = 0.5 - (i as f32) * 0.125 - (j as f32) * 0.0625;
         }
         k[3] = -1.0e4; // cancellation inside the fold
         rows.push(Row {

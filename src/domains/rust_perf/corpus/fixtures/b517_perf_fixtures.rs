@@ -1,4 +1,4 @@
-//! Batch 517 `rust_perf` fixture preflight — the mlx-serve v26.12.3 staged
+//! Batch 517 rust_perf fixture preflight — the mlx-serve v26.12.3 staged
 //! residue `rust_perf` half (Plan 493 / Research 515 landing addendum;
 //! the plan-491 T5a routing consumed). Source: ddalcu/mlx-serve @
 //! 00687aaa2703aab2ca285a3a7a0182584ada8dbb (tag v26.12.3, MIT; fresh T0
@@ -15,23 +15,23 @@
 //!
 //! Arms (every arm's report name starts f517; each asserts the law +
 //! at least one anti-regime):
-//! - `f517_r13a`  the R13 read-before-encode ordering — a GPU encode issued
+//! - f517_r13a  the R13 read-before-encode ordering — a GPU encode issued
 //!   while a Load stream is pending hits the watchdog-loss class; the
 //!   fixed pass synchronizes the pending set before the FIRST encode and
 //!   drains it (the second encode pays no re-wait); a CPU-only pass never
 //!   synchronizes; a completed read is never re-waited.
-//! - `f517_r14a`  the R14 single-flight spinner — the `wanted()` decision
+//! - f517_r14a  the R14 single-flight spinner — the wanted() decision
 //!   table (1 row + long step + M5 Ultra → ON; ≥2 rows → OFF; the
 //!   hysteresis band; the per-silicon gate; the env override); the trap
 //!   arms: always-spin burns at idle/multi-row, the E-core spin fails the
 //!   memory-clock model, the no-hysteresis gate churns inside the band.
-//! - `f517_r17a`  the R17 source-text fidelity — the normalizing coercion
+//! - f517_r17a  the R17 source-text fidelity — the normalizing coercion
 //!   turns "0.30" into 0.3 and drifts a 2^53+ id through f64; the
 //!   keep-source coercion is byte-identical on the wire; the typed
 //!   consumer parses at the arithmetic site; the anti-regime: a consumer
 //!   needing f64 parses locally and the wire still carries the source
 //!   spelling.
-//! - `f517_r23a`  the R23 identity-scoped supersede — the retry's own tail
+//! - f517_r23a  the R23 identity-scoped supersede — the retry's own tail
 //!   (session, seq, boundary) reuses; the cancelled twin's late tail
 //!   (stale seq) refuses at the guard; foreign session refuses; zero
 //!   sentinels refuse; the range arm skips a different member; the trap:
@@ -72,7 +72,7 @@ enum Op {
 /// Modelled outcomes of one eval pass.
 struct PassOut {
     gpu_encoded: usize,
-    /// The tick the FIRST GPU encode waited until (`u64::MAX` = never —
+    /// The tick the FIRST GPU encode waited until (u64::MAX = never —
     /// the encode was issued with a read still pending: the watchdog
     /// class).
     first_gpu_waited_until: u64,
@@ -316,7 +316,7 @@ fn f517_r14a() {
 // ════════════════════════════════════════════════════════════════════
 
 /// A modelled JSON scalar — `Num` keeps the SOURCE LEXEME (the
-/// `parse_numbers=false` posture); `F64` is the default-parsing posture.
+/// parse_numbers=false posture); `F64` is the default-parsing posture.
 #[derive(Clone, Debug, PartialEq)]
 enum Scalar {
     Num(String),
@@ -499,7 +499,7 @@ fn f517_r23a() {
     //    — skipped, never folded into this recovery.
     report(
         "f517_r23a_5_range_skips_far_member",
-        !recover_strict(&cache, &tip, 7).is_some_and(|e| e.payload == "FAR"),
+        !recover_strict(&cache, &tip, 7).map(|e| e.payload == "FAR").unwrap_or(false),
         "the missing-member range (n..=n+1) must skip a member whose tail starts farther out",
     );
 }

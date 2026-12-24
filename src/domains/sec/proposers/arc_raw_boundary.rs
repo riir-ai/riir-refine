@@ -355,7 +355,6 @@ impl FnScan {
                 }
             }
         }
-        seen.shrink_to_fit();
         seen
     }
 
@@ -555,14 +554,20 @@ fn walk_expr_leaf(
         Expr::RawAddr(ra) => walk_expr(source, &ra.expr, scan, findings),
         Expr::Await(a) => walk_expr(source, &a.base, scan, findings),
         Expr::Try(t) => walk_expr(source, &t.expr, scan, findings),
-        Expr::Return(r) if let Some(e) = &r.expr => {
-            walk_expr(source, e, scan, findings);
+        Expr::Return(r) => {
+            if let Some(e) = &r.expr {
+                walk_expr(source, e, scan, findings);
+            }
         }
-        Expr::Break(b) if let Some(e) = &b.expr => {
-            walk_expr(source, e, scan, findings);
+        Expr::Break(b) => {
+            if let Some(e) = &b.expr {
+                walk_expr(source, e, scan, findings);
+            }
         }
-        Expr::Yield(y) if let Some(e) = &y.expr => {
-            walk_expr(source, e, scan, findings);
+        Expr::Yield(y) => {
+            if let Some(e) = &y.expr {
+                walk_expr(source, e, scan, findings);
+            }
         }
         // Expr::Macro: gate c. Lit / Path / Verbatim / Rest: leaves.
         _ => {}

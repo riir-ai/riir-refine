@@ -598,23 +598,12 @@ fn scan_prefixed_tokens(span: &str, out: &mut Vec<Finding>) {
     for (prefix, kind, body_ok, min_body) in PREFIX_RULES {
         let mut from = 0;
         while let Some(pos) = find_sub(bytes, prefix.as_bytes(), from) {
-            // Token-boundary anchor: every prefix row names the START of a
-            // credential token, so a word char (alnum/_/-) glued to the
-            // prefix's left means the hit is INSIDE a larger word — prose
-            // like `task-title` carries `sk-`, `task_live_<10 alnum>`
-            // carries `sk_live_` — never a key (live keys start tokens:
-            // after a quote, space, `=`, `:` or line start). Measured FP:
-            // the riir-ai i1369 triage's `a-very-long-task-title-…` fixture.
-            let glued = pos > 0
-                && (bytes[pos - 1].is_ascii_alphanumeric()
-                    || bytes[pos - 1] == b'_'
-                    || bytes[pos - 1] == b'-');
             let body_start = pos + prefix.len();
             let mut end = body_start;
             while end < bytes.len() && body_ok(bytes[end]) {
                 end += 1;
             }
-            if !glued && end - body_start >= *min_body {
+            if end - body_start >= *min_body {
                 out.push(Finding::new(*kind, pos, end, span));
             }
             from = pos + prefix.len();
@@ -1674,33 +1663,6 @@ mod tests {
             f.kind,
             FindingKind::AwsAccessKey | FindingKind::GithubToken | FindingKind::OpenAiStyleKey
         )));
-    }
-
-    #[test]
-    fn word_glued_prefixes_do_not_flag() {
-        // The token-boundary anchor (i1369 triage): `sk-` / `sk_live_` inside
-        // a larger word is prose, never a key — `ta|sk-|title…` and
-        // `ta|sk_live_|0123456789` both carry the prefix mid-word.
-        let span = "a-very-long-task-title-that-also-will-not-fit task_live_0123456789";
-        assert!(!scan_secrets(span).iter().any(|f| matches!(
-            f.kind,
-            FindingKind::OpenAiStyleKey | FindingKind::StripeLiveKey
-        )));
-    }
-
-    #[test]
-    fn token_started_prefixes_still_flag() {
-        // The anchor refuses only word-glued hits: a quote, a space, `=` and
-        // line start all keep firing (the same prefixes as the FP arms).
-        let span = "x = \"sk-proj-abcdefghijklmnopqrstuvwxyz12\"; \
-                    sk-abcdefghijklmnopqrstuvwxyz123456 \
-                    KEY=sk_live_0123456789";
-        let f = scan_secrets(span);
-        assert!(
-            f.iter().any(|x| x.kind == FindingKind::OpenAiStyleKey),
-            "{f:?}"
-        );
-        assert!(f.iter().any(|x| x.kind == FindingKind::StripeLiveKey));
     }
 
     #[test]

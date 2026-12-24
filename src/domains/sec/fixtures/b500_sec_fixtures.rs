@@ -31,7 +31,7 @@
 //!   gather still fails with the EARLIER units disposed (wiped ==
 //!   freed == accepted count).
 //! - f4  the wipe-before-free ordering arm: the recording allocator
-//!   counts wiped BEFORE freed in its `free()` — the honest dispose
+//!   counts wiped BEFORE freed in its free() — the honest dispose
 //!   wipes the whole unit first (wiped == freed); the planted
 //!   free-without-wipe mutation is caught (freed == n, wiped < n).
 //! - f5  the pointer-clear arm: a disposed slot reads None (the
@@ -168,7 +168,7 @@ fn gather(
             }
         }
     }
-    if result.is_err() {
+    if let Err(_) = result {
         // THE LAW: nothing was published — each accepted line closes
         // once and its seal is disposed, and the outputs are reset
         for i in 0..count {

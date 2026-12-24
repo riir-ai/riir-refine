@@ -284,10 +284,10 @@ fn tokens_mention(
     let toks: Vec<TokenTree> = ts.clone().into_iter().collect();
     for (i, tt) in toks.iter().enumerate() {
         match tt {
-            TokenTree::Group(g)
-                if tokens_mention(&g.stream(), target, defs, skip_dollar, depth + 1) =>
-            {
-                return true;
+            TokenTree::Group(g) => {
+                if tokens_mention(&g.stream(), target, defs, skip_dollar, depth + 1) {
+                    return true;
+                }
             }
             TokenTree::Ident(id) => {
                 if skip_dollar

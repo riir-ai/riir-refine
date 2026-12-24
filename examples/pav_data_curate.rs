@@ -97,7 +97,7 @@ fn main() {
         n_mc: num(&args, "--n-mc", 5usize),
         max_steps: num(&args, "--max-steps", 6u32),
         max_prefixes_per_span: num(&args, "--max-prefixes", 64usize),
-        eps_pit: num(&args, "--eps-pit", 0.1f32),
+        eps_pit: num(&args, "--eps-pit", 0.10f32),
         seed: num(&args, "--seed", 0u64),
         ground_truth: args.iter().any(|a| a == "--ground-truth"),
     };

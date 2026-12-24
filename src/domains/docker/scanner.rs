@@ -236,10 +236,10 @@ impl DockerfileScan {
                         }
                     }
                 }
-                "FROM"
-                    if let Some(base) = args.split_whitespace().find(|t| !t.starts_with("--")) =>
-                {
-                    out.insert(base.to_ascii_lowercase());
+                "FROM" => {
+                    if let Some(base) = args.split_whitespace().find(|t| !t.starts_with("--")) {
+                        out.insert(base.to_ascii_lowercase());
+                    }
                 }
                 _ => {}
             }

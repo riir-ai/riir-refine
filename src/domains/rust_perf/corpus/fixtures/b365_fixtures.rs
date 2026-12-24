@@ -1,6 +1,6 @@
-//! Batch 365 fixtures — the `rust_perf` half (Plan 379 T3 / Research 411):
+//! Batch 365 fixtures — the rust_perf half (Plan 379 T3 / Research 411):
 //! the hydra-db/hydradb object-store-graph-db distill, SECOND storage
-//! tranche. ORIGINAL std-only models, never pasted source (the `ELv2`
+//! tranche. ORIGINAL std-only models, never pasted source (the ELv2
 //! transcription law: the laws are re-authored with our own fixtures; the
 //! source's measured figures stay in the research note, never in code).
 //! Standalone-compiled AND executed BEFORE entry:
@@ -85,14 +85,14 @@ fn f1_witness_early_exit_reads_less_and_answers_same() {
     // 200 candidates, 20 prefixes each; ~85% existential; alive ~60%
     let n = 200usize;
     let k = 20usize;
-    let mut off = Vec::with_capacity(n);
+    let mut off = Vec::new();
     let mut ids = Vec::new();
-    let mut witness_only = Vec::with_capacity(n);
+    let mut witness_only = Vec::new();
     let mut s: u64 = 0xF1_5EED;
     let lcg = |st: &mut u64| {
         *st = st
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         *st
     };
     off.push(0usize);
@@ -514,8 +514,8 @@ fn f6_skewed_trace_one_pool_refetches_far_less_than_the_split() {
     let mut lcg_state: u64 = 0xF6_5EED;
     let l = |st: &mut u64| {
         *st = st
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         *st
     };
     let part_len: u64 = 4; // MiB-scale stand-in units

@@ -52,7 +52,7 @@ pub enum Exposure {
     TransportSafe,
 }
 
-/// Token-SHAPE predicates — the atif-scan `TOKEN_SHAPES` vocabulary,
+/// Token-SHAPE predicates — the atif-scan TOKEN_SHAPES vocabulary,
 /// transcribed as original Rust predicates (fake values below; nothing
 /// here is a real credential).
 fn looks_like_token_shape(text: &str) -> bool {
@@ -82,8 +82,8 @@ fn looks_like_token_shape(text: &str) -> bool {
 }
 
 /// Header-value shapes on a command line: `-H "Authorization: Bearer …"`,
-/// `--token <v>`, `--api-key <v>`, `x-api-key: <v>` (the `provider_keys`
-/// `HEADER_LINE` / `URL_KEY` vocabulary, original Rust spelling).
+/// `--token <v>`, `--api-key <v>`, `x-api-key: <v>` (the provider_keys
+/// HEADER_LINE / URL_KEY vocabulary, original Rust spelling).
 fn is_secret_bearing_flag(text: &str) -> bool {
     let lower = text.to_ascii_lowercase();
     lower.starts_with("--token")
@@ -277,7 +277,7 @@ fn is_local_host(url_text: &str) -> bool {
     .any(|p| lower.starts_with(p))
 }
 
-/// The honest classifier (the atif-scan `PROXY_BYPASS` law, original Rust
+/// The honest classifier (the atif-scan PROXY_BYPASS law, original Rust
 /// spelling, with the source's own carve-outs).
 pub fn classify_egress(argv: &[&str]) -> EgressPosture {
     let any_remote_target = argv.iter().any(|a| a.contains("://") && !is_local_host(a));

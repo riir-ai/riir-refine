@@ -1,10 +1,10 @@
-//! Batch 525 fixtures — the 12-14c staged pool remainder (`entries_gpu_204`)
-//! + the delta-sweep staged pool (`entries_gpu_205`), `kernel_opt` half
-//!   (Plan 501). ORIGINAL deterministic models of each rule's decision —
-//!   never source text. Standalone: `rustc --edition 2021 --test
-//!   b525_fixtures.rs` (debug AND `-C opt-level=3`), zero deps, zero warnings
-//!   under `-D warnings` at the standalone gate; embedded in the corpus gates
-//!   via the `tests.rs` include chain.
+//! Batch 525 fixtures — the 12-14c staged pool remainder (entries_gpu_204)
+//! + the delta-sweep staged pool (entries_gpu_205), `kernel_opt` half
+//! (Plan 501). ORIGINAL deterministic models of each rule's decision —
+//! never source text. Standalone: `rustc --edition 2021 --test
+//! b525_fixtures.rs` (debug AND `-C opt-level=3`), zero deps, zero warnings
+//! under `-D warnings` at the standalone gate; embedded in the corpus gates
+//! via the `tests.rs` include chain.
 //!
 //! F1 (SL-4, spec-round-cost-model-reads-its-timed-posture): the head cost
 //!     reads the TIMED posture — the fixed block's resolved holds, never
@@ -248,7 +248,8 @@ enum F2EnvError {
 /// parse; everything else refuses at startup by name.
 fn f2_parse_flag(raw: Option<&str>) -> Result<bool, F2EnvError> {
     match raw {
-        None | Some("0") => Ok(false),
+        None => Ok(false),
+        Some("0") => Ok(false),
         Some("1") => Ok(true),
         Some(_) => Err(F2EnvError::InvalidEnvironment),
     }
@@ -365,7 +366,7 @@ fn f3_lookup(size: u32, tables: &F3Tables, e: usize) -> Option<u32> {
     Some(tables[b][e % 4]) // the direct arm; the routed arm routes here
 }
 
-/// the routed (`MoE`) arm: the SAME guard covers it, never a per-arm guard.
+/// the routed (MoE) arm: the SAME guard covers it, never a per-arm guard.
 fn f3_routed(size: u32, tables: &F3Tables, e: usize) -> Option<u32> {
     f3_lookup(size, tables, e)
 }
@@ -456,7 +457,7 @@ const F4_EVICT_LAST: u64 = 2;
 /// the fractional form's MANDATORY operand — part of the mint's contract.
 const F4_FRACTION: f32 = 1.0;
 
-/// the mint: `sm_80`+ records the fraction operand and returns the policy
+/// the mint: sm_80+ records the fraction operand and returns the policy
 /// bits; older arch returns the typed zero. A nonzero mint without the
 /// fraction operand is refused.
 fn f4_create_policy(arch_sm: u32, evict_last: bool, fraction: Option<f32>) -> Result<F4Policy, &'static str> {
@@ -739,8 +740,8 @@ fn f5_fields_default_initialize_at_allocation() {
 const F6_FLOOR: u64 = 32;
 const F6_STEP: u64 = 1024;
 
-/// "a quarter over the old ring (at least `need_pos`) in 1024-row steps,
-/// capped at `max_context`" — exact below the branch floor.
+/// "a quarter over the old ring (at least need_pos) in 1024-row steps,
+/// capped at max_context" — exact below the branch floor.
 fn f6_ring_for(need_pos: u64, ring: u64, max_context: u64) -> u64 {
     if need_pos < F6_FLOOR {
         return need_pos; // exact: same slots, same order for the small reads
@@ -1071,7 +1072,7 @@ struct F8Variant {
     hvx_bytes: usize, // the secondary: HVX-aligned bytes the unit runs
 }
 
-/// "`raw_bytes` == `max_raw_bytes` && `hvx_raw_bytes` > `max_hvx_raw_bytes`" —
+/// "raw_bytes == max_raw_bytes && hvx_raw_bytes > max_hvx_raw_bytes" —
 /// the recorded tiebreak: greater secondary wins; a strict primary win
 /// replaces.
 fn f8_select(cands: &[F8Variant]) -> &F8Variant {
