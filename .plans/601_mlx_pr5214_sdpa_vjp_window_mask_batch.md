@@ -1,6 +1,7 @@
 # Batch plan — mlx PR #5214 fused SDPA backward (window/mask) transcription
 
 **Status:** staged plan-first, UNCLAIMED — the claim rides the authoring lane's allocation commit (48 h lease law; the push is the arbiter)
+**Claimed:** zed-e7b26c3d@amo, 1798098803, expires 2026-12-26T07:53:00+00:00
 
 Distill verdict: `.research/606` (gate `ea5f2bf7-0bfb-4205-af77-d75a1001444b` round 1 AGREE, 2026-12-24). Source: ml-explore/mlx PR #5214, MERGED at `d21fc35` (head `12e5a80`), MIT — decision content, outbound-PR N/A. Target corpus: kernel_opt (1 rule candidate + 3–4 count-neutral faces), nominal batch window re-derives at claim. Zero GPU throughout.
 
