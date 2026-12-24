@@ -2840,7 +2840,7 @@ fn batch605_rules_present_and_parse() {
 }
 
 /// Batch 605 — the three sec faces land on their owners
-/// (count-neutral: entries_03, entries_13, entries_02).
+/// (count-neutral: `entries_03`, `entries_13`, `entries_02`).
 #[test]
 fn batch605_faces_land_on_owners() {
     let all = entries();

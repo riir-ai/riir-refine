@@ -54,6 +54,8 @@ pub const DIST_RULES: &[&str] = &[
     "pgo-training-set-covers-real-workload-hint",
     "bench-targets-shared-dependency-cluster-hint",
     "profiling-profile-debug-assertions",
+    "sha2-without-asm-arm-apple-silicon",
+    "release-incremental-off-suggests-fast-release-local-profile",
 ];
 
 /// Phase 1 is suggest-only — no rule carries a bounded fix. The constant
@@ -80,20 +82,35 @@ pub struct ManifestScan {
     /// facts (versions, features) are deliberately NOT read, keeping the
     /// scanner's key/name-PRESENCE contract intact.
     pub large_dependencies: Vec<(String, usize)>,
+    /// `sha2` dependency rows, in file order: (section name, 1-based line of
+    /// the key, raw value — quotes stripped). Batch 607 — the sha2 `asm`
+    /// feature arm's only home is a TARGET-specific dependencies section, so
+    /// the section NAME is the load-bearing fact (plain `dependencies` vs
+    /// `target.<...>.dependencies`); the raw value lets the detector decline
+    /// the rows the advice cannot rewrite (`optional = true`,
+    /// `workspace = true` — the same one-key value-read exception class as
+    /// `profile_key_values`). Multi-line inline tables are read on their
+    /// first line only (the same first-line honesty as every other value
+    /// read here).
+    pub sha2_rows: Vec<(String, usize, String)>,
     /// `[[bench]]` targets in file order: (1-based line of the header, keys
     /// seen). Batch 221 — the bench-cluster rule reads the TARGET COUNT and
     /// the `required-features` key PRESENCE per target; every other value
     /// stays unread (the same presence-only contract as the profile keys).
     pub benches: Vec<(usize, Vec<String>)>,
-    /// Per-profile recorded VALUES for exactly three value-shaped keys
+    /// Per-profile recorded VALUES for exactly four value-shaped keys
     /// (profile name, key, raw value — trimmed, quotes stripped). The
-    /// scanner's presence-only contract carries ONE deliberate exception
-    /// (Batch 328): `profiling-profile-debug-assertions` is value-shaped
-    /// by nature — `inherits = "dev"` vs `inherits = "release"` selects
-    /// between cargo's debug-assertions default ON vs OFF, and
-    /// `debug-assertions = true|false` flips it explicitly, so presence
-    /// alone cannot distinguish the rule's fixed artifact. Every other
-    /// key stays value-blind (presence only, unchanged).
+    /// scanner's presence-only contract carries TWO deliberate exceptions:
+    /// Batch 328 (`profiling-profile-debug-assertions` is value-shaped by
+    /// nature — `inherits = "dev"` vs `inherits = "release"` selects
+    /// cargo's debug-assertions default ON vs OFF, and `debug-assertions
+    /// = true|false` flips it explicitly, so presence alone cannot
+    /// distinguish the rule's fixed artifact) and Batch 607
+    /// (`release-incremental-off-suggests-fast-release-local-profile` —
+    /// `incremental = true` on ANY profile is the noise-bar state the
+    /// rule must see to stay silent; presence alone cannot distinguish
+    /// true from false). Every other key stays value-blind (presence
+    /// only, unchanged).
     pub profile_key_values: Vec<(String, String, String)>,
 }
 
@@ -173,6 +190,22 @@ pub fn scan(source: &str) -> ManifestScan {
             m.sections.push((name, line_no));
             continue;
         }
+        // Batch 607 — TARGET sections are recorded by their RAW inner name,
+        // before the generic header path: the quoted-cfg spelling
+        // (`[target.'cfg(all(target_os = "macos", ...))'.dependencies]`)
+        // contains `"` and `=`, which `section_header` refuses as an exotic
+        // name — dropping the section would misattribute its keys to the
+        // PREVIOUS section and break the sha2 arm's plain-vs-target
+        // classification. Target table names are data (a cfg expression or
+        // a triple), never a typo to refuse; only profiles stay exotic-name
+        // gated. `[[target...]]` does not exist in cargo — single-bracket
+        // only, and a bare `[target]` parent table records harmlessly.
+        if trimmed.starts_with("[target.") && trimmed.ends_with(']') {
+            let inner = trimmed[1..trimmed.len() - 1].trim().to_string();
+            current = Some((false, inner.clone()));
+            m.sections.push((inner, line_no));
+            continue;
+        }
         // Inside a section: collect `key =` presences (profile keys, large
         // dep names, and — Batch 221 — `[[bench]]` target keys).
         match &current {
@@ -184,29 +217,17 @@ pub fn scan(source: &str) -> ManifestScan {
                         if let Some(last) = m.profiles.last_mut() {
                             last.2.push(key_lower.clone());
                         }
-                        // Batch 328's ONE value-shaped exception: record the
-                        // raw value of exactly three keys (first occurrence
+                        // Batch 328's value-shaped exceptions: record the
+                        // raw value of exactly four keys (first occurrence
                         // wins per (profile, key) — a TOML dupe-key is
-                        // cargo's error, not the scanner's).
+                        // cargo's error, not the scanner's). Batch 607 adds
+                        // `incremental` (the fast-release rule's noise bar).
+                        // See `record_profile_key_value`.
                         if matches!(
                             key_lower.as_str(),
-                            "inherits" | "debug-assertions" | "overflow-checks"
+                            "inherits" | "debug-assertions" | "overflow-checks" | "incremental"
                         ) {
-                            let value = strip_surrounding_quotes(trimmed[eq + 1..].trim());
-                            if let Some(profile_name) =
-                                name.strip_prefix("profile.").filter(|p| !p.is_empty())
-                            {
-                                let seen = m.profile_key_values.iter().any(|(p, k, _)| {
-                                    p.as_str() == profile_name && k.as_str() == key_lower.as_str()
-                                });
-                                if !seen {
-                                    m.profile_key_values.push((
-                                        profile_name.to_string(),
-                                        key_lower.clone(),
-                                        value,
-                                    ));
-                                }
-                            }
+                            record_profile_key_value(&mut m, name, &key_lower, &trimmed[eq + 1..]);
                         }
                     }
                 }
@@ -215,12 +236,16 @@ pub fn scan(source: &str) -> ManifestScan {
                 // A dependency key: `name = ...`, `name = { ... }`, or the
                 // workspace-inherited `name.workspace = true`. The dep NAME
                 // is the key up to the first '.'; only large-API names are
-                // recorded (the table is the rule's whole vocabulary).
+                // recorded (the table is the rule's whole vocabulary) —
+                // plus Batch 607's sha2 rows (see `record_sha2_row`).
                 if let Some(eq) = trimmed.find('=') {
                     let raw = trimmed[..eq].trim();
                     let dep_name = raw.split('.').next().unwrap_or(raw).trim();
                     if is_large_api_crate(dep_name) {
                         m.large_dependencies.push((dep_name.to_string(), line_no));
+                    }
+                    if dep_name == "sha2" {
+                        record_sha2_row(&mut m, name, line_no, raw, &trimmed[eq + 1..]);
                     }
                 }
             }
@@ -238,6 +263,44 @@ pub fn scan(source: &str) -> ManifestScan {
         }
     }
     m
+}
+
+/// Record one profile key's raw VALUE for the value-shaped exception set
+/// (Batch 328's three + Batch 607's `incremental`) — first occurrence wins
+/// per (profile, key); a TOML dupe-key is cargo's error, not the scanner's.
+fn record_profile_key_value(m: &mut ManifestScan, section: &str, key: &str, value_text: &str) {
+    let Some(profile_name) = section.strip_prefix("profile.").filter(|p| !p.is_empty()) else {
+        return;
+    };
+    let value = strip_surrounding_quotes(value_text.trim());
+    let seen = m
+        .profile_key_values
+        .iter()
+        .any(|(p, k, _)| p.as_str() == profile_name && k.as_str() == key);
+    if !seen {
+        m.profile_key_values
+            .push((profile_name.to_string(), key.to_string(), value));
+    }
+}
+
+/// Record one `sha2` dependency row — Batch 607. The SECTION NAME rides
+/// along (plain vs `target.<...>` is the asm rule's load-bearing fact) and
+/// the raw value lets the detector decline optional/workspace-inherited
+/// rows; the `sha2.workspace = true` short spelling is recorded as the
+/// literal `"workspace"` (the inherited row the advice cannot rewrite).
+fn record_sha2_row(
+    m: &mut ManifestScan,
+    section: &str,
+    line_no: usize,
+    raw_key: &str,
+    value_text: &str,
+) {
+    let value = if raw_key.contains(".workspace") {
+        "workspace".to_string()
+    } else {
+        strip_surrounding_quotes(value_text.trim())
+    };
+    m.sha2_rows.push((section.to_string(), line_no, value));
 }
 
 /// Strip ONE layer of surrounding quotes from a raw TOML value text
@@ -483,6 +546,13 @@ fn detect(scan: &ManifestScan, ctx: DistContext, out: &mut Vec<DistFinding>) {
     // (required-features rows present) IS the fixed artifact and stays
     // silent — strictly additive over every existing fixture.
     bench_cluster_finding(scan, out);
+
+    // Rules 9–10 (Batch 607, the owner's 2026-12-24 perf notes) are not
+    // ship-gated: the sha2 arm is dependency-shape advice for any crate
+    // that hashes, and the fast-release profile is a dev-loop advice for
+    // any workspace that builds release.
+    sha2_asm_finding(scan, out);
+    fast_release_profile_finding(scan, out);
 }
 
 /// Rule 8's detector — extracted so `detect` keeps one rule per readable
@@ -535,6 +605,66 @@ fn bench_cluster_finding(scan: &ManifestScan, out: &mut Vec<DistFinding>) {
             advice: "these bench targets share ONE dependency set, so running any ONE of them compiles the union of their heavy deps — split the bench surface behind per-cluster features, ALL default-on (behavior-identical `cargo bench`): bench deps become `optional = true` normal deps, one `bench_<crate>` feature per measured crate, and every [[bench]] names its feature via `required-features` — a single-crate bench loop then runs `--no-default-features --features bench_ecs` and skips the heavy siblings (bevy #25321: the ecs bench no longer builds bevy_render). The required-features rows are LOAD-BEARING — without them a gated bench target is skipped silently (green-zero class)",
         });
     }
+}
+
+/// Rule 9's detector — Batch 607, the owner's Apple-Silicon hash note: sha2
+/// 0.10 ships its `ARMv8` SHA-extension path behind the `asm` feature, and
+/// without a target-specific arm every digest on aarch64 macOS runs the
+/// software fallback (owner-measured ~3.4x on a bulk hash — provenance,
+/// never a bar). Fires on a PLAIN `dependencies` sha2 row with NO sha2 row
+/// in any target arm. Declines: optional/workspace-inherited rows (values
+/// the advice cannot rewrite confidently), target-armed manifests already
+/// (the maintainer owns the feature matrix — suppress, never re-suggest;
+/// this also covers the wasm32-only shape, whose sha2 rows live in target
+/// arms), and dev/build-only consumers (section != "dependencies" — the
+/// honest recall limit; the advice is written for the prod row).
+fn sha2_asm_finding(scan: &ManifestScan, out: &mut Vec<DistFinding>) {
+    let Some((section, line, _value)) = scan.sha2_rows.iter().find(|(sec, _, val)| {
+        sec == "dependencies" && !val.contains("optional") && !val.contains("workspace")
+    }) else {
+        return;
+    };
+    if scan
+        .sha2_rows
+        .iter()
+        .any(|(sec, _, _)| sec.starts_with("target."))
+    {
+        return; // already target-shaped anywhere — the deliberate state
+    }
+    out.push(DistFinding {
+        rule_id: "sha2-without-asm-arm-apple-silicon",
+        line: *line,
+        excerpt: format!("sha2 = ... ({section})"),
+        advice: "sha2 0.10's ARMv8 SHA-extension (hardware) hash path sits behind its `asm` feature — without it every SHA-256 digest on Apple Silicon runs the software fallback (~3.4x slower on a bulk hash, owner-measured; digests identical). Add the target arm next to the plain row: `[target.aarch64-apple-darwin.dependencies]` with `sha2 = { version = \"0.10\", features = [\"asm\"] }` — target tables ADD features, other targets are untouched (the feature is inert there), and the equivalent `cfg(all(target_os = \"macos\", target_arch = \"aarch64\"))` spelling works too. Skip when the row is optional/workspace-inherited (this advice cannot rewrite those confidently) or when sha2 already sits in a target arm",
+    });
+}
+
+/// Rule 10's detector — Batch 607, the owner's dev-loop note: cargo turns
+/// `incremental` OFF for every release profile, so a dev loop that builds
+/// release recompiles the whole crate per small edit (the owner's ~28 s
+/// class); a separate fast-release profile keeps shipping at `--release`
+/// and gives the loop a seconds-class rebuild. Fires on a manifest with
+/// `[profile.release]` and NO profile anywhere carrying `incremental =
+/// true` (the recorded-value exception reads that one key); silent when
+/// the release row is absent (nothing to improve) or any profile already
+/// opts incremental in (the noise-bar state — the maintainer knows).
+fn fast_release_profile_finding(scan: &ManifestScan, out: &mut Vec<DistFinding>) {
+    let Some((_, line, _)) = scan.profiles.iter().find(|(name, _, _)| name == "release") else {
+        return;
+    };
+    if scan
+        .profile_key_values
+        .iter()
+        .any(|(_, key, value)| key == "incremental" && value == "true")
+    {
+        return;
+    }
+    out.push(DistFinding {
+        rule_id: "release-incremental-off-suggests-fast-release-local-profile",
+        line: *line,
+        excerpt: "[profile.release]".to_string(),
+        advice: "cargo keeps `incremental` OFF for release profiles, so a dev loop that builds release recompiles the whole crate per small edit (~28 s class, owner-measured) — add a LOCAL fast profile and keep shipping on --release: `[profile.fast-release]` with `inherits = \"release\"`, `opt-level = 2`, `codegen-units = 256`, `lto = false`, `incremental = true`, built with `cargo build --profile fast-release` (small edits rebuild in seconds). Worth it only when the loop actually builds release (perf-sensitive loops); plain dev-profile loops already have incremental. NEVER point benches, receipts or shipping at this profile — the box-state law: dist/bench lanes must ride the real release posture (the build-hygiene skill owns that discipline)",
+    });
 }
 
 #[cfg(test)]
@@ -669,6 +799,90 @@ mod tests {
                 ),
             ],
             "first occurrence wins per (profile, key); quotes stripped; `strip` stays value-blind"
+        );
+    }
+
+    /// Batch 607 — the sha2 rows record the SECTION name (plain vs target
+    /// is the asm rule's load-bearing fact), survive the quoted-cfg target
+    /// header (which the generic exotic-name refusal would drop — and whose
+    /// keys would otherwise misattribute to the previous section), and
+    /// carry the raw value the detector declines on.
+    #[test]
+    fn sha2_rows_record_section_name_and_survive_quoted_cfg_headers() {
+        let src = concat!(
+            "[dependencies]\n",
+            "serde = \"1\"\n",
+            "sha2 = \"0.10\"\n",
+            "\n[target.'cfg(all(target_os = \"macos\", target_arch = \"aarch64\"))'.dependencies]\n",
+            "sha2 = { version = \"0.10\", features = [\"asm\"] }\n",
+        );
+        let m = scan(src);
+        assert_eq!(
+            m.sha2_rows,
+            vec![
+                (
+                    "dependencies".to_string(),
+                    3,
+                    "0.10".to_string()
+                ),
+                (
+                    "target.'cfg(all(target_os = \"macos\", target_arch = \"aarch64\"))'.dependencies"
+                        .to_string(),
+                    6,
+                    "{ version = \"0.10\", features = [\"asm\"] }".to_string()
+                ),
+            ],
+            "both rows recorded with their own section names; the quoted-cfg header must not misattribute to [dependencies]"
+        );
+    }
+
+    #[test]
+    fn sha2_rows_decline_values_are_recorded_verbatim() {
+        let m = scan(concat!(
+            "[dependencies]\n",
+            "sha2 = { version = \"0.10\", optional = true }\n",
+            "\n[dev-dependencies]\n",
+            "sha2.workspace = true\n",
+        ));
+        assert_eq!(
+            m.sha2_rows,
+            vec![
+                (
+                    "dependencies".to_string(),
+                    2,
+                    "{ version = \"0.10\", optional = true }".to_string()
+                ),
+                ("dev-dependencies".to_string(), 5, "workspace".to_string()),
+            ],
+            "the optional value and the .workspace short spelling both land verbatim"
+        );
+    }
+
+    /// Batch 607 — the fourth value-shaped key: `incremental` records its
+    /// raw value so the fast-release rule's noise bar can read true/false.
+    #[test]
+    fn incremental_joins_the_value_shaped_keys() {
+        let m = scan(concat!(
+            "[profile.release]\nlto = \"fat\"\n\n",
+            "[profile.fast-release]\n",
+            "inherits = \"release\"\n",
+            "incremental = true\n",
+        ));
+        assert_eq!(
+            m.profile_key_values
+                .iter()
+                .find(|(p, k, _)| p == "fast-release" && k == "incremental")
+                .map(|(_, _, v)| v.as_str()),
+            Some("true"),
+            "the noise-bar key records its value"
+        );
+        assert_eq!(
+            m.profile_key_values
+                .iter()
+                .find(|(p, k, _)| p == "release" && k == "incremental")
+                .map(|(_, _, v)| v.as_str()),
+            None,
+            "a profile without the key stays absent (fire-side)"
         );
     }
 }

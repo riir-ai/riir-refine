@@ -25,7 +25,7 @@ release lane at package time; this domain watches EVERY manifest the rulewright
 scans at dev time, before the bloat ships. `cargo bloat` first: 70% of
 `.text` was own-code corpus tables — codegen knobs win, dep removal does not.
 
-## The Phase-1 corpus (5 rules, all suggest-only)
+## The corpus (10 rules, all suggest-only)
 
 | Rule | Family | Fires when | Advice |
 |---|---|---|---|
@@ -34,6 +34,8 @@ scans at dev time, before the bloat ships. `cargo bloat` first: 70% of
 | `cli-panic-unwind-tables` | `ShipSize` | `[[bin]]` + no `panic` key | `panic = "abort"` for CLIs; NOT for panic-isolating servers (context note) |
 | `member-profile-ignored` | `ProfilePlacement` | member manifest with `[profile.*]` + parent `[workspace]` evidence (ScanContext pattern) | the block belongs in the workspace root |
 | `large-api-dependency-mostly-unused-hint` | `BuildTime` (Batch 143) | any `*dependencies` section naming a known-large API crate (`windows`, `windows-sys`, `rustix`, `aws-sdk-*`) | measure `-Zhint-mostly-unused` (nightly-only, `.cargo/config.toml` rustflags; nnethercote Dec-2025: big compile-time wins for small-fraction consumers of windows/rustix/aws-sdk-ec2) |
+| `sha2-without-asm-arm-apple-silicon` | `BuildTime` (Batch 607) | plain `[dependencies]` sha2 row, no sha2 row in any `[target.*.dependencies]` arm (silent on optional/workspace values, target-armed manifests, dev-only rows) | add the target arm `[target.aarch64-apple-darwin.dependencies]` with `features = ["asm"]` — the ARMv8 SHA-extension path (~3.4x on a bulk hash, owner-measured; digests identical; inert on other targets) |
+| `release-incremental-off-suggests-fast-release-local-profile` | `BuildTime` (Batch 607) | `[profile.release]` present, no `[profile.*]` carrying `incremental = true` anywhere | a local `[profile.fast-release]` (inherits release, opt-level 2, codegen-units 256, lto false, incremental true) for the dev loop — shipping/benches/receipts stay `--release` |
 
 Context notes ride the corpus (`context_notes`): the bench-inheritance caveat
 (rule 2), the panic-isolation caveat (rule 3), and the Batch-143 rule's

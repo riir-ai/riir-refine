@@ -13,10 +13,14 @@
 //! the eighth from google/oss-fuzz's own fuzzing wrapper (Batch 328 —
 //! @ a380569f: `-C debug-assertions=no` on every fuzzing/coverage build —
 //! a dev-inheriting profiling profile samples a binary whose assertions
-//! are ARMED). The dedup verdict rides each rule's `incumbent` field: `cargo`
+//! are ARMED), and the ninth and tenth from the owner's own 2026-12-24
+//! perf notes (Batch 607 — the Apple-Silicon sha2 `asm` feature arm and
+//! the fast-release dev-loop profile: single-box measurements carried as
+//! provenance, never bars). The dedup verdict rides each rule's
+//! `incumbent` field: `cargo`
 //! itself warns about NOTHING here (checked live 2026-09-09 — a bare release
 //! build of a bin crate with no profile section compiles silent), so all
-//! eight are Class B (novel detection) with no incumbent to overlay.
+//! ten are Class B (novel detection) with no incumbent to overlay.
 //!
 //! | Rule | Family | Fix | Incumbent |
 //! |---|---|---|---|
@@ -28,6 +32,8 @@
 //! | `pgo-training-set-covers-real-workload-hint` | `BuildTime` | suggest | none |
 //! | `bench-targets-shared-dependency-cluster-hint` | `BuildTime` | suggest | none |
 //! | `profiling-profile-debug-assertions` | `BuildTime` | suggest | none |
+//! | `sha2-without-asm-arm-apple-silicon` | `BuildTime` | suggest | none |
+//! | `release-incremental-off-suggests-fast-release-local-profile` | `BuildTime` | suggest | none |
 
 use super::{DistDomain, DistFamily, DistRule};
 use crate::corpus::Corpus;
@@ -59,6 +65,9 @@ fn rule(
     }
 }
 
+/// Data table, not logic — grows with distillation batches (the
+/// `rust_perf` `entries` precedent).
+#[allow(clippy::too_many_lines)]
 fn entries() -> Vec<DistRule> {
     use DistFamily as F;
     vec![
@@ -148,6 +157,28 @@ fn entries() -> Vec<DistRule> {
             F::BuildTime,
             Some(
                 "Source: google/oss-fuzz @ a380569f8dfef6d142d233725391a6168b41b639 (Apache-2.0), infra/base-images/base-builder/cargo L43-44 verbatim: '# we do not want to trigger debug assertions and stops' + 'export RUSTFLAGS=\"$RUSTFLAGS -C debug-assertions=no\"' — the wrapper strips assertions from every fuzzing build it runs; the coverage-arm RUSTFLAGS rows in infra/base-images/base-builder/compile L119-132 corroborate (instrumentation builds always rebuild with assertions off). Cargo-book posture: [profile.dev] has debug-assertions ON by default, [profile.release] OFF, and inherits = \"dev\" carries the dev default into the inheriting profile — so a profiling-named profile inheriting dev samples a binary whose assertions are armed. Sampling regime: perf/flamegraph/pprof attach to a RUNNING binary — one tripped assert (or overflow check) aborts the profiled process mid-sample: the profile dies, or the collected profile over-represents the panic path. NotBenchable by domain — build-config advice tier, no latency axis (annotate, never demote). SCANNER EXCEPTION (Batch 328 — the scanner's FIRST value read): this rule is value-shaped by nature (inherits = \"dev\" vs inherits = \"release\" selects cargo's assertion default; debug-assertions = true|false flips it explicitly; presence alone cannot distinguish the fixed form debug-assertions = false), so the scanner records the raw value of exactly three keys (inherits, debug-assertions, overflow-checks) per profile — every other key stays value-blind. HONEST RECALL LIMITS: the profile-name match is EXACT vocabulary (profiling | flamegraph | pprof | coverage | instrument) — a suffixed name like profiling-fast inheriting dev is an honest NO; the scanner reads the SELF manifest only — a workspace ROOT manifest overriding the same profile name is invisible to a member scan (profiles live at the root by cargo law — cross-ref member-profile-ignored, which fires to move the block), so workspace members should carry profiling profiles at the root; a profile with no inherits key is out of trigger scope (explicit-only).",
+            ),
+        ),
+        rule(
+            "sha2-without-asm-arm-apple-silicon",
+            "sha2 0.10 ships its ARMv8 SHA-extension (hardware) hash path behind the `asm` feature — without a target-specific arm every SHA-256 digest on Apple Silicon runs the software fallback, several times slower on bulk hashing; target tables ADD features, so the arm is inert on every other platform",
+            "a manifest naming sha2 in a plain [dependencies] section with no sha2 row in any [target.*.dependencies] arm (silent on optional/workspace-inherited rows and on manifests already target-armed anywhere)",
+            "[package]\nname = \"hasher\"\n\n[dependencies]\nsha2 = \"0.10\"\n",
+            "[package]\nname = \"hasher\"\n\n[dependencies]\nsha2 = \"0.10\"\n\n# Target tables ADD features to the base declaration — other targets\n# unaffected (the asm feature is inert off aarch64 macOS); the equivalent\n# cfg(all(target_os = \"macos\", target_arch = \"aarch64\")) spelling works\n# too, but the triple spelling is what the scanner reads back.\n[target.aarch64-apple-darwin.dependencies]\nsha2 = { version = \"0.10\", features = [\"asm\"] }\n",
+            F::BuildTime,
+            Some(
+                "Source: the owner's 2026-12-24 perf note (Batch 607 / Plan 603) — single-box measurement carried as PROVENANCE, never a bar: sha2's ARMv8 SHA-extension path measured ~3.4x faster on a big-folder hash on Apple Silicon (3.1 s → 0.9 s) with digests identical; T0 row: the `asm` feature compiles clean on the pinned stable toolchain for aarch64-apple-darwin (temp-crate build, this batch). NotBenchable by domain — dependency-shape advice tier, the win is the consumer's hash workload. DECLINE CLASSES (the detector carries them): optional/workspace-inherited rows the advice cannot rewrite confidently (value-read decline); manifests already target-armed ANYWHERE (the maintainer owns the feature matrix — suppress, never re-suggest, and the wasm32-only worker shape is covered there since its sha2 rows live in target arms); dev/build-dependencies-only consumers (section != \"dependencies\" — the honest recall limit); indirect consumers (sha2 via another crate's features, e.g. rsa) are out of trigger scope by construction — only literal sha2 rows are read. HONEST LIMITS: a quoted-cfg target arm IS visible to the scanner (target sections record by raw inner name), but the advice names the triple spelling first because that is the shape the scanner reads back — a cfg-spelled arm works in cargo yet keeps the rule firing; multi-line inline tables read on their first line only. Workspace census at filing (2026-12-24): riir-auth (unconditional), riir-dapps + kat-service, riir-deployer, riir-infer (optional rows — declined by the value read), riir-refine (optional), riir-train, seal-game-editor editor-auth — the rule fires on the unconditional rows and stays silent on the optional ones, exactly the intended split.",
+            ),
+        ),
+        rule(
+            "release-incremental-off-suggests-fast-release-local-profile",
+            "cargo turns `incremental` OFF for every release profile — a dev loop that builds release recompiles the whole crate per small edit; a separate fast-release profile keeps shipping at --release and gives the loop a seconds-class rebuild",
+            "a manifest with [profile.release] and no [profile.*] section anywhere carrying `incremental = true` (silent when the release row is absent or any profile already opts incremental in)",
+            "[package]\nname = \"tool\"\n\n[[bin]]\nname = \"tool\"\n\n[profile.release]\nlto = \"fat\"\ncodegen-units = 1\nstrip = true\n",
+            "[package]\nname = \"tool\"\n\n[[bin]]\nname = \"tool\"\n\n[profile.release]\nlto = \"fat\"\ncodegen-units = 1\nstrip = true\n\n# The LOCAL dev-loop profile — shipping stays --profile release.\n[profile.fast-release]\ninherits = \"release\"\nopt-level = 2\ncodegen-units = 256\nlto = false\nincremental = true\n",
+            F::BuildTime,
+            Some(
+                "Source: the owner's 2026-12-24 perf note (Batch 607 / Plan 603) — single-box measurement carried as PROVENANCE, never a bar: small edits on a release-profiled crate recompiled the whole crate (~28 s class); the fast-release profile rebuilt in <5 s. SCANNER EXCEPTION (the second value-shaped key, Batch 607): `incremental = true` on ANY profile is the noise-bar state — the scanner records that one key's raw value beside Batch 328's three. NOT a replacement posture: benches, receipts and shipping MUST stay on --release (the build-hygiene box-state law — a dist/bench lane that inherits this profile would poison every timing claim and shrink the shipped binary's optimizations); the advice text carries that warning verbatim. WORTH-IT CLAUSE: only when the dev loop actually builds release (perf-sensitive loops — games, engines); plain dev-profile loops already have incremental and stay silent under the trigger (no [profile.release] row, or an incremental = true row somewhere). Honest limits: the scanner reads the SELF manifest — a workspace root's [profile.release] is invisible to a member scan (profiles live at the root by cargo law; cross-ref member-profile-ignored); explicit `incremental = false` rows do not silence (the fast profile still does not exist).",
             ),
         ),
     ]
@@ -364,6 +395,149 @@ mod tests {
             assert!(
                 notes.contains(needle),
                 "batch-224 dist rider missing needle: {needle}"
+            );
+        }
+    }
+
+    /// Batch 607 — the sha2 asm rule: fires on the plain row, silences on
+    /// every decline class the issue names (target arm present anywhere,
+    /// optional value, workspace-inherited value + the .workspace short
+    /// spelling), and carries the provenance needles in-rule.
+    #[test]
+    fn sha2_asm_rule_fires_and_declines() {
+        let entry = entries()
+            .into_iter()
+            .find(|r| r.rule_id == "sha2-without-asm-arm-apple-silicon")
+            .unwrap();
+        let buggy = scan_source_with(&entry.buggy_code, DistContext::default());
+        assert!(
+            buggy
+                .iter()
+                .any(|f| f.rule_id == "sha2-without-asm-arm-apple-silicon"),
+            "plain sha2 row fires"
+        );
+        assert_eq!(
+            scan_source_with(&entry.fixed_code, DistContext::default())
+                .iter()
+                .filter(|f| f.rule_id == "sha2-without-asm-arm-apple-silicon")
+                .count(),
+            0,
+            "the target-armed fixed form silences"
+        );
+        // Decline: optional value.
+        let optional = "[dependencies]\nsha2 = { version = \"0.10\", optional = true }\n";
+        assert_eq!(
+            scan_source_with(optional, DistContext::default())
+                .iter()
+                .filter(|f| f.rule_id == "sha2-without-asm-arm-apple-silicon")
+                .count(),
+            0
+        );
+        // Decline: workspace-inherited (both spellings) + dev-only row.
+        let ws = "[workspace.dependencies]\nsha2 = \"0.10\"\n";
+        assert_eq!(
+            scan_source_with(ws, DistContext::default())
+                .iter()
+                .filter(|f| f.rule_id == "sha2-without-asm-arm-apple-silicon")
+                .count(),
+            0
+        );
+        let dev = "[dev-dependencies]\nsha2 = \"0.10\"\n";
+        assert_eq!(
+            scan_source_with(dev, DistContext::default())
+                .iter()
+                .filter(|f| f.rule_id == "sha2-without-asm-arm-apple-silicon")
+                .count(),
+            0,
+            "dev-only consumers stay silent (the recall limit)"
+        );
+        // The quoted-cfg target arm silences too (the scanner reads it).
+        let quoted = concat!(
+            "[dependencies]\nsha2 = \"0.10\"\n\n",
+            "[target.'cfg(all(target_os = \"macos\", target_arch = \"aarch64\"))'.dependencies]\n",
+            "sha2 = { version = \"0.10\", features = [\"asm\"] }\n",
+        );
+        assert_eq!(
+            scan_source_with(quoted, DistContext::default())
+                .iter()
+                .filter(|f| f.rule_id == "sha2-without-asm-arm-apple-silicon")
+                .count(),
+            0,
+            "a cfg-spelled target arm (quoted inner) silences"
+        );
+        let notes = entry.notes.as_ref().unwrap();
+        for needle in [
+            "PROVENANCE, never a bar",
+            "~3.4x",
+            "aarch64-apple-darwin",
+            "wasm32-only",
+            "Batch 607 / Plan 603",
+        ] {
+            assert!(notes.contains(needle), "sha2 rule notes missing: {needle}");
+        }
+    }
+
+    /// Batch 607 — the fast-release rule: fires on [profile.release] with
+    /// no incremental row, silences on the incremental = true noise bar,
+    /// stays silent without a release row, and carries the shipping-stays-
+    /// on-release warning in-rule.
+    #[test]
+    fn fast_release_rule_fires_and_noise_bars() {
+        let entry = entries()
+            .into_iter()
+            .find(|r| r.rule_id == "release-incremental-off-suggests-fast-release-local-profile")
+            .unwrap();
+        let buggy = scan_source_with(&entry.buggy_code, DistContext::default());
+        assert!(
+            buggy
+                .iter()
+                .any(|f| f.rule_id == "release-incremental-off-suggests-fast-release-local-profile"),
+            "release-profiled manifest without incremental fires"
+        );
+        assert_eq!(
+            scan_source_with(&entry.fixed_code, DistContext::default())
+                .iter()
+                .filter(
+                    |f| f.rule_id == "release-incremental-off-suggests-fast-release-local-profile"
+                )
+                .count(),
+            0,
+            "the fixed form carries incremental = true and silences"
+        );
+        // No release row = silent.
+        let no_release = "[package]\nname = \"t\"\n\n[profile.dev]\nopt-level = 1\n";
+        assert_eq!(
+            scan_source_with(no_release, DistContext::default())
+                .iter()
+                .filter(
+                    |f| f.rule_id == "release-incremental-off-suggests-fast-release-local-profile"
+                )
+                .count(),
+            0
+        );
+        // An incremental = true row anywhere = silent (the noise bar), even
+        // explicit-incremental on a different profile.
+        let bar = "[profile.release]\nlto = \"fat\"\n\n[profile.fast]\nincremental = true\n";
+        assert_eq!(
+            scan_source_with(bar, DistContext::default())
+                .iter()
+                .filter(
+                    |f| f.rule_id == "release-incremental-off-suggests-fast-release-local-profile"
+                )
+                .count(),
+            0
+        );
+        let notes = entry.notes.as_ref().unwrap();
+        for needle in [
+            "PROVENANCE, never a bar",
+            "~28 s",
+            "--release",
+            "build-hygiene",
+            "Batch 607 / Plan 603",
+        ] {
+            assert!(
+                notes.contains(needle),
+                "fast-release rule notes missing: {needle}"
             );
         }
     }

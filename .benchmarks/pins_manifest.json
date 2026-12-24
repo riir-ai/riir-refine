@@ -3,7 +3,7 @@
   "clippy_lints": {
     "rules": 123
   },
-  "dist_rules": 8,
+  "dist_rules": 10,
   "docker_rules": 31,
   "kernel_opt": {
     "rules": 1287,
@@ -16,8 +16,8 @@
   "rust_perf": {
     "benchable": 182,
     "categories": 15,
-    "notbenchable": 571,
-    "rules": 753
+    "notbenchable": 572,
+    "rules": 754
   },
   "sec": {
     "rules": 176

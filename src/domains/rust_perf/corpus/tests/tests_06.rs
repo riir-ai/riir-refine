@@ -8425,8 +8425,8 @@ fn batch605_rules_present_and_parse() {
     );
 }
 
-/// Batch 605 — the four rust_perf faces land on their owners
-/// (count-neutral: entries_81, entries_58, entries_164, entries_02).
+/// Batch 605 — the four `rust_perf` faces land on their owners
+/// (count-neutral: `entries_81`, `entries_58`, `entries_164`, `entries_02`).
 #[test]
 fn batch605_faces_land_on_owners() {
     let corpus = build_perf_seed_corpus();
@@ -8468,4 +8468,46 @@ fn batch605_faces_land_on_owners() {
             "batch-605 face on {id} missing quote needle: {quote_needle}"
         );
     }
+}
+
+/// Batch 607 — the owner perf-notes rule present, parses, and carries its
+/// provenance (Plan 603 — issue 306 routed to the mining queue; no
+/// external distill: the owner's own note is the source, provenance never
+/// a bar).
+#[test]
+fn batch607_rules_present_and_parse() {
+    let corpus = build_perf_seed_corpus();
+    let mut matches = corpus
+        .entries
+        .iter()
+        .filter(|r| r.rule_id == "path-ord-sort-by-encoded-bytes");
+    let rule = matches.next().expect("missing Plan 603 rule");
+    assert!(matches.next().is_none(), "duplicate path-ord-sort rule");
+    assert_eq!(rule.category, "complexity");
+    let notes = rule.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        // the caveat is the decision content — never a blind fix
+        "ORDER-OBSERVABILITY CAVEAT",
+        "SUGGESTION-ONLY at the apply tier",
+        "as_encoded_bytes` is 1.74+",
+        "PROVENANCE, never a bar",
+        "~15%",
+        // the adjudications the batch plan recorded
+        "sort-key-lazy-when-comparisons-per-item-low",
+        "btreemap-sorted-iteration",
+        "bsearch-sorted-slice",
+        "Batch 607 / Plan 603",
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-607 rule missing needle: {needle}"
+        );
+    }
+    syn::parse_file(&rule.buggy_code).expect("original pattern");
+    syn::parse_file(&rule.fixed_code).expect("suggestion");
+    #[cfg(feature = "rust_perf_bench")]
+    assert!(
+        rule.bench_spec.is_none(),
+        "path-ord-sort is decision-content"
+    );
 }
