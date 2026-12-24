@@ -1,6 +1,6 @@
 # 600 — tellus transcription batch (rust_perf + sec mixed; Research 605 the controlling record)
 
-**Status:** STAGED — plan-first UNCLAIMED (claim rides the allocation commit; queue head defers to the live Plan 598/603 forge claim, exp 2026-12-26T04:15Z; nominal Batch 605 — 604 claimed by the trajectdb lane mid-session, first-allocation wins)
+**Status:** CLAIMED — Batch 605 in execution (zed-3bf5919f@amo, epoch 1798090339, exp 2026-12-26T05:32Z; push is the arbiter; the Plan 598/603 deferral discharged — 603 landed 937e7139, 604 landed f2233577, this lane is the idle-loop continuation and takes the head)
 
 Source: tellus-rs/tellus @ PIN `f89d6a3cd0e6b7e71493a195ce81420cb6ba08a7` (Apache-2.0, tip 2026-12-23; shallow clone removed at the verdict commit). Verdict: YES B−→B corpus + lane-intel HIGH + coverage YES (first actor-framework family seed) + procedure NO. Verdict gate `ad10c138` r1 AGREE, five conditions folded below as named tasks. Target: ~8 rule targets + ~8 faces from the staged pool (Research 605 table) → honest landing 4–6 rules + 5–7 faces; floor below.
 
