@@ -9,7 +9,22 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 758 entries across 15 categories as of Batch 610 (Plan 594, Research
+//! 759 entries across 15 categories as of Batch 611 (Plan 604, Research
+//! 609, `entries_208`). The microgpt-blood batch: ONE rule —
+//! `exit-weighted-early-exit-stays-branchful` [dispatch, the batch lead —
+//! an inverse-CDF cumulative-sample pick whose exits are early on average
+//! stays branchful: the branchless full-scan+select twin pays all N twice
+//! while the branch walks only the expected prefix, and the running sum's
+//! sequential chain means de-branching buys NO SIMD win; the source's own
+//! 495-vs-434 cycles/token anchor is provenance, the deciding cell is the
+//! both-quartiles A/B; the branchless-enables-SIMD owners
+//! (branchless-conditional / sortedness-check-branchless-accumulate /
+//! filter-count-to-any) cited, opposite direction] + 5 count-neutral faces
+//! on their owners same commit (kernel gpu_02 R1 second instance,
+//! gpu_195 F3 CPU-scalar twin; rust_perf entries_03 R2 attention-score
+//! member, entries_01 F2 prefix-table member, entries_142 F1 direct-exp
+//! member). Prior 758 entries across 15 categories as of Batch 610 (Plan
+//! 594, Research
 //! 600, `entries_207`). The softspace-local-ai batch: TWO rules —
 //! `involutory-xor-overlay-undo` [allocation, the unmount-XOR involutory
 //! undo law — composable overlays at O(base+Σδ) vs N×base snapshots,
@@ -1321,6 +1336,7 @@ mod entries_204;
 mod entries_205;
 mod entries_206;
 mod entries_207;
+mod entries_208;
 mod entries_21;
 mod entries_22;
 mod entries_23;
@@ -1734,6 +1750,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_205::entries());
     entries.extend(entries_206::entries());
     entries.extend(entries_207::entries());
+    entries.extend(entries_208::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
