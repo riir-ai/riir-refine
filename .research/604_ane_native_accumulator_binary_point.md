@@ -1,6 +1,6 @@
 # Research 604 — ane-native PR #26: the ANE accumulator binary point (a two-sided hardware band)
 
-**Status:** DISTILLED — pending owner decision
+**Status:** DISTILLED — Batch 606 LANDED 2026-12-24 (the R1 rule `ane-accumulator-binary-point-two-sided-band` — the `ane` corpus 40→41 — + the M4 PARTIAL face folded on the B449 owner; claim `9db7d590b` → landing commit this file's sibling; fixtures b606_ane 3/3 standalone debug AND −O; the plan-599 gates all green; verdict session `e24fecc4` r1 AGREE, all three conditions folded; the lane-intel follow-up filed as katgpt-rs Issue 1287, OPEN unclaimed)
 
 ## Source + provenance
 
