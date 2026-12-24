@@ -8097,3 +8097,132 @@ fn batch601_face_lands_on_owner() {
         "the face must cite the omlx site"
     );
 }
+
+/// Batch 603 — the forge v0.2.3 re-distill delta `rust_perf` half (Plan
+/// 598 / Research 603): the three rules land with their categories,
+/// notes and parse; all decision-content (`bench_spec` None). Source:
+/// `0xtlt/forge` v0.2.3 COMMIT pin
+/// `1a743bd24ca2e8a974fd0e7007f985ef19d27873` (MIT OR Apache-2.0, clone
+/// verified at the pin this batch).
+#[test]
+fn batch603_rules_present_and_parse() {
+    let corpus = build_perf_seed_corpus();
+    for (id, category) in [
+        (
+            "transient-executable-busy-bounded-spawn-retry",
+            "concurrency",
+        ),
+        ("windows-command-line-argfile-overflow", "io"),
+        ("absence-keyed-shadowing-cache-invalidation", "caching"),
+    ] {
+        let mut matches = corpus.entries.iter().filter(|r| r.rule_id == id);
+        let rule = matches.next().expect("missing Plan 598 rule");
+        assert!(matches.next().is_none(), "duplicate {id}");
+        assert_eq!(rule.category, category);
+        let notes = rule.context_notes.as_deref().unwrap_or_default();
+        for needle in [
+            "NotBenchable-by",
+            "1a743bd24ca2e8a974fd0e7007f985ef19d27873",
+            "Batch 603 / Plan 598 / Research 603",
+        ] {
+            assert!(
+                notes.contains(needle),
+                "batch-603 {id} missing needle: {needle}"
+            );
+        }
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(rule.bench_spec.is_none(), "{id} is decision-content");
+    }
+    // R1's mandatory adjudications: the retry-family compose cites +
+    // the kind-gate/bounded/seamed law needles.
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "transient-executable-busy-bounded-spawn-retry")
+        .expect("R1 present");
+    let notes = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in ["ExecutableFileBusy", "37 ms", "retry family", "431da293"] {
+        assert!(notes.contains(needle), "R1 missing: {needle}");
+    }
+    // R2's mandatory needles: the cap, the custody clause, both refusal classes.
+    let r2 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "windows-command-line-argfile-overflow")
+        .expect("R2 present");
+    let notes = r2.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "30_000",
+        "The file must outlive the compiler",
+        "does not expand nested",
+        "os error 206",
+        "271ef92b",
+    ] {
+        assert!(notes.contains(needle), "R2 missing: {needle}");
+    }
+    // R3's mandatory needles: the sound fallback + the absence law + kinship.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "absence-keyed-shadowing-cache-invalidation")
+        .expect("R3 present");
+    let notes = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "must stay absent",
+        "falls back to",
+        "cache-restore-adopt-or-drop-whole-entry",
+        "cache-hit-verifies-payload-quarantine-never-read",
+        "3ac0918a",
+    ] {
+        assert!(notes.contains(needle), "R3 missing: {needle}");
+    }
+}
+
+/// Batch 603 — the two face hosts keep their face tokens (F1 on the sec
+/// `timing-oracle` host via the B483 compose sentence; F2 on the
+/// `cache-restore-adopt-or-drop-whole-entry` owner).
+#[test]
+fn batch603_faces_land_on_owners() {
+    // F1: the build-script probe-cache face rides the sec timing host's
+    // B483 adjudication block (checked through the sec corpus — the sec
+    // domain is feature-gated, so this half only compiles under `sec`;
+    // the F1 face's own landing is verified by the sec-posture lib run).
+    #[cfg(feature = "sec")]
+    {
+        let sec = crate::domains::sec::corpus::build_sec_seed_corpus();
+        let sec_face = sec
+            .entries
+            .iter()
+            .map(|e| e.sec_concept.as_str())
+            .find(|c| c.contains("FACE (Batch 603"))
+            .expect("the F1 face host exists in sec");
+        assert!(
+            sec_face.contains("FACE (Batch 603 / Plan 598 / Research 603"),
+            "the F1 probe-cache face must land on its sec host"
+        );
+        assert!(
+            sec_face.contains("ce31a3ef"),
+            "the F1 face must cite the forge probe-cache commit"
+        );
+    }
+
+    // F2: the relocatable-cache identity + space-path remap face rides
+    // the cache-restore owner.
+    let perf = build_perf_seed_corpus();
+    let perf_host = perf
+        .entries
+        .iter()
+        .find(|e| e.rule_id == "cache-restore-adopt-or-drop-whole-entry")
+        .expect("the F2 face host present");
+    let notes = perf_host.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("FACE (Batch 603 / Plan 598 / Research 603"),
+        "the F2 remap face must ride the cache-restore host"
+    );
+    assert!(
+        notes.contains("b30d8c51") && notes.contains("--remap-path-prefix"),
+        "the F2 face must cite the forge commit + the remap mechanism"
+    );
+}

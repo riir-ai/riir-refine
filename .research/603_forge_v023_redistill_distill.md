@@ -1,6 +1,6 @@
 # 603 — Forge v0.2.3 re-distill (the third delta re-grade)
 
-**Status:** DISTILLED — pending owner decision
+**Status:** DISTILLED — Batch 603 LANDED 2026-12-24 (the 3 rules + 2 faces transcribed into `entries_202` + faces on the sec timing host + entries_99; claim `209ff2169` → landing commit this file's sibling; fixtures b603 8/8 standalone debug AND −O; the plan-598 gates all green)
 
 - **Source:** https://github.com/0xtlt/forge — release v0.2.3, COMMIT pin `1a743bd24ca2e8a974fd0e7007f985ef19d27873` (tag object `bf0fdc058d8c3b0c8232e60ebe070d69131ccc38`; the commit is the checkout target — `git cat-file -t` on the tag object returns `tag`), MIT OR Apache-2.0 (LICENSE-MIT + LICENSE-APACHE verified in-tree).
 - **Inspection:** 2026-12-24, full clone `.raw/forge` checked out AT the commit pin; all five cited commits verified `merge-base --is-ancestor` of the pin; every quote re-read there; clone removed at the recording commit.

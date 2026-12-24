@@ -164,7 +164,25 @@ content only. Source: Layr-Labs/mlxfast-bonsai2-27b-engine @ 0c7c3923 (MIT) — 
 tools/build-cache.sh:69-79 (the restore arm) + :21-22 (the stated law) + :59-64 (the \
 root-in-key incident) + tools/stage-baseline-workspace.sh:177-199 (the pre-staged \
 twin). Quotes byte-verified at the clone at the pin this session. MIT. Batch 412 / \
-Plan 411 / Research 445."
+Plan 411 / Research 445. FACE (Batch 603 / Plan 598 / Research 603, count-neutral — \
+the RELOCATABLE-CACHE IDENTITY + SPACE-PATH REMAP instance, 0xtlt/forge v0.2.3 COMMIT \
+pin `1a743bd2` MIT OR Apache-2.0, clone `.raw/forge` checked out at the pin, quotes \
+byte-verified, commit b30d8c51 #1422 'perf(forge-tool): Windows startup caches, \
+workspace relocation, and space-path OUT_DIR remapping'): the restore-law's \
+two-portable-instance twin — (a) the PROGRAM-IDENTITY half: `same_program`'s fast \
+path generalized from the unix `(dev, ino)` hardlink probe to a 128-bit `FileIdentity` \
+(FILE_ID_INFO/FILE_BASIC_INFO) so the Windows rustup-proxy case ('Hard links (how \
+rustup installs its proxies) are one file: no need to read twice the ~20 MB of `rustup` \
+in every build') skips the byte-compare on identity match — the identity must carry \
+DEV+INO equivalents cross-platform or the restore-side dedup silently degrades to \
+20 MB reads per build; (b) the SPACE-PATH half: `--remap-path-prefix` for an `OUT_DIR` \
+containing SPACES ('Non-workspace dependency with spaces in `OUT_DIR` still remaps \
+`OUT_DIR`' — the template-safety gate `$bad`/`#bad`/`\"bad`/`: bad` stays refused, \
+spaces are now remappable) so a relocatable cache's keys survive paths the toolchain \
+quotes differently per shell — the key-completeness law's PATH-NORMALIZATION instance: \
+the key must fold the remapped form, never the raw spaced path, or the same artifact \
+caches under N spellings and the restore misses. Compose, never merge (this batch's \
+clone at the pin, MIT OR Apache-2.0. Batch 603 / Plan 598 / Research 603.)"
                 .to_string(),
         ),
         // Not benchable: the win axis is an infrastructure-integrity /
