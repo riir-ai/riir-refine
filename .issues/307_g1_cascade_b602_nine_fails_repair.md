@@ -1,6 +1,7 @@
 # Issue 307: the G1 cascade's 9 pre-existing entries_gpu_224 fails (Batch 602) — repair lane
 
 **Status:** OPEN — filed 2026-12-24 at Batch 608's landing (the first full `kernel_goat_g1 --full` cascade since Batch 602 exposed them; Batch 608's own rule is green, the store re-emitted 1288 rows with the fails recorded — the Issue-260 store law held this time).
+**Claimed:** zed-e7b26c3d@amo, 1798098969, expires 2026-12-26T08:03:00+00:00
 
 ## What happened
 
