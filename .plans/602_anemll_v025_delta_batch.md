@@ -1,6 +1,6 @@
 # 602 — anemll v0.2.5 delta batch (qwen4-35B @ 2cddd10)
 
-**Status:** STAGED — plan-first, UNCLAIMED (the claim rides the allocation commit; verdict session `c8156bb5-339d-4de7-be24-49d486f7f852` r2 AGREE; Research 607 the controlling record).
+**Status:** STAGED — plan-first, CLAIMED (zed-17e50d85@amo, 1798102972, expires 2026-12-26T09:02Z; verdict session `c8156bb5-339d-4de7-be24-49d486f7f852` r2 AGREE; Research 607 the controlling record).
 
 - [ ] T0: re-clone `.raw/anemll-forge` at **branch `qwen4-35B` @ `2cddd10`** — ⛔ the tip re-pin law is SUSPENDED FOR THIS ONE SOURCE (main @`271d743` pruned `research/qwen4/` to v0.3 notes; the pin is the record; this suspension is NOT a general precedent). Byte-verify every Research-607 quote at the pin.
 - [ ] T0b: unread-residue reads — `GPU_PROFILING.md`, `M6_C_OPTIMIZE.md` delta, `bench_ultra_gpu.mm`, `bench_m5u_session.sh`, Swift bodies beyond the guard sites.
