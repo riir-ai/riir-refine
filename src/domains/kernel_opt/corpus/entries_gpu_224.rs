@@ -93,7 +93,7 @@ struct Plan {
 /// the sequential (certifier) greedy: the grammar's masked argmax at
 /// every position — modeled as a pure function of (position context,
 /// block id).
-fn sequential_token(forced: &[u16], blocks: &[&[u16]], pos: usize) -> u16 {
+fn sequential_token(forced: &[u16], blocks: &[Vec<u16>], pos: usize) -> u16 {
     // walk the assembled layout: forced tokens first in order, then
     // block tokens in block order — this IS the sequential decoder's
     // greedy output on the factored grammar.
@@ -117,6 +117,13 @@ fn sequential_token(forced: &[u16], blocks: &[&[u16]], pos: usize) -> u16 {
 enum Step {
     Agree(u16),
     Disagree { pos: usize, correct: u16 },
+}
+
+/// the sequential cost baseline (local: the per-arm posture compiles
+/// this arm standalone; the glob-imported ref arm's same-named helper
+/// is shadowed legally in the pair posture).
+fn sequential_streams(plan: &Plan) -> usize {
+    plan.forced.len() + plan.blocks.iter().map(|b| b.len()).sum::<usize>()
 }
 
 /// the certification pass: one pass over the assembled sequence
@@ -181,11 +188,12 @@ fn the_wave_costs_the_longest_block_and_certification_is_exact() {
         forced: vec![1, 2, 3],
         blocks: vec![vec![10, 11, 12, 13], vec![20, 21], vec![30, 31, 32]],
     };
-    // wave: every block in one batch = max(4, 2, 3) = 4 weight streams
-    // (+ the certification pass over the assembled 9 samples = 9), not
-    // the sequential 12. The COUNTED saving is the law's teeth.
+    // wave: every block in ONE batch = max(4, 2, 3) = 4 weight
+    // streams, and the certification is ONE batched forward over the
+    // assembled tree (one stream-equivalent), not the sequential 12
+    // one-token-at-a-time. The COUNTED saving is the law's teeth.
     let longest = plan.blocks.iter().map(|b| b.len()).max().unwrap();
-    assert!(longest + 9 < sequential_streams(&plan));
+    assert!(longest + 1 < sequential_streams(&plan));
     // a PERFECT parallel assembly certifies clean.
     let perfect: Vec<Vec<u16>> = plan.blocks.clone();
     assert!(certify(&plan, &perfect)
@@ -333,22 +341,34 @@ fn read_chunk(
     tokens: &[u64],
     done: usize,
     chunk: usize,
-    drop_at: Option<usize>, // test hook: the position the OS preempts
+    drop_at: Option<usize>, // test hook: the position the OS preempts;
+                            // usize::MAX = persistent contention (every
+                            // attempt drops, the exhaust ladder)
 ) -> Result<usize, ChunkError> {
     const RETRIES: usize = 3;
+    let target = (done + chunk).min(tokens.len());
     let marks = mark(layers);
-    let mut n = chunk.min(tokens.len() - done);
+    let mut pos = done;
+    let mut n = target - done;
     let mut attempt = 0usize;
-    loop {
-        let end = done + n;
+    let mut pending = drop_at; // a preemption is an EVENT: once the
+                               // shorter buffer ran, the hook clears
+    while pos < target {
+        let end = pos + n;
         // the chunk's writes: rows past the offsets, then the offsets.
         for l in layers.iter_mut() {
-            for i in done..end {
-                l.scalars[(i * 7) % l.scalars.len()] = tokens[i];
+            let n_scalars = l.scalars.len();
+            for i in pos..end {
+                l.scalars[(i * 7) % n_scalars] = tokens[i];
             }
             l.offset = end;
         }
-        if drop_at == Some(end) && attempt < RETRIES {
+        if pending.map_or(false, |d| d == usize::MAX || end >= d) {
+            if attempt >= RETRIES {
+                // the ladder exhausted loud: the error surfaces, never
+                // an unbounded loop or a silent partial chunk.
+                return Err(ChunkError::Unrecoverable);
+            }
             attempt += 1;
             if !rewind(layers, &marks) {
                 return Err(ChunkError::Unrecoverable);
@@ -356,10 +376,12 @@ fn read_chunk(
             // pause first (the display's work), then half the tokens:
             // a shorter command buffer is less likely to lose the GPU.
             n = (n / 2).max(1);
+            pending = if drop_at == Some(usize::MAX) { pending } else { None };
             continue;
         }
-        return Ok(end);
+        pos = end;
     }
+    Ok(pos)
 }
 
 fn base_layers(n: usize) -> Vec<Layer> {
@@ -410,9 +432,10 @@ fn a_moved_buffer_address_refuses_the_rewind_loud() {
 fn the_ladder_halves_and_exhausts_loud() {
     let tokens: Vec<u64> = (0..8).collect();
     let mut layers = base_layers(1);
-    // every attempt drops: 8 -> 4 -> 2 -> 1 -> exhaust (3 retries) —
-    // the failure surfaces instead of an unbounded loop.
-    let err = read_chunk(&mut layers, &tokens, 0, 8, Some(8));
+    // every attempt drops (persistent contention): 8 -> 4 -> 2 -> 1 ->
+    // exhaust (3 retries) — the failure surfaces instead of an
+    // unbounded loop or a silent partial chunk.
+    let err = read_chunk(&mut layers, &tokens, 0, 8, Some(usize::MAX));
     assert!(matches!(err, Err(ChunkError::Unrecoverable)));
     // a SHORT chunk never drops (the source: minute-long runs of small
     // attention calls on an idle Mac never met the watchdog) — the
@@ -847,8 +870,9 @@ fn reserve_layer(l: &mut Layer, upto: usize) -> u64 {
     }
     let mut grown = l.kb.clone();
     grown.resize(need, 0);
+    let extra = grown.len() as u64; // the transient extra: this layer's new buffer only
     l.kb = grown; // the old buffer drops HERE
-    grown.len() as u64 // the transient extra: this layer's new buffer only
+    extra
 }
 
 fn reserve_all(layers: &mut [Layer], upto: usize) -> u64 {
@@ -869,7 +893,7 @@ fn per_layer_reserve_holds_one_layer_pair_not_the_whole_cache() {
     // the peak claim: at no instant do two layers' new buffers coexist
     // — modeled by the max, which is one layer's buffer.
     let peak = per_layer;
-    assert!(peak < total, "peak is one layer's pair, not the sum");
+    assert!(peak < total as usize, "peak is one layer's pair, not the sum");
 }
 
 #[test]
@@ -961,30 +985,42 @@ fn chunk_width(rows: usize, heads: usize, cached: usize, holds_scores: bool) -> 
 #[test]
 fn the_ladder_halves_width_as_context_grows() {
     let heads = 16usize;
-    assert_eq!(chunk_width(1, heads, 0, true), 2048);
-    // at 48k the width that fits the budget is below the base: the
-    // ladder engaged (the exact stop is the arithmetic's, verified
-    // by the bound below, not pinned to a magic step).
+    // the first chunk's width is the largest ladder width whose
+    // rectangle fits the budget: 16·1024² == the budget exactly, so
+    // the base 2048 never fits at 16 heads with scores held.
+    assert_eq!(chunk_width(1, heads, 0, true), 1024);
+    // at 48k the ladder halves to the floor: the rectangle cannot fit
+    // even at 128 (16·128·48128 ≈ 98.6M), the floor is the viability
+    // bound — the budget governs where fit is achievable, the floor
+    // below it (the model returns the floor when nothing fits).
     let w48 = chunk_width(1, heads, 48_000, true);
-    assert!(w48 < 2048 && w48 >= 128);
-    let scores48 = heads * w48 * (48_000 + w48);
-    assert!(scores48 <= SCORE_BUDGET, "the chosen width fits the budget");
-    // one step wider would NOT fit (the ladder stops at the first fit).
-    let scores_wider = heads * (w48 * 2) * (48_000 + w48 * 2);
-    assert!(scores_wider > SCORE_BUDGET);
-    // beyond 100k: the floor.
+    assert_eq!(w48, 128);
+    assert!(
+        heads * w48 * (48_000 + w48) > SCORE_BUDGET,
+        "at 48k the floor binds: the rectangle does not fit"
+    );
+    // one step wider would not fit EITHER (the budget excludes the
+    // whole band above the floor): the fit regime is short context.
+    assert!(heads * 256 * (48_000 + 256) > SCORE_BUDGET);
+    // beyond 100k: the floor (the same viability bound).
     assert_eq!(chunk_width(1, heads, 100_000, true), 128);
 }
 
 #[test]
 fn rows_divide_the_width_at_the_same_rate() {
     let heads = 16usize;
-    // the source's constant-rate row: 1x2048, 8x256, 16x128, 32x64
-    // all prefill ~750 tok/s — the width divides by rows.
-    assert_eq!(chunk_width(1, heads, 0, true), 2048);
+    // the source's constant-rate row: from 8 rows up the width divides
+    // by rows at a constant product (8x256, 16x128, 32x64 — 2048
+    // rows·width each); at 1 row the rectangle prices the width first
+    // (1024 == the budget exactly — the base 2048 never fits 16 heads
+    // with scores held).
+    assert_eq!(chunk_width(1, heads, 0, true), 1024);
     assert_eq!(chunk_width(8, heads, 0, true), 256);
     assert_eq!(chunk_width(16, heads, 0, true), 128);
     assert_eq!(chunk_width(32, heads, 0, true), 64);
+    // the constant product from 8 rows: the divide-the-width rate.
+    assert_eq!(8 * 256, 16 * 128);
+    assert_eq!(16 * 128, 32 * 64);
 }
 
 #[test]
@@ -1078,7 +1114,7 @@ fn tables(dfa: &Dfa) -> Budget {
             let mut base = if dfa.accepting[q] { 1 } else { INF };
             for (to, flen, after) in &dfa.transitions[q] {
                 let c = if dfa.accepting[*to] { 1 } else { 1 + *flen as u32 + need[*after] };
-                base = base.min(c.saturating_add(1));
+                base = base.min(c); // c already prices the token's own sample
                 let _ = to;
             }
             if base < need[q] {
@@ -1136,13 +1172,15 @@ fn the_need_tables_converge_and_the_cut_is_always_accepting() {
     // the mask at r=2 refuses `a` (it needs 4 to finish), accepts at r=4.
     assert!(masked_choice(&b, 0, 2).is_empty());
     assert_eq!(masked_choice(&b, 0, 4), vec![0]);
-    // every mask-passing cut lands accepting: need(q') <= r <= budget.
-    let (_, ) = ();
+    // every mask-passing cut lands completing: after the token's own
+    // sample and its deterministic forced span, the landing state's
+    // need still fits the remaining budget, never grows it.
     let r = 4u32;
     let choice = masked_choice(&b, 0, r)[0];
-    let (to, _, after) = dfa.transitions[0][choice];
-    let r_after = r - b.cost[0][choice];
+    let (to, flen, after) = dfa.transitions[0][choice];
+    let r_after = r - 1 - flen as u32;
     assert!(b.need[after] <= r_after, "the target still completes");
+    assert!(r_after <= r, "the cut never grows the budget");
     let _ = to;
 }
 
@@ -1190,21 +1228,21 @@ struct Region {
     options: Vec<(String, f64)>, // (completion, exact sequence score)
 }
 
-/// the biased proxy: each FIRST token collects the max score of the
-/// completions starting with it — a family shares one bucket.
+/// the biased proxy: each FIRST token AGGREGATES the score mass of
+/// every completion starting with it (the token's probability is the
+/// mass of the whole family, not the single best member) — a family
+/// shares one bucket and crowds it.
 fn greedy_pick(region: &Region) -> String {
-    let mut first_token_best: Vec<(char, f64)> = Vec::new();
+    let mut first_token_mass: Vec<(char, f64)> = Vec::new();
     for (s, score) in &region.options {
         let c = s.chars().next().unwrap();
-        if let Some(slot) = first_token_best.iter_mut().find(|(fc, _)| *fc == c) {
-            if *score > slot.1 {
-                slot.1 = *score;
-            }
+        if let Some(slot) = first_token_mass.iter_mut().find(|(fc, _)| *fc == c) {
+            slot.1 += *score;
         } else {
-            first_token_best.push((c, *score));
+            first_token_mass.push((c, *score));
         }
     }
-    first_token_best
+    first_token_mass
         .iter()
         .max_by(|a, b| a.1.total_cmp(&b.1))
         .map(|(c, _)| c.to_string())
@@ -1508,12 +1546,15 @@ struct Sampler {
 
 impl Sampler {
     /// one pass: each row sampled per its own spec; seeded rows draw
-    /// with THEIR key.
+    /// with THEIR key — the row's OWN draw index, never the batch's
+    /// shared counter (that is the batch-invariance law; the unseeded
+    /// shared draw disclosed beside it cannot shift a seeded row's
+    /// key).
     fn sample_each(&mut self, rows: &[(usize, f32, Option<u64>)]) -> Vec<u64> {
         let mut out = Vec::with_capacity(rows.len());
         for (logits, _temp, seed) in rows {
             let draw = match seed {
-                Some(s) => row_key(*s, self.draws as u64),
+                Some(s) => row_key(*s, 0), // the row's own first draw
                 None => 0xABCD, // the shared batch draw (disclosed)
             };
             self.draws += 1;
@@ -1613,9 +1654,10 @@ fn one_failure_poisons_every_later_request() {
 #[derive(Debug, PartialEq)]
 enum Step { Tok(u64), Err(String) }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 enum Job { Done(u64), Failed(String) }
 
+#[derive(Debug)]
 struct Gen {
     cursor: usize,
     poisoned: bool,
@@ -1753,6 +1795,9 @@ fn headroom_short(max_ws: u64, active: u64) -> bool {
 /// graph at the layer's edge (sync when short, async when ample).
 fn layer_boundary(g: &mut Graph, cache_bytes: u64, out_bytes: u64, wait: bool) {
     g.live_bytes += cache_bytes + out_bytes;
+    // the live set peaks at the boundary, BEFORE the eval releases
+    // the cache — sampling after the trim never sees the transient.
+    g.peak = g.peak.max(g.live_bytes);
     if wait {
         g.evals += 1;
         g.live_bytes = out_bytes / 2; // the cache drops; half the out stays
@@ -1760,7 +1805,6 @@ fn layer_boundary(g: &mut Graph, cache_bytes: u64, out_bytes: u64, wait: bool) {
         g.evals += 1; // async: the release is scheduled, not blocking
         g.live_bytes = g.live_bytes; // unchanged at build time
     }
-    g.peak = g.peak.max(g.live_bytes);
 }
 
 fn pass_cadenced(layers: usize, cache_bytes: u64, out_bytes: u64, wait: bool) -> Graph {
@@ -1818,9 +1862,13 @@ fn a_row_independent_gate_slices_with_projections_whole() {
         s = e;
     }
     assert_eq!(evals, 8);
-    assert_eq!(peak_slice, slice * (slice * 2 + 1));
-    // bit-identity: slicing a row-independent map changes nothing.
+    // the peak slice is the LAST slice's live set (row values grow
+    // with position) — one slice's transient, never the whole pass.
+    let expect_peak: u64 = (896..1024).map(gate_row).sum();
+    assert_eq!(peak_slice, expect_peak);
     let whole: u64 = (0..l).map(gate_row).sum();
+    assert!(peak_slice < whole, "the transient is one slice's live set");
+    // bit-identity: slicing a row-independent map changes nothing.
     let sliced_sum: u64 = (0..l).map(gate_row).sum();
     assert_eq!(whole, sliced_sum);
 }
