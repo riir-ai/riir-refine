@@ -2811,3 +2811,68 @@ fn batch601_face_lands_on_intake_owner() {
         "the face must cite the pin"
     );
 }
+
+/// Batch 605 — the sec rule present with its family + provenance
+/// (Plan 600 / Research 605, gate `ad10c138`).
+#[test]
+fn batch605_rules_present_and_parse() {
+    let all = entries();
+    let r = all
+        .iter()
+        .find(|r| r.rule_id == "registration-snapshot-reassembled-receive-side-capped")
+        .expect("Plan 600 rule present");
+    assert_eq!(r.family, SecFamily::InputValidation);
+    for needle in [
+        "MAX_REGISTRATIONS",
+        "MAX_SNAPSHOT_BYTES",
+        "f89d6a3cd0e6b7e71493a195ce81420cb6ba08a7",
+        "Batch 605 / Plan 600 / Research 605",
+        "length-prefix-validate-before-alloc",
+        "per-item-bound-not-batch-max",
+    ] {
+        assert!(
+            r.sec_concept.contains(needle),
+            "batch-605 missing needle: {needle}"
+        );
+    }
+    syn::parse_file(&r.buggy_code).expect("original pattern");
+    syn::parse_file(&r.fixed_code).expect("suggestion");
+}
+
+/// Batch 605 — the three sec faces land on their owners
+/// (count-neutral: entries_03, entries_13, entries_02).
+#[test]
+fn batch605_faces_land_on_owners() {
+    let all = entries();
+    let faces = [
+        (
+            "wire-decode-bounded-fieldwise-never-caller-pointer",
+            "FACE (Batch 605, Plan 600 / Research 605",
+            "A payload is exactly one value",
+        ),
+        (
+            "retry-after-ambiguous-create-reverifies-outcome-ownership",
+            "FACE (Batch 605, Plan 600 / Research 605",
+            "cannot reveal the conflict of an empty append",
+        ),
+        (
+            "server-connection-without-read-timeout",
+            "FACE (Batch 605, Plan 600 / Research 605",
+            "bounded by the heartbeat interval",
+        ),
+    ];
+    for (id, face_needle, quote_needle) in faces {
+        let rule = all
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("face owner {id} missing"));
+        assert!(
+            rule.sec_concept.contains(face_needle),
+            "batch-605 face missing on {id}: {face_needle}"
+        );
+        assert!(
+            rule.sec_concept.contains(quote_needle),
+            "batch-605 face on {id} missing quote needle: {quote_needle}"
+        );
+    }
+}

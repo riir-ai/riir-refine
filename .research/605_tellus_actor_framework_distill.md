@@ -1,6 +1,6 @@
 # 605 — tellus-rs/tellus distill — the Rust actor framework (supervision, ordered death watch, event sourcing, QUIC clustering)
 
-**Status:** DISTILLED — pending owner decision (Plan 600 staged plan-first UNCLAIMED; queue head defers to the live Plan 598/603 forge claim, exp 2026-12-26T04:15Z; nominal Batch 605 — 604 claimed by the trajectdb lane mid-session, first-allocation wins)
+**Status:** RECORD — DISTILLED AND LANDED as Batch 605 (2026-12-24, zed-3bf5919f@amo; Plan 600 executed; the landing commit carries the full record)
 
 ## Source + provenance
 

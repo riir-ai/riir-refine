@@ -8337,3 +8337,135 @@ fn batch604_face_lands_on_owner() {
         );
     }
 }
+
+/// Batch 605 — the tellus transcription rules present, parse, and
+/// carry their provenance (Plan 600 / Research 605, gate `ad10c138`).
+#[test]
+fn batch605_rules_present_and_parse() {
+    let corpus = build_perf_seed_corpus();
+    for (id, category) in [
+        ("vec-u8-byte-string-declaration-under-cbor", "io"),
+        ("encode-fallible-loop-reserves-not-collects", "allocation"),
+        ("swap-queue-batched-receive-under-one-lock", "concurrency"),
+        (
+            "versioned-manifest-schema-reject-unknown-upcast-on-read",
+            "io",
+        ),
+        ("seq-gap-replay-refuses-never-skips", "io"),
+    ] {
+        let mut matches = corpus.entries.iter().filter(|r| r.rule_id == id);
+        let rule = matches.next().expect("missing Plan 600 rule");
+        assert!(matches.next().is_none(), "duplicate {id}");
+        assert_eq!(rule.category, category);
+        let notes = rule.context_notes.as_deref().unwrap_or_default();
+        for needle in [
+            // R1 is the BENCHABLE-shaped lead (the fixture cell is the
+            // instrument) — the other four are suggestion-only domains.
+            "f89d6a3cd0e6b7e71493a195ce81420cb6ba08a7",
+            "Batch 605 / Plan 600 / Research 605",
+        ] {
+            assert!(
+                notes.contains(needle),
+                "batch-605 {id} missing needle: {needle}"
+            );
+        }
+        if id != "vec-u8-byte-string-declaration-under-cbor"
+            && id != "encode-fallible-loop-reserves-not-collects"
+            && id != "swap-queue-batched-receive-under-one-lock"
+        {
+            assert!(
+                notes.contains("NotBenchable-by-domain"),
+                "batch-605 {id} missing NotBenchable annotation"
+            );
+        } else if id == "vec-u8-byte-string-declaration-under-cbor" {
+            assert!(
+                notes.contains("PER-CODEC BARS"),
+                "batch-605 R1 missing its pre-registered bars"
+            );
+        } else {
+            assert!(
+                notes.contains("MEASURED at the standalone fixture"),
+                "batch-605 {id} missing its measured-class annotation"
+            );
+        }
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(rule.bench_spec.is_none(), "{id} is decision-content");
+    }
+    // R1's per-codec bars pre-registration must be carried in-rule
+    // (gate condition 2: the narrower-rule trigger + the null arm).
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "vec-u8-byte-string-declaration-under-cbor")
+        .expect("R1 present");
+    let notes = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "PER-CODEC BARS",
+        "element-tagged",
+        "NULL ROW",
+        "measured-exception record",
+    ] {
+        assert!(
+            notes.contains(needle),
+            "batch-605 R1 missing pre-registration needle: {needle}"
+        );
+    }
+    // the entries_06 steal-batch adjudication must name both directions
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "swap-queue-batched-receive-under-one-lock")
+        .expect("R3 present");
+    let notes = r3.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("steal-batch-not-per-item"),
+        "R3 must adjudicate against the steal-batch owner"
+    );
+}
+
+/// Batch 605 — the four rust_perf faces land on their owners
+/// (count-neutral: entries_81, entries_58, entries_164, entries_02).
+#[test]
+fn batch605_faces_land_on_owners() {
+    let corpus = build_perf_seed_corpus();
+    let faces = [
+        (
+            "wal-watermark-pinned-before-snapshot",
+            "FACE (Batch 605, Plan 600 / Research 605",
+            "timers.rs:306",
+        ),
+        (
+            "reserve-then-commit-capacity-accounting",
+            "FACE (Batch 605, Plan 600 / Research 605",
+            "bypass-capacity-but-count",
+        ),
+        (
+            "config-json-nonfinite-quote-chokepoint",
+            "FACE (Batch 605, Plan 600 / Research 605",
+            "which no float decodes from",
+        ),
+        (
+            "bounded-channel-backpressure",
+            "FACE (Batch 605, Plan 600 / Research 605",
+            "must never be dropped and must never overtake",
+        ),
+    ];
+    for (id, face_needle, quote_needle) in faces {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("face owner {id} missing"));
+        let notes = rule.context_notes.as_deref().unwrap_or_default();
+        assert!(
+            notes.contains(face_needle),
+            "batch-605 face missing on {id}: {face_needle}"
+        );
+        assert!(
+            notes.contains(quote_needle),
+            "batch-605 face on {id} missing quote needle: {quote_needle}"
+        );
+    }
+}

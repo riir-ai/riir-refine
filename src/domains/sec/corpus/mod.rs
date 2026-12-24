@@ -417,6 +417,7 @@ mod entries_15;
 mod entries_16;
 mod entries_17;
 mod entries_18;
+mod entries_19;
 
 #[cfg(test)]
 mod tests;
@@ -447,5 +448,6 @@ fn entries() -> Vec<SecRule> {
     entries.extend(entries_16::entries());
     entries.extend(entries_17::entries());
     entries.extend(entries_18::entries());
+    entries.extend(entries_19::entries());
     entries
 }
