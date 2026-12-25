@@ -66,7 +66,20 @@ pub(crate) fn collect_edits(source: &str, file: &File) -> Vec<SourceEdit> {
         proven: BTreeMap::new(),
     };
     v.visit_file(file);
-    v.edits
+    // The OR-chain walk revisits every inner `||` node of a chain; each
+    // node's flatten yields the same pair candidates. Dedup by byte span —
+    // the && lane never overlaps (each node IS its own rewrite), so the
+    // dedup is a no-op there.
+    let mut seen = std::collections::BTreeSet::<(usize, usize)>::new();
+    let mut out = Vec::with_capacity(v.edits.len());
+    for e in v.edits {
+        let key = (e.start, e.end);
+        if seen.insert(key) {
+            out.push(e);
+        }
+    }
+    out.shrink_to_fit();
+    out
 }
 
 struct Collector<'a> {
@@ -92,6 +105,10 @@ impl<'ast> Visit<'ast> for Collector<'ast> {
 
     fn visit_expr_binary(&mut self, b: &'ast ExprBinary) {
         syn::visit::visit_expr_binary(self, b);
+        if matches!(b.op, BinOp::Or(_)) {
+            self.push_or_edits(b);
+            return;
+        }
         if let Some(replacement) = self.try_rewrite(b) {
             self.edits.push(edit(b, replacement));
         }
@@ -137,6 +154,126 @@ impl<'ast> Collector<'ast> {
             },
         };
         self.emit(b, lx, rx, lo, hi, inclusive)
+    }
+
+    /// The NEGATED twin (the 2026-12-22 intake's toll-block class —
+    /// `x < 3 || x > 5` → `!(3..=5).contains(&x)`, probe-pinned
+    /// `MachineApplicable` on the installed 0.1.99 AND the 0.1.100 drivers):
+    /// an OR chain whose ADJACENT element pair is one below-leg + one
+    /// above-leg on a byte-identical operand. The PAIR span is rewritten
+    /// in place; the rest of the chain rides untouched — upstream fires
+    /// one finding per pair, the same span shape.
+    ///
+    /// Families (probe-measured, the pinned driver): operand-left
+    /// `(Lt, Gt)` → inclusive and `(Lt, Ge)` → exclusive, both pair
+    /// orders; the byte-mirrors with the operand right `(Gt, Lt)` →
+    /// inclusive and `(Gt, Le)` → exclusive. EVERYTHING else refuses —
+    /// the `<=`-leg families do NOT fire upstream (probe-measured
+    /// silent), and mixed operand sides / half-open mixes have neither an
+    /// upstream firing nor a std range type.
+    ///
+    /// THE NaN DIVERGENCE (why floats refuse here but ride the `&&` twin):
+    /// `!(lo..=hi).contains(&x)` is TRUE for NaN while
+    /// `x < lo || x > hi` is FALSE — negation flips the partial-cmp-None
+    /// case. Upstream is typeck-aware and never fires on floats; this arm
+    /// refuses the float scalar class (and any float literal bound) via
+    /// the same signature derivation — the documented
+    /// narrower-than-clippy bound.
+    ///
+    /// Non-adjacent same-operand legs (`x < 3 || y < 2 || x > 5`) form no
+    /// chain-adjacent pair and refuse by construction. Every node of a
+    /// chain flattens to the same element list, so pair candidates recur
+    /// per node and collapse in [`collect_edits`]'s byte-span dedup — one
+    /// edit per pair.
+    fn push_or_edits(&mut self, b: &ExprBinary) {
+        let elems = flatten_or(b);
+        for i in 0..elems.len().saturating_sub(1) {
+            // as_cmp unwraps parens: ((lhs, rhs), op) per leg
+            let Some(((al, ar), aop)) = as_cmp(elems[i]) else {
+                continue;
+            };
+            let Some(((bl, br), bop)) = as_cmp(elems[i + 1]) else {
+                continue;
+            };
+            // Role table, not a leg-order table: each leg classifies as
+            // the BELOW leg (`x < lo` / `lo > x`) or the ABOVE leg
+            // (`x > hi` / `x >= hi` / `hi < x` / `hi <= x`) by its op +
+            // operand position, and the pair needs one of each with
+            // byte-identical operands. The `<=`-leg spellings refuse —
+            // upstream is silent there (probe-measured) and the inclusive
+            // bound would need arithmetic.
+            let Some((x_lo_pair, x_hi_pair, lo, hi, inclusive)) = or_pair(al, ar, aop, bl, br, bop)
+            else {
+                continue;
+            };
+            if let Some(replacement) = self.emit_or(
+                (x_lo_pair, lo),
+                (x_hi_pair, hi),
+                inclusive,
+                elems[i],
+                elems[i + 1],
+            ) {
+                // the pair's byte span: leg_l.start .. leg_r.end — the edit
+                // constructor spans the WHOLE node, so build it by hand
+                let start = byte_range(elems[i]).start;
+                let end = byte_range(elems[i + 1]).end;
+                self.edits.push(SourceEdit {
+                    start,
+                    end,
+                    replacement,
+                });
+            }
+        }
+    }
+
+    /// The OR arm's emission: the [`Collector::emit`] checks (byte-
+    /// identical operand texts, bare single-segment ident, proven scalar,
+    /// literal bounds, comment-free glue) over the PAIR span, wrapped in
+    /// the negation.
+    fn emit_or(
+        &self,
+        leg_a: (&Expr, &Expr),
+        leg_b: (&Expr, &Expr),
+        inclusive: bool,
+        leg_l: &Expr,
+        leg_r: &Expr,
+    ) -> Option<String> {
+        let (lx, lo) = leg_a;
+        let (rx, hi) = leg_b;
+        let x = self.source.get(byte_range(lx))?;
+        if x != self.source.get(byte_range(rx))? {
+            return None;
+        }
+        let x_ident = ident_text(unwrap_parens(lx))?;
+        if x != x_ident {
+            return None;
+        }
+        let ty = self.proven.get(x_ident.as_str())?;
+        if !RANGE_SCALARS.contains(&ty.as_str()) || ty.starts_with('f') {
+            return None; // proven scalar; floats refuse — the NaN flip
+        }
+        let lo_text = literal_text(lo, self.source)?;
+        let hi_text = literal_text(hi, self.source)?;
+        if matches!(unwrap_parens(lo), Expr::Lit(l) if matches!(l.lit, syn::Lit::Float(_)))
+            || matches!(unwrap_parens(hi), Expr::Lit(l) if matches!(l.lit, syn::Lit::Float(_)))
+        {
+            return None;
+        }
+        // Comments inside the deleted pair glue (the `||` and its
+        // whitespace) refuse; the emitted texts (operand, both bounds)
+        // are the keep-list.
+        let span_l = byte_range(leg_l);
+        let span_r = byte_range(leg_r);
+        let pair = span_l.start..span_r.end;
+        if drops_interior_comment(
+            self.source,
+            pair,
+            &[span_l.clone(), byte_range(lo), byte_range(hi)],
+        ) {
+            return None;
+        }
+        let dots = if inclusive { "..=" } else { ".." };
+        Some(format!("!({lo_text}{dots}{hi_text}).contains(&{x})"))
     }
 
     /// Build the replacement when the shared-operand + bounds checks pass.
@@ -220,7 +357,116 @@ fn ident_text(e: &Expr) -> Option<String> {
     Some(p.path.segments[0].ident.to_string())
 }
 
-/// The source text of a bound: a numeric/char literal, optionally
+/// Which side of the band one OR leg excludes.
+#[derive(PartialEq, Clone, Copy)]
+enum Role {
+    /// `x < lo` / `lo > x` — the leg excludes below the band.
+    Below,
+    /// `x > hi` / `x >= hi` / `hi < x` / `hi <= x` — above the band;
+    /// the bool rides whether the band is inclusive (strict above-leg).
+    Above,
+}
+
+#[allow(clippy::type_complexity)] // the leg-tuple plumbing is the shape
+fn or_pair<'a>(
+    al: &'a Expr,
+    ar: &'a Expr,
+    op_a: BinOp,
+    bl: &'a Expr,
+    br: &'a Expr,
+    op_b: BinOp,
+) -> Option<(&'a Expr, &'a Expr, &'a Expr, &'a Expr, bool)> {
+    // operand-right spellings flip the op: b > x reads as x < b. Table
+    // keyed on (op, operand side): (Lt, L) Below · (Gt, L) Above-incl ·
+    // (Ge, L) Above-excl · (Le, L) refuse · (Gt, R) Below · (Lt, R)
+    // Above-incl · (Le, R) Above-excl · (Ge, R) refuse.
+    // (Lt, L) Below · (Gt, L) Above-incl · (Ge, L) Above-excl · everything
+    // else refuses — the `<=` family (Le anywhere, Ge as an operand-right
+    // spelling) upstream-silent
+    let role = |op: &BinOp| match op {
+        BinOp::Lt(_) => Some((Role::Below, false)),
+        BinOp::Gt(_) => Some((Role::Above, true)),
+        BinOp::Ge(_) => Some((Role::Above, false)),
+        _ => None,
+    };
+    // operand side: for operand-left legs the operand is lhs; the op alone
+    // cannot tell — the PROVEN ident disambiguates, but or_pair is
+    // proven-blind (the caller's emit_or checks provenance). The operand
+    // side is decided TEXTUALLY: the operand is whichever side is a bare
+    // single-segment ident in BOTH legs, byte-identical.
+    let (a_op, a_other, a_side_right) = {
+        let l = ident_text(unwrap_parens(al));
+        let r = ident_text(unwrap_parens(ar));
+        match (l, r) {
+            (Some(_), None) => (al, ar, false),
+            (None, Some(_)) => (ar, al, true),
+            _ => return None,
+        }
+    };
+    let (b_op, b_other, b_side_right) = {
+        let l = ident_text(unwrap_parens(bl));
+        let r = ident_text(unwrap_parens(br));
+        match (l, r) {
+            (Some(_), None) => (bl, br, false),
+            (None, Some(_)) => (br, bl, true),
+            _ => return None,
+        }
+    };
+    if a_side_right != b_side_right {
+        return None; // mixed operand sides refuse
+    }
+    // normalize the op to operand-left reading for the role table
+    let norm = |op: &BinOp, right: bool| -> Option<(Role, bool)> {
+        let (r, incl) = role(op)?;
+        if right {
+            // b > x ≡ x < b: Gt-right reads Below-…; b < x ≡ x > b: Lt-right
+            // reads Above-incl; b <= x ≡ x >= b: Le-right reads Above-excl;
+            // b >= x ≡ x <= b: Ge-right refuses (the <= family)
+            match op {
+                BinOp::Gt(_) => Some((Role::Below, false)),
+                BinOp::Lt(_) => Some((Role::Above, true)),
+                BinOp::Le(_) => Some((Role::Above, false)),
+                _ => None,
+            }
+        } else {
+            Some((r, incl))
+        }
+    };
+    let (role_a, incl_a) = norm(&op_a, a_side_right)?;
+    let (role_b, incl_b) = norm(&op_b, b_side_right)?;
+    if role_a == role_b {
+        return None;
+    }
+    // operands byte-identical; bounds oriented by role
+    let (lo, hi, inclusive) = if role_a == Role::Below {
+        (a_other, b_other, incl_b)
+    } else {
+        (b_other, a_other, incl_a)
+    };
+    Some((a_op, b_op, lo, hi, inclusive))
+}
+
+/// Flatten an OR chain into its element expressions (right-recursion walk:
+/// `a || b || c` parses `((a || b) || c)` — the left spine unwinds).
+fn flatten_or(b: &ExprBinary) -> Vec<&Expr> {
+    let mut out = Vec::new();
+    flatten_push(unwrap_parens(&b.left), &mut out);
+    flatten_push(unwrap_parens(&b.right), &mut out);
+    out
+}
+
+fn flatten_push<'a>(e: &'a Expr, out: &mut Vec<&'a Expr>) {
+    if let Expr::Binary(inner) = e {
+        if matches!(inner.op, BinOp::Or(_)) {
+            flatten_push(unwrap_parens(&inner.left), out);
+            flatten_push(unwrap_parens(&inner.right), out);
+            return;
+        }
+    }
+    out.push(e);
+}
+
+/// The source text of a bound: a numeric/char literal, optionally/// The source text of a bound: a numeric/char literal, optionally
 /// sign-wrapped. Everything else refuses (variables, calls, fields — the
 /// documented narrower-than-clippy divergence).
 fn literal_text(e: &Expr, source: &str) -> Option<String> {
@@ -245,6 +491,112 @@ fn literal_text(e: &Expr, source: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::super::propose_fix;
+
+    // ── the NEGATED-OR families (the 2026-12-22 intake's toll-block
+    // class; probe-pinned MachineApplicable on 0.1.99 + 0.1.100) ──
+
+    #[test]
+    fn or_toll_block_both_pairs_fire() {
+        let source = "fn toll(x: u32, y: u32, hits: &mut Vec<u8>) -> bool { hits.push(x); x < 3 || x > 5 || y < 2 || y > 4 }";
+        let out = propose_fix("manual_range_contains", source).expect("matched");
+        assert!(
+            out.contains("!(3..=5).contains(&x)"),
+            "x pair not rewritten: {out}"
+        );
+        assert!(
+            out.contains("!(2..=4).contains(&y)"),
+            "y pair not rewritten: {out}"
+        );
+        assert!(out.contains("||"), "the chain join must survive: {out}");
+        syn::parse_file(&out).expect("re-parses");
+    }
+
+    #[test]
+    fn or_single_pair_inclusive_both_orders() {
+        let a = propose_fix(
+            "manual_range_contains",
+            "fn f(x: u32, hits: &mut Vec<u8>) -> bool { hits.push(x); x < 3 || x > 5 }",
+        )
+        .expect("matched");
+        assert!(a.contains("!(3..=5).contains(&x)"), "{a}");
+        // the mirrored leg order: x > 5 || x < 3
+        let b = propose_fix(
+            "manual_range_contains",
+            "fn f(x: u32, hits: &mut Vec<u8>) -> bool { hits.push(x); x > 5 || x < 3 }",
+        )
+        .expect("matched");
+        assert!(b.contains("!(3..=5).contains(&x)"), "{b}");
+        // the operand-right byte-mirror: 3 > x || 5 < x
+        let c = propose_fix(
+            "manual_range_contains",
+            "fn f(x: u32, hits: &mut Vec<u8>) -> bool { hits.push(x); 3 > x || 5 < x }",
+        )
+        .expect("matched");
+        assert!(c.contains("!(3..=5).contains(&x)"), "{c}");
+        syn::parse_file(&a).expect("re-parses");
+        syn::parse_file(&b).expect("re-parses");
+        syn::parse_file(&c).expect("re-parses");
+    }
+
+    #[test]
+    fn or_exclusive_family_fires() {
+        // x < 3 || x >= 6 → !(3..6); both orders + the right mirror
+        let a = propose_fix(
+            "manual_range_contains",
+            "fn f(x: u32, hits: &mut Vec<u8>) -> bool { hits.push(x); x < 3 || x >= 6 }",
+        )
+        .expect("matched");
+        assert!(a.contains("!(3..6).contains(&x)"), "{a}");
+        let b = propose_fix(
+            "manual_range_contains",
+            "fn f(x: u32, hits: &mut Vec<u8>) -> bool { hits.push(x); x >= 6 || x < 3 }",
+        )
+        .expect("matched");
+        assert!(b.contains("!(3..6).contains(&x)"), "{b}");
+        syn::parse_file(&a).expect("re-parses");
+        syn::parse_file(&b).expect("re-parses");
+    }
+
+    #[test]
+    fn or_falsification_arms() {
+        // floats refuse — the NaN flip (the documented divergence from the
+        // && twin, which admits floats)
+        assert!(
+            propose_fix(
+                "manual_range_contains",
+                "fn f(x: f64, hits: &mut Vec<f64>) -> bool { hits.push(x as u8 as u64 as i32 as i64 as f64 as f32 as f64); x < 3.0 || x > 5.0 }"
+            )
+            .is_none_or(|o| !o.contains("!((3.0)..=") && !o.contains("!(3.0")),
+            "float OR must refuse"
+        );
+        // the <= family refuses (upstream-silent, probe-measured)
+        assert!(
+            propose_fix(
+                "manual_range_contains",
+                "fn f(x: u32, hits: &mut Vec<u8>) -> bool { hits.push(x); x <= 2 || x > 5 }"
+            )
+            .is_none_or(|o| !o.contains("contains(&x)")),
+            "<= family must refuse"
+        );
+        // different operands refuse
+        assert!(
+            propose_fix(
+                "manual_range_contains",
+                "fn f(x: u32, y: u32, hits: &mut Vec<u8>) -> bool { hits.push(x); x < 3 || y > 5 }"
+            )
+            .is_none_or(|o| !o.contains("contains(&")),
+            "cross-operand pair must refuse"
+        );
+        // one-leg-only shapes refuse (a single comparison is not a pair)
+        assert!(
+            propose_fix(
+                "manual_range_contains",
+                "fn f(x: u32, hits: &mut Vec<u8>) -> bool { hits.push(x); x < 3 }"
+            )
+            .is_none(),
+            "a lone leg must refuse"
+        );
+    }
 
     #[test]
     fn preserves_const_ranges_and_restores_outer_runtime_bindings() {
@@ -448,15 +800,19 @@ fn check(b: u8) -> bool {
     }
 
     #[test]
-    fn or_chain_refuses() {
+    fn or_chain_fires() {
+        // The 2026-11-era contract REFUSED the OR form ("the outside-range
+        // form — never ours"); the 2026-12-22 intake's toll-block class +
+        // the probe-pinned MachineApplicable upstream firing (0.1.99 AND
+        // 0.1.100) supersede it — the negated-OR families above. This arm
+        // keeps the contract flip visible.
         let out = propose_fix(
             "manual_range_contains",
             "fn out(x: u8, hits: &mut Vec<u8>) -> bool { hits.push(x); x < 3 || x > 5 }",
-        );
-        assert!(
-            out.is_none(),
-            "|| chain is the outside-range form — never ours: {out:?}"
-        );
+        )
+        .expect("the negated-OR families fire since the 2026-12-25 extension");
+        assert!(out.contains("!(3..=5).contains(&x)"), "{out}");
+        syn::parse_file(&out).expect("re-parses");
     }
 
     #[test]

@@ -89,7 +89,7 @@
 //! | `doc_markdown` | identifier-shaped words in `///`/`//!` docs → backtick wrap (comment-local — the edit cannot change compilation; clippy's own word predicates ported verbatim, context approximated per line) |
 //! `manual_range_patterns` | or-pattern → `min..=max` (clippy's own algorithm ported verbatim incl. range alternatives, duplicates, negatives + the coverage walk; boundary literals spliced verbatim — probe-matrixed on 0.1.93 + 0.1.98) |
 //! `to_string_in_format_args` | `format!("{}", x.to_string())` → `format!("{}", x)` on signature-proven scalar receivers + the bare-`{}` placeholder guard (Batch 158) |
-//! `manual_range_contains` | `x >= 3 && x <= 5` → `(3..=5).contains(&x)` on proven scalar operands + literal bounds (Batch 158) |
+//! `manual_range_contains` | `x >= 3 && x <= 5` → `(3..=5).contains(&x)` on proven scalar operands + literal bounds (Batch 158) + the NEGATED-OR twins `x < 3 || x > 5` → `!(3..=5).contains(&x)` / the `>=`-exclusive family, per-pair in OR chains (the 2026-12-22 intake's toll-block class; floats refuse — the NaN flip) |
 //! `single_char_add_str` | `s.push_str("!")` → `s.push('!')` on signature-proven `String`/`&mut String` receivers, VALUE-based single-char arg + `escape_default` emit (Batch 159) |
 //! `manual_clamp` | `x.max(3).min(5)` → `x.clamp(3, 5)` (+ the mirrored order twin) on proven int/char receivers, LITERAL bounds + the NaN-float and inverted-bounds panic guards (Batch 159) |
 //! `from_str_radix_10` | `u32::from_str_radix(s, 10)` → `s.parse::<u32>()` — construction identity (std's int `FromStr` IS radix-10 `from_str_radix`), receiver verbatim + paren-wrap (Batch 160) |

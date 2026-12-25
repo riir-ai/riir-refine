@@ -876,8 +876,12 @@ pub fn build_seed_corpus() -> Corpus<ClippyLintDomain> {
         ClippyFixEntry {
             lint_name: "manual_range_contains".to_string(),
             lint_group: "style".to_string(),
-            buggy_code: "fn in_band(x: u8, hits: &mut Vec<u8>) -> bool { hits.push(x); x >= 3 && x <= 5 }".to_string(),
-            fixed_code: "fn in_band(x: u8, hits: &mut Vec<u8>) -> bool { hits.push(x); (3..=5).contains(&x) }".to_string(),
+            // Amended 2026-12-25 (the 2026-12-22 intake's fleet-measured
+            // class): the NEGATED-OR toll-block shape — both pairs rewrite
+            // per-pair, the chain join survives. The && band twin lives in
+            // the module tests.
+            buggy_code: "fn toll(x: u32, y: u32, hits: &mut Vec<u8>) -> bool { hits.push(x); x < 3 || x > 5 || y < 2 || y > 4 }".to_string(),
+            fixed_code: "fn toll(x: u32, y: u32, hits: &mut Vec<u8>) -> bool { hits.push(x); !(3..=5).contains(&x) || !(2..=4).contains(&y) }".to_string(),
         },
         // ── Batch 159 (2026-09-18, the frontier-lead mining pack V — the
         // Batch 158 re-arm's leads, Plan 150. Each fixture is the
