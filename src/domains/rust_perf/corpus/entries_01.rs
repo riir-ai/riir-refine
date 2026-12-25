@@ -145,7 +145,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
             category: "simd".to_string(),
             buggy_code: "fn sum(v: &[f32]) -> f32 {\n    let mut s = 0.0;\n    for i in 0..v.len() { s += v[i]; }\n    s\n}".to_string(),
             fixed_code: "fn sum(v: &[f32]) -> f32 {\n    let chunks = v.chunks_exact(4);\n    let rem = v.chunks_exact(4).remainder();\n    let mut acc = [0.0f32; 4];\n    for c in chunks {\n        acc[0] += c[0]; acc[1] += c[1]; acc[2] += c[2]; acc[3] += c[3];\n    }\n    acc.iter().chain(rem).copied().sum()\n}".to_string(),
-            context_notes: None,
+            context_notes: Some("FACE (Batch 614, Plan 587 / Research 593): this rule gets the loop to vectorize (ParetoDominant, 2.9x to 3.9x, `.benchmarks/013`); it does not pick the accumulator count. `[f32; 4]` is ONE NEON vector, so the fixed form still waits on every add. Polars' STRIPE=16 counts lanes, which is four NEON vectors. For a dot product, `dot-accumulator-chains-cover-latency-times-load-bound-rate` (entries_211) picks the count: one split chain took 527 ns against a 157 ns plateau from four chains (Apple M5 Ultra, n = 3840, `.benchmarks/190`). A plain sum needs one load per add instead of two, so its knee sits higher and was not measured. Results that cross the sync boundary stay on katgpt-rs `dot_f32_ordered` (Issue 940).".to_string()),
             #[cfg(feature = "rust_perf_bench")]
             bench_spec: Some(simd_chunk_bench_spec()),
         },

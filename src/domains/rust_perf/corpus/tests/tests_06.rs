@@ -8583,3 +8583,77 @@ fn batch610_rules_present_and_parse() {
         "iouring-fixed-buffers is decision-content"
     );
 }
+
+/// Batch 614 (Plan 587 / Research 593).
+#[test]
+fn batch614_rules_present_and_parse() {
+    let corpus = build_perf_seed_corpus();
+    let notes_of = |id: &str| {
+        let mut matches = corpus.entries.iter().filter(|r| r.rule_id == id);
+        let rule = matches.next().unwrap_or_else(|| panic!("missing {id}"));
+        assert!(matches.next().is_none(), "duplicate {id}");
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+        (
+            rule.category.as_str(),
+            rule.context_notes.as_deref().unwrap_or_default(),
+        )
+    };
+    let chains = "dot-accumulator-chains-cover-latency-times-load-bound-rate";
+    let (category, notes) = notes_of(chains);
+    assert_eq!(category, "simd");
+    // Every cited owner must exist, so a rename cannot strand the adjudication.
+    for owner in [
+        "simd-chunk",
+        "batch-keyed-gemv-reduction-unroll-vs-weight-tile",
+        "f32-counter-to-int",
+        "transposed-weight-register-gemv",
+    ] {
+        assert!(notes.contains(owner), "{owner} uncited");
+        notes_of(owner);
+    }
+    assert!(notes.contains("dot_f32_ordered"), "sync anti-regime");
+
+    let (category, notes) = notes_of("spec-throughput-measured-by-stripped-loop-not-spec-sheet");
+    assert_eq!(category, "measurement-honesty");
+    for owner in [
+        "harness-lag-canary-invalidates-the-run",
+        "benchmark-spread-above-threshold-reports-unstable",
+    ] {
+        assert!(notes.contains(owner), "{owner} uncited");
+        notes_of(owner);
+    }
+    assert!(notes_of("simd-chunk").1.contains(chains), "host face");
+}
+
+/// Batch 614 R1 — the validator pair, one vector chain against eight.
+/// `cargo test --lib --features rust_perf_bench batch614_r1_goat_cell --
+/// --ignored --nocapture` in the exclusive lane.
+#[cfg(feature = "rust_perf_bench")]
+#[test]
+#[ignore = "slow: spawns cargo build+run twice; exclusive lane only"]
+fn batch614_r1_goat_cell() {
+    use crate::domains::rust_perf::bench::{PerfBenchValidator, SizeOutcome};
+    let corpus = build_perf_seed_corpus();
+    let id = "dot-accumulator-chains-cover-latency-times-load-bound-rate";
+    let rule = corpus
+        .entries
+        .iter()
+        .find(|e| e.rule_id == id)
+        .expect("batch-614 R1 present");
+    let spec = rule.bench_spec.as_ref().expect("batch-614 R1 is benchable");
+    let (results, deterministic) = PerfBenchValidator::new()
+        .run_bench_with_determinism(id, spec, 2)
+        .unwrap_or_else(|err| panic!("{id} bench failed: {err}"));
+    for r in &results {
+        println!(
+            "batch-614 {id}: n={:>5} buggy={}ns fixed={}ns speedup={:.2}x allocs {}->{} outcome={:?}",
+            r.size, r.buggy_ns, r.fixed_ns, r.speedup, r.buggy_allocs, r.fixed_allocs, r.outcome
+        );
+    }
+    assert!(deterministic, "alloc axis must be two-run stable");
+    assert!(
+        results.iter().all(|r| r.outcome == SizeOutcome::Faster),
+        "eight chains must win at every L1-resident size"
+    );
+}

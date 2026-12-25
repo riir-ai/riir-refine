@@ -1,6 +1,16 @@
 # 593 — pker.xyz simpleDots: ceiling-first CPU dot-product optimization (F1 face + R2 rule candidate)
 
-**Status:** DISTILLED — MARGINAL C+ — F1 face + one rule candidate (R2); R1 deferred behind the NEON cell. Verdict gate session d17c41ca-184f-4606-8a14-dcf513af7ab6 (round 1 REVISE folded, round 2 AGREE, round 3 final close, 2 of 3 rounds consumed). Recording act: `.plans/587` (faces + optional cell, UNCLAIMED), queue line in `.distill/001`, rust-developer skill amendment landed katgpt-rs first (`94f7594f6`), this repo cites that hash.
+**Status:** RECORD — landed as Batch 614 (Plan 587): R1 and R2 as rules, F1 as a face. R1 was promoted by the cell, under a corrected law.
+
+**Corrections, 2026-12-26 (`.benchmarks/190`, independent re-gate).** These override the text below:
+
+- F1.1 derives the count as latency × FP pipes and guesses about 16 for Apple. That is wrong for a dot product. Loads bind first, so the count is latency × the load-bound rate: 5 fused chains or 4 split on M5 Ultra.
+- `STRIPE=16` in polars counts f32 lanes, which is four NEON vectors. It does not support a 16-chain claim.
+- The dedup missed `batch-keyed-gemv-reduction-unroll-vs-weight-tile` (entries_173), which owns the unroll-or-tile choice at a fixed U=4. R1 cites it.
+- R1's id is now `dot-accumulator-chains-cover-latency-times-load-bound-rate`.
+- The live U table has rows for 1, 4 and 8 only. The 1.0 and 2 values are its theoretical column.
+
+**Original status:** DISTILLED — MARGINAL C+ — F1 face + one rule candidate (R2); R1 deferred behind the NEON cell. Verdict gate session d17c41ca-184f-4606-8a14-dcf513af7ab6 (round 1 REVISE folded, round 2 AGREE, round 3 final close, 2 of 3 rounds consumed). Recording act: `.plans/587` (faces + optional cell, UNCLAIMED), queue line in `.distill/001`, rust-developer skill amendment landed katgpt-rs first (`94f7594f6`), this repo cites that hash.
 
 ## Source
 

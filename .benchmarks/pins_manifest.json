@@ -14,10 +14,10 @@
     }
   },
   "rust_perf": {
-    "benchable": 182,
+    "benchable": 183,
     "categories": 15,
-    "notbenchable": 588,
-    "rules": 770
+    "notbenchable": 589,
+    "rules": 772
   },
   "sec": {
     "rules": 179
