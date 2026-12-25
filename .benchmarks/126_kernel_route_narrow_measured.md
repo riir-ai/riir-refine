@@ -128,3 +128,15 @@ cargo test --release --features kernel_route_narrow --lib diagnostic_routing dia
 ```
 
 Run date 2026-11-02; develop at 06217f8f + this commit's records; jsons at /tmp/g5_196 (volatile).
+
+## Addendum 2026-12-26 (issue 308) — the quality leg decayed too
+
+Same two diagnostics, debug build, amo, corpus 1,051 → 1,289 kernel rules:
+
+| measure (30 kernel gate spans) | 2026-11-02 | 2026-12-26 |
+|---|---|---|
+| router top-1 / top-3 | 9 / 18 | 5 / 11 |
+| end-to-end top-1, K=1 / 3 / 5 / 6 | 13 / 20 / 27 / 29 | 8 / 13 / 20 / 24 |
+| flat index, same spans | 30 | 30 |
+
+The six lost rules are absent from the top 8, so they were not in a routed slice; reranking cannot recover them. The likely mechanism is that fifteen mean-of-TF centroids get less distinct as each category absorbs more rules (not separately tested), so K would have to keep rising to hold quality, and this bench already found the cost leg losing at K=6. The lane now fails on both legs. The flat index stays the only shipped path.

@@ -2181,10 +2181,19 @@ mod tests {
         // these flat constants serve, per the Batch-328 note). The narrow
         // constants re-derive at the next narrow-battery invocation that
         // moves them, with the delta recorded HERE — never silently.
+        // Issue 308 narrow re-pin (2026-12-26, 1289 kernel rules): a REAL
+        // decay, not denominator growth. Every shared domain matches the
+        // flat posture except kernel, 24/30 at every depth against 30/30
+        // flat: the category router fell from 9/30 top-1 (Bench 126) to
+        // 5/30, so six rules sit outside the K=6 slices. MEASURED at
+        // `kernel_route_narrow` alone: 172/180/185 of 201 (`--all-features`
+        // adds sec: top-1 206 of 238). Floors = measured - ONE span; TOP5
+        // holds, untouched. The lane is a replication-only measured
+        // negative, so it is not repaired here.
         #[cfg(feature = "kernel_route_narrow")]
-        pub const BLENDED_TOP1: f32 = 149.0 / 172.0;
+        pub const BLENDED_TOP1: f32 = 171.0 / 201.0;
         #[cfg(feature = "kernel_route_narrow")]
-        pub const BLENDED_TOP3: f32 = 155.0 / 172.0;
+        pub const BLENDED_TOP3: f32 = 179.0 / 201.0;
         #[cfg(not(feature = "kernel_route_narrow"))]
         pub const BLENDED_TOP1: f32 = 123.0 / 142.0;
         #[cfg(not(feature = "kernel_route_narrow"))]

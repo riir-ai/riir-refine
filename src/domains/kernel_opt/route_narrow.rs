@@ -93,7 +93,8 @@ pub const ROUTE_TAIL_RULES: usize = 128;
 /// ≈ 52% of the flat corpus (6 slices ~40% + tail ~12%), 7 retrieve calls
 /// per query — the measured quality/cost point, not an assumed 15× (the
 /// single-expert design the issue sketched was refuted by this sweep; see
-/// [`CategoryRouter`]).
+/// [`CategoryRouter`]). Re-measured 2026-12-26 at 1289 rules: K=6 holds only
+/// 24/30, the quality leg decayed with corpus growth (Bench 126 addendum).
 pub const ROUTE_TOP_K_EXPERTS: usize = 6;
 
 /// The category router — TF-cosine over 15 category centroids (the
