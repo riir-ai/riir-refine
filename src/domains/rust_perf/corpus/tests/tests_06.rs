@@ -8657,3 +8657,20 @@ fn batch614_r1_goat_cell() {
         "eight chains must win at every L1-resident size"
     );
 }
+
+#[test]
+fn batch615_rule_present_and_parses() {
+    let corpus = build_perf_seed_corpus();
+    let rule = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "pair-swap-hot-prefix-permutation")
+        .expect("missing Plan 590 rule");
+    assert_eq!(rule.category, "layout");
+    let notes = rule.context_notes.as_deref().unwrap_or_default();
+    for needle in ["48494e3a", "ANTI-REGIMES", "HONEST NOTE", "Batch 615"] {
+        assert!(notes.contains(needle), "batch-615 rule lost {needle}");
+    }
+    syn::parse_file(&rule.buggy_code).expect("original pattern");
+    syn::parse_file(&rule.fixed_code).expect("suggestion");
+}

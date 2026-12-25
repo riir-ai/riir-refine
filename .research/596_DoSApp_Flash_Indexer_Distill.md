@@ -1,6 +1,6 @@
 # Research 596 — DoSA++ / flash-indexer Distill Verdict (kernel_opt family seed)
 
-**Status:** DISTILLED — pending owner decision (batch Plan 590 staged UNCLAIMED)
+**Status:** LANDED as Batch 615, 2026-12-26 (Plan 590: 4 kernel_opt + 1 rust_perf + 2 faces). Its execution record corrects this note on R1 ownership, vote pooling, the R4 code order and F1.
 
 ## Source + provenance
 

@@ -2035,6 +2035,7 @@ mod entries_gpu_223;
 mod entries_gpu_224;
 mod entries_gpu_225;
 mod entries_gpu_226;
+mod entries_gpu_227;
 mod entries_gpu_23;
 mod entries_gpu_24;
 mod entries_gpu_25;
@@ -2323,6 +2324,8 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     // LANDING (the softspace-local-ai mining batch — the D4 dual-shell
     // lattice KV pack; the discipline holding).
     entries.extend(entries_gpu_226::entries());
+    // Batch 615 (Plan 590 / Research 596): the DoSA++ indexer batch.
+    entries.extend(entries_gpu_227::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -2975,6 +2978,8 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::Compute,
         "B: compute",
         &[
+            // Batch 615 +1 (Plan 590 / Research 596).
+            "quota-selection-histogram-cap-from-vote-pigeonhole",
             // Batch 598 (Plan 592 / Research 598):
             // threadgroup-scratch-phase-reuse-war-race — the interphase
             // WAR law: a threadgroup scratch array reused across internal
@@ -4721,13 +4726,16 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             "block-shared-moe-draft-routing-depth-decay-reserve",
         ],
     ),
-    // I: NSA block-sparse selection (9 rules; Batch 268 +1: block-sparse-union-lists-packed-entry-token-major-values (the splash wave — per-tile-of-8-rows union block lists, packed (block<<ROW_BITS)|row_bitmask entries, token-major values so a block's keys AND values are one contiguous run, closed-form split sizing); Batch 199 +1: the
+    // I: NSA block-sparse selection (11 rules; Batch 615 +2; Batch 268 +1: block-sparse-union-lists-packed-entry-token-major-values (the splash wave — per-tile-of-8-rows union block lists, packed (block<<ROW_BITS)|row_bitmask entries, token-major values so a block's keys AND values are one contiguous run, closed-form split sizing); Batch 199 +1: the
     // visibility-bounded scan with shape-stable allocations -- the
     // scored-range suffix skip + the graph-reuse bucket contract)
     (
         KernelCategory::NsaBlockSparse,
         "I: NSA block-sparse",
         &[
+            // Batch 615 +2 (Plan 590 / Research 596).
+            "selection-group-scores-candidate-union-inside-common-visibility",
+            "gated-head-proxy-folds-by-tail-activation-rate",
             // Batch 268 +1 (the splash release wave, Plan 273): per-tile
             // union block lists, packed (block<<ROW_BITS)|row_bitmask
             // entries, token-major values, closed-form split sizing.
@@ -4965,7 +4973,7 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             "const-generic-microkernel-format-unification",
         ],
     ),
-    // N: dtype + alignment specialization (109 rules — Batch 610 +1: the
+    // N: dtype + alignment specialization (110 rules — Batch 615 +1; Batch 610 +1: the
     // softspace-local-ai D4 dual-shell lattice KV pack (Plan 594 /
     // Research 600 — the corpus's first lattice-VQ rule, the quant-family
     // seed); [HEADER DRIFT REPAIR, disclosed: sat at 102 while the measured truth was 108 before this batch — the B310-era pin-drift class, repaired to measured truth here, +6 untraced); Batch 427 +2: decision-bits-identical-across-shards-fixed-order-on-reduced-stats (the reduce→gather→fixed-order MLP decision law — same bits on every rank or the step graph forks; Plan 420 / Research 454) + tile-local-exponent-base-coding-raw-escape (bf16x tile-local exponent coding with the raw escape — fixed length, the contrast priced: flat-entropy 7-bit is about par, Huffman 10-48% slower; Plan 420 / Research 454, NotBenchable-by-domain); Batch 404 +1: dependency-version-known-wrong-window-refusal (the mlx #4927 version gate — refuse the fast path below a pinned-wrong version naming the bug class, the TOP_LEFT-when-T_q==T_kv geometry pin as the second clause, Plan 403 / Research 438); [HEADER DRIFT REPAIR, disclosed: this header sat at 97 through B398's mxu join and one earlier untraced +1 — the slice's measured truth was 99 before this batch; repaired to measured truth here, the B310-era pin-drift precedent]); Batch 362 +1: walk-terminating-fill-for-unused-buffer-capacity (the ThreeRT pack, Plan 373 / Research 406); the header sat STALE at 95 through B354's +1 while the measured truth was 96 — repaired to measured truth here with the miss disclosed); Batch 339 +1: Batch 339 +1: tied-rotation-bilinear-invariance-quant-isotropy (the TriAttention common_device.cuh:9+66+75+298 tied-rotation law -- the SAME fixed orthogonal sign-Hadamard rotation applied to BOTH operands before independent per-row absmax quantization: the dot is INVARIANT (orthogonality) while each side's error is ISOTROPIZED (the outlier stops governing the absmax, the small components survive; pinned constants byte-identical in all three TUs, the decode re-rotate keeps the tie across quantize AND decode; the GOAT-eligible lead), Plan 348 / Research 380); Batch 338 +1: batch-wide-column-tile-actmax-scale-pass (the TileQuant quantize_activation.py:29-44 + 77-112 batch-wide activation-scale law -- a dedicated absmax sweep pass computes ONE scale per 64-column tile across the WHOLE batch, every consumer quantizes with the shared scales; the naive posture recomputes the statistics per consumer, multiplying the sweep work by the consumer count AND deriving different scales at different batch slices; the never-zero guard tl.where(max_abs > 0.0, .., 1.0) + the native-dtype rounding before the f32 use; the positive arm of the B335 GEMV-prologue ANTI-face; NO LICENSE source, decision-content-only); Batch 323 +1: nan-preserving-select-over-fmaxf-in-scale-reductions (the TensorFold cef366c9+2b587959 NaN-visibility law — a clamp/reduction inside a numerics contract is the comparison-select form, never the fmaxf family which launders NaN to 0; the amax uses max_nan so a NaN block gets a NaN scale that PROPAGATES to the output that validates the data); Batch 320 +1: word-native-byte-pair-minifloat-conversion (the cubecl 07cd07a #1976 native word conversion law — each pair read out of the word's one register by the conversion's own byte select; capability-gated admission); Batch 303 +2: metal-fma-carries-fast-math-reassociate-off-cannot-pin (the splash cabbad27 emission law — fma() carries the fast-math set reassociate(off) cannot clear, so order pins are a WRITING discipline) + gdn-cross-phase-gate-bitwise-parity (decode reproduces the prefill gate bitwise — lane assignment + channel-order partial fold, ~1-in-10^5 desync without it; the Issue-940 Metal pair), Plan 308 / Research 345); Batch 299 +1: extent-one-dim-skips-every-layout-check-symmetrically (the cubecl f4055ea + 01ae331 degenerate-dim law — one blind spot, two failure modes), Plan 304 / Research 342); Batch 297 +1: head-dim-smem-tile-cap (the vLLM #60289/#60317 SMEM capacity law, Plan 303 / Research 338); Batch 296 +1:
@@ -4991,6 +4999,8 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             // with the algebraic parity recovery; the corpus's first
             // lattice-VQ rule (the quant-family seed).
             "kv-4d-lattice-d4-dualshell-pack",
+            // Batch 615 +1 (Plan 590 / Research 596).
+            "coarse-score-record-rescores-only-the-boundary-cell",
             "fp32-log-gauge-fp16-recurrent-state", // Batch 480 (Plan 459 / Research 493) — the FP32 log-gauge over an FP16 recurrent state: S_h = alpha_h * S_tilde_h, the 3-regime rescale (slow arm tracks exactly in the gauge / power-of-2 arm exact in FP16 / absorb-and-reset), the naive-FP16 decay-freeze the falsifier, the bound per-model scoped (D3), BENCHABLE-shaped cell pre-registered,
             // Batch 427 +2 (Plan 420 / Research 454): the cross-shard
             // fixed-order DECISION law (per-rank reduced stats -> one

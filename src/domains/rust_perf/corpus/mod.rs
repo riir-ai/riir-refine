@@ -9,7 +9,9 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 772 entries across 15 categories as of Batch 614 (Plan 587, Research
+//! 773 entries across 15 categories as of Batch 615 (Plan 590, Research
+//! 596, `entries_212`): `pair-swap-hot-prefix-permutation` \[layout\].
+//! Prior 772 entries across 15 categories as of Batch 614 (Plan 587, Research
 //! 593, `entries_211`): the accumulator-chain count law and the
 //! measured-ceiling rule, plus a count-neutral face on `simd-chunk`.
 //! Prior 770 entries as of Batch 612 (Plan 577, Research
@@ -1361,6 +1363,7 @@ mod entries_209;
 mod entries_21;
 mod entries_210;
 mod entries_211;
+mod entries_212;
 mod entries_22;
 mod entries_23;
 mod entries_24;
@@ -1777,6 +1780,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_209::entries());
     entries.extend(entries_210::entries());
     entries.extend(entries_211::entries());
+    entries.extend(entries_212::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
