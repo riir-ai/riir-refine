@@ -22,7 +22,8 @@ use syn::{Expr, ExprClosure, File};
 
 /// Collect the lint's edits against the original source. Empty = no match.
 pub(crate) fn collect_edits(source: &str, file: &File) -> Vec<SourceEdit> {
-    let (annotated_closures, ref_param_fns, fnvals, fnval_multi_use) = collect_callee_kinds(file);
+    let (annotated_closures, ref_param_fns, fnvals, fnval_multi_use, fn_ptr_params) =
+        collect_callee_kinds(file);
     let mut v = Collector {
         source,
         edits: Vec::new(),
@@ -30,6 +31,7 @@ pub(crate) fn collect_edits(source: &str, file: &File) -> Vec<SourceEdit> {
         ref_param_fns,
         fnvals,
         fnval_multi_use,
+        fn_ptr_params,
         loop_depth: 0,
     };
     v.visit_file(file);
@@ -46,21 +48,27 @@ pub(crate) fn collect_edits(source: &str, file: &File) -> Vec<SourceEdit> {
 /// parameters — that occur at 2+ single-ident path positions. Moving such
 /// a callee into the rewrite's by-value slot makes the second occurrence
 /// a use of a moved value; once (the rewrite's own site) is safe.
-fn collect_callee_kinds(
-    file: &File,
-) -> (
+/// The same-file callee knowledge bundle: (annotated closure bindings,
+/// ref-param fns, non-Copy fn values, their multi-use set, i304's
+/// fn-pointer-typed params).
+type CalleeKinds = (
     HashSet<String>,
     HashSet<String>,
     HashSet<String>,
     HashSet<String>,
-) {
+    HashSet<String>,
+);
+
+fn collect_callee_kinds(file: &File) -> CalleeKinds {
     let mut annotated = HashSet::new();
     let mut ref_fns = HashSet::new();
     let mut fnvals = HashSet::new();
+    let mut fn_ptr_params = HashSet::new();
     let mut v = CalleeScanner {
         annotated: &mut annotated,
         ref_fns: &mut ref_fns,
         fnvals: &mut fnvals,
+        fn_ptr_params: &mut fn_ptr_params,
     };
     v.visit_file(file);
     // Use census: only names appearing at 2+ single-ident path positions
@@ -71,7 +79,7 @@ fn collect_callee_kinds(
             fnval_multi_use.insert(name.clone());
         }
     }
-    (annotated, ref_fns, fnvals, fnval_multi_use)
+    (annotated, ref_fns, fnvals, fnval_multi_use, fn_ptr_params)
 }
 
 /// Whole-file count of single-ident path expressions spelling `name`.
@@ -111,6 +119,12 @@ struct CalleeScanner<'a> {
     annotated: &'a mut HashSet<String>,
     ref_fns: &'a mut HashSet<String>,
     fnvals: &'a mut HashSet<String>,
+    /// i304: `fn(&T) -> bool`-style FN-POINTER-typed params — the
+    /// annotation pins the item type at every call site that receives
+    /// the param, so a bare-path rewrite into a HIGHER-ARITY slot
+    /// (`Iterator::filter` wants `FnMut(&&T)`) fails E0631 (the
+    /// `probe_626` class, rc-verified).
+    fn_ptr_params: &'a mut HashSet<String>,
 }
 
 fn is_fn_valued_type(ty: &syn::Type) -> bool {
@@ -125,6 +139,14 @@ fn is_fn_valued_type(ty: &syn::Type) -> bool {
             .any(|b| matches!(b, syn::TypeParamBound::Trait(tb) if is_fn_bound(&tb.path))),
         _ => false,
     }
+}
+
+/// i304: a bare `fn(..) -> ..` pointer type (NOT `impl Fn*`/`dyn Fn*` —
+/// those are the fnval census's Copy-irrelevant values; a POINTER param
+/// is Copy, so the E0382 guards are silent on it — the hazard is the
+/// HIGHER-ARITY item type at the rewrite's slot, E0631).
+fn is_fn_pointer_type(ty: &syn::Type) -> bool {
+    matches!(ty, syn::Type::BareFn(_))
 }
 
 fn is_fn_bound(path: &syn::Path) -> bool {
@@ -154,6 +176,13 @@ impl<'ast> Visit<'ast> for CalleeScanner<'_> {
                 if is_fn_valued_type(&pt.ty) {
                     if let syn::Pat::Ident(pi) = &*pt.pat {
                         self.fnvals.insert(pi.ident.to_string());
+                    }
+                }
+                // i304: a `fn(..) -> ..` POINTER param's annotation is a
+                // coercion site for every call receiving the param.
+                if is_fn_pointer_type(&pt.ty) {
+                    if let syn::Pat::Ident(pi) = &*pt.pat {
+                        self.fn_ptr_params.insert(pi.ident.to_string());
                     }
                 }
             }
@@ -198,6 +227,10 @@ struct Collector<'a> {
     fnvals: HashSet<String>,
     /// The fnval names occurring at 2+ single-ident path positions.
     fnval_multi_use: HashSet<String>,
+    /// i304: `fn(..) -> ..`-pointer-typed fn params (the annotation pins
+    /// the item type at every call site receiving the param — the
+    /// higher-arity rewrite fails E0631).
+    fn_ptr_params: HashSet<String>,
     /// Loop nesting depth at the current visit position — a rewrite inside
     /// a loop body re-executes its move every iteration.
     loop_depth: usize,
@@ -299,6 +332,16 @@ impl Collector<'_> {
                 && self.fnvals.contains(&name)
                 && (self.loop_depth > 0 || self.fnval_multi_use.contains(&name))
             {
+                return None;
+            }
+            // i304 (the probe_626 class): the callee is a FN-POINTER-typed
+            // param — its `fn(&T) -> bool` annotation pins the item type at
+            // every site receiving it, so the rewrite into a higher-arity
+            // slot (`.filter(f)` wants `FnMut(&&T)`) fails E0631. The
+            // existing guards are silent: a fn pointer is Copy (no E0382),
+            // it is not a closure binding (no E0631-annotation guard), and
+            // ref_param_fns tracks free fns' signatures, not params.
+            if !is_uppercase && self.fn_ptr_params.contains(&name) {
                 return None;
             }
         }
@@ -495,5 +538,35 @@ mod tests {
         let input = "fn inc(x: u32) -> u32 { x + 1 }\nfn run(v: Vec<u32>) -> Vec<u32> { v.into_iter().map(|n| inc(n)).collect() }";
         let out = propose_fix("redundant_closure", input).expect("matched");
         assert!(out.contains("map(inc)"), "by-value fn callee lost: {out}");
+    }
+}
+
+#[cfg(test)]
+mod i304_probe {
+    use super::super::propose_fix;
+
+    // THE i304 probe_626 class (riir-refine issue 304): the callee `f` is a
+    // FN-POINTER param (`fn(&ArmOutcome) -> bool`) — not an impl-Fn value
+    // (the issue-240 E0382 guards miss), not an annotated closure binding
+    // (the E0631 guard misses), not a ref-param fn (f takes `&ArmOutcome`
+    // — the ref_param_fns guard is for fn ITEMS taking &T at a COERCION
+    // site; here f is a PARAM of the enclosing fn, a different symbol).
+    // The closure param is UNANNOTATED so the rewrite `.filter(f)` demands
+    // `f: FnMut(&&T)` — the pinned `fn(&T) -> bool` pointer FAILS (E0631
+    // + E0599, rc-verified at /tmp/i304_repro3 2026-12-25). The proposer
+    // MUST decline: the item type is pinned by the PARAM ANNOTATION on
+    // the enclosing fn — same E0631 coercion-site law as the annotated
+    // closure binding, one binding-kind over.
+    #[test]
+    fn fn_pointer_param_callee_declines() {
+        let input = "struct ArmOutcome;\n\
+            fn count_outcomes(outs: &[ArmOutcome], f: fn(&ArmOutcome) -> bool) -> usize {\n\
+            \x20   outs.iter().filter(|o| f(o)).count()\n\
+            }\n";
+        let out = propose_fix("redundant_closure", input);
+        assert!(
+            out.is_none(),
+            "fn-pointer-param callee must decline: {out:?}"
+        );
     }
 }
