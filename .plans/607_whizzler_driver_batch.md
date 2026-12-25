@@ -1,6 +1,7 @@
 # Plan 607 — Whizzler driver-side transcription batch (Research 612)
 
 **Status:** STAGED, UNCLAIMED — verdict gate session `25b8f5e0-c0e6-4725-a017-0fc5788b0505` r2 AGREE (2026-12-25); claim-before-corpus-edit; 48 h expiry on the claim, push the arbiter.
+**Claimed:** zed-6eaf32a5@amo, 1798200000, expires 2026-12-27T12:30:00Z (T0 pin verification; authoring continues in the claiming lane zed-6eaf32a5@amo)
 
 Verdict: YES B− THIN corpus, bounded read — expected landing 1–2 suggestion-only rules + 2 count-neutral faces after ~50% coordinator falsification. Source: https://github.com/WhizzleWhizzle/whizzler @ `19d72905f85594e1dee2092823bd855f460a0a05`, Apache-2.0. The ~95% compiler internals (wz-*) are UNMINEABLE (forge 12-06 DROPS class) — this batch is driver/depot ONLY. `.research/612_whizzler_distill.md` is the full record.
 
@@ -13,3 +14,41 @@ Verdict: YES B− THIN corpus, bounded read — expected landing 1–2 suggestio
 - [ ] T6: faces F1 (probe uncacheable-identity refusal → entries_202) + F2 (token-file socket auth → sec B487) folded count-neutral on their owners.
 - [ ] T7: gates — default lib suite; clippy `-D` postures; fmt (bare per-file); `pins_manifest --write` (only if the corpus count moved); retrieval floors; numbering + `dual_allocation_gate.py`; score-bench NOT owed (zero clippy_lints delta expected — re-check at landing); count web one-landing (AGENTS/README/.docs heads + health_views + the tests chains) per the landing law.
 - [ ] T8: `.research/612` status → LANDED (or the honest no-landing state); queue snapshot row discharged; `.raw/whizzler` removed at the landing commit; docs/AGENTS counts.
+
+## T0 report (zed-6eaf32a5@amo, 2026-12-25T12:30Z)
+
+**Pin:** HEAD == `19d72905f85594e1dee2092823bd855f460a0a05` (detached checkout; re-verified after `fetch --depth 1 origin main`; checkout kept AT the pin). **License:** Apache-2.0 (in-tree LICENSE, standard text). **Tip drift: 0** — `origin/main` IS the pin (tip commit 2026-12-25 10:41:20 +0100). `.raw/whizzler` left in place for the authoring lane.
+
+### Per-cite verification (byte-exact re-read at the pin)
+
+| Cite | Verdict | Evidence |
+|---|---|---|
+| `whizzler-depot/src/fsguard.rs:196-216` | EXACT | `has_quiesced`: `stamp + guard` strictly `<` reference (L203 `settled_at < reference`); `COARSE_GUARD_MS = 2_000` (L20), `FINE_GUARD_MS = 20` (L23); `fine_guard()` ZERO on macOS (L208-211), 20 ms non-macOS (L213-215); ctime-preferred `change_stamp` (L219-231) with `modified()` fallback (L232+); doc L197 "modification time where change time is unavailable". |
+| `probe_cache.rs:36-45` | EXACT bytes; PATH PRECISION | File is `crates/whizzler-cargo-driver/src/rustcwrap/probe_cache.rs` — NOT whizzler-depot. F1's refusal mechanism spans L29-35 (`toolchain_binary`: canonicalize → `parent().parent()` → `root/lib/rustlib` is_dir else None; doc L29-30 "rustup proxies and wrappers choose toolchains at run time"); L36-45 = `has_quiesced` → `FileStamp` gate + `is_version_probe` doc. RECOMMEND cite 29-45 at authoring. |
+| `pool/launch.rs:303` | EXACT | `collect_open_fds_to_seal`: `fcntl(F_GETFD)`, inheritable = `fd >= 3 && (flags & FD_CLOEXEC) == 0`, enumerated BEFORE fork. |
+| `pool/launch.rs:345-347` | EXACT | `seal_from_exec`: async-signal-safe `F_GETFD` → `F_SETFD, flags | FD_CLOEXEC`. Context L311-337: `detach()` = `pre_exec(setsid + seal)` over pre-enumerated fds (zero-heap `pre_exec`). |
+| `rustcwrap/veto.rs` (persistence lines 1-3, 10-12, 15-19, 21-30) | EXACT | L1-3 marker `<veto area>/<sha(tag, rustc ID, backend ID, hashed args)>`, content `<crate>: <reason>`, "the retry of the same build still learns it"; `veto_file` L10-12; `read_veto` L15-19 returns the stored reason (display without re-probe); `write_veto` L21-30 typed reason, sanitized, atomic `swap_in_owner_file`, never in strict mode. Name helper `keys/mod.rs:180-188` `veto_name` = Keyer over rustc/engine/args with `VETO_TAG` — full input identity confirmed. |
+| `pool/wire.rs:167-197` | EXACT | Client: Unix socket + `<sock>.token` AUTH (L187-197); Windows endpoint `127.0.0.1:<port> <token>` → `AUTH <token>` → `READY` else PermissionDenied (L170-185). 256-bit OS CSPRNG token VERIFIED at the daemon writer: `v2/crates/wz-mir/src/bin/whizzlerd_v2.rs:921-926` (`[0u8; 32]` → 64 hex; test `csprng_token_is_64_hex_and_non_repeating` L4359) + atomic `0600` publish L4100-4135. NOTE: driver-side `session::mint_token_hex` (`session/mod.rs:171-179`) is a SEPARATE 64-bit token (8 urandom bytes → sha256 hex; fallback pid+counter+clock hashed) for prewarm job files + hotedit markers, NOT socket auth. |
+
+**Drift count: 0** moved lines. 1 path precision (probe_cache in rustcwrap/), 1 cite-range recommendation (29-45), 1 writer-side location note (F2's mint lives in v2/, outside the driver cite).
+
+### Bounded-read sweep — `crates/whizzler-cargo-driver/src/` top-level modules
+
+Expected six all present, roles from file headers: session/ (private session dir, session+timing logs, interrupt handling, crash-leftover sweep) · budget/ (CPU budget policy `plan_cpu` pure + cross-build scheduler via `read_host_load`, seats) · frontdesk/ (Cargo front end: plan → whole-tree restore → fast edit → Cargo bounded retries → summary → cast recording) · nativecc/ (C/C++ compiler wrapper + object cache: off/ccache/built-in modes, alias dir first on PATH, identity probe) · splice/ (patch-linker: cold link snapshot+manifest, warm link patches a private copy, stale rlib with live delta fails closed exit 86) · hotedit/ (in-place patch of last build's executables without Cargo when 1-4 crates' .rs bodies changed; ABI baselines + recipes).
+
+Also present beyond the plan's six (bounded-listed): chores/, doctool.rs, envplan/, keys/, pool/, poolmap/, routing.rs, rustcwrap/, selfmodes.rs, seams.rs, surface/, toolchain/, toolfacts/, voice/.
+
+**Amendment candidates (LISTED ONLY — never authored here; the authoring lane verifies before promoting into the plan):**
+
+- [ ] AC1 (C2 fold): `budget/seats.rs:272-275` deliberately CLEARS close-on-exec (`flags & !FD_CLOEXEC`) on the seat-handoff fd — the per-child inheritance opt-in counter-example; suggest C2's rule names this deliberate-opt-in exception. (Second `pre_exec` at seats.rs:410 = priority lowering.)
+- [ ] AC2 (C1 extension candidate): `splice/image.rs:341-345` (`live_delta`/`pending_delta`) decides delta-sidecar staleness by bare `modified()` compare (`obj_time < ref_time`) and DELETES stale sidecars — no `has_quiesced` guard; on a coarse fs an equal-stamp case keeps a stale delta "live". Mitigated by the fail-closed linker path (stale rlib + live delta → exit 86, splice header). Contrast: `keys/flagfiles.rs:146-166` applies `has_quiesced` BOTH before and after re-read — second guarded instance of C1's law in-tree.
+- [ ] AC3 (C1-family, weak): `chores/live.rs:21-31` — 200 ms live-reload poller keys `path → (modified, len)`; a write landing inside the coarse-granularity window after a scan is invisible until the next write (self-healing, UX severity; Cargo.lock stamps frozen during builds L55-62).
+- [ ] AC4 (face candidate, sec family): `toolfacts/trust.rs` — plugin dlopen trust walk (every path component user/root-owned, not other-writable; sticky dir and gid-0 group-writable allowances) — count-neutral face candidate beside B487.
+
+**T2 adjudication evidence (recorded, NOT pre-judged):** both halves exist in-tree — `pre_exec` closures (`pool/launch.rs:324` setsid+seal; `budget/seats.rs:410` priority) AND O_CLOEXEC-at-open (`fsguard.rs:178`, `rustcwrap/depot_route.rs:142` `custom_flags`). A `pre_exec` closure already exists on the daemon path, so folding the seal there adds no ADDITIONAL fork+exec; files the driver opens itself already carry O_CLOEXEC at open; the launch.rs sweep covers fds inherited from the CALLER. Compose leans yes — the verdict stays with the authoring lane per the plan.
+
+Contrasts recorded (no hazard): hotedit `SourceStamp` carries SHA-256 `content_hash` (`hotedit/recipe.rs:171`) — content-keyed, immune to C1's hazard; frontdesk wz-engine-memo pins blake3/sha256 + dev/ino/len/mod_ns/chg_ns (`frontdesk/mod.rs:121-150`); nativecc keying is argv-templated (zero mtime hits).
+
+### Blocks for T3/T4/T5 authoring
+
+NONE. Pin reachable, zero drift, 6/6 cites byte-exact. Authoring notes: use the widened `probe_cache.rs:29-45` cite and the rustcwrap/ path; C3's exact marker-name shape is `keys/mod.rs:180-188`; the T0 checkbox is left unticked for the authoring lane to tick at landing.
