@@ -1,6 +1,19 @@
 # 610 — VROOOM distill verdict (google/vrooom — software Vulkan ICD in Rust)
 
-**Status:** DISTILLED — pending owner decision
+**Status:** RECORD — landed as Batch 616 (Plan 605): 4 rust_perf rules, 2 sec rules, 2 faces.
+
+**Corrections and outcomes, 2026-12-26.** These override the text below. Pin `db9548db` re-cloned; upstream is 41 commits ahead and was not re-read.
+
+- **R3 is FALSIFIED and dropped.** The source says `libc::atexit` in a cdylib leaves a dangling callback after `dlclose`. Tested with Rust cdylibs on Linux arm64 (`.plans/p605_linux_probes/`): on glibc the handler runs inside `dlclose`, before the unmap; on musl `dlclose` does not unmap, so the handler runs at exit from mapped code. Android bionic was not tested.
+- **R4 landed with a stronger claim.** The source calls `fstat` before it checks the seal. A peer can shrink and then seal in between, and the stale size is mapped. Reproduced as SIGBUS; checking the seal first is clean.
+- **R5 landed with two regimes** (`.benchmarks/191`). The verdict expected a tie on patterned streams; it is a loss.
+- **R1 and R2 landed.** R2's fixture explores every interleaving of a store-buffer model: both fences and the lock around the notify are each needed.
+- **R6 is a face** on `nan-preflight-preserves-propagation-parity`. "Unspecified on some targets" is wrong: AArch64 `fmax` returns NaN and x86 `maxps` returns its second operand, both by definition. Executed on both.
+- **R7 and R8 dropped:** no consumer outside ray tracing or JIT authoring.
+- **Two rules came from the unread residue (T0b).** `publish-held-work-before-waiting-on-an-exhausted-pool` (`geom_shard.rs:253`, absorbs F4), and `memoized-depth-cap-checks-depth-plus-height`, a depth cap in `ir.rs:1798` that visiting order can bypass. The second was reproduced on an original model, not by running the crate.
+- **Faces:** F2 landed. F1, F3, F5 and F6 are further examples of rules the corpus already has and add no decision, so they are not landed.
+- **T0b was a comment-led skim.** Most of the JIT `compiler/` bodies and nearly all of `tex/texture/` remain unread.
+- The seal order and the depth cap look like live upstream defects at the pin. Nothing was reported to Google; that is the owner's call.
 
 - **Source:** https://github.com/google/vrooom @ `db9548db076f708a0cb09bc349f0b3b90cd22b89` (tip 2026-12-24, "docs(compat): reflect BC1-BC7, multiViewport, and VK_EXT_memory_budget support"), **Apache-2.0 in-tree**, 248,199 LOC Rust across 9 crates (vk 94k incl. generated bindings, icd 61.7k, jit 36k, tex 17.6k, rop 15.5k, spirv 13.9k, rast 4.3k, sched 3.5k, cmd 1.4k). Clone `.raw/vrooom` read at the pin; REMOVED at the recording commit (re-clone + re-pin at the batch lane's T0).
 - **What it is:** a complete production-grade **software Vulkan 1.4 ICD written in Rust** — Cranelift wide-wave SIMD JIT for shaders/samplers (logical wave W ∈ {4,16,64} lowered to 128-bit F32X4/I32X4 strips), portable `fearless_simd` runtime kernels (**zero `core::arch` SIMD calls workspace-wide**), tile-based super-tile rasterizer (8K×8K, 2-level Morton bitmask scheduling, exclusive super-tile ownership), 64B-aligned command token slabs with direct-threaded replay, W^X JIT arena with SHA-256 content-addressed caching, hardened-mode untrusted-shader sandboxing, Perfetto tracing, Wayland/X11/Android WSI. Zero `// TODO` comments, zero `todo!()`, CI with a 10k-case CTS sweep (`run_cts.sh --stride 100`), its own AGENTS.md + DESIGN.md.

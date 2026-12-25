@@ -14,13 +14,13 @@
     }
   },
   "rust_perf": {
-    "benchable": 183,
+    "benchable": 184,
     "categories": 15,
-    "notbenchable": 590,
-    "rules": 773
+    "notbenchable": 593,
+    "rules": 777
   },
   "sec": {
-    "rules": 179
+    "rules": 181
   },
   "shader_perf_rules": 28
 }

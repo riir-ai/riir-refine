@@ -413,6 +413,12 @@
 //! quotes byte-verified at the pin). Fixtures `b563_sec` (standalone
 //! debug AND -O).
 //!
+//! ## Batch 616 (2026-12-26, Plan 605 / Research 610) — google/vrooom
+//!
+//! `entries_22`: `received-memfd-seal-checked-before-size` and
+//! `memoized-depth-cap-checks-depth-plus-height` (`InputValidation`,
+//! suggest-only).
+//!
 //! ## Batch 613 (2026-12-26, Plan 606 / Research 611) — the alderson batch
 //!
 //! `entries_21`: `signed-webhook-timestamp-and-body` (`CryptoHygiene`,
@@ -446,6 +452,7 @@ mod entries_18;
 mod entries_19;
 mod entries_20;
 mod entries_21;
+mod entries_22;
 
 #[cfg(test)]
 mod tests;
@@ -479,5 +486,6 @@ fn entries() -> Vec<SecRule> {
     entries.extend(entries_19::entries());
     entries.extend(entries_20::entries());
     entries.extend(entries_21::entries());
+    entries.extend(entries_22::entries());
     entries
 }

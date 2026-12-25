@@ -2926,3 +2926,35 @@ fn batch613_faces_land_on_owners() {
         assert!(rule.sec_concept.contains(needle), "{id} missing {needle:?}");
     }
 }
+
+/// Batch 616 (google/vrooom, Plan 605): both rules land, parse, stay
+/// suggest-only, and cite owners that exist.
+#[test]
+fn batch616_order_defeated_guards() {
+    use crate::domains::sec::proposers::FIXABLE_SEC;
+    let all = entries();
+    for (id, owners) in [
+        (
+            "received-memfd-seal-checked-before-size",
+            &["length-prefix-validate-before-alloc"][..],
+        ),
+        (
+            "memoized-depth-cap-checks-depth-plus-height",
+            &[
+                "nested-archive-unbounded-depth",
+                "unbounded-depth-walker-needs-stack-guard-typed-defer",
+            ],
+        ),
+    ] {
+        let rule = all.iter().find(|r| r.rule_id == id).expect(id);
+        assert_eq!(rule.family, SecFamily::InputValidation);
+        assert!(!FIXABLE_SEC.contains(&id));
+        assert!(rule.sec_concept.contains("db9548db"));
+        for owner in owners {
+            assert!(rule.sec_concept.contains(owner), "{id} uncited {owner}");
+            assert!(all.iter().any(|r| r.rule_id == *owner), "missing {owner}");
+        }
+        syn::parse_file(&rule.buggy_code).expect("buggy parses");
+        syn::parse_file(&rule.fixed_code).expect("fixed parses");
+    }
+}

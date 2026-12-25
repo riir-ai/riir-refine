@@ -8674,3 +8674,89 @@ fn batch615_rule_present_and_parses() {
     syn::parse_file(&rule.buggy_code).expect("original pattern");
     syn::parse_file(&rule.fixed_code).expect("suggestion");
 }
+
+/// Batch 616 (Plan 605 / Research 610, google/vrooom).
+#[test]
+fn batch616_rules_present_and_parse() {
+    let corpus = build_perf_seed_corpus();
+    let find = |id: &str| {
+        let mut matches = corpus.entries.iter().filter(|r| r.rule_id == id);
+        let rule = matches.next().unwrap_or_else(|| panic!("missing {id}"));
+        assert!(matches.next().is_none(), "duplicate {id}");
+        rule
+    };
+    let baked = "direct-threaded-replay-baked-handler-for-unpredictable-streams";
+    for (id, category, owners) in [
+        (
+            "magazine-index-pool-batches-central-transfers",
+            "concurrency",
+            &["bounded-channel-backpressure", "align-64-false-sharing"][..],
+        ),
+        (
+            "sleeper-count-notify-skip-needs-fence-on-both-sides",
+            "concurrency",
+            &[
+                "notify-enable-before-poll-race",
+                "spin-lock-one-message-per-exchange",
+                "channel-send-batching-unpark",
+            ],
+        ),
+        (
+            "publish-held-work-before-waiting-on-an-exhausted-pool",
+            "concurrency",
+            &[
+                "actor-bounded-channel-cycle-deadlock",
+                "staged-batch-send-capacity-adapts-to-socket-split",
+                "magazine-index-pool-batches-central-transfers",
+            ],
+        ),
+        (
+            baked,
+            "dispatch",
+            &[
+                "dispatch-handler-pair-hoist",
+                "mir-destprop-branch-site-merge",
+            ],
+        ),
+    ] {
+        let rule = find(id);
+        assert_eq!(rule.category, category);
+        let notes = rule.context_notes.as_deref().unwrap_or_default();
+        for owner in owners {
+            assert!(notes.contains(owner), "{id} does not cite {owner}");
+            find(owner);
+        }
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+    }
+    // The losing regime has to travel with the rule.
+    let notes = find(baked).context_notes.as_deref().unwrap_or_default();
+    assert!(notes.contains("it LOSES to the inlined match"));
+}
+
+/// Batch 616 — baked pointer against the table, random stream only.
+/// `cargo test --lib --features rust_perf_bench batch616_baked_goat_cell --
+/// --ignored --nocapture` in the exclusive lane.
+#[cfg(feature = "rust_perf_bench")]
+#[test]
+#[ignore = "slow: spawns cargo build+run twice; exclusive lane only"]
+fn batch616_baked_goat_cell() {
+    use crate::domains::rust_perf::bench::{PerfBenchValidator, SizeOutcome};
+    let corpus = build_perf_seed_corpus();
+    let id = "direct-threaded-replay-baked-handler-for-unpredictable-streams";
+    let rule = corpus.entries.iter().find(|e| e.rule_id == id);
+    let spec = rule
+        .and_then(|r| r.bench_spec.as_ref())
+        .expect("batch-616 dispatch rule is benchable");
+    let (results, deterministic) = PerfBenchValidator::new()
+        .run_bench_with_determinism(id, spec, 2)
+        .unwrap_or_else(|err| panic!("{id} bench failed: {err}"));
+    for r in &results {
+        println!(
+            "batch-616 {id}: n={} buggy={}ns fixed={}ns speedup={:.2}x allocs {}->{} outcome={:?}",
+            r.size, r.buggy_ns, r.fixed_ns, r.speedup, r.buggy_allocs, r.fixed_allocs, r.outcome
+        );
+    }
+    assert!(deterministic, "alloc axis must be two-run stable");
+    assert!(results.iter().all(|r| r.outcome == SizeOutcome::Faster));
+}
