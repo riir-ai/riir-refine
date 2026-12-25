@@ -19628,6 +19628,30 @@ fn main() {
                     p.display()
                 );
             }
+            for (pkg, reason) in &report.combo_registry_pkgs {
+                eprintln!(
+                    "verify: combo registry — {} verified at its registered compatible feature set{}",
+                    pkg.display(),
+                    if reason.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" — {reason}")
+                    }
+                );
+            }
+            for (pkg, sig) in &report.combo_pin_discoveries {
+                if sig.starts_with("registry unreadable") {
+                    eprintln!(
+                        "verify: COMBO REGISTRY UNREADABLE in {} — {sig}; the package verifies at the incumbent fallback posture",
+                        pkg.display()
+                    );
+                } else {
+                    eprintln!(
+                        "verify: COMBO-PIN DISCOVERY in {} — the --all-features baseline error names a deliberate exclusion: {sig:?}; file a .verify/combo_registry.json row (packages.{{dir}} = {{compatible_features, reason}}) so future escalations verify at the compatible set instead of falling back",
+                        pkg.display()
+                    );
+                }
+            }
         }
         // Blueprint Phase A: hoist the verify verdicts for the run-end
         // history row (the report binding dies with this block).

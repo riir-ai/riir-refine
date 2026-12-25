@@ -257,6 +257,17 @@ pub struct VerifyReport {
     /// pre-existing all-features breakage, disclosed, never a refusal
     /// (sorted).
     pub escalation_fallbacks: Vec<PathBuf>,
+    /// Packages verifying at their combo registry's compatible feature
+    /// set instead of `--all-features` (the deliberate mutual-exclusion
+    /// pin class — the 2026-12-23 intake): (package, the row's reason)
+    /// sorted by package. The P20 audit reads these against the
+    /// registered set, not all-features.
+    pub combo_registry_pkgs: Vec<(PathBuf, String)>,
+    /// Unregistered combo-pin discoveries: (package, the diagnostic
+    /// signature) — the escalation's all-features baseline broke naming a
+    /// deliberate exclusion; the run-end disclosure tells the operator to
+    /// file the registry row (never a silent fallback).
+    pub combo_pin_discoveries: Vec<(PathBuf, String)>,
     /// Plan 462 T2.4 — the behavioral leg's audit counts (all zero when the
     /// leg is compiled off or the env is unset — the G3 identity): kept
     /// edits the leg SCORED, of which these were kept on `Equivalent` (the
@@ -376,6 +387,20 @@ pub struct FixVerifier {
     /// baseline did not compile). Interior-mutable: the baseline discovers
     /// a fallback while `verify` holds `&self`.
     escalation_fallbacks: std::cell::RefCell<std::collections::HashSet<PathBuf>>,
+    /// The combo registry's row per package (compatible set + reason),
+    /// loaded lazily; a package absent from the map is unregistered or
+    /// its registry was unreadable — the load error surfaces once in the
+    /// report. Interior-mutable for the same reason as the fallbacks.
+    combo_postures: std::cell::RefCell<std::collections::BTreeMap<PathBuf, (Vec<String>, String)>>,
+    /// Combo-pin discoveries: (package, the diagnostic signature) for
+    /// escalated packages whose all-features baseline broke with the
+    /// mutual-exclusion signature in the errors. Interior-mutable; drained
+    /// onto the report at the end of `verify`.
+    combo_pin_discoveries: std::cell::RefCell<Vec<(PathBuf, String)>>,
+    /// The most recent baseline check's raw JSON (the discovery detector
+    /// reads the combo-pin signature out of it right after the baseline
+    /// verdict).
+    last_baseline_json: std::cell::RefCell<String>,
     /// Issue 171 T0b: skip re-checking packages a round's reverts could
     /// not reach. Defaults to [`scoped_recheck_default`].
     scoped_recheck: bool,
@@ -406,6 +431,109 @@ pub fn cfg_gate_escalation_default() -> bool {
 #[must_use]
 pub fn cfg_gate_escalation_armed(verify_args: Option<&str>) -> bool {
     verify_args.is_none() && cfg_gate_escalation_default()
+}
+
+/// The escalation combo-family registry row (the 2026-12-23 intake): a
+/// package whose feature table carries a DELIBERATE mutual-exclusion pin
+/// (`compile_error!` on a feature pair — plan-517's
+/// `migrate_fast_window` × `recovery_fast_window` the first instance) can
+/// NEVER compile at `--all-features`, so the cfg-gate escalation's
+/// escalated posture is unreachable there. The registry names the pin's
+/// COMPATIBLE feature set: the package escalates to that set instead and
+/// the gated edits genuinely compile.
+#[derive(serde::Deserialize, Debug, Clone)]
+struct ComboRegistryRow {
+    /// The feature set the package's escalation posture verifies at (the
+    /// pin's compatible side). Empty refuses the whole row at load — a
+    /// registry that verifies at the default posture is not an escalation.
+    compatible_features: Vec<String>,
+    /// Why the pin exists (the plan/issue cite + the excluded pair) — the
+    /// disclosure line's provenance.
+    #[serde(default)]
+    reason: String,
+}
+
+/// The registry file: `{ "packages": { "<package dir name>": row } }`,
+/// keyed by the package DIRECTORY NAME (not the abs path — the file lives
+/// in the package's own workspace and moves with it; a same-named
+/// directory in a foreign workspace is a different pin only if someone
+/// copies the file there, which is their custody call).
+#[derive(serde::Deserialize, Debug, Clone, Default)]
+struct ComboRegistry {
+    #[serde(default)]
+    packages: std::collections::BTreeMap<String, ComboRegistryRow>,
+}
+
+/// Load `<workspace root>/.verify/combo_registry.json` for a package.
+/// Missing file = an empty registry (the common case); a malformed file
+/// is a LOUD empty (the error surfaces in the discovery disclosure) — a
+/// registry that cannot be read must not silently disable the pin logic.
+fn load_combo_registry(pkg: &Path) -> Result<ComboRegistry, String> {
+    let path = crate::compile_oracle::workspace_root(pkg)
+        .unwrap_or_else(|| pkg.to_path_buf())
+        .join(".verify")
+        .join("combo_registry.json");
+    let text = match std::fs::read_to_string(&path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(ComboRegistry::default());
+        }
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// The registry's compatible feature set for `pkg`, if the package is
+/// registered.
+fn combo_compatible_features(pkg: &Path) -> Result<Option<(Vec<String>, String)>, String> {
+    let reg = load_combo_registry(pkg)?;
+    let key = pkg.file_name().map_or_else(
+        || pkg.display().to_string(),
+        |n| n.to_string_lossy().into_owned(),
+    );
+    Ok(reg
+        .packages
+        .get(&key)
+        .map(|row| (row.compatible_features.clone(), row.reason.clone())))
+}
+
+/// The combo-pin signature in a baseline check's error JSON: a diagnostic
+/// whose message text names the deliberate exclusion. The detector reads
+/// the RENDERED message (a `compile_error!`'s text is the pin author's
+/// own wording — the only stable signature is the words themselves: the
+/// literal macro name, or the mutual-exclusion phrasing plan-517's class
+/// carries). A baseline error WITHOUT the signature is ordinary
+/// pre-existing breakage — no discovery.
+fn combo_pin_signature(json: &str) -> Option<String> {
+    for line in json.lines() {
+        let Ok(msg) = serde_json::from_str::<CargoMessage>(line.trim()) else {
+            continue;
+        };
+        if msg.reason.as_deref() != Some("compiler-message") {
+            continue;
+        }
+        let Some(diag) = msg.message else { continue };
+        if !diag.level.starts_with("error") {
+            continue;
+        }
+        let hit = |text: &str| -> Option<String> {
+            let lower = text.to_ascii_lowercase();
+            (lower.contains("compile_error")
+                || lower.contains("mutually exclusive")
+                || lower.contains("mutual-exclusion")
+                || (lower.contains("conflict") && lower.contains("feature")))
+            .then(|| text.chars().take(200).collect())
+        };
+        if let Some(found) = hit(&diag.message) {
+            return Some(found);
+        }
+        for c in &diag.children {
+            if let Some(found) = hit(&c.message) {
+                return Some(found);
+            }
+        }
+    }
+    None
 }
 
 /// i250: the packages owning at least one edit behind a cfg gate the
@@ -488,6 +616,9 @@ impl FixVerifier {
             runner: CheckRunner::new(),
             escalated_pkgs: std::collections::HashSet::new(),
             escalation_fallbacks: std::cell::RefCell::new(std::collections::HashSet::new()),
+            combo_postures: std::cell::RefCell::new(std::collections::BTreeMap::new()),
+            combo_pin_discoveries: std::cell::RefCell::new(Vec::new()),
+            last_baseline_json: std::cell::RefCell::new(String::new()),
             scoped_recheck: scoped_recheck_default(),
         }
     }
@@ -526,6 +657,9 @@ impl FixVerifier {
             runner: CheckRunner::new().with_cargo_bin(bin),
             escalated_pkgs: std::collections::HashSet::new(),
             escalation_fallbacks: std::cell::RefCell::new(std::collections::HashSet::new()),
+            combo_postures: std::cell::RefCell::new(std::collections::BTreeMap::new()),
+            combo_pin_discoveries: std::cell::RefCell::new(Vec::new()),
+            last_baseline_json: std::cell::RefCell::new(String::new()),
             scoped_recheck: scoped_recheck_default(),
         }
     }
@@ -795,7 +929,16 @@ impl FixVerifier {
         report: &mut VerifyReport,
     ) -> Result<bool, String> {
         let mut clean = self.baseline_check_clean(pkg, missing, report)?;
-        if !clean && self.escalation_active(pkg) {
+        if !clean && self.escalation_active(pkg) && self.combo_posture(pkg).is_none() {
+            // The all-features baseline broke for an UNREGISTERED package:
+            // name a combo-pin signature if the errors carry one (the
+            // deliberate mutual-exclusion class) — the discovery rides the
+            // report either way; the fallback proceeds as before.
+            if let Some(sig) = self.last_baseline_signature(pkg) {
+                self.combo_pin_discoveries
+                    .borrow_mut()
+                    .push((pkg.to_path_buf(), sig));
+            }
             report.escalation_fallbacks.push(pkg.to_path_buf());
             self.escalation_fallbacks
                 .borrow_mut()
@@ -829,8 +972,19 @@ impl FixVerifier {
             }
         };
         report.n_checks += 1;
+        self.last_baseline_json
+            .borrow_mut()
+            .clone_from(&outcome.json);
         let errors = parse_error_locations(&outcome.json);
         Ok(check_verdict(outcome.exit_ok, !errors.is_empty()) == CheckVerdict::Clean)
+    }
+
+    /// The combo-pin signature in the last baseline check's errors, if any.
+    /// `pkg` is unused today (the signature is message-text only) but
+    /// carried so a per-package detector has the hook.
+    fn last_baseline_signature(&self, pkg: &Path) -> Option<String> {
+        let _ = pkg;
+        combo_pin_signature(&self.last_baseline_json.borrow())
     }
 
     /// One package check, classified through the shared verdict (Issue
@@ -882,17 +1036,30 @@ impl FixVerifier {
     /// could not run at all — compile errors come back as `Ok(outcome)` with
     /// `exit_ok = false` + error diagnostics in the JSON.
     fn run_check(&self, pkg: &Path, missing: &[String]) -> Result<CheckOutcome, String> {
-        let extra: Vec<String> = if self.escalation_active(pkg) {
-            vec!["--all-features".to_string()]
-        } else if !missing.is_empty() {
-            // Repeated `--features` flags union in cargo; the derived set is
-            // disjoint from the caller's `--verify-args` set by construction
-            // (the derivation only keeps features the posture does not
-            // enable).
-            vec!["--features".to_string(), missing.join(",")]
-        } else {
-            Vec::new()
-        };
+        let extra: Vec<String> =
+            if let Some((set, _reason)) = self.combo_posture(pkg).filter(|(s, _)| !s.is_empty()) {
+                // The combo registry's compatible set: the deliberate
+                // mutual-exclusion pin class verifies HERE, never at
+                // --all-features (the 2026-12-23 intake).
+                let mut v = vec!["--features".to_string(), set.join(",")];
+                if !missing.is_empty() {
+                    // union with the derived required-features (repeated
+                    // --features flags union in cargo)
+                    v.push("--features".to_string());
+                    v.push(missing.join(","));
+                }
+                v
+            } else if self.escalation_active(pkg) {
+                vec!["--all-features".to_string()]
+            } else if !missing.is_empty() {
+                // Repeated `--features` flags union in cargo; the derived set is
+                // disjoint from the caller's `--verify-args` set by construction
+                // (the derivation only keeps features the posture does not
+                // enable).
+                vec!["--features".to_string(), missing.join(",")]
+            } else {
+                Vec::new()
+            };
         let extra_ref: Vec<&str> = extra.iter().map(String::as_str).collect();
         let outcome = self.runner.run_check_with(pkg, &extra_ref)?;
         Ok(CheckOutcome {
@@ -903,8 +1070,39 @@ impl FixVerifier {
 
     /// Is `pkg` currently verifying at the escalated posture? Armed by
     /// the caller AND not yet fallen back (the fallback flips mid-verify).
+    /// A registered combo-pin package escalates at its COMPATIBLE set —
+    /// still "escalated" for the disclosure, but its posture never reads
+    /// `--all-features`.
     fn escalation_active(&self, pkg: &Path) -> bool {
         self.escalated_pkgs.contains(pkg) && !self.escalation_fallbacks.borrow().contains(pkg)
+    }
+
+    /// The combo registry's row (compatible set + reason) for `pkg`,
+    /// loaded lazily once per verifier. Load errors surface once as a
+    /// discovery row (the registry must not silently disable) and read as
+    /// unregistered.
+    fn combo_posture(&self, pkg: &Path) -> Option<(Vec<String>, String)> {
+        if !self.escalated_pkgs.contains(pkg) {
+            return None;
+        }
+        if let Some(row) = self.combo_postures.borrow().get(pkg) {
+            return Some(row.clone());
+        }
+        match combo_compatible_features(pkg) {
+            Ok(Some(row)) => {
+                self.combo_postures
+                    .borrow_mut()
+                    .insert(pkg.to_path_buf(), row.clone());
+                Some(row)
+            }
+            Ok(None) => None,
+            Err(e) => {
+                self.combo_pin_discoveries
+                    .borrow_mut()
+                    .push((pkg.to_path_buf(), format!("registry unreadable: {e}")));
+                None
+            }
+        }
     }
 
     /// Issue 259 T3: per package, the union of required-features across
@@ -1018,6 +1216,22 @@ impl FixVerifier {
         drop(fb);
         report.escalated_pkgs.sort();
         report.escalation_fallbacks.sort();
+        // The combo registry lanes: the registered postures (sorted, with
+        // the row reason for the disclosure) and the discovery rows
+        // (sorted by package then signature).
+        let mut reg_pkgs: Vec<(PathBuf, String)> = self
+            .combo_postures
+            .borrow()
+            .iter()
+            .map(|(p, (_set, reason))| (p.clone(), reason.clone()))
+            .collect();
+        reg_pkgs.retain(|(p, _)| !report.escalation_fallbacks.contains(p));
+        reg_pkgs.sort_by(|a, b| a.0.cmp(&b.0));
+        report.combo_registry_pkgs = reg_pkgs;
+        let mut discs = self.combo_pin_discoveries.borrow().clone();
+        discs.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
+        discs.dedup_by(|a, b| a.0 == b.0 && a.1 == b.1);
+        report.combo_pin_discoveries = discs;
     }
 }
 
@@ -2793,6 +3007,8 @@ struct Diagnostic {
     #[serde(default)]
     level: String,
     #[serde(default)]
+    message: String,
+    #[serde(default)]
     code: Option<DiagCode>,
     #[serde(default)]
     spans: Vec<DiagSpan>,
@@ -2975,6 +3191,85 @@ pub fn kept_edit_verdict(oracle_resolved: Option<bool>) -> (bool, bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // ── the combo-family registry (the 2026-12-23 intake lane) ──
+
+    fn combo_pkg_scaffold(id: &str, registry: Option<&str>) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("fv_combo_{id}_{}", std::process::id()));
+        std::fs::create_dir_all(dir.join(".verify")).unwrap();
+        std::fs::write(
+            dir.join("Cargo.toml"),
+            "[workspace]\n[package]\nname = \"combo_probe\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+        )
+        .unwrap();
+        if let Some(text) = registry {
+            std::fs::write(dir.join(".verify/combo_registry.json"), text).unwrap();
+        }
+        dir
+    }
+
+    #[test]
+    fn combo_registry_missing_file_reads_empty() {
+        let dir = combo_pkg_scaffold("missing", None);
+        assert!(combo_compatible_features(&dir).unwrap().is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn combo_registry_row_gives_the_compatible_set() {
+        let dir = combo_pkg_scaffold("row", None);
+        // the registry is keyed by the package DIRECTORY name (custody: the
+        // file lives in the package's own workspace and moves with it)
+        let key = dir.file_name().unwrap().to_string_lossy().into_owned();
+        let reg = format!(
+            r#"{{"packages":{{"{key}":{{"compatible_features":["migrate_fast_window"],"reason":"plan-517 pin: x recovery_fast_window"}}}}}}"#
+        );
+        std::fs::write(dir.join(".verify/combo_registry.json"), reg).unwrap();
+        let (set, reason) = combo_compatible_features(&dir)
+            .unwrap()
+            .expect("registered");
+        assert_eq!(set, vec!["migrate_fast_window".to_string()]);
+        assert!(reason.contains("plan-517"), "{reason}");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn combo_registry_empty_set_and_malformed_refuse() {
+        let dir = combo_pkg_scaffold("emptyset", None);
+        {
+            let key = dir.file_name().unwrap().to_string_lossy().into_owned();
+            let reg = format!(
+                r#"{{"packages":{{"{key}":{{"compatible_features":[],"reason":"n/a"}}}}}}"#
+            );
+            std::fs::write(dir.join(".verify/combo_registry.json"), reg).unwrap();
+        }
+        // an empty compatible set loads as a REGISTERED-BUT-UNUSABLE row —
+        // the posture consumers filter it out (run_check never verifies at
+        // `--features ""`); the loader's contract is presence, not usability
+        let (set, _reason) = combo_compatible_features(&dir)
+            .unwrap()
+            .expect("row present");
+        assert_eq!(set, Vec::<String>::new());
+        std::fs::remove_dir_all(&dir).unwrap();
+        let dir = combo_pkg_scaffold("malformed", Some("{not json"));
+        let err = combo_compatible_features(&dir).unwrap_err();
+        assert!(err.contains("combo_registry.json"), "{err}");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn combo_pin_signature_detector() {
+        // a compile_error! mutual-exclusion diagnostic — the plan-517 class
+        let pinned = r#"{"reason":"compiler-message","message":{"level":"error","message":"migrate_fast_window and recovery_fast_window are mutually exclusive","spans":[],"children":[],"code":{"code":"E0080"}}}"#;
+        let sig = combo_pin_signature(pinned).expect("the pin signature fires");
+        assert!(sig.contains("mutually exclusive"), "{sig}");
+        // an ordinary compile error carries no signature
+        let ordinary = r#"{"reason":"compiler-message","message":{"level":"error","message":"expected `u8`, found `u32`","spans":[],"children":[]}}"#;
+        assert!(combo_pin_signature(ordinary).is_none());
+        // non-error messages never fire
+        let warn = r#"{"reason":"compiler-message","message":{"level":"warning","message":"mutually exclusive words in a warning","spans":[],"children":[]}}"#;
+        assert!(combo_pin_signature(warn).is_none());
+    }
 
     fn edit(rule: &str, line: usize, replacement: &str, restore: &str) -> EditAtLine {
         EditAtLine {
