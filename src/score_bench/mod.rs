@@ -188,7 +188,9 @@ pub struct ProvenanceStratum {
     pub heal_rate: f32,
     /// Issue 257 — Σ applied edits this class's fixtures had classified
     /// oracle-quiet (span-free shapes; report-only — the corrected heal
-    /// figures read it, never write it).
+    /// figures read it, never write it). Rows recorded before the field
+    /// existed load as 0.
+    #[serde(default)]
     pub n_hacked: usize,
 }
 

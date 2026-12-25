@@ -885,6 +885,17 @@ fn render_x_labels(w: &mut String, records: &[HistoryRecord], layout: &ChartLayo
 mod tests {
     use super::*;
 
+    /// The history is append-only and committed, so a new non-defaulted
+    /// field silently drops every older row from the trend.
+    #[test]
+    fn every_committed_history_row_loads() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(".benchmarks/score_history.jsonl");
+        let text = std::fs::read_to_string(&path).expect("committed history");
+        let rows = text.lines().filter(|l| !l.trim().is_empty()).count();
+        assert_eq!(super::load_history(&path).len(), rows);
+    }
+
     fn rec(ts: &str, heal: f32) -> HistoryRecord {
         HistoryRecord {
             ts: ts.to_string(),
