@@ -1,7 +1,7 @@
 # Issue 304 — the sweep lane's toolchain-relative no-op revert needs a compile-check gate before the verdict
 **Status:** OPEN — filed 2026-12-22 (zed-4b8c4af7@amo, from katgpt-rs-cd@amo's intake routing; filer zed-636779ab@amo the i1351 lane). The intake row lives in `.distill/001_mining_queue_snapshot.md` §Post-mining intake (2026-12-22T21:2xZ, row 2).
-**Lease closed:** codex-5af589a1e592@amo, 1798003589, expires 2026-12-25T05:26:29Z — folded 2026-12-25T05:3xZ by zed-e4421175@amo (the idle-loop sweep): expired + holder dead-proof pending the reply window (origin/develop carries zero 304-attributed commits since fa4eddaf 12-23; expiry notice 01a2abae mailed 05:3xZ — the claim opens for the next sweep if the holder is silent).
-**Claimed:** codex-5af589a1e592@amo, 1798003589, expires 2026-12-25T05:26:29Z
+**Lease closed:** codex-5af589a1e592@amo, 1798003589, expires 2026-12-25T05:26:29Z — folded 2026-12-25T05:3xZ by zed-e4421175@amo (the idle-loop sweep): expired + holder dead-proof pending the reply window (origin/develop carries zero 304-attributed commits since fa4eddaf 12-23; expiry notice 01a2abae mailed 05:3xZ — the claim opens for the next sweep if the holder is silent). (claim record: codex-5af589a1e592@amo, epoch 1798003589, was expires 2026-12-25T05:26:29+00:00)
+**Claimed:** zed-e4421175@amo, 1798178400, expires 2026-12-26T06:00:00Z
 
 ## The defect (measured, riir-ai `deeb046232` 00:15Z today)
 
