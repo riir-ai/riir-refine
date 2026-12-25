@@ -677,8 +677,50 @@ fn is_kebab_credential_value(span: &str, f: &Finding) -> bool {
 /// doc-comment repo path `../repo/.research/Name.md` whose CamelCase
 /// cleared the 4.5 bits/char bar). A real encoded secret can never
 /// contain one.
+///
+/// The 2026-12-23 intake extends the same guard to the dot-less path
+/// shapes (the ndb `bench_4XX` doc-comment headers ×~28 + the karc doc
+/// comments): (i) an ABSOLUTE PATH token — starts `/`, ≥2 components, the
+/// whole body in the path charset `A-Za-z0-9._~/-` (which excludes the
+/// b64 `+` and `=`) — ON a comment line; (ii) any token on a shell
+/// CONTINUATION line (the line's trimmed tail is `\`). Both demote b64
+/// only, and the comment-line license is the point: a commented path is
+/// not a commented secret. A credential-shaped run in code (not on a
+/// comment line, no continuation tail) keeps its finding — the fail-closed
+/// side of the arm.
 fn is_path_shaped_token(span: &str, f: &Finding) -> bool {
-    span.as_bytes()[f.start..f.start + f.len].contains(&b'.')
+    let bytes = span.as_bytes();
+    if bytes[f.start..f.start + f.len].contains(&b'.') {
+        return true;
+    }
+    // the finding's line: slice between the surrounding newlines
+    let line_start = span[..f.start].rfind('\n').map_or(0, |i| i + 1);
+    let line_end = span[f.start..]
+        .find('\n')
+        .map_or(span.len(), |i| f.start + i);
+    let line = &span[line_start..line_end];
+    let trimmed = line.trim_start();
+    let token = &span[f.start..f.start + f.len];
+
+    // (i) absolute-path shape on a comment line
+    if (trimmed.starts_with("///") || trimmed.starts_with("//!") || trimmed.starts_with("//"))
+        && token.starts_with('/')
+        && token.matches('/').count() >= 2
+        && token.bytes().all(|b| {
+            b.is_ascii_alphanumeric()
+                || matches!(b, b'.' | b'_')
+                || b == b'/'
+                || b == b'~'
+                || b == b'-'
+        })
+    {
+        return true;
+    }
+    // (ii) shell continuation line
+    if line.trim_end().ends_with('\\') {
+        return true;
+    }
+    false
 }
 
 /// Guard (f) (P75): a [`FindingKind::HighEntropyHex`] run that is
@@ -1053,6 +1095,49 @@ mod tests {
                     .iter()
                     .any(|f| matches!(f.kind, FindingKind::HighEntropyB64)),
                 "alphabet table still flagged: {text}"
+            );
+        }
+    }
+
+    #[test]
+    fn path_shaped_doc_comment_tokens_are_suppressed() {
+        // the 2026-12-23 intake: dot-less absolute paths on doc/comment
+        // lines cleared the b64 bar because `/` and digits ride the
+        // alphabet — the ndb bench_4XX header class, ×~28 fleet-wide
+        let cases = [
+            concat!(
+                "//! bench_4XX header: CARGO_TARGET_DIR=/tmp/riir-neuron-db-456 \\",
+                "\nconst X = 1;\n"
+            ),
+            "/// snapshot at /Volumes/SDXC1TB/riir-gen1-snapshot/9f2c7a4e1b8d3f6a0c5e2b9d7f4a1c8e\nconst X = 1;\n",
+            "// probe: /tmp/katgpt-g1-dh18720\nconst X = 1;\n",
+        ];
+        for text in cases {
+            assert!(
+                !scan_file(text)
+                    .iter()
+                    .any(|f| matches!(f.kind, FindingKind::HighEntropyB64)),
+                "path-shaped comment token still flagged: {text}"
+            );
+        }
+    }
+
+    #[test]
+    fn path_arm_stays_fail_closed() {
+        // a secret-shaped run in CODE keeps its finding even when it
+        // carries slashes; so does a credential on a comment line
+        let cases = [
+            // code context, slash-carrying high-entropy run
+            "const KEY: &str = \"qP7m/Z2xQvN4kR9tLwY3jH6sD1fG5aX0bE8cU2iO4pT7nM9rK\";\n",
+            // comment line, but credential-shaped (no path shape)
+            "// token qP7mZ2xQvN4kR9tLwY3jH6sD1fG5aX0bE8cU2iO4pT7nM9rK\nconst X = 1;\n",
+        ];
+        for text in cases {
+            assert!(
+                scan_file(text)
+                    .iter()
+                    .any(|f| matches!(f.kind, FindingKind::HighEntropyB64)),
+                "fail-closed arm lost the finding: {text}"
             );
         }
     }
