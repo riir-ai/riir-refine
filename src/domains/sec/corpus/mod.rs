@@ -395,6 +395,24 @@
 //! (anti-yield-inflation; stages a future candidate). Fixtures
 //! `b539_sec`: 3 laws, standalone debug AND -O.
 
+//! Batch 563 (2026-12-25, Plan 577 / Research 584): the ugoa/monet
+//! transcription sec half — TWO suggest-only `InputValidation` rules in
+//! `entries_20`, seeding the web-trust serving family on the sec side:
+//! `cors-wildcard-credentials-constructor-refusal` (S1 — the BOTH-DIRECTIONS
+//! builder assert that makes `*`-origin + credentials unrepresentable at
+//! CONSTRUCTION, the enforcement plane beside B329's serve-time gate) and
+//! `negotiation-carry-vary-and-weak-304` (S2 — the negotiated-response
+//! carry: Vary on every response in the family incl. the 304, the
+//! compressed-copy tag weakened on revalidation, Vary: origin on echo).
+//! Plus 3 count-neutral faces on their owners same commit (B337 socket-FILE
+//! stale heal + TCP unconditional-reuse rider, B329 WS `allowed_origins` +
+//! absent-Origin carve, B374 pre-parse `size_hint` instance ×2 — faces on
+//! `entries_01` ×2 and `entries_02`; the `rust_perf` half + its faces ride
+//! `rust_perf/corpus/entries_209.rs` same landing). Source: ugoa/monet @
+//! `0e2dd7d4678cc07591e4df4b06577a2293e5603b` (MIT; clone `.raw/monet`,
+//! quotes byte-verified at the pin). Fixtures `b563_sec` (standalone
+//! debug AND -O).
+//!
 use super::SecRule;
 use crate::corpus::Corpus;
 use crate::domains::sec::SecDomain;
@@ -418,6 +436,7 @@ mod entries_16;
 mod entries_17;
 mod entries_18;
 mod entries_19;
+mod entries_20;
 
 #[cfg(test)]
 mod tests;
@@ -449,5 +468,6 @@ fn entries() -> Vec<SecRule> {
     entries.extend(entries_17::entries());
     entries.extend(entries_18::entries());
     entries.extend(entries_19::entries());
+    entries.extend(entries_20::entries());
     entries
 }

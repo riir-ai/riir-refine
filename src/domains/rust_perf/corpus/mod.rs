@@ -9,8 +9,25 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 759 entries across 15 categories as of Batch 611 (Plan 604, Research
-//! 609, `entries_208`). The microgpt-blood batch: ONE rule —
+//! 767 entries across 15 categories as of Batch 563 (Plan 577, Research
+//! 584, `entries_209`). The ugoa/monet batch — the web-serving family
+//! seed: EIGHT rules, the wrap-of-boxed-trait-elided-by-option-downcast
+//! GOAT lead [allocation — the Some/Option-downcast wrap ladder reuses
+//! an already-boxed representation at zero allocations] beside the
+//! io_uring-coop-taskrun-worker-completions-batched-to-enter and
+//! managed-buffer-pool-empty-falls-back-to-private-buffer laws (the T1b
+//! outcome-(a) rule) and the event-loop-race-polls-stop-before-work-
+//! before-accept ordering, the drain-ladder-broadcast-graceful-then-
+//! deadline-forced ladder, the double-signal-escalates-graceful-to-
+//! forced rungs, the edge-triggered-failed-listener-retries-at-zero-
+//! timeout latch, and the connection-local-executor-for-non-send-tasks
+//! executor (source: ugoa/monet @ 0e2dd7d4, MIT) plus 5 count-neutral
+//! faces on their owners same commit (`entries_152` zero-fill instance,
+//! `entries_119` pin-gate face, `entries_133` B465 payload-recovery
+//! rider, `entries_06` B153 accept-site-only scoping; sec-side faces on
+//! `entries_01` B337+B329 and `entries_02` B374 ride the sec corpus).
+//! Prior 759 entries across 15 categories as of Batch 611 (Plan 604,
+//! Research 609, `entries_208`). The microgpt-blood batch: ONE rule —
 //! `exit-weighted-early-exit-stays-branchful` [dispatch, the batch lead —
 //! an inverse-CDF cumulative-sample pick whose exits are early on average
 //! stays branchful: the branchless full-scan+select twin pays all N twice
@@ -1337,6 +1354,7 @@ mod entries_205;
 mod entries_206;
 mod entries_207;
 mod entries_208;
+mod entries_209;
 mod entries_21;
 mod entries_22;
 mod entries_23;
@@ -1751,6 +1769,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_206::entries());
     entries.extend(entries_207::entries());
     entries.extend(entries_208::entries());
+    entries.extend(entries_209::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
