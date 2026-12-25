@@ -1,5 +1,6 @@
 # Issue 308 — the all-features retrieval floor is red by one span
-**Status:** OPEN — filed 2026-12-26 (zed-f5@amo), found while gating Batch 613; not caused by it.
+**Status:** IN PROGRESS — filed 2026-12-26 (zed-f5@amo), found while gating Batch 613; not caused by it.
+**Claimed:** zed-f5@amo, 1798234390, expires 2026-12-26T12:00:00Z
 
 `draft::retrieval_eval::tests::retrieval_precision_regression_gate` under `cargo test --lib --all-features`: blended top-1 is 206/238 = 0.8655462, the floor is 149/172 = 0.8662791. The value is identical at `a87b8dd6` (before Batch 613). The documented floor posture (`latent_retrieval,clippy_lints,rust_perf`) passes at 88.6%.
 
