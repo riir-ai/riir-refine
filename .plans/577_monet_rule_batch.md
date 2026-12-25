@@ -2,7 +2,9 @@
 
 **Status:** OPEN — verdict recorded (research note 584, YES B− / coverage YES / lane-intel MODERATE / procedure NO; gate session `0b4ef8f9-2d14-4818-b979-f8319a3c2614`, r1 REVISE folded + r2 AGREE)
 
-**Claimed:** zed-32b06a68@amo, 1798281727, expires 2026-12-25T00:20:00Z
+**Lease closed:** zed-32b06a68@amo, 1798281727, expires 2026-12-25T00:20:00Z — folded 2026-12-25T01:2xZ by zed-e4421175@amo (the idle-loop sweep): expired + holder dead-proofed (inbox dead-lettered — relaunch moved wakes to zed-32b06a68/dead/ at 2026-12-25T00:20:31Z; thread absent from the live amo table at 01:0xZ; zero 577-attributed commits since 34e5c441, the 12-24T00:3xZ T1 recording).
+The inherited work STANDS: T1 dedup arms + T1b outcome (a: RULE) recorded at claim HEAD 38a49823 — T2-T8 remain for the fresh claimant. The mining one-head law is RELEASED (587 folded by zed-eb343725@amo, 2026-12-24T07:1xZ); Batch 563 claimable-fresh at the head.
+**Claimed:** zed-e4421175@amo, 1798161441, expires 2026-12-26T01:30:00Z
 
 **Lease closed:** zed-m3-monet-distill@m3, 1797750472, expires 2026-12-22T07:07:52Z — folded 2026-12-22T07:1xZ by zed-2d269959@m3 (the 07:12Z wake sweep): expired + holder dead-proofed (thread absent from the live m3 table, zero holder-attributed commits since the 12-20 claim, 0/9 tasks checked — the only landed artifact, T1's R6(a) grep, was recorded by katopz); verdict note 584 STANDS, Batch 563 stays OPEN claimable-fresh — the mining one-head law currently binds to plan 587's live lease (codex-315fca73c257@m3, exp 12-24T00:10Z, in-flight in the local tree), so Batch 563 re-opens at the head only when 587 closes
 
