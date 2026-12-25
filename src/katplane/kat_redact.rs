@@ -778,6 +778,20 @@ fn scan_env_assignments(span: &str, out: &mut Vec<Finding>) {
 ///
 /// `value` must be a subslice of `span` (offsets are derived by pointer
 /// arithmetic against `span`, the `offset_of` convention used throughout).
+/// True for the benign URL-constant shape: the literal starts `https://`
+/// and the rest is URL path shape only (alnum plus `/:._-~`). Anything
+/// else — other schemes, spaces, a query section — stays flagged, so a
+/// credential riding in a URL keeps its finding.
+fn is_https_path_literal(body: &str) -> bool {
+    let Some(rest) = body.strip_prefix("https://") else {
+        return false;
+    };
+    !rest.is_empty()
+        && rest
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | ':' | '.' | '_' | '-' | '~'))
+}
+
 fn push_rust_secret_literal(value: &str, span: &str, out: &mut Vec<Finding>) -> bool {
     let value = value.trim_start();
     if !value.starts_with('"') {
@@ -787,6 +801,15 @@ fn push_rust_secret_literal(value: &str, span: &str, out: &mut Vec<Finding>) -> 
         return false;
     };
     if close < 8 {
+        return false;
+    }
+    // `https://` URL constants carry no credential material (the 2026-12-25
+    // intake: `pub const GITHUB_TOKEN_URL/…_AUTH_URL/…_TOKEN_URL` endpoint
+    // URLs flagged on the word `token` in the NAME). Demote the path-only
+    // shape: scheme-anchored literal whose body is URL path shape only. A
+    // query section (`?`/`&`/`=`) keeps the finding — URLs DO carry
+    // credentials in query params (fail-closed carve).
+    if is_https_path_literal(&value[1..=close]) {
         return false;
     }
     let start = value.as_ptr() as usize - span.as_ptr() as usize;
@@ -1798,6 +1821,46 @@ mod tests {
             .find(|x| x.kind == FindingKind::RustSecretLiteral)
             .unwrap();
         assert_eq!(&span[k.start..k.start + k.len], "\"super-secret-value-42\"");
+    }
+
+    #[test]
+    fn https_url_constants_do_not_flag() {
+        // the 2026-12-25 intake: endpoint URL constants flagged on the word
+        // `token` in the NAME — path-only https literals carry no credential
+        let cases = [
+            "pub const GITHUB_TOKEN_URL: &str = \"https://github.com/login/oauth/access_token\";",
+            "pub const GOOGLE_AUTH_URL: &str = \"https://accounts.google.com/o/oauth2/v2/auth\";",
+            "const GOOGLE_TOKEN_URL: &str = \"https://oauth2.googleapis.com/token\";",
+            "static API_TOKEN_BASE: &str = \"https://api.example.com/v1/users/~current\";",
+        ];
+        for span in cases {
+            assert!(
+                !scan_secrets(span)
+                    .iter()
+                    .any(|f| f.kind == FindingKind::RustSecretLiteral),
+                "benign https URL constant flagged: {span}"
+            );
+        }
+    }
+
+    #[test]
+    fn url_literals_with_query_or_other_scheme_still_flag() {
+        // fail-closed: credentials ride in query params, and the demote arm
+        // is https-only — every shape below keeps its finding
+        let cases = [
+            "const WEBHOOK_TOKEN_URL: &str = \"https://hooks.example.com/x?token=qP7mZ2xQvN4kR9tLwY3jH6sD1fG5aX0bE8cU2iO4pT7nM9rK\";",
+            "const AUTH_SECRET_URL: &str = \"https://example.com/login?client_secret=super-secret-value-42\";",
+            "const LOCAL_TOKEN_URL: &str = \"http://internal.example.com/token\";",
+            "const FTP_TOKEN_URL: &str = \"ftp://creds.example.com/token\";",
+        ];
+        for span in cases {
+            assert!(
+                scan_secrets(span)
+                    .iter()
+                    .any(|f| f.kind == FindingKind::RustSecretLiteral),
+                "fail-closed arm lost the finding: {span}"
+            );
+        }
     }
 
     #[test]

@@ -231,6 +231,7 @@ fn is_digest_pin(span: &str, f: &Finding) -> bool {
                 || is_colon_named_algo_pin(span, f)
                 || is_markdown_scheme_citation(span, f)
                 || is_canonical_b64_alphabet(span, f)
+                || (f.kind == FindingKind::HighEntropyB64 && is_alphabet_table_literal(span, f))
                 || (f.kind == FindingKind::HighEntropyHex
                     && (is_degenerate_hex_run(span, f)
                         || is_comment_citation_sha(span, f)
@@ -537,6 +538,59 @@ fn is_canonical_b64_alphabet(span: &str, f: &Finding) -> bool {
         .as_bytes()
         .windows(B64_ALPHABET.len())
         .any(|w| w == B64_ALPHABET)
+}
+
+/// The general alphabet-const arm (the 2026-12-23 intake's own design,
+/// beside P74 guard (c)): a high-entropy-b64 token whose character CLASSES
+/// appear as their COMPLETE ordered vocabularies — full `A-Z`, full `a-z`,
+/// and digits either full `0-9` or the base32 vocabulary `2-7` (RFC 4648
+/// drops 0,1,8,9) — at least two classes, ascending-contiguous, spanning
+/// the whole token, with the base64/base64url punctuation (`+/`, `-_`,
+/// padding `=`) allowed only as the tail. That is encoding vocabulary (the
+/// alnum-62 `NONCE_ALPHABET` tables, the base32 alphabet, the URL-safe
+/// `B64URL_ALPHABET`), never credential material. A PARTIAL alphabet (the
+/// P74 negative: the canonical sequence truncated at 40) leaves a class
+/// incomplete and keeps its finding — strictly stricter than a run-length
+/// or adjacency rule, by the same conservatism argument as guard (c)'s
+/// byte-exact canonical window.
+fn is_alphabet_table_literal(span: &str, f: &Finding) -> bool {
+    const CLASSES: [&[u8]; 4] = [
+        b"0123456789",
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        b"abcdefghijklmnopqrstuvwxyz",
+        b"234567", // the base32 digit vocabulary
+    ];
+    let token = &span[f.start..f.start + f.len];
+    let bytes = token.as_bytes();
+    if bytes.len() < 32 {
+        return false;
+    }
+    let mut covered = 0usize;
+    let mut classes = 0usize;
+    // classes may appear in any order (the canonical `0-9A-Za-z`, the
+    // `A-Za-z0-9` tables, the base32 `A-Z2-7`) — sweep until no class
+    // advances
+    loop {
+        let mut advanced = false;
+        for class in CLASSES {
+            let run = &bytes[covered..];
+            if run.len() >= class.len() && run[..class.len()] == *class {
+                classes += 1;
+                covered += class.len();
+                advanced = true;
+            }
+        }
+        if !advanced {
+            break;
+        }
+    }
+    if classes < 2 {
+        return false;
+    }
+    // the tail may be base64/base64url punctuation, then nothing else
+    bytes[covered..]
+        .iter()
+        .all(|&b| matches!(b, b'+' | b'/' | b'-' | b'_' | b'='))
 }
 
 /// Byte-substring find (the `kat_redact` helper's local twin — that one is
@@ -978,6 +1032,52 @@ mod tests {
         assert_eq!(f.len(), 1);
         assert_eq!(f[0].tag(), "aws-access-key");
         assert_eq!(f[0].line, 2);
+    }
+
+    #[test]
+    fn alphabet_const_tables_are_suppressed() {
+        // the 2026-12-23/25 intake class: encoding-vocabulary alphabet
+        // tables read as high-entropy-b64 — ordered class runs spanning the
+        // full literal are the guard (the 30+ fleet-wide FP shapes)
+        let tables = [
+            // alnum-62 (riir-chain NONCE_ALPHABET): digits, upper, lower
+            "const NONCE_ALPHABET: &[u8; 62] = b\"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\";",
+            // RFC 4648 base32 (dapps totp): the digit run starts at '2'
+            "const BASE32_ALPHABET: &[u8; 32] = b\"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567\";",
+            // URL-safe (riir-auth B64URL_ALPHABET): the `-_` tail class
+            "const B64URL_ALPHABET: &[u8; 64] = b\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_\";",
+        ];
+        for text in tables {
+            assert!(
+                !scan_file(text)
+                    .iter()
+                    .any(|f| matches!(f.kind, FindingKind::HighEntropyB64)),
+                "alphabet table still flagged: {text}"
+            );
+        }
+    }
+
+    #[test]
+    fn non_ordered_and_credential_runs_still_flag() {
+        // a shuffled alphabet (not contiguous runs) and a real
+        // credential-shaped run keep their findings — the guard suppresses
+        // only fully ordered vocabulary
+        let cases = [
+            // base58 (drops chars → the run breaks): stays flagged
+            "const B58_ALPHABET: &[u8; 58] = b\"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz\";",
+            // a shuffled table
+            "const SHUF_ALPHABET: &[u8; 62] = b\"Q7mZ2xQvN4kR9tLwY3jH6sD1fG5aX0bE8cU2iO4pT7nM9rK0aBcD\";",
+            // a real credential-shaped high-entropy run
+            "const TOKEN: &str = \"qP7mZ2xQvN4kR9tLwY3jH6sD1fG5aX0bE8cU2iO4pT7nM9rK\";",
+        ];
+        for text in cases {
+            assert!(
+                scan_file(text)
+                    .iter()
+                    .any(|f| matches!(f.kind, FindingKind::HighEntropyB64)),
+                "fail-closed arm lost the finding: {text}"
+            );
+        }
     }
 
     #[test]
