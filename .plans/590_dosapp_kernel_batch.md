@@ -1,6 +1,7 @@
 # Plan 590 — DoSA++ / flash-indexer kernel_opt batch (staged)
 
-**Status:** staged plan-first, UNCLAIMED (verdict riir-refine Research 596; companion riir-infer Research 067; batch number allocates at claim)
+**Status:** IN PROGRESS (verdict riir-refine Research 596; companion riir-infer Research 067; batch number allocates at claim)
+**Claimed:** zed-f5@amo, 1798234907, expires 2026-12-27T00:00:00Z
 
 Source: `llm-sys/flash-indexer` (artifact landing page) → `llm-sys/dosapp-artifact` @ `48494e3a8e658eeb6ced1e7fc8fb2d5f9a15fc18` + `llm-sys/dosa-sglang` @ `582a8a151d5b14bd3b9d79e932a6390638d11e5a` (Apache-2.0 via the SGLang fork; artifact root carries no LICENSE — transcription-only regardless). DoSA++ paper: alphaXiv `2612.dosa-plus-plus-sparse-attention` (no arXiv ID); DoSA arXiv:2610.13990. Upstream: SGLang PR #44439 OPEN, vLLM PR #63381 — all candidates their own landed decisions, **decision content only, no outbound-PR lane**.
 
