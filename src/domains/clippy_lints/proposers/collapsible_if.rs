@@ -11,7 +11,16 @@
 //! EMITS when the caller proves the target edition (`allow_let_chains` —
 //! the real fix lanes resolve `fmt::edition_allows_let_chains`); the
 //! edition-blind entry ([`super::collect_edits`] / `propose_fix`) stays
-//! conservative and refuses. A condition containing a `let` splices RAW
+//! conservative and refuses. THE GUARD IS LOAD-BEARING, MEASURED
+//! (2026-12-25 probe matrix, aarch64-darwin): this emitter's output shape
+//! — the `if`-CONDITION chain — still REJECTS at edition 2021 on rustc
+//! 1.98.1 AND 1.99.0 (`let chains are only allowed in Rust 2024 or
+//! later`); only match-ARM guard chains got the all-edition allowance, a
+//! shape this emitter never produces. The probe-parse armor cannot back
+//!stop the gate here: syn parses edition-gated syntax regardless of
+//! edition, so the declared-edition check is the only defense against
+//! emitting uncompilable fixes (the 2026-12-25 intake's ≥1.88
+//! toolchain-relaxation proposal is falsified by the matrix). A condition containing a `let` splices RAW
 //! (a parenthesized `let` never parses; the un-parenthesized chain form
 //! terminates the scrutinee at the joining `&&`, so the splice preserves
 //! semantics) — the merged condition is probe-parsed before emission, so
