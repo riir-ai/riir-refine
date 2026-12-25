@@ -413,6 +413,14 @@
 //! quotes byte-verified at the pin). Fixtures `b563_sec` (standalone
 //! debug AND -O).
 //!
+//! ## Batch 613 (2026-12-26, Plan 606 / Research 611) — the alderson batch
+//!
+//! `entries_21`: `signed-webhook-timestamp-and-body` (`CryptoHygiene`,
+//! suggest-only; `proposers::webhook_replay_binding`), the outbound half of
+//! the webhook family. Plus the wipe-at-cap arm on
+//! `proposers::keyed_state_cap` and 3 count-neutral faces on their owners
+//! (`entries_01` ×2, `entries_02`).
+//!
 use super::SecRule;
 use crate::corpus::Corpus;
 use crate::domains::sec::SecDomain;
@@ -437,6 +445,7 @@ mod entries_17;
 mod entries_18;
 mod entries_19;
 mod entries_20;
+mod entries_21;
 
 #[cfg(test)]
 mod tests;
@@ -469,5 +478,6 @@ fn entries() -> Vec<SecRule> {
     entries.extend(entries_18::entries());
     entries.extend(entries_19::entries());
     entries.extend(entries_20::entries());
+    entries.extend(entries_21::entries());
     entries
 }

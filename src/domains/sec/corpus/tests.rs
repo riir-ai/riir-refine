@@ -2876,3 +2876,53 @@ fn batch605_faces_land_on_owners() {
         );
     }
 }
+
+/// Batch 613 (alderson, Plan 606): the outbound webhook rule is present,
+/// provenance-pinned, suggest-only, and its detector separates its fixtures.
+#[test]
+fn batch613_webhook_replay_binding_self_fires() {
+    use crate::domains::sec::proposers::{FIXABLE_SEC, webhook_replay_binding};
+    let all = entries();
+    let rule = all
+        .iter()
+        .find(|r| r.rule_id == "signed-webhook-timestamp-and-body")
+        .expect("Plan 606 rule present");
+    assert_eq!(rule.family, SecFamily::CryptoHygiene);
+    assert!(!FIXABLE_SEC.contains(&rule.rule_id.as_str()));
+    for needle in [
+        "f305633fec14af2b0315b51bbfb06b68ee7d5e4c",
+        "webhook-signature-over-raw-bytes",
+        "signed_msg.push(b'.')",
+    ] {
+        assert!(rule.sec_concept.contains(needle), "missing {needle:?}");
+    }
+    let count = |code: &str| {
+        let file = syn::parse_file(code).expect("fixture parses");
+        webhook_replay_binding::detect(code, &file).len()
+    };
+    assert_eq!(count(&rule.buggy_code), 1);
+    assert_eq!(count(&rule.fixed_code), 0);
+}
+
+/// Batch 613 — the three count-neutral faces land on their owners.
+#[test]
+fn batch613_faces_land_on_owners() {
+    let all = entries();
+    for (id, needle) in [
+        (
+            "untrusted-keyed-state-unbounded",
+            "FULL-TABLE POLICY FACE (Batch 613",
+        ),
+        (
+            "luhn-validate-numeric-pii-candidates-before-redact",
+            "PLACEMENT FACE (Batch 613",
+        ),
+        (
+            "execution-artifact-trust-ladder-before-deserialize",
+            "OPT-OUT NAMING FACE (Batch 613",
+        ),
+    ] {
+        let rule = all.iter().find(|r| r.rule_id == id).expect(id);
+        assert!(rule.sec_concept.contains(needle), "{id} missing {needle:?}");
+    }
+}

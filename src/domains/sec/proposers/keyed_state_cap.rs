@@ -43,6 +43,13 @@
 //!   integer literal, or an ident carrying max/cap/limit), any
 //!   `contains_key` call, or any `remove`/`retain`/`extract_if`/
 //!   `drain`/`clear` in the fn silences EVERY insert in it.
+//! - **Wipe-at-cap is NOT a guard (Batch 613, Plan 606)**: `if m.len() >=
+//!   CAP { m.clear(); } m.insert(..)` bounds memory but hands a fresh-key
+//!   flood the power to erase every honest entry. It counts as neither
+//!   cap guard nor drain guard, and the insert fires with [`WIPE_ADVICE`].
+//!   Strict: the cap test is the whole condition, there is no `else`, the
+//!   branch falls through, and the `clear()`/`drain()` receiver is
+//!   token-identical to the measured and inserted one.
 //! - **Comment guard, house discipline**: `#[cfg(test)]` mods are
 //!   skipped; macro statements are never descended into.
 //!
@@ -57,6 +64,13 @@
 //!   (suggest-only is the blast-radius control).
 //! - Cross-fn growth (insert in a helper, map owned by a caller) is
 //!   unconnected.
+//! - A map reached through a lock-guard local (`let mut cd =
+//!   self.cooldowns.lock().unwrap()`) fails the map proof. That includes
+//!   the literal wipe-at-cap site Batch 613 was distilled from; the arm
+//!   covers its shape on a directly named map.
+//! - EVICT-at-cap (`if full { remove(oldest) }`) stays silent: a 2026-12-26
+//!   census of the swept repos found 4 production sites, every one a
+//!   deliberate stalest/least-used policy.
 //! - Distinct-from `length-prefix-validate-before-alloc` and
 //!   `unbounded-read-into-vec` IN-RULE: those own the VOLUME faces (one
 //!   length field -> one alloc; one stream -> one growing buffer); this
@@ -70,6 +84,7 @@ use std::ops::Range;
 
 use quote::ToTokens;
 use syn::spanned::Spanned;
+use syn::visit::Visit;
 use syn::{BinOp, Expr, File, Item, Pat, Stmt, Type};
 
 /// One detected unbounded peer-keyed insert site.
@@ -89,6 +104,12 @@ minting distinct keys exhausts memory (the many-keys DoS). Bound the table \
 and FAIL CLOSED when full — `if map.len() >= MAX { return false; }` before \
 the insert; eviction would reward the attacker over honest entries \
 (Batch 327, suggest-only)";
+
+/// The wipe-at-cap advice text (single source, tested).
+pub const WIPE_ADVICE: &str = "clearing a peer-keyed table at its cap bounds \
+memory but lets one adversary minting distinct keys erase every honest entry \
+(cooldowns re-arm, limits reset). Refuse the NEW key when full, or shed only \
+entries that already expired (Batch 613, suggest-only)";
 
 /// The peer-key vocabulary (exact word segments of the map name, the key
 /// type, or the enclosing fn name).
@@ -110,8 +131,17 @@ struct FnSignals {
     len_cap_guard: bool,
     contains_key_guard: bool,
     drain_guard: bool,
-    /// `(insert-call span, receiver's last segment)`.
-    inserts: Vec<(Range<usize>, String)>,
+    inserts: Vec<InsertSite>,
+    /// Receivers wiped at their cap, with the end offset of the `if`.
+    wipes: Vec<(String, usize)>,
+}
+
+struct InsertSite {
+    span: Range<usize>,
+    /// The receiver's last segment.
+    recv_seg: String,
+    /// The receiver's full token text.
+    recv_text: String,
 }
 
 /// Detect unbounded inserts into peer-keyed tables (suggest-only; no
@@ -212,7 +242,20 @@ fn scan_fn(
     let fn_vocab = name_segments(fn_name)
         .iter()
         .any(|s| PEER_VOCAB.contains(&s.as_str()));
-    for (span, recv_seg) in &sig.inserts {
+    for InsertSite {
+        span,
+        recv_seg,
+        recv_text,
+    } in &sig.inserts
+    {
+        let wiped = sig
+            .wipes
+            .iter()
+            .any(|(map, end)| map == recv_text && *end <= span.start);
+        // A wiped sibling map still counts as this fn's one guard.
+        if !sig.wipes.is_empty() && !wiped {
+            continue;
+        }
         // The receiver must be a SAME-FILE map: a local decl or a
         // struct-field decl.
         let key_segs = if let Some((_, k)) = sig.local_maps.iter().find(|(n, _)| n == recv_seg) {
@@ -236,7 +279,7 @@ fn scan_fn(
         findings.push(KeyedStateFinding {
             site_text: source[span.clone()].to_string(),
             site_span: span.clone(),
-            advice: ADVICE,
+            advice: if wiped { WIPE_ADVICE } else { ADVICE },
         });
     }
 }
@@ -297,6 +340,15 @@ fn collect_signals_item(item: &Item, sig: &mut FnSignals) {
 
 fn collect_signals_expr(e: &Expr, sig: &mut FnSignals) {
     if let Expr::If(i) = e {
+        if let Some(map) = wiped_at_cap(i) {
+            sig.wipes.push((map, i.span().byte_range().end));
+            for stmt in &i.then_branch.stmts {
+                if !is_wipe_stmt(stmt) {
+                    collect_signals(std::slice::from_ref(stmt), sig);
+                }
+            }
+            return;
+        }
         collect_signals_expr(&i.cond, sig);
         collect_signals(&i.then_branch.stmts, sig);
         if let Some((_, else_e)) = &i.else_branch {
@@ -319,7 +371,11 @@ fn collect_signals_expr(e: &Expr, sig: &mut FnSignals) {
         Expr::MethodCall(m) => {
             if m.method == "insert" && m.args.len() == 2 {
                 if let Some(recv) = last_segment(&m.receiver) {
-                    sig.inserts.push((e.span().byte_range(), recv));
+                    sig.inserts.push(InsertSite {
+                        span: e.span().byte_range(),
+                        recv_seg: recv,
+                        recv_text: token_text(&m.receiver),
+                    });
                 }
             }
             if m.method == "contains_key" {
@@ -362,8 +418,75 @@ fn collect_signals_expr(e: &Expr, sig: &mut FnSignals) {
         Expr::Closure(cl) => collect_signals_expr(&cl.body, sig),
         Expr::Let(lt) => collect_signals_expr(&lt.expr, sig),
         Expr::Paren(p) => collect_signals_expr(&p.expr, sig),
+        // `if !map.contains_key(..)` is the guard's usual spelling.
+        Expr::Unary(u) => collect_signals_expr(&u.expr, sig),
         _ => {}
     }
+}
+
+/// The receiver `m` of `if m.len() >= CAP { .. m.clear(); .. }` when the
+/// branch falls through to whatever follows the `if`.
+fn wiped_at_cap(i: &syn::ExprIf) -> Option<String> {
+    if i.else_branch.is_some() || leaves_branch(&i.then_branch) {
+        return None;
+    }
+    let mut cond = &*i.cond;
+    while let Expr::Paren(p) = cond {
+        cond = &p.expr;
+    }
+    let Expr::Binary(b) = cond else {
+        return None;
+    };
+    if !matches!(b.op, BinOp::Gt(_) | BinOp::Ge(_)) || !cap_like(&b.right) {
+        return None;
+    }
+    let Expr::MethodCall(len) = &*b.left else {
+        return None;
+    };
+    if len.method != "len" || !len.args.is_empty() {
+        return None;
+    }
+    let map = token_text(&len.receiver);
+    i.then_branch
+        .stmts
+        .iter()
+        .filter_map(wipe_receiver)
+        .any(|r| token_text(r) == map)
+        .then_some(map)
+}
+
+/// The receiver of a `x.clear();` / `x.drain();` statement. An argument
+/// means a partial `drain(range)`, which is not a wipe.
+fn wipe_receiver(stmt: &Stmt) -> Option<&Expr> {
+    let Stmt::Expr(Expr::MethodCall(m), _) = stmt else {
+        return None;
+    };
+    ((m.method == "clear" || m.method == "drain") && m.args.is_empty()).then_some(&*m.receiver)
+}
+
+fn is_wipe_stmt(stmt: &Stmt) -> bool {
+    wipe_receiver(stmt).is_some()
+}
+
+/// Does the block contain control flow that can skip what follows it?
+fn leaves_branch(block: &syn::Block) -> bool {
+    struct Leaves(bool);
+    impl<'ast> Visit<'ast> for Leaves {
+        fn visit_expr(&mut self, e: &'ast Expr) {
+            self.0 |= matches!(
+                e,
+                Expr::Return(_) | Expr::Break(_) | Expr::Continue(_) | Expr::Try(_)
+            );
+            syn::visit::visit_expr(self, e);
+        }
+    }
+    let mut v = Leaves(false);
+    v.visit_block(block);
+    v.0
+}
+
+fn token_text(e: &Expr) -> String {
+    e.to_token_stream().to_string()
 }
 
 /// `HashMap::new()` / `HashMap::with_capacity(..)` / `HashSet::new()` —
@@ -501,7 +624,7 @@ fn last_segment(e: &Expr) -> Option<String> {
     }
 }
 
-fn is_test_mod(m: &syn::ItemMod) -> bool {
+pub(super) fn is_test_mod(m: &syn::ItemMod) -> bool {
     m.attrs
         .iter()
         .any(|a| a.path().is_ident("cfg") && a.meta.to_token_stream().to_string().contains("test"))
@@ -510,7 +633,7 @@ fn is_test_mod(m: &syn::ItemMod) -> bool {
 /// The name's word segments: `snake_case` splits on `_`, `CamelCase`
 /// splits at case boundaries (`ClientId` -> client + id). The vocabulary
 /// gates match EXACT segments, never substrings.
-fn name_segments(name: &str) -> Vec<String> {
+pub(super) fn name_segments(name: &str) -> Vec<String> {
     let chars: Vec<char> = name.chars().collect();
     let mut segs = Vec::new();
     let mut cur = String::new();
@@ -603,6 +726,61 @@ mod tests {
             \x20   }\n\
             }\n";
         assert!(findings(src).is_empty(), "the cap guard hides the fn");
+    }
+
+    /// `join` on a peer-keyed map, with `body` between the cap and the insert.
+    fn join_with(body: &str) -> String {
+        format!(
+            "use std::collections::HashMap;\n\
+             pub struct Room {{ members: HashMap<ClientId, Member>, other: HashMap<u8, u8> }}\n\
+             impl Room {{ pub fn join(&mut self, who: ClientId, m: Member) {{ {body} }} }}\n"
+        )
+    }
+
+    #[test]
+    fn wipe_at_cap_fires_with_its_own_advice() {
+        for wipe in ["self.members.clear();", "self.members.drain();"] {
+            let src = join_with(&format!(
+                "if self.members.len() >= 10_000 {{ {wipe} }} self.members.insert(who, m);"
+            ));
+            let f = findings(&src);
+            assert_eq!(f.len(), 1, "{src}");
+            assert_eq!(f[0].advice, super::WIPE_ADVICE);
+        }
+    }
+
+    #[test]
+    fn non_wipe_policies_at_cap_stay_silent() {
+        for body in [
+            // refuses the new key
+            "if self.members.len() >= 9 { self.members.clear(); return; } self.members.insert(who, m);",
+            "if self.members.len() >= 9 { log(); } else { self.members.insert(who, m); }",
+            // unconditional or selective shedding
+            "self.members.clear(); self.members.insert(who, m);",
+            "if self.members.len() >= 9 { self.members.retain(|_, v| v.live()); } self.members.insert(who, m);",
+            // evict-one: the demoted EVICT bucket
+            "if self.members.len() >= 9 { self.members.remove(&oldest); } self.members.insert(who, m);",
+            // a different map is wiped
+            "if self.members.len() >= 9 { self.other.clear(); } self.members.insert(who, m);",
+            "if self.other.len() >= 9 { self.other.clear(); } self.members.insert(who, m);",
+            // a second guard still hides the fn
+            "if self.members.len() >= 9 { self.members.clear(); } if !self.members.contains_key(&who) { self.members.insert(who, m); }",
+            // compound condition: not provably the cap test alone
+            "if stale && self.members.len() >= 9 { self.members.clear(); } self.members.insert(who, m);",
+        ] {
+            assert!(findings(&join_with(body)).is_empty(), "{body}");
+        }
+    }
+
+    #[test]
+    fn wipe_after_the_insert_is_silent() {
+        let src = join_with(
+            "self.members.insert(who, m); if self.members.len() >= 9 { self.members.clear(); }",
+        );
+        assert!(
+            findings(&src).is_empty(),
+            "the order is not wipe-then-admit"
+        );
     }
 
     #[test]

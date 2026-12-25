@@ -278,6 +278,14 @@
 //! bound, std-specific mechanism) and the `Allocator` no-unwind contract
 //! (a trait CONTRACT for implementors, not a consumer fix pattern —
 //! annotation material in the lead's context).
+//!
+//! ## Batch 613 (2026-12-26, Plan 606 / Research 611) — the alderson batch
+//!
+//! | Rule | Detector | Why suggest-only |
+//! |---|---|---|
+//! | `signed-webhook-timestamp-and-body` | `webhook_replay_binding::detect` | header names, the tolerance window and key rotation are the receiver's contract; the outbound complement of `webhook-signature-over-raw-bytes` |
+//!
+//! Same batch: `keyed_state_cap` stops counting a wipe-at-cap as a guard.
 
 use syn::File;
 
@@ -345,6 +353,7 @@ pub mod untrusted_prompt_content;
 pub mod upstream_path;
 pub mod variance_two_pass;
 pub mod webhook_raw_bytes;
+pub mod webhook_replay_binding;
 pub mod wide_reduction_split;
 pub mod zeroize_secret;
 

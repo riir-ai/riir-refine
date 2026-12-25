@@ -1,6 +1,6 @@
 # Research 611 — Alderson distill (divergentlabs/alderson + the aldersond Rust sidecar)
 
-**Status:** DISTILLED — pending owner decision (staged batch plan-first: `.plans/606_alderson_batch.md`, UNCLAIMED; verdict gate session `159887ca-b04d-4bd1-b179-dda8187dfd7c`, 3 rounds, r1 REVISE → r2 REVISE → r3 AGREE, 2026-12-25)
+**Status:** LANDED as Batch 613, 2026-12-26 (`.plans/606_alderson_batch.md` carries the execution record and one premise correction; verdict gate session `159887ca-b04d-4bd1-b179-dda8187dfd7c`, 3 rounds, r1 REVISE → r2 REVISE → r3 AGREE, 2026-12-25)
 
 ## Source
 
