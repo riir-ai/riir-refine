@@ -125,6 +125,26 @@ fn vec_argument(args: &syn::AngleBracketedGenericArguments) -> bool {
         .any(|a| matches!(a, syn::GenericArgument::Type(t) if pins_vec(t)))
 }
 
+/// Std lookups whose argument is a borrowed KEY or ELEMENT. In
+/// `map.get(&vec![b])` the argument type is `&Q` where `Vec<u8>: Borrow<Q>`;
+/// `[u8; 1]` is not such a `Q`, and `slice.contains` pins the element type
+/// itself, so the array form is E0277/E0308 and clippy stays silent.
+const KEY_LOOKUPS: &[&str] = &[
+    "binary_search",
+    "contains",
+    "contains_key",
+    "get",
+    "get_key_value",
+    "get_mut",
+    "remove",
+    "remove_entry",
+    "take",
+];
+
+fn is_borrowed_macro(e: &Expr) -> bool {
+    matches!(e, Expr::Reference(r) if matches!(&*r.expr, Expr::Macro(_)))
+}
+
 impl<'ast> Visit<'ast> for Collector<'_> {
     fn visit_expr_call(&mut self, call: &'ast syn::ExprCall) {
         // A type parameter can constrain any argument. Without typeck,
@@ -142,6 +162,13 @@ impl<'ast> Visit<'ast> for Collector<'_> {
     fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
         if call.turbofish.as_ref().is_some_and(vec_argument) {
             self.visit_expr(&call.receiver);
+            return;
+        }
+        if KEY_LOOKUPS.iter().any(|name| call.method == name) {
+            self.visit_expr(&call.receiver);
+            for arg in call.args.iter().filter(|a| !is_borrowed_macro(a)) {
+                self.visit_expr(arg);
+            }
             return;
         }
         syn::visit::visit_expr_method_call(self, call);
@@ -187,6 +214,21 @@ mod tests {
         let src = "fn probe() { take::<Vec<u8>>(&vec![]); take::<[u8]>(&vec![1]); }";
         let out = propose_fix("useless_vec", src).expect("slice still eligible");
         assert_eq!(out, src.replace("&vec![1]", "&[1]"));
+    }
+
+    #[test]
+    fn std_key_lookups_refuse_array_substitution() {
+        for method in super::KEY_LOOKUPS {
+            let src = format!("fn probe() {{ m.{method}(&vec![b]); }}");
+            assert_eq!(propose_fix("useless_vec", &src), None, "{src}");
+        }
+    }
+
+    #[test]
+    fn key_lookup_does_not_hide_eligible_slices() {
+        let src = "fn probe() { m.get(&hash(&vec![1])); s.starts_with(&vec![2]); load(&vec![3]).get(&k); }";
+        let out = propose_fix("useless_vec", src).expect("slices still eligible");
+        assert_eq!(out, src.replace("vec!", ""));
     }
 
     // ── the fire arms ──

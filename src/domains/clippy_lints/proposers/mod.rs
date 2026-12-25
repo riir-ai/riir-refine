@@ -216,6 +216,7 @@ pub mod collapsible_else_if;
 pub mod collapsible_if;
 pub mod collapsible_match;
 pub mod comparison_to_empty;
+mod const_context;
 pub mod deref_addrof;
 pub mod doc_lazy_continuation;
 pub mod doc_markdown;
@@ -1364,11 +1365,23 @@ pub fn collect_edits_with_let_chains(
         .collect()
 }
 
+/// One lint's edits, minus the sites where its replacement cannot compile.
+fn collect_rule_edits(
+    lint_name: &str,
+    source: &str,
+    file: &syn::File,
+    allow_let_chains: bool,
+) -> Vec<SourceEdit> {
+    let mut edits = dispatch_rule_edits(lint_name, source, file, allow_let_chains);
+    const_context::retain_applicable(lint_name, file, &mut edits);
+    edits
+}
+
 /// Dispatch to one lint's proposer. All 86 lints are reachable here (the
 /// `self_evolve` loop verifies output with cargo clippy); `--fix` callers
 /// filter through [`FIXABLE_LINTS`] instead.
 #[allow(clippy::too_many_lines)]
-fn collect_rule_edits(
+fn dispatch_rule_edits(
     lint_name: &str,
     source: &str,
     file: &syn::File,
