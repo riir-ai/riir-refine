@@ -1,6 +1,7 @@
 # 605 — VROOOM transcription batch (google/vrooom @ db9548db — software Vulkan ICD in Rust)
 
-**Status:** STAGED — plan-first, UNCLAIMED (the claim rides the authoring lane's allocation commit; the push is the arbiter)
+**Status:** STAGED — plan-first, CLAIMED (the claim rides the authoring lane's allocation commit; the push is the arbiter)
+**Claimed:** zed-25@amo, 1798237082, expires 2026-12-27T10:18:02Z
 **Source record:** `.research/610_vrooom_distill.md` (verdict YES B−; verdict gate session `90442c11-55fc-4478-b4fe-77d171567560` r1 REVISE → r2 AGREE)
 
 ## Goal
