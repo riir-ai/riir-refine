@@ -1,6 +1,7 @@
 # Plan 606 — Alderson transcription batch (R1 + R2′)
 
-**Status:** STAGED — plan-first, UNCLAIMED (verdict gate session `159887ca-b04d-4bd1-b179-dda8187dfd7c` r3 AGREE 2026-12-25; research 611 the controlling record; the claim rides the authoring lane's allocation commit, the push is the arbiter)
+**Status:** IN PROGRESS (verdict gate session `159887ca-b04d-4bd1-b179-dda8187dfd7c` r3 AGREE 2026-12-25; research 611 the controlling record; the claim rides the authoring lane's allocation commit, the push is the arbiter)
+**Claimed:** zed-f5@amo, 1798233008, expires 2026-12-27T00:00:00Z
 
 Verdict: YES B− corpus (sec + rust_perf mixed transcription — 1 new rule + 1 detector refinement + 4–5 faces; lane-intel NONE; nominal Batch window re-derives at claim).
 
