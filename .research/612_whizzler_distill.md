@@ -1,6 +1,6 @@
 # Research 612 — Whizzler distill (WhizzleWhizzle/whizzler)
 
-**Status:** DISTILLED — pending owner decision (staged batch plan-first: `.plans/607_whizzler_driver_batch.md`, UNCLAIMED; verdict gate session `25b8f5e0-c0e6-4725-a017-0fc5788b0505`, 2 rounds, r1 REVISE → r2 AGREE, 2026-12-25)
+**Status:** LANDED (Batch 612, 2026-12-25, zed-6eaf32a5@amo — the staged pool landed per the plan: 3 rust_perf rules [C1/C2/C3] + 2 count-neutral faces [F1 entries_202, F2 sec B487 host]; the T2 adjudication COMPOSES; the AC1 fold + the AC2 disclosure carried in-rule; the queue snapshot row discharged by the landing commit)
 
 ## Source
 

@@ -9,7 +9,7 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 767 entries across 15 categories as of Batch 563 (Plan 577, Research
+//! 770 entries across 15 categories as of Batch 612 (Plan 577, Research
 //! 584, `entries_209`). The ugoa/monet batch — the web-serving family
 //! seed: EIGHT rules, the wrap-of-boxed-trait-elided-by-option-downcast
 //! GOAT lead [allocation — the Some/Option-downcast wrap ladder reuses
@@ -1355,6 +1355,7 @@ mod entries_206;
 mod entries_207;
 mod entries_208;
 mod entries_209;
+mod entries_210;
 mod entries_21;
 mod entries_22;
 mod entries_23;
@@ -1770,6 +1771,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_207::entries());
     entries.extend(entries_208::entries());
     entries.extend(entries_209::entries());
+    entries.extend(entries_210::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
