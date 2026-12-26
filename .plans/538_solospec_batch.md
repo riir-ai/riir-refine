@@ -18,7 +18,7 @@ Land the SoloSpec corpus slate: 4 rules (R1 prediction-carry B; R2 block-shared-
 - [x] T3 — fixtures: standalone rustc debug AND -O, zero warnings; the R1 carry model (shift + top-k renormalize + mask fallback), the R2 pool model (ν decay + reserve slots + in-pool gate renorm), the R3 tile-cache model (harvest-from-verify + dense verify), the R5 rescore model (init-zero ranking preservation + the stub clause); tamper arms per the four-arm discipline.
 - [x] T4 — standing gates: lib postures, clippy -D touched surfaces, retrieval floors (corpus delta), fmt, numbering gate, claim lint, dual_allocation pre-push, pins_manifest --write + prose agree, count web one-landing.
 - [x] T5 — score-bench/freeze/release NOT owed (corpus-only suggestion delta — the B368 disclosure class, disclosed).
-- [ ] T6 — research 538 → landing addendum (the verdict rows consumed); AGENTS/README/.docs count web; queue snapshot LANDED row.
+- [x] T6 — research 538 → landing addendum (the verdict rows consumed); AGENTS/README/.docs count web; queue snapshot LANDED row. (BOX FLIPPED at the 415d1fdf-style landed-plans sync, handoff@amo 2026-12-26: the landing 9f6a6508 stat carries every deliverable — .research/538_SoloSpec_NVlabs.md + AGENTS/README/.docs/health_views/router/tests/pins_manifest count web + the snapshot rows; T7 teardown done per the Status line)
 - [x] T7 — verdict gate at landing (Protocol A re-check incl. P113); teardown `.raw/SoloSpec` + /tmp scratch at the landing commit; lease fold.
 
 ## Honest caveats
