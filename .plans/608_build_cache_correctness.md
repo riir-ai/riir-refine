@@ -1,5 +1,5 @@
 # Plan 608 — Build cache correctness mining
-**Status:** Batch 617 landed. Full feature guard follow-up in progress.
+**Status:** Batch 617 source count repaired. Full guard rerun queued on amo.
 **Claimed:** codex-ebca3bf4872b@m3, 1798270371, expires 2026-12-28T07:32:51Z
 **Lease closed:** codex-cache@m3, 1798268327, expires 2026-12-28T06:58:47Z
 
@@ -16,6 +16,8 @@ Claim `50d5d76e`, mining checkpoint `0b041feb`, pin correction `d6735f18`. The f
 
 Job `5f2a4b7e` built the complete release set. Its score invocation required a separate score_bench build. Exclusive job `c3ef9254` ran that build, the 35-case score and both ignored freeze oracles successfully. The score row records the patched mirror base `d6735f18`. No latency claim. These are scoped gates. No installed executable was replaced.
 
-- [ ] Verify the full feature guard on landed Batch 617 commit `396674ad`, including the Batch 616 fixture exception.
+- [ ] Verify the full feature guard on corrected Batch 617 commit `e46e35d7`, including the Batch 616 fixture exception.
 
 Amo exclusive job `01a2b144-f668-7a81-ab29-ea22f58ffcb1` registered for `396674ad` with 15 pinned sibling checkouts, including the static deploy-token guard. The command requires cargo-hack and runs `bash scripts/ci_feature_guard.sh` without a layer filter. Await the completion receipt before closing the verification lease.
+
+Layer 5c of `f58ffcb1` counted 778 source records against 781 runtime entries. Four Batch 617 decisions shared one initializer. Commit `e46e35d7` restores one initializer per decision. A standalone harness ran the production walker and compared all four records before and after in default and rust_perf_bench postures. Both counted 781 and preserved all values. Exclusive amo rerun `01a2b165-e9d7-7921-becf-1e0415a5e68d` is registered with 15 pinned siblings, 55m estimate and 3h timeout. Completion goes to codex-ebca3bf4872b@m3.
