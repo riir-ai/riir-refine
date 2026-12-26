@@ -1,6 +1,6 @@
 # Research 616 — Forge v0.2.4 delta distill verdict
 
-**Status:** DISTILLED — pending owner decision
+**Status:** DISTILLED — Batch 621 LANDED 2026-12-26 (4 rules + faces deferred; claim `83260ab9f`; fixtures b621 5/5; gates green)
 
 ## Verdict
 

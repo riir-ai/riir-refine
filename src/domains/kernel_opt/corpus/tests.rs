@@ -19042,7 +19042,7 @@ fn batch249_slice3_rust_perf_riders() {
     let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
     assert_eq!(
         corpus.entries.len(),
-        781, // Batch 617 adds four annotated cache decisions.
+        785, // Batch 621 adds four forge rules (entries_215 — the 0xtlt/forge v0.2.4 re-distill delta, Plan 612 / Research 616); Batch 617 adds four annotated cache decisions.
         "unexpected rust_perf corpus size while checking the three riders"
     );
     let riders: [(&str, &[&str]); 3] = [

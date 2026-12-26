@@ -8760,3 +8760,92 @@ fn batch616_baked_goat_cell() {
     assert!(deterministic, "alloc axis must be two-run stable");
     assert!(results.iter().all(|r| r.outcome == SizeOutcome::Faster));
 }
+
+/// Batch 621 — the forge v0.2.4 delta `rust_perf` half (Plan 612 /
+/// Research 616): the rules land with their categories, notes and
+/// parse; all decision-content (`bench_spec` None). Source:
+/// `0xtlt/forge` v0.2.4 COMMIT pin
+/// `8df6d5b6ec4eaeced5cf2ca24384caf62c3503e9` (MIT OR Apache-2.0, clone
+/// verified at the pin this batch).
+#[test]
+fn batch621_rules_present_and_parse() {
+    let corpus = build_perf_seed_corpus();
+    for (id, category) in [
+        ("noop-fastlane-replays-authority-verdict", "caching"),
+        ("restored-session-crash-is-no-evidence", "caching"),
+        ("host-knob-two-channel-reuse-coupling", "caching"),
+        (
+            "registration-section-crates-never-cross-dylib-boundary",
+            "build",
+        ),
+    ] {
+        let mut matches = corpus.entries.iter().filter(|r| r.rule_id == id);
+        let rule = matches.next().expect("missing Plan 612 rule");
+        assert!(matches.next().is_none(), "duplicate {id}");
+        assert_eq!(rule.category, category);
+        let notes = rule.context_notes.as_deref().unwrap_or_default();
+        for needle in [
+            "NotBenchable-by",
+            "8df6d5b6ec4eaeced5cf2ca24384caf62c3503e9",
+            "Batch 621 / Plan 612 / Research 616",
+        ] {
+            assert!(
+                notes.contains(needle),
+                "batch-621 {id} missing needle: {needle}"
+            );
+        }
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(rule.bench_spec.is_none(), "{id} is decision-content");
+    }
+    // R5's mandatory needles: the flagship's shadow/off-default + kinship.
+    let r5 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "noop-fastlane-replays-authority-verdict")
+        .expect("R5 present");
+    let notes = r5.context_notes.as_deref().unwrap_or_default();
+    for needle in ["shadow", "OFF", "24h", "LRU", "#1519"] {
+        assert!(notes.contains(needle), "R5 missing: {needle}");
+    }
+    // R3's mandatory needles: the verdict quote + the drop-not-quarantine law.
+    let r3 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "restored-session-crash-is-no-evidence")
+        .expect("R3 present");
+    let notes = r3.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "crash is no evidence",
+        "survives_restored_crash",
+        "DROPPED, never quarantined",
+        "#1770",
+    ] {
+        assert!(notes.contains(needle), "R3 missing: {needle}");
+    }
+    // R1's mandatory needles: the two-channel law + the complement cite.
+    let r1 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "host-knob-two-channel-reuse-coupling")
+        .expect("R1 present");
+    let notes = r1.context_notes.as_deref().unwrap_or_default();
+    for needle in [
+        "excluded from store keys",
+        "transform-settings-in-content-cache-key",
+        "#1518",
+    ] {
+        assert!(notes.contains(needle), "R1 missing: {needle}");
+    }
+    // R8's mandatory needles: the DENY_LIST + the normalization law.
+    let r8 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "registration-section-crates-never-cross-dylib-boundary")
+        .expect("R8 present");
+    let notes = r8.context_notes.as_deref().unwrap_or_default();
+    for needle in ["distributed_slice", "replace('-', '_')", "#1547"] {
+        assert!(notes.contains(needle), "R8 missing: {needle}");
+    }
+}
