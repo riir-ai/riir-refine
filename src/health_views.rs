@@ -602,9 +602,10 @@ pub fn corpus_growth(_root: &Path) -> CorpusGrowth {
 
 /// The `stats` trainer block's tail: the fleet's trained share (dapps
 /// `/points/coverage`, counts only — `None` = no points surface or
-/// offline: named, never a fake number) and the accuracy precondition
-/// (the trainer-quorum resolve tally exists only once gen-2 settlement
-/// pays — dapps issue 151 T4).
+/// offline: named, never a fake number) and the accuracy line. No service
+/// publishes trainer accuracy: contributors are credited in points, so the
+/// settlement-fed tally it once waited for never arrives. Showing a number
+/// here needs a counts-only accuracy read on the points plane first.
 fn render_trained_tail(out: &mut String, coverage_line: Option<&str>) {
     use std::fmt::Write as _;
     let coverage = coverage_line
@@ -613,7 +614,7 @@ fn render_trained_tail(out: &mut String, coverage_line: Option<&str>) {
     let _ = writeln!(
         out,
         "  {}",
-        crate::kat_footer::colorize(&["2"], "accuracy: pending the trainer quorum (dapps #151)")
+        crate::kat_footer::colorize(&["2"], "accuracy: not published yet")
     );
 }
 
@@ -910,11 +911,8 @@ mod tests {
         let mut fed = String::new();
         render_trained_tail(&mut fed, Some("trained 100% (17/17 findings)"));
         assert!(fed.contains("trained 100% (17/17 findings)"), "{fed}");
-        assert!(
-            fed.contains("accuracy: pending the trainer quorum (dapps #151)"),
-            "{fed}"
-        );
-        assert!(!fed.contains("#162"), "{fed}");
+        assert!(fed.contains("accuracy: not published yet"), "{fed}");
+        assert!(!fed.contains('#'), "no internal issue refs: {fed}");
         let mut dark = String::new();
         render_trained_tail(&mut dark, None);
         assert!(dark.contains("coverage feed unreachable"), "{dark}");
