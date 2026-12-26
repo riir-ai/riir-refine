@@ -9,7 +9,8 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 777 entries across 15 categories as of Batch 616 (Plan 605, Research
+//! 781 entries across 15 categories as of Batch 617 (Plan 608 / Research 613).
+//! Prior 777 entries across 15 categories as of Batch 616 (Plan 605, Research
 //! 610, `entries_213`): three worker-pool rules and the baked-handler
 //! dispatch rule. Prior 773 entries as of Batch 615 (Plan 590, Research
 //! 596, `entries_212`): `pair-swap-hot-prefix-permutation` \[layout\].
@@ -1367,6 +1368,7 @@ mod entries_210;
 mod entries_211;
 mod entries_212;
 mod entries_213;
+mod entries_214;
 mod entries_22;
 mod entries_23;
 mod entries_24;
@@ -1785,6 +1787,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_211::entries());
     entries.extend(entries_212::entries());
     entries.extend(entries_213::entries());
+    entries.extend(entries_214::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());

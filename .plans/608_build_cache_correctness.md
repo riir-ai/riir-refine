@@ -1,19 +1,16 @@
 # Plan 608 — Build cache correctness mining
-**Status:** IN PROGRESS — Forge and Cargo candidate pool from the 2026-12-26 queue head.
-**Claimed:** codex-cache@m3, 1798268327, expires 2026-12-28T06:58:47Z
-
-- [ ] Read source patches and licenses at the pinned commits.
-- [ ] Compare each decision with existing corpus entries, including 99, 149 and 150.
-- [ ] Record the research and reviewer verdict.
-- [ ] Author surviving entries, parse tests and count pins.
-- [ ] Run G1/G2/G3, score and retrieval gates for any corpus change.
-- [ ] Update docs, AGENTS and queue as applicable. Commit and push.
-
-## Mining checkpoint
+**Status:** LANDED Batch 617 — Forge and Cargo candidate pool from the 2026-12-26 queue head.
+**Lease closed:** codex-cache@m3, 1798268327, expires 2026-12-28T06:58:47Z
 
 - [x] Read source patches and licenses at the pinned commits.
 - [x] Compare each decision with existing corpus entries, including 99, 149 and 150.
 - [x] Record the research and reviewer verdict.
 - [x] Author surviving entries, parse tests and count pins.
+- [x] Run G1/G2/G3, score and retrieval gates for any corpus change.
+- [x] Update docs, AGENTS and queue as applicable. Commit and push.
 
-Claim `50d5d76e`. Research 613 records the four rulings. Candidate patch `p608_candidate.patch` applies to this checkout via `git apply`. The proposed Batch 617 and entries_214 numbers require rechecking on landing. No change to the shipped corpus or standing pins at this checkpoint.
+## Validation
+
+Claim `50d5d76e`, mining checkpoint `0b041feb`, pin correction `d6735f18`. The first mirrored lib run exposed missing shared count pins. The corrected patch passed on amo in job `ebee5217` (Batch 617 parse, default library, both retrieval postures and both library Clippy runs). Job `659a495b` passed CI layers 1, 2, 4, 5a and 7. Layer 8 rejected an unchanged Batch 616 fixture. Git confirmed its entry blob was already rustfmt-clean. Added its exact provenance row and reran the formatting gate locally.
+
+Job `5f2a4b7e` built the complete release set. Its score invocation required a separate score_bench build. Exclusive job `c3ef9254` ran that build, the 35-case score and both ignored freeze oracles successfully. The score row records the patched mirror base `d6735f18`. No latency claim. These are scoped gates. No installed executable was replaced.

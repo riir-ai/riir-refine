@@ -1,5 +1,5 @@
 # Build-cache decisions from Cargo and Forge
-**Status:** MINED — four candidate rules and one extension, Plan 608. No latency or rollout claim.
+**Status:** LANDED Batch 617 — four suggestion-only rules and one extension, Plan 608. No latency or rollout claim.
 
 ## Provenance and decision boundaries
 
@@ -16,4 +16,4 @@ Claude CLI review on 2026-12-26, tools disabled, agreed on 36, 30 and 1775 and s
 
 The four deterministic models in [p608_cache_decisions.rs](../.plans/p608_cache_decisions.rs) passed 4/4 at opt-level 0 and 4/4 at opt-level 3 on m3 with warnings denied. They model the replay race, all eight override/record/config cases, opposed reservations and content identity drift. They do not run Cargo, Forge, actual cross-process file locks or the retrieval model. These are suggestion-only decisions. No numeric benchmark spec applies to the correctness outcome.
 
-The [candidate patch](../.plans/p608_candidate.patch) contains the four entries, the existing rule extension, count updates and the parse gate. Apply only on a disposable gate checkout. The current corpus stays at 777 until full gates and binary refresh.
+The candidate patch at `d6735f18` was applied to the live corpus after the checks in [Plan 608](../.plans/608_build_cache_correctness.md). The four rules raise the corpus from 777 to 781 and leave the benchable count at 184.

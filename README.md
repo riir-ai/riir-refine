@@ -92,7 +92,7 @@ is a per-span annotation, never a gate.
 | Domain | Feature | Default | Rules | What it fixes |
 |---|---|---|---|---|
 | **clippy_lints** | `clippy_lints` | on | 123 corpus lints | `clippy::*` — mechanical rewrites proven value-preserving (100 fixable + 20 verify-tier + 3 self-evolve) + the oracle-consumed rustc-builtin `unused_mut` (P21 allowlist, feature-casualty-gated, no corpus row) |
-| **rust_perf** | `rust_perf` | on | 777 rules | CPU hot paths — allocation, concurrency, io, layout, iterators, dispatch, caching, measurement honesty |
+| **rust_perf** | `rust_perf` | on | 781 rules | CPU hot paths — allocation, concurrency, io, layout, iterators, dispatch, caching, measurement honesty |
 | **kernel_opt** | `kernel_pregate` | on | 1293 rules | GPU kernels + host orchestration (Metal / CUDA / wgpu); joins a file only when the kernel-signal gate fires |
 | **sec** | `sec` | off | 181 rules | security classes — web trust, crypto hygiene, input validation, numerics, FFI/unsafe, protocol state machines (7 fixable, 174 suggest-only) |
 | **docker** | `docker` | on | 31 rules | Dockerfile bounded fixes against the hadolint oracle |
