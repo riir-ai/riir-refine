@@ -1,4 +1,4 @@
-> **CLAIM Batch 620** Plan 611 manual_rotate, Rust 1.91.0, signed-shift probe, codex-c0d982860786@m3.
+> **SCREENED Batch 620** (Plan 611 / Research 615, claim `fb7ef734` closed). Signed manual_rotate failed on 127 of 256 i8 values. No corpus change.
 
 > **SCREENED Batch 618** (Plan 609 / Research 614, claim `8b91ec13` closed). Keep manual_midpoint review-only. Primitive shadowing changed 3 to 42 and integer overflow behavior changed independently. No corpus delta.
 

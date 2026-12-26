@@ -4,6 +4,11 @@ The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
 
+[Batch 620](../../.research/615_manual_rotate.md) found that the
+`manual_rotate` suggestion changes signed shifts. For `x = i8::MIN`,
+`(x << 1) | (x >> 7)` gives -1 and `x.rotate_left(1)` gives 1.
+Keep this pattern review-only without proof of unsigned operands.
+
 [Batch 618](../../.research/614_clippy_integer_midpoint.md) excluded
 `manual_midpoint`. A local type named `i8` captured Clippy's suggested call
 and changed 3 to 42. Even with primitive dispatch the edit changes overflow behavior.
