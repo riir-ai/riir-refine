@@ -800,6 +800,19 @@ fn survey_fixable_count(paths: &[PathBuf]) -> Option<usize> {
     }
     files.sort();
     files.dedup();
+    // Issue 309 T1: the survey prices the same surface the run fixes —
+    // refine-skip-marked fixture crates are excluded from both.
+    if !files.is_empty() {
+        let mut manifests = Vec::new();
+        for path in &targets {
+            collect_cargo_tomls(path, &mut manifests);
+        }
+        let roots = riir_refine::refine_skip::marked_roots(&manifests);
+        if !roots.is_empty() {
+            let (kept, _) = riir_refine::refine_skip::partition_by_roots(files, &roots);
+            files = kept;
+        }
+    }
     if files.is_empty() {
         return None;
     }
@@ -17183,6 +17196,38 @@ fn main() {
     }
     // An in-place write through a hard link also changes every other name
     // for that inode. Refuse before dispatching any of the write lanes.
+    // Issue 309 T1: the fixture-crate exclusion runs FIRST — files under a
+    // `[package.metadata.refine] skip = true` crate leave ALL scan sets
+    // (never scanned, never fixed — the manifest included, the marker
+    // carrier is not fixture source either) and surface as the counted
+    // SKIPPED-FIXTURE line below, on BOTH the dry run and fix (one walk
+    // block, one partition).
+    let refine_skip_roots;
+    let mut refine_skip_count = 0usize;
+    {
+        let roots = riir_refine::refine_skip::marked_roots(&cargo_tomls);
+        if !roots.is_empty() {
+            let had = files.len() + wgsl_files.len() + dockerfiles.len() + cargo_tomls.len();
+            let (f, _) = riir_refine::refine_skip::partition_by_roots(files, &roots);
+            files = f;
+            let (w, _) = riir_refine::refine_skip::partition_by_roots(wgsl_files, &roots);
+            wgsl_files = w;
+            let (d, _) = riir_refine::refine_skip::partition_by_roots(dockerfiles, &roots);
+            dockerfiles = d;
+            let (ct, _) = riir_refine::refine_skip::partition_by_roots(cargo_tomls, &roots);
+            cargo_tomls = ct;
+            refine_skip_count =
+                had - (files.len() + wgsl_files.len() + dockerfiles.len() + cargo_tomls.len());
+            refine_skip_roots = roots;
+            for root in &refine_skip_roots {
+                println!(
+                    "SKIPPED-FIXTURE: {} file(s) under refine-skip-marked crate {} (not scanned, not fixed)",
+                    refine_skip_count,
+                    root.display()
+                );
+            }
+        }
+    }
     #[cfg(unix)]
     if args.write {
         use std::os::unix::fs::MetadataExt;
@@ -17198,7 +17243,14 @@ fn main() {
     }
     if files.is_empty() && wgsl_files.is_empty() && dockerfiles.is_empty() && cargo_tomls.is_empty()
     {
-        eprintln!("no .rs/.wgsl/Dockerfile/Cargo.toml files under the given paths");
+        if refine_skip_count > 0 {
+            eprintln!(
+                "no scannable files outside the refine-skip-marked crates ({} file(s) skipped) — widen the paths or unmark a crate",
+                refine_skip_count
+            );
+        } else {
+            eprintln!("no .rs/.wgsl/Dockerfile/Cargo.toml files under the given paths");
+        }
         std::process::exit(1);
     }
     // Issue 149 T1: the pre-scan disclosure — WHICH absolute tree (untracked

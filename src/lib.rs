@@ -64,6 +64,10 @@
 pub mod health_views;
 pub mod offline;
 
+// Issue 309 T1 — the fixture-crate path-exclusion marker (ungated: BOTH
+// the dry run and fix surfaces honor it through the shared walk block)
+pub mod refine_skip;
+
 // ── The machine-local settings file (Plan 342 — ungated: every build owns
 // its choices; the offline marker + the run-start auto-check gates)
 pub mod refine_settings;
