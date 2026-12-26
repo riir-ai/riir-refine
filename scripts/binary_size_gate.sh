@@ -68,7 +68,19 @@ set -u
 # 18,166,544 · x86_64-pc-windows-gnu 18,370,560 · x86_64-unknown-linux-musl
 # 18,996,120 (max). Ceiling 21.0 MiB = the v0.4.3 max + ~10% corpus-growth
 # headroom; the dist-loss signature stays ~2.5x (>40 MiB), far above it.
-limit="${MAX_BINARY_BYTES:-22020096}"
+# v0.7.0 re-measure (2026-12-26, the first post-0.4.3 dist cut — the
+# Actions lane has been red since v0.5.0 and the local lane skipped no
+# release in between because none shipped): the 21.0 MiB ceiling RED on
+# ALL FIVE targets (+29–41% vs v0.4.3, evenly — the shape of code+corpus
+# growth again, never the dist-loss signature). Measured BEFORE raising,
+# per the rule above. Basis (the bc5570796 tree, 73 code commits of
+# batches 612–620 — rust_perf 478→781, kernel_opt 1061→1293, sec →181,
+# the ane domain 41): aarch64-apple-darwin 24,356,640 ·
+# aarch64-unknown-linux-musl 25,032,664 · x86_64-apple-darwin 25,841,720 ·
+# x86_64-pc-windows-gnu 26,038,272 · x86_64-unknown-linux-musl 26,734,552
+# (max). Ceiling 29.0 MiB = the v0.7.0 max + ~13% corpus-growth headroom;
+# the dist-loss signature stays ~2.5x (>60 MiB), far above it.
+limit="${MAX_BINARY_BYTES:-30408704}"
 
 file_size() {
     # BSD stat (macOS) first, GNU stat (Linux/CI) second; empty on failure —
