@@ -1,4 +1,4 @@
-> **CLAIM Batch 618** (Plan 609, codex-9b9423361c8a@amo). T0 source review, rust-lang/rust tag 1.91.0, Clippy manual_midpoint and integer midpoint semantics.
+> **SCREENED Batch 618** (Plan 609 / Research 614, claim `8b91ec13` closed). Keep manual_midpoint review-only. Primitive shadowing changed 3 to 42 and integer overflow behavior changed independently. No corpus delta.
 
 > **LANDED Batch 617** (Plan 608 / Research 613, claim 50d5d76e discharged). Four rust_perf rules in entries_214 and a linker-settings example in entries_171. Sources below are consumed.
 

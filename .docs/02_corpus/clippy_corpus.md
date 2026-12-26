@@ -4,6 +4,10 @@ The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
 
+[Batch 618](../../.research/614_clippy_integer_midpoint.md) excluded
+`manual_midpoint`. A local type named `i8` captured Clippy's suggested call
+and changed 3 to 42. Even with primitive dispatch the edit changes overflow behavior.
+
 A diagnostic alone does not establish a safe edit. [Batch 533](../../.research/529_clippy_splitn.md) (`42596e2c`) excluded `suspicious_splitn` because changing the limit can alter both the fields returned and the number of predicate calls.
 
 [Plan 567](../../.plans/567_clippy_byte_and_char_access.md) (claim `aacf2b89`) excluded bytes_nth and chars_next_cmp. Both replacements compiled and changed results through local traits. See [the dispatch fixture](../../.research/571_clippy_byte_and_char_access.md).
