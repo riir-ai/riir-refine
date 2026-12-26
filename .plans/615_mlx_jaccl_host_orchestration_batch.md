@@ -14,4 +14,12 @@
 - [ ] T5 — count pins one-landing (AGENTS + README + .docs/11_domains heads + health_views + the narrative chains — derive, never quote from memory)
 - [ ] T6 — Research 619 → RECORD status line update + this file's status line + the snapshot LANDING row (same commit)
 - [ ] T7 — lane-intel follow-through recorded-not-filed: the riir-infer-dist plan-623 reference-design pointer + the riir-net relay-economics pointer (the verdict names them; the OWNING lanes file or ignore — this batch never edits sibling issues)
+
+---
+
+## Work log (execution state)
+
+- [x] CLAIM — 231dee8c (docs-only push; lease 48h, expires 2026-12-28T17:24Z)
+- [x] T0 (2026-12-26T18:0xZ) — pins resolved on refs/pull/{5229,5217}/head (the 13 cited shas are PR-head commits, absent from main's history — fetch the PR refs); commit-message leg 32/32 byte-verified (8 line-wrap misses re-verified with normalized whitespace — zero quote errors); hunk leg 8/8 (n_bytes*size_ fix, 4096-yield spin, atomic::wait, alignas(64) slots, locks[ per-chunk, total_chunks)/num_peers stagger, 0x80 WR-id tag); R3 face re-pinned: entries_02.rs:547 Batch 527 / Plan 523 / Research 523 face (bebuu-998/qwen-native @ ce0214f16 — generation_.fetch_add acq_rel + WakeByAddressAll gated on parked-count) — R3 composes (same park economics, targeted 0..n-1 wake vs broadcast), never merges.
+- [ ] T0b — sweep-window residue read (807cf1d88 → de54280a, 54 commits, #5223 named unread)
 - [ ] T8 — landing commit + push (own files only; respect any sibling WIP in shared files — commit own hunks only per the AGENTS law) + teardown (`rm -rf .raw/mlx` if a clone was taken)
