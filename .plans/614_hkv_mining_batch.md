@@ -1,6 +1,7 @@
 # Plan 614 — HKV (HorizonKV) transcription batch — nominal Batch 622
 
 **Status:** STAGED UNCLAIMED — verdict MARGINAL C+ faces-first (`.research/618`, gate session `4e4b6c28-2707-4551-9a12-c54a92f55550` r2 AGREE + r3 close; C1–C5 folded). ⛔ **THE GATE: T1 (R2's failing-then-passing fixture) runs FIRST and decides the batch — R2 fail ⇒ faces-only close (the face roster lands, ZERO rules, MARGINAL C+ recorded); R3/R4 are NEVER promoted to fill a gap** (standing condition, reviewer-set). Claim per the lease law before any corpus edit; the push is the arbiter.
+**Claimed:** zed-80a034ff@m3, 1798310541, expires 2026-12-28T18:42:21+00:00
 
 Source: github.com/ashhart/HKV @ PIN `29b30469a6405ccbc18466fe9efe968bd89a033c` (MIT; clone `.raw/HKV` KEPT from the verdict session — re-clone + re-pin at T0 if the tip moved; Python/MLX source ⇒ transcription law, ORIGINAL Rust fixtures everywhere).
 
