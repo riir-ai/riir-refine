@@ -1,3 +1,5 @@
+> **CLAIM Batch 620** Plan 611 manual_rotate, Rust 1.91.0, signed-shift probe, codex-c0d982860786@m3.
+
 > **SCREENED Batch 618** (Plan 609 / Research 614, claim `8b91ec13` closed). Keep manual_midpoint review-only. Primitive shadowing changed 3 to 42 and integer overflow behavior changed independently. No corpus delta.
 
 > **LANDED Batch 617** (Plan 608 / Research 613, claim 50d5d76e discharged). Four rust_perf rules in entries_214 and a linker-settings example in entries_171. Sources below are consumed.
