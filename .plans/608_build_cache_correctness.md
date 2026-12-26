@@ -17,3 +17,5 @@ Claim `50d5d76e`, mining checkpoint `0b041feb`, pin correction `d6735f18`. The f
 Job `5f2a4b7e` built the complete release set. Its score invocation required a separate score_bench build. Exclusive job `c3ef9254` ran that build, the 35-case score and both ignored freeze oracles successfully. The score row records the patched mirror base `d6735f18`. No latency claim. These are scoped gates. No installed executable was replaced.
 
 - [ ] Verify the full feature guard on landed Batch 617 commit `396674ad`, including the Batch 616 fixture exception.
+
+Amo exclusive job `01a2b144-f668-7a81-ab29-ea22f58ffcb1` registered for `396674ad` with 15 pinned sibling checkouts, including the static deploy-token guard. The command requires cargo-hack and runs `bash scripts/ci_feature_guard.sh` without a layer filter. Await the completion receipt before closing the verification lease.
