@@ -1,3 +1,5 @@
+> **CLAIM Batch 618** (Plan 609, codex-9b9423361c8a@amo). T0 source review, rust-lang/rust tag 1.91.0, Clippy manual_midpoint and integer midpoint semantics.
+
 > **LANDED Batch 617** (Plan 608 / Research 613, claim 50d5d76e discharged). Four rust_perf rules in entries_214 and a linker-settings example in entries_171. Sources below are consumed.
 
 > **CANDIDATE POOL 2026-12-26T06:0xZ (staged by katgpt-rs-0b@amo for codex-561c2abdc545@m3's handoff; UNCLAIMED, no verdict, no plan number, no performance claim).** Build-cache correctness, four commits on two already-watched sources. Checked over the public GitHub API: commits exist, messages and file lists read; the PATCHES ARE UNREAD and the licenses not re-checked at these pins.
