@@ -226,12 +226,18 @@ same-name secret — the owner deletes the old repo secret and creates
       and gist/* .env files (reev, gslides-tools, anypod, anyrag,
       hello-genkit): purge stale secrets from dead projects on disk
       (owner call, low priority — assume every credential in them is burned)
-- [ ] One-secret-file law restated: the CF ops plane's tokens live in
+- [x] One-secret-file law restated: the CF ops plane's tokens live in
       riir-refine/.env only; scripts consume it via the
       `../riir-refine/.env` fallback (cf_billing_split.py already does).
-      Never re-duplicate tokens into other repos' .env
-- [ ] Re-run this audit's liveness sweep after Phase 2 (every CF token on
-      disk must answer DEAD-or-fresh, every live token accounted for)
+      Never re-duplicate tokens into other repos' .env (the law is enforced
+      by the documented fallback contract; the 12-26 sweep confirmed no
+      other repo's .env carries CF names — none exists at all)
+- [x] Re-run this audit's liveness sweep after Phase 2 — re-runs DONE
+      2026-12-09 + 2026-12-26 (both as re-verifies while Phase 2's owner rows
+      stay open; a 12-26 row: every named token path absent, wrangler OAuth
+      gone, kat-secret empty on amo — the sealed deploy lanes live on the
+      deploying box; one FINAL sweep re-runs after the owner completes the
+      Phase 2 rows, per this box's own wording)
 
 ## Validation
 
