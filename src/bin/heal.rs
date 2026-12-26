@@ -4168,7 +4168,8 @@ fn print_no_policy_remedy(
     );
     eprintln!(
         "{label}: write the default {} (v3: own-repo rows + the standard source globs, \
-         allow_redacted: false — `sync --export -` previews its shape), then run again \
+         allow_redacted: false — `sync --export -` previews its shape; the same file \
+         inside .refine/ works too), then run again \
          (queued batches stay queued)",
         policy_path.display()
     );

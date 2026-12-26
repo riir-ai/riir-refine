@@ -315,13 +315,25 @@ fn g4_no_policy_file_denies_all() {
 /// migrate the file by hand with no gate to catch a miss.
 #[test]
 fn g4_shipped_policy_file_loads_at_the_current_gate_version() {
-    // CARGO_MANIFEST_DIR so the test is cwd-independent.
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(POLICY_FILE_NAME);
-    assert!(
-        path.is_file(),
-        "the shipped policy must exist at {}",
-        path.display()
-    );
+    // CARGO_MANIFEST_DIR so the test is cwd-independent. TWO legal homes
+    // (2026-12-26, the tidy-home migration — the walk-up reads both, root
+    // first): this repo's policy lives in `.refine/` now, but the check
+    // admits either spelling so a future revert of the placement cannot
+    // silently retire the pin.
+    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root_home = manifest.join(POLICY_FILE_NAME);
+    let dotdir_home = manifest.join(".refine").join(POLICY_FILE_NAME);
+    let path = if root_home.is_file() {
+        root_home
+    } else {
+        assert!(
+            dotdir_home.is_file(),
+            "the shipped policy must exist at {} or {}",
+            root_home.display(),
+            dotdir_home.display()
+        );
+        dotdir_home
+    };
 
     let loaded = RedactionGate::load(&path);
     assert!(

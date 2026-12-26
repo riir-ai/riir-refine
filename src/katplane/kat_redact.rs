@@ -264,6 +264,11 @@ pub const REDACT_CHANGELOG: &[(u32, &str)] = &[
 ];
 
 /// The policy file name a project drops at its root to opt into sync.
+/// TWO legal homes, read at every directory level of the walk-up: the root
+/// spelling here (the incumbent — existing files keep working), and inside
+/// the tool's own dotdir (`<dir>/.refine/` + this name — the tidy home, so
+/// the opt-in consent doc does not litter the repo root). Root wins when
+/// both exist (one precedence order, never two sources).
 pub const POLICY_FILE_NAME: &str = ".refine-sync-policy";
 
 /// Default span-size cap (span minimization — whole files refuse).
@@ -1455,8 +1460,10 @@ impl RedactionGate {
     }
 
     /// `--policy`/env override when given, else walk up from the cwd looking
-    /// for [`POLICY_FILE_NAME`]. Nothing found → deny-all, no warning (the
-    /// no-policy state is the documented default, not an error).
+    /// for [`POLICY_FILE_NAME`] — at each level, the root spelling first,
+    /// then the `.refine/`-resident spelling (the tidy home; see the const's
+    /// doc). Nothing found → deny-all, no warning (the no-policy state is
+    /// the documented default, not an error).
     #[must_use]
     pub fn discover(explicit: Option<&Path>) -> LoadedPolicy {
         if let Some(p) = explicit {
@@ -1477,6 +1484,10 @@ impl RedactionGate {
             let cand = d.join(POLICY_FILE_NAME);
             if cand.is_file() {
                 return Self::load(&cand);
+            }
+            let cand_dotdir = d.join(".refine").join(POLICY_FILE_NAME);
+            if cand_dotdir.is_file() {
+                return Self::load(&cand_dotdir);
             }
             dir = d.parent();
         }
