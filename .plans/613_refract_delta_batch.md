@@ -2,11 +2,11 @@
 
 **Claimed:** Refract@m3, 1798297500, expires 2026-12-28T15:00:00Z
 
-**Status:** claimed — T0 quote checks in flight; T0b adjudication R1′/R3′ pending; heavy authoring runs route to amo/bmo (m3 no-jobs)
+**Status:** claimed — T0 candidates+owners verified at the pin (face walk in flight); T0b ADJUDICATED: R1′ KEEP (B) + R3′ KEEP (B−), the faces-only outcome NOT taken; heavy authoring routes to amo/bmo (m3 no-jobs)
 Source verdict: Research 617 (verdict gate session `e4ad4a92-48f0-4f5e-9be7-4e5e5304c6db` r1 REVISE → r2 AGREE; six amendments folded, three non-blocking notes resolved). Delta pin `710fa4f3c3a4fdde93343bff5f2e3c8032e62bc8` (v0.5.12-experimental, Apache-2.0; vs first-visit pin `45411d91` = 99 commits); `.raw/refract` removed at the recording commit — re-clone at T0. **Pre-registered outcome: faces-only if both rule candidates fold at T0b** (a double fold is a valid result).
 
 - [ ] T0 — re-clone `.raw/refract` at the pin; verify tip == `710fa4f3`; re-read every candidate/face quote site before authoring (churn warning: 1b5d652/dd8ec0a/9c47ab4 touch the exact verify/MTP regions; any moved line = update the cite or drop the row)
-- [ ] T0b — rule adjudications owed:
+- [x] T0b — rule adjudications: **R1′ KEEP (B)** + **R3′ KEEP (B−)** — the record below; the pre-registered faces-only outcome (double fold) NOT taken. Owners re-read at the landing HEAD: gpu_101 `residency-hold-gated-ram-fraction-not-working-set` (entries_gpu_101.rs:162), gpu_216 `imported-host-memory-per-word-visibility-contract` (entries_gpu_216.rs:21, Metal ranges-only `newBufferWithNoCopy` arm confirmed), rust_perf entries_05 `prefault-admission-keyed-to-ram-headroom`, entries_206 `persistent-residency-default-gates-on-system-ram`, entries_119 GB10 file-backed-ATS negative (measured 4.33–46.47 ms/launch stalls), entries_177 `deferred-drafter-state-sync` (:44), gpu_222 forge Gated-MTP-KV-Catchup face (:561, its cite is FORGE `q4_metal4_full.inc.mm` — no such files ship in refract; that face's re-verify belongs against the forge pin, not this one)
   - R1′ vs gpu_101 `residency-hold-gated-ram-fraction-not-working-set` — **the fold trigger**: either the wrap/fallback gate moves off `recommendedMaxWorkingSetSize` onto RAM share, or it carries a file-backed regime clause with a reason specific to FILE-BACKED pages ("the source does it this way" is not enough); self-contradiction ⇒ fold to face on gpu_101/gpu_216. Also: gpu_216 (file-backed narrowing), rust_perf entries_05 `prefault-admission-keyed-to-ram-headroom`, rust_perf entries_206 `persistent-residency-default-gates-on-system-ram`, the entries_119 GB10 file-backed-Engram negative as anti-regime
   - R3′ vs gpu_222's forge "Gated MTP KV Catchup" face + entries_177 `deferred-drafter-state-sync`; acceptance-side framing only; coarse-2 scope (`step_used_mtp_coarse2`), legacy MTP keeps `rollbackTo`
   - Faces: every row's quote + owner re-verified at the pin; count finalized (ceiling ~12–14)
@@ -16,5 +16,28 @@ Source verdict: Research 617 (verdict gate session `e4ad4a92-48f0-4f5e-9be7-4e5e
 - [ ] T6 — GOAT cells: none owed (NotBenchable-by-platform asserted per rule, the B526 posture)
 - [ ] T7 — lane-intel landing: mail `zed-192db931@amo` (the live riir-infer 1370 holder, lease to 2026-12-27T06:00Z at verdict time) the muse reference pointer — forward-pass reference ONLY (SDPA ladder, SWA/NoPE placement, KV layout + kv_fmt 0/1/2 = F32/I8-G64/Q4-G32, epilogue fusion shapes), HINT8/affine NOT PULI_T1 ternary, never a `mul_mat`/parity-pin reference; figures source-reported on the author's M5 Max. NEVER edit the sibling file
 - [ ] T8 — research-note cross-links (LANDED row on 617) + queue-snapshot LANDED row + teardown `.raw/refract` + any /tmp targets; Summary carries the df delta
+
+## T0b adjudication record (2026-12-26, Refract@m3 — T0 quote re-read at `710fa4f3` first-hand)
+
+### R1′ — file-mmap zero-copy GPU wrap: KEEP as a rule (B)
+
+The fold trigger's second arm is met — the rule carries a file-backed regime clause with a reason specific to FILE-BACKED pages, never "the source does it this way":
+1. **Flip legality (file-backed-specific):** the SHARED→PRIVATE + WRITE flip rests on the mapping being a read-only file mmap — clean pages, zero copy-on-write dirtying, nothing written by GPU or CPU (source `rfrt_io.zig:583-590` verified verbatim). The legality claim is about file-backed page state, not a heap buffer.
+2. **Decision-point distinction vs gpu_101 (no self-contradiction):** gpu_101's RAM-share holding bound governs RESIDENCY-SET WIRED pages — memory the OS must keep resident for the device, whose measured failure (~181 GB wired took a 256 GB box down) a clean read-only file-backed mapping cannot produce (the OS can evict/reclaim it; the file re-backs it). The resource consumed differs, so the RIGHT decision point differs: one-time ADMISSION-at-open by headroom with a graceful fallback (`allocSharedNoCopy ... catch null` → the CPU mmap keeps serving; source `metal_weights.zig:1880-1883`) — composing entries_05 `prefault-admission-keyed-to-ram-headroom` (admission axis) and gpu_101 (holding axis) rather than contradicting it.
+3. **The gate stays the source's own bound, disclosed:** working-set + fixed 24 GiB margin is carried as decision content with the honest caveat — it is a headroom ADMIT gate, not a lifetime holding bound, and the rule says so; it does NOT claim RAM-share superiority (that would contradict gpu_101's measured revert without its own evidence).
+4. **Anti-regime:** entries_119's GB10 negative (file-backed mmap GPU ATS walks stall 4.33–46.47 ms/launch vs <0.08 ms CPU gather) scopes the wrap to UMA/no-ATS paths — Apple-Silicon shared-storage view of host pages; the ATS/discrete class is the named anti-regime.
+5. **Compose cites:** gpu_216's heap-host-import arm (Metal ranges-only `newBufferWithBytesNoCopy`, refuses atomics) is the HEAP sibling — R1′ is the FILE-BACKED wrap arm gpu_216's unowned claim narrows to; entries_206 (boot-default RAM gate) is the residency sibling; gpu_101 the holding sibling. Faces carry the rest.
+
+### R3′ — target-hidden drafter-KV refresh: KEEP as a rule (B−)
+
+Distinct mechanism from both owners at the same decision point (post-verify drafter-KV correction):
+1. **vs gpu_222's forge Catchup face:** forge buckets WHICH catchup dispatches run by accept count (exact sub=1/sub=2/sub=T-1) over a re-ingest path; refract REWRITES the drafter KV rows from the TARGET's captured post-`final_norm` verified hiddens (`lastHiddenSlice(0, use_normed_target_hidden)` at `drafter.zig:5313`, the `MtpPendingRefresh`/`MtpBatchPendingRefresh` carriers :301-315) fused into the SAME command buffer as the next draft (`draftCoarse2ChainZeroDrift` :3544-3548 doc verified) — no token-sequence re-ingest round trip. Different data path; compose-cite, never merge.
+2. **vs entries_177 `deferred-drafter-state-sync`:** that law defers the INACTIVE drafter's state sync (bounded buffers, flush at switch/stop/cap); R3′ CORRECTS the ACTIVE drafter's KV after acceptance. Opposite directions per the B544 kinship convention — compose both ways.
+3. **Contract, not correctness claim:** the step-0 pos pin (`slots[si].pos = step_kv_base[bi] + 1` :2991, "step 0 exact Target-hidden KV entry only -> zero drift!") is a Census-side contract — the target verifies every draft, so stale drafter KV costs acceptance, never output correctness (the regrade framing; no throughput or parity claim ships).
+4. **Scope carve verified:** the refresh arms only on the coarse-2 path (`step_used_mtp_coarse2` :4953/:5000/:5307); the legacy MTP path keeps `rollbackTo` (:3140, used :3849/:5334) — byte-verified at the pin.
+
+### T0 status
+
+Clone+pin EXACT at `710fa4f3` (tip verified 2026-12-26); candidate sites + all five owner rules re-read at the pin, churn-commit regions (1b5d652/dd8ec0a/9c47ab4) checked — no candidate cite moved. REMAINING under T0: the face-slate quote walk (ceiling ~12–14, each quote + owner re-verified) before T1 authoring. Authoring (T1–T3) runs on bmo/amo, never m3.
 
 Standing bars: corpus fixtures are ORIGINAL minimal reproductions; every quote re-verified at the pin before entry; nothing lands without its fixture battery; R3′ carries no correctness or throughput claim — acceptance-side census only.
