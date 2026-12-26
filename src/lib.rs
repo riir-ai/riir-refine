@@ -647,8 +647,14 @@ pub mod admin_call;
 // redaction gate (kat_service) and the TrajRowDoc wire source
 // (latent_retrieval — the store's riir-neuron-db dep). kat_service alone
 // stays dep-light; CI covers the combo standing (Layer 5b --lib
-// --all-features + Layer 5c's integration binary).
-#[cfg(all(feature = "kat_service", feature = "latent_retrieval"))]
+// --all-features + Layer 5c's integration binary). The points posture
+// (2026-12-26, the post-join backlog lane) builds it too: the payload
+// builder is pure (serde + blake3 + the account Ed25519 key the points
+// plane already holds) — the kat lane keeps no monopoly on the wire.
+#[cfg(all(
+    any(feature = "kat_service", feature = "points"),
+    feature = "latent_retrieval"
+))]
 pub mod kat_sync_payload;
 
 // Proposal 005 Phase 0 T0.4 (Plan 028): the pending-record estimator — the
@@ -659,7 +665,12 @@ pub mod kat_sync_payload;
 // (kat_service) + TrajRowDoc/PayloadRow (latent_retrieval). Phase 1 T1.6's
 // `sync` command composes `SyncWatermark::from_payload` + `estimate_pending`;
 // nothing here touches the network or the clock (pure by construction).
-#[cfg(all(feature = "kat_service", feature = "latent_retrieval"))]
+// The dual gate rides the payload module's (the points posture's sync
+// consumes the same estimator surface).
+#[cfg(all(
+    any(feature = "kat_service", feature = "points"),
+    feature = "latent_retrieval"
+))]
 pub mod kat_pending_estimator;
 
 // Proposal 015 Phase 2 (Plan 127): the replay-endorsement ENGINE — the

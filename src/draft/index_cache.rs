@@ -1469,8 +1469,14 @@ mod tests {
         };
 
         // (a) cold miss → build + store. `cache_dir()` appends `/index`
-        // under the env-set base — the entry lands in `dir/index/`.
-        let _idx_dir = dir.join("index");
+        // under the env-set base — the entry lands in `dir/index/`. The
+        // binding is READ by the not-narrow posture's listing below, so it
+        // rides that posture's cfg — an unconditional binding is unread
+        // under `kernel_route_narrow` (unused warning) and an underscore
+        // prefix breaks every posture that compiles this test without the
+        // feature (the release feature set among them).
+        #[cfg(not(feature = "kernel_route_narrow"))]
+        let idx_dir = dir.join("index");
         let mut m =
             LatentMatcher::from_enabled_domains_with_overlay(overlay).expect("build (miss)");
         let cold = digests(&mut m);

@@ -1030,7 +1030,7 @@ fn kat_gate_disabled() -> bool {
 /// Fail-closed: a constant that stops parsing (or drifts off the compiled
 /// schema version) denies everything — the `default_sync_policy_parses`
 /// test pins that it does not.
-#[cfg(feature = "kat_service")]
+#[cfg(any(feature = "kat_service", feature = "points"))]
 const DEFAULT_SYNC_POLICY_JSON: &str = r#"{
   "version": 6,
   "sync_enabled": true,
@@ -1044,7 +1044,10 @@ const DEFAULT_SYNC_POLICY_JSON: &str = r#"{
 /// The gate [`DEFAULT_SYNC_POLICY_JSON`] defines — what an opted-in repo
 /// gets. Fail-closed (deny-all) if the constant ever stops parsing; the
 /// `default_sync_policy_parses` test pins that it does not.
-#[cfg(all(feature = "kat_service", feature = "latent_retrieval"))]
+#[cfg(all(
+    any(feature = "kat_service", feature = "points"),
+    feature = "latent_retrieval"
+))]
 fn default_sync_policy_gate() -> riir_refine::kat_redact::RedactionGate {
     serde_json::from_str::<riir_refine::kat_redact::SyncPolicy>(DEFAULT_SYNC_POLICY_JSON)
         .map_or_else(
@@ -2940,6 +2943,16 @@ fn run_points_join() {
             );
         }
     }
+    // The post-join backlog seam: fix runs that ended BEFORE the join had
+    // their feed counts consent-gated away, and their trajectory rows sat
+    // unpushed. Offer the backlog push once, Y/n (the row store is this
+    // repo's — other repos push via their own `cargo refine sync`).
+    #[cfg(all(
+        feature = "points",
+        feature = "latent_retrieval",
+        not(feature = "kat_service")
+    ))]
+    offer_backlog_after_join(&signing);
 }
 
 /// `cargo refine leave` (alias `left`) — log off, zero data sent
@@ -2991,6 +3004,503 @@ fn run_points_leave(left_alias: bool) {
             "leave: contribution ended — zero data is sent from here on; local healing is identical"
         ),
         Err(e) => eprintln!("leave: {e}"),
+    }
+}
+
+// ── the points posture's `sync` (the post-join backlog lane) ────────────
+//
+// The kat lane's `sync` ([`run_kat_sync`]) is `kat_transport` — it carries
+// the charge book, the burn drain and the lease pull. The shipped points
+// posture has none of those: its sync is the PUSH half only, over the
+// SAME worker route (`POST /sync` — the payload wire is the dual-pinned
+// v4 contract, byte-identical to the kat lane's), with the contribution
+// vocabulary and no charge/burn surface. The route is shared; the client
+// posture is not.
+
+/// The post-join backlog decision (pure — the prompt grammar). `Silent` =
+/// nothing pending, print nothing. `Auto` = `--yes`/`RIIR_REFINE_YES=1`
+/// takes the prompt's own default (Y). `Prompt` = a TTY asks once.
+/// `Hint` = a non-TTY run prints the pending line + the command hint and
+/// NEVER prompts (the first_run_consent law: non-interactive runs never
+/// answer, so they never send).
+#[cfg(all(
+    feature = "points",
+    feature = "latent_retrieval",
+    not(feature = "kat_service")
+))]
+enum BacklogAction {
+    Auto,
+    Prompt,
+    Hint,
+    Silent,
+}
+
+#[cfg(all(
+    feature = "points",
+    feature = "latent_retrieval",
+    not(feature = "kat_service")
+))]
+fn backlog_action(pending: usize, stdin_tty: bool, yes: bool) -> BacklogAction {
+    if pending == 0 {
+        return BacklogAction::Silent;
+    }
+    if yes {
+        return BacklogAction::Auto;
+    }
+    if stdin_tty {
+        BacklogAction::Prompt
+    } else {
+        BacklogAction::Hint
+    }
+}
+
+/// The same probe shape as `repo_consent::stdin_is_tty` (kept inline — a
+/// behavior change in one is a change in both, the file's own law).
+#[cfg(all(
+    feature = "points",
+    feature = "latent_retrieval",
+    not(feature = "kat_service")
+))]
+fn backlog_stdin_is_tty() -> bool {
+    #[cfg(unix)]
+    {
+        std::fs::File::open("/dev/tty").is_ok()
+    }
+    #[cfg(not(unix))]
+    {
+        std::env::var_os("SESSIONNAME").is_some() || std::env::var_os("PROMPT").is_some()
+    }
+}
+
+/// The points posture's sync PUSH core — rows → redaction-gated payload →
+/// account-signed → `POST /sync` → the honest outcome. CONSENT IS THE
+/// CALLER'S JOB (the verb gates `first_run_consent` + the legacy opt-out;
+/// the join prompt has just written `Joined` and checks the opt-out).
+/// `url` is the net-pin-PASSED base (the caller resolves the dial law).
+#[cfg(all(
+    feature = "points",
+    feature = "latent_retrieval",
+    not(feature = "kat_service")
+))]
+enum PointsSyncOutcome {
+    /// Nothing to build (no store / unreadable) — `load_mining_rows`
+    /// already reported under `verbose`.
+    Nothing,
+    /// Built but zero rows passed the gate (the remedy printed when
+    /// verbose / when the join prompt asks).
+    AllBlocked,
+    Accepted {
+        included: usize,
+        rows_new: u64,
+        #[allow(dead_code)] // the verbose ingest line reads these by key
+        refreshed: u64,
+        #[allow(dead_code)]
+        terminal_skipped: u64,
+        #[allow(dead_code)]
+        recorded: u64,
+    },
+    /// A coded refusal (the error body) or a non-2xx — the batch QUEUES
+    /// (the watermark stays pending; the honest accounting). The reason
+    /// text prints at the push site, never re-rendered from the outcome.
+    Refused,
+    /// A transport-class failure — the batch queues best-effort; the
+    /// message prints at the push site.
+    Failed,
+}
+
+#[cfg(all(
+    feature = "points",
+    feature = "latent_retrieval",
+    not(feature = "kat_service")
+))]
+fn points_sync_push(
+    signing: &ed25519_dalek::SigningKey,
+    url: &str,
+    verbose: bool,
+) -> PointsSyncOutcome {
+    use riir_refine::kat_redact::SpanOrigin;
+    use riir_refine::kat_sync_payload::SyncPayloadBuilder;
+
+    let root = resolve_heal_root(&[]);
+    let Some((rows, loaded)) = load_mining_rows(&root, verbose, "sync") else {
+        return PointsSyncOutcome::Nothing;
+    };
+    let transport = riir_refine::kat_lease_client::HttpLeaseTransport::new(url, 30);
+    // T12b (riir-kat Issue 003) — the same network-bound signature the kat
+    // lane arms: an old server answers without the field and the legacy
+    // `-v2` signature goes out unchanged; a failed info read ALSO falls
+    // back to legacy (the push itself fails closed at the server — 426 —
+    // never silently mis-signed).
+    let ledger_id = match transport.service_info() {
+        riir_refine::kat_lease_client::HttpResponse::Ok(body) => {
+            riir_refine::kat_lease_client::parse_service_ledger_id(&body)
+        }
+        _ => None,
+    };
+    let payload = SyncPayloadBuilder::new(&loaded.gate, SpanOrigin::OwnRepo, signing)
+        .with_ledger_id(ledger_id)
+        .build(&rows);
+    if verbose {
+        if ledger_id.is_some() {
+            println!("sync: network-bound signature armed (ledger instance bound)");
+        }
+        println!(
+            "sync payload: {} row(s) included, {} blocked, batch {}",
+            payload.rows_included,
+            payload.rows_blocked,
+            &payload.commitment[..12.min(payload.commitment.len())]
+        );
+    }
+    if payload.rows_included == 0 {
+        // The deny-by-default remedy — the diagnosis prints even when
+        // NOTHING passed (the kat path's zero-included early return
+        // predates the remedy; a points build should not inherit the
+        // silent skip).
+        print_no_policy_remedy(&root, &payload, "sync");
+        return PointsSyncOutcome::AllBlocked;
+    }
+    if verbose {
+        print_no_policy_remedy(&root, &payload, "sync");
+    }
+    let hint = riir_kat::kat_ua::signer_pubkey_in(&payload.ndjson);
+    let (status, body) = match points_post_sync(url, &payload.ndjson, hint) {
+        Ok(answer) => answer,
+        Err(e) => {
+            let queued = queue_points_outbox(&root, url, &payload);
+            eprintln!("sync: service unreachable — {e}");
+            if queued {
+                eprintln!("sync: payload queued — it submits with the next run");
+            }
+            return PointsSyncOutcome::Failed;
+        }
+    };
+    // T13's client half: read `error` FIRST — a coded refusal (any status)
+    // QUEUES, never accepts, and the verbatim upgrade text (426
+    // client_too_old) reaches the user.
+    if let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) {
+        if let Some(err) = v.get("error").and_then(serde_json::Value::as_str) {
+            let queued = queue_points_outbox(&root, url, &payload);
+            println!("sync: refused by the service — {err}");
+            if queued {
+                println!(
+                    "sync: payload queued (upgrade the client, then it submits with the next run)"
+                );
+            }
+            return PointsSyncOutcome::Refused;
+        }
+    }
+    if status != 200 {
+        let queued = queue_points_outbox(&root, url, &payload);
+        println!("sync: service answered {status} (no coded refusal body)");
+        if queued {
+            println!("sync: payload queued — it submits with the next run");
+        }
+        return PointsSyncOutcome::Refused;
+    }
+    let counts = |key: &str| {
+        serde_json::from_str::<serde_json::Value>(&body)
+            .ok()
+            .and_then(|v| v.get(key).and_then(serde_json::Value::as_u64))
+            .unwrap_or(0)
+    };
+    let outcome = PointsSyncOutcome::Accepted {
+        included: payload.rows_included,
+        rows_new: counts("rows_new"),
+        refreshed: counts("rows_refreshed"),
+        terminal_skipped: counts("rows_terminal_skipped"),
+        recorded: counts("recorded"),
+    };
+    if verbose {
+        println!("sync: push accepted by {url}");
+        println!(
+            "sync: server ingest — rows_new {} refreshed {} terminal_skipped {} recorded {}",
+            outcome_counts(&outcome, "new"),
+            outcome_counts(&outcome, "refreshed"),
+            outcome_counts(&outcome, "terminal"),
+            outcome_counts(&outcome, "recorded"),
+        );
+    }
+    outcome
+}
+
+/// The accepted outcome's ingest count by key (the verbose line's read;
+/// zero for non-Accepted outcomes — never printed for those anyway).
+#[cfg(all(
+    feature = "points",
+    feature = "latent_retrieval",
+    not(feature = "kat_service")
+))]
+fn outcome_counts(outcome: &PointsSyncOutcome, key: &str) -> u64 {
+    let PointsSyncOutcome::Accepted {
+        rows_new,
+        refreshed,
+        terminal_skipped,
+        recorded,
+        ..
+    } = outcome
+    else {
+        return 0;
+    };
+    match key {
+        "new" => *rows_new,
+        "refreshed" => *refreshed,
+        "terminal" => *terminal_skipped,
+        "recorded" => *recorded,
+        _ => 0,
+    }
+}
+
+/// The outbox queue (the Worker-deferred egress): keyed by the batch
+/// commitment so a re-queue of the same batch is one file. Best-effort —
+/// a failed queue write reports `false`, the batch stays pending in the
+/// store either way.
+#[cfg(all(
+    feature = "points",
+    feature = "latent_retrieval",
+    not(feature = "kat_service")
+))]
+fn queue_points_outbox(
+    root: &Path,
+    url: &str,
+    payload: &riir_refine::kat_sync_payload::SyncPayload,
+) -> bool {
+    riir_refine::kat_lease_client::queue_outbox(root, url, &payload.ndjson, &payload.commitment)
+        .is_ok()
+}
+
+/// The points posture's POST — the kat lane's [`LeaseTransport::post_sync`]
+/// minus the money stamps (no attested-intent pre-flight, no TOTP factor:
+/// the route verifies the PAYLOAD's own Ed25519 signature + commitment; the
+/// signer hint header is the untrusted hint the edge resolves, sent when
+/// the payload names its signer — the kat client's T3c shape).
+#[cfg(all(
+    feature = "points",
+    feature = "latent_retrieval",
+    not(feature = "kat_service")
+))]
+fn points_post_sync(
+    base: &str,
+    ndjson: &str,
+    signer_hint: Option<&str>,
+) -> Result<(u16, String), String> {
+    use std::io::Read as _;
+    let t = std::time::Duration::from_secs(30);
+    let agent = ureq::AgentBuilder::new()
+        .timeout(t)
+        .timeout_connect(t)
+        .timeout_read(t)
+        .build();
+    let url = format!("{}/sync", base.trim_end_matches('/'));
+    let mut req =
+        riir_kat::kat_ua::apply(agent.post(&url)).set("Content-Type", "application/x-ndjson");
+    if let Some(hex) = signer_hint {
+        req = req.set(riir_kat::kat_protocol_keyset::SIGNER_PUBKEY_HEADER, hex);
+    }
+    match req.send_string(ndjson) {
+        Ok(resp) => {
+            let status = resp.status();
+            let mut buf = String::new();
+            resp.into_reader()
+                .read_to_string(&mut buf)
+                .map_err(|e| format!("read: {e}"))?;
+            Ok((status, buf))
+        }
+        Err(ureq::Error::Status(c, resp)) => {
+            let mut buf = String::new();
+            let _ = resp.into_reader().read_to_string(&mut buf);
+            Ok((c, buf))
+        }
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// `cargo refine sync` (points posture) — the PUSH half only: the same
+/// payload wire as the kat lane, gated on the contribution consent (the
+/// send gate: `Joined`/`Anonymous`; `Unset` never sends) + the legacy
+/// opt-out record (the sync law), dialing the points host law. NO charge
+/// book, NO burn drain, NO lease pull — `update` owns the pull (the
+/// shipped posture charges nothing; the corpus freshness read is free).
+#[cfg(all(
+    feature = "points",
+    feature = "latent_retrieval",
+    not(feature = "kat_service")
+))]
+fn run_points_sync() {
+    if riir_refine::offline::offline() {
+        eprintln!("{}", riir_refine::offline::refusal_line("sync"));
+        std::process::exit(2);
+    }
+    // The send gate FIRST (before anything is built or signed): `Unset` /
+    // `Never` means DO NOT SEND — the safe direction by construction (the
+    // first_run_consent law; every send lane consults it).
+    let dir = riir_kat::kat_account::KatAccount::default_dir();
+    let consent = riir_refine::first_run_consent::read(&dir);
+    if !consent.send_allowed() {
+        match consent {
+            riir_refine::first_run_consent::Answer::Never => {
+                println!(
+                    "sync: nothing sent — `leave` is on record; run `cargo refine join` to contribute again"
+                );
+            }
+            _ => {
+                println!(
+                    "sync: nothing sent — the contribution gate is unset; run `cargo refine join` (or answer the run prompt) to send"
+                );
+            }
+        }
+        std::process::exit(2);
+    }
+    // The legacy opt-out record governs the push half (the sync law: an
+    // opt-out that still assembles and signs the batch it refuses to send
+    // is not an opt-out — checked BEFORE the payload is built).
+    let cdir = riir_kat::kat_mining_consent::default_dir();
+    let (mining, warning) = riir_kat::kat_mining_consent::read_with_warning(&cdir);
+    if let Some(w) = warning {
+        eprintln!("{w}");
+    }
+    if !mining.push_allowed() {
+        println!("sync: push SKIPPED — a contribution opt-out is on record for this machine");
+        println!(
+            "sync: consent record {} says opted out; nothing was built, signed or sent",
+            riir_kat::kat_mining_consent::consent_path(&cdir).display()
+        );
+        return;
+    }
+    let Some(signing) = points_account_signing() else {
+        eprintln!(
+            "sync: no account — the payload is signed with the account key; run `cargo refine join` first"
+        );
+        std::process::exit(1);
+    };
+    let url = match riir_refine::kat_net_pin::ensure_net_allowed(
+        &riir_refine::points_lease::resolved_lease_url(),
+    ) {
+        Ok(url) => url,
+        Err(e) => {
+            eprintln!("service url refused: {e}");
+            std::process::exit(2);
+        }
+    };
+    match points_sync_push(&signing, &url, true) {
+        PointsSyncOutcome::Nothing | PointsSyncOutcome::AllBlocked => {}
+        PointsSyncOutcome::Accepted { included, .. } => {
+            println!("sync: {included} contribution row(s) credited to the network");
+        }
+        PointsSyncOutcome::Refused | PointsSyncOutcome::Failed => {}
+    }
+}
+
+/// The post-join backlog seam — the gap the first contributor hit: fix
+/// runs that ended BEFORE `join` had their per-run feed counts gated off
+/// by the unset consent, and nothing afterwards ever offered to push
+/// what those runs left in the trajectory store. `join` now counts the
+/// gate-passed rows and offers ONCE, Y/n, default Y (the user just
+/// performed the contribution act; the obvious intent is to send).
+/// Non-TTY runs print the hint and never prompt or send (`--yes` /
+/// `RIIR_REFINE_YES=1` takes the default). Failures are honest lines,
+/// never fatal — the join itself already succeeded.
+#[cfg(all(
+    feature = "points",
+    feature = "latent_retrieval",
+    not(feature = "kat_service")
+))]
+fn offer_backlog_after_join(signing: &ed25519_dalek::SigningKey) {
+    // The legacy opt-out record governs the push half (the sync law) —
+    // a holder that explicitly opted out keeps that posture even here.
+    let cdir = riir_kat::kat_mining_consent::default_dir();
+    let (mining, warning) = riir_kat::kat_mining_consent::read_with_warning(&cdir);
+    if let Some(w) = warning {
+        eprintln!("{w}");
+    }
+    if !mining.push_allowed() {
+        println!(
+            "join: a contribution opt-out record exists — the backlog push is skipped (remove {} to contribute)",
+            riir_kat::kat_mining_consent::consent_path(&cdir).display()
+        );
+        return;
+    }
+    let root = resolve_heal_root(&[]);
+    let Some((rows, loaded)) = load_mining_rows(&root, false, "join") else {
+        return; // no store / unreadable — nothing pending, stay silent
+    };
+    let url = match riir_refine::kat_net_pin::ensure_net_allowed(
+        &riir_refine::points_lease::resolved_lease_url(),
+    ) {
+        Ok(url) => url,
+        Err(e) => {
+            eprintln!("join: {e} — the backlog push is skipped (run `cargo refine sync` later)");
+            return;
+        }
+    };
+    let transport = riir_refine::kat_lease_client::HttpLeaseTransport::new(&url, 30);
+    let ledger_id = match transport.service_info() {
+        riir_refine::kat_lease_client::HttpResponse::Ok(body) => {
+            riir_refine::kat_lease_client::parse_service_ledger_id(&body)
+        }
+        _ => None,
+    };
+    let payload = {
+        use riir_refine::kat_redact::SpanOrigin;
+        use riir_refine::kat_sync_payload::SyncPayloadBuilder;
+        SyncPayloadBuilder::new(&loaded.gate, SpanOrigin::OwnRepo, signing)
+            .with_ledger_id(ledger_id)
+            .build(&rows)
+    };
+    if payload.rows_included == 0 {
+        if payload.rows_blocked > 0 {
+            print_no_policy_remedy(&root, &payload, "join");
+        }
+        return; // nothing pending (or nothing passed) — stay silent
+    }
+    let action = backlog_action(
+        payload.rows_included,
+        backlog_stdin_is_tty(),
+        PROMPT_YES.load(std::sync::atomic::Ordering::Relaxed),
+    );
+    match action {
+        BacklogAction::Silent => {}
+        BacklogAction::Hint => {
+            println!(
+                "join: {} contribution row(s) from earlier runs are pending — `cargo refine sync` pushes them",
+                payload.rows_included
+            );
+        }
+        BacklogAction::Prompt => {
+            println!(
+                "join: {} contribution row(s) from earlier runs are pending — sync them now? [Y/n]",
+                payload.rows_included
+            );
+            let mut line = String::new();
+            let read = std::io::stdin().read_line(&mut line).unwrap_or(0);
+            let answer = line.trim().to_ascii_lowercase();
+            if read == 0 || !(answer.is_empty() || answer == "y" || answer == "yes") {
+                println!("join: skipped — `cargo refine sync` pushes them anytime");
+                return;
+            }
+            push_backlog(signing, &url);
+        }
+        BacklogAction::Auto => push_backlog(signing, &url),
+    }
+}
+
+/// The prompt's push leg — one line either way; the push already printed
+/// its honest refusal/queue lines when it did not accept.
+#[cfg(all(
+    feature = "points",
+    feature = "latent_retrieval",
+    not(feature = "kat_service")
+))]
+fn push_backlog(signing: &ed25519_dalek::SigningKey, url: &str) {
+    match points_sync_push(signing, url, false) {
+        PointsSyncOutcome::Accepted {
+            included, rows_new, ..
+        } => {
+            println!(
+                "📡 synced {included} contribution row(s) ({rows_new} new) with the network — thank you"
+            );
+        }
+        PointsSyncOutcome::Nothing | PointsSyncOutcome::AllBlocked => {}
+        PointsSyncOutcome::Refused | PointsSyncOutcome::Failed => {}
     }
 }
 
@@ -3586,7 +4096,10 @@ fn print_mine_push(outcome: &MinePush) {
 /// riir-dapps Issue 112 T4), so an exported file is exactly what a push would
 /// gate. `None` = nothing to build (no store, or an unreadable one), already
 /// reported under `label` when `verbose`.
-#[cfg(all(feature = "kat_service", feature = "latent_retrieval"))]
+#[cfg(all(
+    any(feature = "kat_service", feature = "points"),
+    feature = "latent_retrieval"
+))]
 fn load_mining_rows(
     root: &Path,
     verbose: bool,
@@ -3626,7 +4139,10 @@ fn load_mining_rows(
 
 /// The deny-by-default remedy (2026-09-09 fresh-machine find): with no
 /// `.refine-sync-policy` every row is blocked, so name the file and the fix.
-#[cfg(all(feature = "kat_service", feature = "latent_retrieval"))]
+#[cfg(all(
+    any(feature = "kat_service", feature = "points"),
+    feature = "latent_retrieval"
+))]
 fn print_no_policy_remedy(
     root: &Path,
     payload: &riir_refine::kat_sync_payload::SyncPayload,
@@ -3665,7 +4181,10 @@ fn print_no_policy_remedy(
 /// so it verifies like a real push but attributes to no account a person
 /// holds. This is how anyone (including the refine page's published sample)
 /// inspects what a joined machine would upload before opting in.
-#[cfg(all(feature = "kat_service", feature = "latent_retrieval"))]
+#[cfg(all(
+    any(feature = "kat_service", feature = "points"),
+    feature = "latent_retrieval"
+))]
 fn run_kat_sync_export(target: &Path) {
     use riir_refine::kat_redact::SpanOrigin;
     use riir_refine::kat_sync_payload::{SyncPayloadBuilder, ephemeral_signer};
@@ -7986,11 +8505,26 @@ fn usage_text() -> String {
     let update_help = "";
     #[cfg(feature = "kat_transport")]
     let sync_help = "    cargo refine sync                                   (push redacted batches + pull lease, kat_transport)\n";
-    #[cfg(not(feature = "kat_transport"))]
+    #[cfg(all(
+        not(feature = "kat_transport"),
+        feature = "points",
+        feature = "latent_retrieval"
+    ))]
+    let sync_help = "    cargo refine sync                                   (push redacted contribution batches, points posture — the lease pull is `update`)\n";
+    #[cfg(all(
+        not(feature = "kat_transport"),
+        not(all(feature = "points", feature = "latent_retrieval"))
+    ))]
     let sync_help = "";
-    #[cfg(feature = "kat_service")]
+    #[cfg(any(
+        feature = "kat_service",
+        all(feature = "points", feature = "latent_retrieval")
+    ))]
     let sync_export_help = "    cargo refine sync --export <file|->                 (WRITE the redacted batch, send nothing — no login, throwaway key)\n";
-    #[cfg(not(feature = "kat_service"))]
+    #[cfg(not(any(
+        feature = "kat_service",
+        all(feature = "points", feature = "latent_retrieval")
+    )))]
     let sync_export_help = "";
     #[cfg(feature = "kat_service")]
     let claim_help = "    cargo refine claim --tx <sig>                       (queue/submit a payment claim, kat_service)\n";
@@ -14720,6 +15254,29 @@ fn main() {
                     false,
                     &resolve_heal_root(&args.paths),
                 );
+                return;
+            }
+            // The points posture's `sync` — the PUSH half only (the same
+            // worker route + payload wire as the kat lane; no charge book,
+            // no burn drain, no lease pull — `update` owns the pull). The
+            // post-join backlog lane; `not(kat_service)` keeps the kat
+            // match's full sync below unshadowed on dev builds.
+            #[cfg(all(
+                feature = "points",
+                feature = "latent_retrieval",
+                not(feature = "kat_service")
+            ))]
+            KatCommand::Sync if args.sync_export.is_some() => {
+                run_kat_sync_export(args.sync_export.as_deref().unwrap_or(Path::new("-")));
+                return;
+            }
+            #[cfg(all(
+                feature = "points",
+                feature = "latent_retrieval",
+                not(feature = "kat_service")
+            ))]
+            KatCommand::Sync => {
+                run_points_sync();
                 return;
             }
             _ => {}
@@ -22385,7 +22942,11 @@ fn run_reheat_pass(
     }
 }
 
-#[cfg(all(test, feature = "kat_service", feature = "latent_retrieval"))]
+#[cfg(all(
+    test,
+    any(feature = "kat_service", feature = "points"),
+    feature = "latent_retrieval"
+))]
 mod sync_export_tests {
     use super::*;
 
@@ -23554,5 +24115,59 @@ mod tuna_none_line_tests {
         // deployment for an account-scoped fact.
         assert!(!consumed.contains("pre-TUNA"));
         assert!(!unclaimed.contains("pre-TUNA"));
+    }
+}
+
+/// The post-join backlog lane's laws (the gap the first contributor hit:
+/// fix runs that ended before `join` never fed the network, and nothing
+/// afterwards offered to push what they left). The decision grammar is
+/// pure — the TTY/`--yes` interaction is the caller's.
+#[cfg(all(
+    test,
+    feature = "points",
+    feature = "latent_retrieval",
+    not(feature = "kat_service")
+))]
+mod join_backlog_tests {
+    use super::{BacklogAction, backlog_action};
+
+    #[test]
+    fn nothing_pending_is_silent_in_every_posture() {
+        assert!(matches!(
+            backlog_action(0, true, false),
+            BacklogAction::Silent
+        ));
+        assert!(matches!(
+            backlog_action(0, true, true),
+            BacklogAction::Silent
+        ));
+        assert!(matches!(
+            backlog_action(0, false, false),
+            BacklogAction::Silent
+        ));
+    }
+
+    #[test]
+    fn a_tty_run_prompts_and_yes_takes_the_default() {
+        assert!(matches!(
+            backlog_action(7, true, false),
+            BacklogAction::Prompt
+        ));
+        assert!(matches!(backlog_action(7, true, true), BacklogAction::Auto));
+    }
+
+    #[test]
+    fn a_non_tty_run_never_prompts_and_yes_still_sends() {
+        // Non-interactive runs never answer (the first_run_consent law):
+        // the hint prints, nothing sends.
+        assert!(matches!(
+            backlog_action(7, false, false),
+            BacklogAction::Hint
+        ));
+        // An explicit `--yes` / RIIR_REFINE_YES=1 IS an answer.
+        assert!(matches!(
+            backlog_action(7, false, true),
+            BacklogAction::Auto
+        ));
     }
 }
