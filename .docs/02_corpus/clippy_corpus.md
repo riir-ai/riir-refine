@@ -143,4 +143,4 @@ a successful build can lose appended text or change a suffix check.
 `extend_with_drain` review-only. [Research 591](../../.research/591_clippy_drain.md)
 records source capacity changes and the mutable-reference control.
 
-[Plan 586](../.plans/586_clippy_clone_assignment.md) keeps assigning_clones and manual_memcpy review-only. [Research 592](../.research/592_clippy_clone_assignment.md) shows capacity and partial-write differences.
+[Plan 586](../../.plans/586_clippy_clone_assignment.md) keeps assigning_clones and manual_memcpy review-only. [Research 592](../../.research/592_clippy_clone_assignment.md) shows capacity and partial-write differences.

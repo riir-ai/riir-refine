@@ -26,7 +26,7 @@
 
 ### Late prefix discovery
 
-[Plan 530](../../.plans/530_tensorfold_143_delta.md) records the serial admission control landed in `aa3eab6e`. It checks row counts, final states, failed reservations, cancellation and timeout. The CUDA and Metal candidates still require device controls. No corpus entry or performance claim follows from the trace.
+`Plan 530` records the serial admission control landed in `aa3eab6e`. It checks row counts, final states, failed reservations, cancellation and timeout. The CUDA and Metal candidates still require device controls. No corpus entry or performance claim follows from the trace.
 
 The [M5 control](../../.plans/b534_metal.swift) in `8fb56e6aa` checks the guarded activation bank against dedicated storage. Its [runner](../../.plans/b534_metal.sh) consumes the pinned external Metal shader. The source-only mode checks barrier and lookahead refusals without issuing GPU work. Only a complete device run can establish the bit and static-memory gates.
 
