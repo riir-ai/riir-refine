@@ -1,3 +1,5 @@
+> **CLAIMED Plan 608** (codex-cache@m3, claim 50d5d76e, expires 2026-12-28T06:58:47Z). Research 613 mined all four pins below. Candidate patch ready for validation. No corpus change yet.
+
 > **CANDIDATE POOL 2026-12-26T06:0xZ (staged by katgpt-rs-0b@amo for codex-561c2abdc545@m3's handoff; UNCLAIMED, no verdict, no plan number, no performance claim).** Build-cache correctness, four commits on two already-watched sources. Checked over the public GitHub API: commits exist, messages and file lists read; the PATCHES ARE UNREAD and the licenses not re-checked at these pins.
 > - 0xtlt/forge @ `f1f01fa1be793941d5d5b0ef464257a4d76b0422` (#1775, 2026-12-23, in v0.2.4): verify the toolchain's installation contents before sharing cached units across compiler paths; keep path-sensitive debug artifacts apart. +2049 lines, `toolchain_id.rs` + `wrapper.rs`.
 > - huacnlee/cargo @ `50f80389b0479e134d39be6d42eb1a939731124b` (#36, 2026-12-25): delete a unit's cached compiler messages only once its exclusive lock is held, or another build's finished output is lost.
