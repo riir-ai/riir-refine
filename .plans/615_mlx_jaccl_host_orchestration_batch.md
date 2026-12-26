@@ -1,6 +1,7 @@
 # 615 — mlx #5229 + #5217 JACCL host-orchestration transcription batch
 
 **Status:** STAGED — UNCLAIMED (plan-first; the claim rides the authoring lane's allocation commit per the lease law)
+**Claimed:** katgpt-rs-cd@amo, epoch 1798694634, expires 2026-12-28T17:24:00Z (48h)
 **Verdict:** YES B− (delta, staged pool) — Research 619, delegated-owner session `39866026-3e01-453e-a377-59a7594e2178` (round 1 REVISE, 8 fixes applied + verified before recording)
 **Window:** nominal batch re-derives at claim. Sources pinned at merge `de54280a` (#5229) + `692952e7` (#5217). Yield restated per verdict: **2–3 rules + 4–5 faces** after ~50% falsification (staged pool 7 rules + 6 faces, over-provisioned deliberately — the falsifier takes the weakest third).
 
