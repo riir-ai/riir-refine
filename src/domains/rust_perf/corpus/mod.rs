@@ -1370,6 +1370,7 @@ mod entries_212;
 mod entries_213;
 mod entries_214;
 mod entries_215;
+mod entries_216;
 mod entries_22;
 mod entries_23;
 mod entries_24;
@@ -1790,6 +1791,8 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_213::entries());
     entries.extend(entries_214::entries());
     entries.extend(entries_215::entries());
+    // Batch 623 (Plan 616 / Research 620): the permalloy rust_perf half.
+    entries.extend(entries_216::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());

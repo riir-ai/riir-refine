@@ -419,6 +419,13 @@
 //! `memoized-depth-cap-checks-depth-plus-height` (`InputValidation`,
 //! suggest-only).
 //!
+//! ## Batch 623 (2026-12-27, Plan 616 / Research 620) — permalloy
+//!
+//! `entries_23`: `private-folder-triad-check` (`InputValidation`,
+//! suggest-only — uid + 0o022 + ACL-allow-scan admission triad,
+//! WRITE-tamper scope). Faces on `entries_09` ×3 + `entries_01` +
+//! `entries_11` ride the same batch.
+//!
 //! ## Batch 613 (2026-12-26, Plan 606 / Research 611) — the alderson batch
 //!
 //! `entries_21`: `signed-webhook-timestamp-and-body` (`CryptoHygiene`,
@@ -453,6 +460,7 @@ mod entries_19;
 mod entries_20;
 mod entries_21;
 mod entries_22;
+mod entries_23;
 
 #[cfg(test)]
 mod tests;
@@ -487,5 +495,7 @@ fn entries() -> Vec<SecRule> {
     entries.extend(entries_20::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
+    // Batch 623 (Plan 616 / Research 620): the permalloy sec half.
+    entries.extend(entries_23::entries());
     entries
 }

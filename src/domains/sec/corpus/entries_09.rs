@@ -77,7 +77,7 @@ pub(super) fn entries() -> Vec<SecRule> {
     shift). Batch 515 / Plan 491 / Research 515 (ddalcu/mlx-serve @ \
     `00687aaa2703aab2ca285a3a7a0182584ada8dbb` v26.12.3, MIT — quotes byte-verified at the \
     pin; the fixture is an original synthesis, standalone-compiled AND executed debug AND \
-    -O before entry)."
+    -O before entry). FACE (count-neutral, the disclosure instance, Batch 623 / Plan 616 / Research 620 — permalloy @ 1f2713804, MIT): the side channel DISCLOSED in the source's own sandbox doc — 'Such a process can use the model, erase a conversation from memory, and learn from the count of cached tokens in a reply whether its prompt starts like one that the server holds. It cannot read the text of another conversation.' (docs/SANDBOX.md:25-28) — the /tokenize count + timings.cache_n exposure owned by the operator, recorded beside this rule's record-loopback law."
                 .to_string(),
             buggy_code: "// NAIVE: the uniform is generated over the CLOSED half-open range
 // [0, 1): the no-shift hash scale lets u land exactly on 0, and a
@@ -264,7 +264,7 @@ fn an_endpoint_finite_transform_gains_nothing_from_the_shift() {
     client pass, and the default-off posture asserted NOT a finding). Batch 515 / Plan 491 / \
     Research 515 (ddalcu/mlx-serve @ `00687aaa2703aab2ca285a3a7a0182584ada8dbb` v26.12.3, \
     MIT — quotes byte-verified at the pin; the fixture is an original synthesis, \
-    standalone-compiled AND executed debug AND -O before entry)."
+    standalone-compiled AND executed debug AND -O before entry). FACE (count-neutral, the refinements instance, Batch 623 / Plan 616 / Research 620 — permalloy @ 1f2713804, MIT): the admit() gate sharpens this law with three refinements — Host must be a loopback name AND PORT-EXACT ('a rebound name is refused', http.zig:329-370 loopbackAuthority matches the loopback prefix then parses the :port against the server's own), Origin loopback-only when present, and the duplicate-header refusals ('A header sent twice is refused: which copy a proxy or browser meant cannot be known', :116-118; host → BadRequest, origin → ForbiddenOrigin, content-type → UnsupportedMediaType) — the rebinding window narrower than name-equality."
                 .to_string(),
             buggy_code: r#"// NAIVE: the auth gate hard-codes the loopback exemption with no
 // opt-out, and nothing provisions the local clients — the network
@@ -661,7 +661,7 @@ fn the_unkeyed_wildcard_boot_is_the_hazard() {
     DECLARED MODES; THIS instance owns per-REQUEST controls the engine could nominally \
     parse but the serving posture cannot honor — validated per-request at the edge, \
     pre-generation, naming the fallback. The signed-64 seed bound (-2^63 <= seed < 2^63, \
-    type-checked) rides the sampling-seed-range patch's reshape of the same gate."
+    type-checked) rides the sampling-seed-range patch's reshape of the same gate. FACE (count-neutral, the direct instance, Batch 623 / Plan 616 / Research 620 — permalloy @ 1f2713804, MIT): 'What permalloy does not do is refused, not ignored' (api.zig:586) — response_format text-only, n > 1, json_schema/grammar/stop/n_probs each refused typed at :442-446/:588-590, one refusal surface per unsupported knob — the law positively instantiated on a second engine."
                 .to_string(),
             buggy_code: r#"// NAIVE: the sidecar parser accepts any spelling into a default and
 // nothing reads the field — an option with no behaviour is a promise

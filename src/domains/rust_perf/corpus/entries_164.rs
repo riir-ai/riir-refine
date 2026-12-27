@@ -567,7 +567,7 @@ fn batched_row_holds_to_dtype_steps_of_its_solo_twin() {
         // close (B439) adjacent. ──
         PerfRule {
             rule_id: "evicting-until-finalize".to_string(),
-            name: "an async teardown splits transition ownership — the worker does the work (frees the memory), the LOCK OWNER publishes the state flip under the mutex — so between work-done and flip-published the model stays EVICTING: no load claims its slot early, the cap-check still counts it (.ready or .evicting), and the error-name clear rides the flip".to_string(),
+            name: "an async teardown splits transition ownership — the worker does the work (frees the memory), the LOCK OWNER publishes the state flip under the mutex — so between work-done and flip-published the model stays EVICTING: no load claims its slot early, the cap-check still counts it (.ready or .evicting), and the error-name clear rides the flip FACE (count-neutral, the stream instance, Batch 623 / Plan 616 / Research 620 — permalloy @ 1f2713804, MIT): SSE hold-until-forward-confirmed — 'What an event stream sends waits here for `flush` once `hold` was called: none of it is out while the forward it came from may still turn out to have failed' (http.zig:65-67); the OOM arm kills the CONNECTION ('Out of memory: a stream with an event missing would be a wrong one' → dead, :217-220); Run.close confirms every forward before the held tokens go out (api.zig:1048-1053) — the mirror law on the SSE plane beside this rule's eviction latch.".to_string(),
             category: "concurrency".to_string(),
             buggy_code: r"// THE WORKER-FLIPS TRAP: the unload worker publishes the state
 // flip the moment its free() returns — a load that arrives between

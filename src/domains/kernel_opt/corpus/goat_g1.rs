@@ -178,7 +178,9 @@ pub fn expected_corpus_files() -> Vec<String> {
     // (the softspace-local-ai D4 dual-shell lattice KV pack — the
     // discipline holding).
     // Batch 615 continues: entries_gpu_227 joins at landing.
-    for n in 1..=227 {
+    // Batch 623 (Plan 616 / Research 620): entries_gpu_228 joins AT
+    // LANDING (the permalloy kernel half — the discipline holding).
+    for n in 1..=228 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -585,6 +587,9 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         // the discipline holding).
         entries_gpu_226,
         entries_gpu_227,
+        // Batch 623 (Plan 616 / Research 620): entries_gpu_228 joins AT
+        // LANDING (the permalloy kernel half — the discipline holding).
+        entries_gpu_228,
         entries_gpu_217,
         entries_gpu_37,
         entries_gpu_36,
@@ -1511,7 +1516,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 228); // Numbered modules plus popcorn (227 numbered + popcorn; entries_gpu_227 at Batch 615 — the discipline holding).
+        assert_eq!(names.len(), 229); // Numbered modules plus popcorn (228 numbered + popcorn; entries_gpu_228 at Batch 623 — the discipline holding).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));

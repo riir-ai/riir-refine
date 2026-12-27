@@ -2036,6 +2036,7 @@ mod entries_gpu_224;
 mod entries_gpu_225;
 mod entries_gpu_226;
 mod entries_gpu_227;
+mod entries_gpu_228;
 mod entries_gpu_23;
 mod entries_gpu_24;
 mod entries_gpu_25;
@@ -2326,6 +2327,8 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_226::entries());
     // Batch 615 (Plan 590 / Research 596): the DoSA++ indexer batch.
     entries.extend(entries_gpu_227::entries());
+    // Batch 623 (Plan 616 / Research 620): the permalloy kernel half.
+    entries.extend(entries_gpu_228::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -3118,6 +3121,12 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             // first-index), and the overflow-guard authoritative-sum law
             // (compensating through +inf launders it into NaN).
             "certified-prefilter-omission-bound-escalate-exact",
+            // Batch 623 +1 (Plan 616 / Research 620): the uncertified-screen
+            // consumer contract — the screen arms only when every logit
+            // consumer accepts the coarse fallback; a reordering consumer
+            // demotes the whole head TYPED (the contrast beside this rule's
+            // certified escalation).
+            "lossy-screen-consumer-contract",
             "device-fp64-absent-two-float-compensated-accumulation",
             "exact-ordering-escalating-precision-ladder",
             "overflow-guard-authoritative-sum-repair-after-loop",
@@ -4527,6 +4536,11 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             // substrate; bit-identical to the chained single-position
             // calls; adversarially adjudicated vs the journaling pole.
             "gdn-state-snapshot-per-position-verify-early-exit",
+            // Batch 623 +1 (Plan 616 / Research 620): the permalloy
+            // state-as-log law — per-row needs (Sᵀk/Sᵀq) as precomputed
+            // key-dots against base + log entries, never materialized S;
+            // lazy arm bit-identical, rank arm lossy disclosed.
+            "gdn-rank-1-lazy-state-log",
             // Batch 303 +1 (Plan 308 / Research 345): the splash tape — a step
             // leaves its rows on the lane's tape and the NEXT step folds
             // the retained ones in before its own rows (one state RMW per

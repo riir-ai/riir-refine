@@ -200,7 +200,7 @@ f35d6ccc2e03a54e73e3796f415f11313e439d50 (Apache-2.0) — \
 cuda-oxide/crates/cuda-macros/src/lib.rs:691-729 (the requires contract: once-per-launch, \
 CPU-side, typed refusal, the tiny grammar, checked u64 arithmetic) + :718-722 (every \
 relation once at launch time before any argument reaches the driver). Quotes \
-byte-verified at the clone at the pin this session. Batch 417 / Plan 413 / Research 448."
+byte-verified at the clone at the pin this session. Batch 417 / Plan 413 / Research 448. FACE (count-neutral, Batch 623 / Plan 616 / Research 620 — permalloy @ 1f2713804, MIT): Metal's buffer-inheritance silent-wrong NAMED — 'An index left out is no error to Metal: the dispatch takes the buffer that an earlier one left there, and writes it if it is one the function writes' (metal.zig:393-395); Pipeline.check derives declared-buffers-minus-bound and refuses error.KernelBufferUnbound at dispatch (:393-405) — the inherited-buffer dispatch is the failure class this rule's once-at-dispatch completeness check exists for, on a second backend."
                 .to_string(),
             ref_shape: r"// NAIVE: the launch precondition re-derived per thread,
 // in the body, where every one of N threads pays for it — and the
