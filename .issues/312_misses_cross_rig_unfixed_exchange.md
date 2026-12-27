@@ -59,11 +59,18 @@ that and do sync all existing all rigs."
 
 ## Deliberately out of scope (the follow-ups)
 
-- **T2 — the service lane**: a misses payload kind on the worker
-  (`/sync` variant + a pull route) so the exchange needs no ssh.
-  Cross-repo (riir-dapps/riir-kat) + a deploy credential touch (owner
-  gate); file-plane v1 first is the Pareto cut — ssh transport covers
-  every rig today.
+- **T2 — the service lane — DONE 2026-12-27** (riir-dapps issue 179,
+  worker version `5372198c` on gen2): `POST|GET /points/misses` behind
+  the service bearer, the merged fleet set served as the SAME bundle
+  shape so `--merge -` consumes the response verbatim. Live at its
+  first gate: gen2 answers typed 503 `unconfigured` (no
+  `KAT_USAGE_TOKEN` ever provisioned there — the incumbent
+  `/points/usage` lane answers identically). **Arming = the owner's
+  vault ceremony** (`wrangler secret put KAT_USAGE_TOKEN`) + the value
+  distributed to rig envs; then the curl recipe in dapps issue 179
+  works and T1's ssh transport becomes the fallback.
+- **T2b — client flags** (`misses --push/--pull` over the dial law):
+  the curl recipe covers the act; sugar when the lane is armed.
 - **T3 — the fleet sweep runner**: a loop that walks every repo with a
   `.refine/misses/` tree on every rig, exports, merges into one
   aggregator view. Operational, not product; the pipe form is the unit
