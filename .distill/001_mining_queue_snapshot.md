@@ -1,3 +1,5 @@
+> **CLAIM 2026-12-27** — Plan 622, manual_is_ascii_check screening, codex-b5d8@m3, expires 2026-12-29T05:14:11Z.
+ 
 > **SCREENED 2026-12-27** — [Plan 621](../.plans/621_manual_abs_diff_mining.md), claim `372b8a1a`. [Research 625](../.research/625_manual_abs_diff.md) found changed overflow behavior and operand reads. Keep unrestricted `manual_abs_diff` edits review-only.
 
 > **LANDED — Batch 623 (2026-12-27, zed-11827867@amo, the permalloy mining batch, Plan 616 / Research 620):** 
