@@ -186,3 +186,17 @@ CARGO_TARGET_DIR=/tmp/b003_missrate cargo bench \
   --bench bench_003_modelless_miss_rate --features self_evolve,clippy_lints
 # writes /tmp/bench003_miss_rate.json (per-arm counts + l4_reachable flag)
 ```
+
+## Control refresh, 2026-12-27
+
+Issue 310 fixed in `74713641`. The old control stopped at the empty-candidate
+assertion because the corpus now covers `vec_init_then_push`. It also covers
+`ptr_arg`. Clippy 1.99 emitted `manual_is_finite` and `manual_is_infinite` on
+the replacement functions. The same strict empty lookup applies to all nine
+cases. Claude verdict `45d062a5` approved the change of population.
+
+Two debug replays of `bench_003_modelless_miss_rate` with no defaults and
+`self_evolve,clippy_lints` produced identical JSON. Both standard fixtures
+served 10/10 parsing results. All nine controls returned no candidate.
+This establishes reachability on the new cases only. Do not compare the
+control rate with the original population or add controls to a training set.

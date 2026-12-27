@@ -247,3 +247,10 @@ let extended = ClippyCorpus::new(entries);
 ## See also
 
 - [`clippy_corpus.md`](clippy_corpus.md) — the corpus type
+
+### Checking the L4 control
+
+[Bench 037](../../.benchmarks/037_modelless_miss_rate_l4_addressable_gap.md)
+asserts that all nine controls have empty corpus lookups. When a new rule
+covers a control, replace that example with a verified uncovered lint and
+record the changed population. Issue 310 fixed two such cases in `74713641`.
