@@ -74,3 +74,7 @@ Keep these suggestions under manual review.
 [Slice byte counts](../../.research/630_manual_slice_size_calculation.md)
 need a method resolution check. On a double reference, Clippy’s edit
 changed 28 to 12 by skipping a trait implementation of `len`.
+
+[Research 631](../../.research/631_manual_ok_or.md) shows how an inherent
+`ok_or` on a wrapper can turn a missing value into a success. Keep
+`manual_ok_or` under review until both method targets are known.
