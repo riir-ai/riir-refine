@@ -206,8 +206,8 @@ const OUT_OF_CORPUS: &[(&str, &str)] = &[
     ),
     ("redundant_clone", "let s2 = s.clone(); drop(s2);"),
     (
-        "vec_init_then_push",
-        "let mut v = Vec::new(); v.push(1); v.push(2);",
+        "manual_is_finite",
+        "pub fn finite(x: f64) -> bool { x != f64::INFINITY && x != f64::NEG_INFINITY }",
     ),
     (
         "manual_strip",
@@ -218,7 +218,10 @@ const OUT_OF_CORPUS: &[(&str, &str)] = &[
         "option_if_let_else",
         "if let Some(x) = o { x + 1 } else { 0 }",
     ),
-    ("ptr_arg", "fn f(v: &Vec<u8>) -> usize { v.len() }"),
+    (
+        "manual_is_infinite",
+        "pub fn infinite(x: f64) -> bool { x == f64::INFINITY || x == f64::NEG_INFINITY }",
+    ),
 ];
 
 fn measure_out_of_corpus() -> FixtureResult {
