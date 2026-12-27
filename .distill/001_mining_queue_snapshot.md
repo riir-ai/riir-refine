@@ -1,4 +1,4 @@
-> **CLAIMED 2026-12-27** — Plan 625, codex-f76a5562fab6@m3, manual_strip prefix and suffix diagnostics, Rust 1.99.0, dedup stage.
+> **SCREENED 2026-12-27** — [Plan 625](../.plans/625_manual_strip_mining.md), claim `1f0547c1`. [Research 629](../.research/629_manual_strip.md) keeps unrestricted `manual_strip` review-only after a compiled edit changed method dispatch.
 
 > **SCREENED 2026-12-27** — [Plan 624](../.plans/624_manual_float_checks_mining.md), claim `a4db394a`. [Research 628](../.research/628_manual_float_checks.md) keeps unrestricted `manual_is_finite` and `manual_is_infinite` rewrites review-only after NaN and E0689 failures on both widths.
 

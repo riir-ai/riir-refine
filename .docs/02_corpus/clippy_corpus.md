@@ -4,6 +4,10 @@ The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
 
+[Plan 625](../../.plans/625_manual_strip_mining.md) keeps unrestricted `manual_strip`
+review-only. A trait on `String` can intercept the suggested method call even when both
+versions compile. [Research 629](../../.research/629_manual_strip.md) includes the reproducer.
+
 [Plan 624](../../.plans/624_manual_float_checks_mining.md) keeps unrestricted
 `manual_is_finite` and `manual_is_infinite` edits review-only. The first can reject NaN
 where the original accepts it. The second can lose the receiver type and fail with E0689.
