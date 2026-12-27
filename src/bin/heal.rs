@@ -8964,6 +8964,14 @@ USAGE:
                     remote rig straight over ssh:
                     `ssh rig 'cd repo && cargo refine misses --export -' \
                      | cargo refine misses --merge -`.
+    --push         With `--misses` (points builds): export + POST this
+                    repo's queue bundle to the points service, signed by
+                    the account key (the join/contribute ladder — zero
+                    provisioning; a rig that never logged in refuses typed
+                    `key_not_live`, run `cargo refine login` once).
+    --pull         With `--misses` (points builds): GET the merged fleet
+                    bundle (signed) and merge it here — every rig converges
+                    on the same unfixed set without ssh.
     --report       With `--misses`: print the conversion ledger instead of
                     the queue (Plan 091 T1.3) — conversion-per-authored-rule
                     split by authoring era (the FIFO baseline the WIRED
@@ -9375,6 +9383,15 @@ struct Args {
     /// tree. Digest + path verified before anything writes; conflicts are
     /// counted, never overwritten. Standalone WRITE mode.
     misses_merge: Option<PathBuf>,
+    /// `--push` with `--misses`: export THIS repo's queue bundle and POST
+    /// it to the points service signed by the account key (the misses
+    /// exchange's push half — dapps issue 179; the join/contribute auth
+    /// ladder, zero provisioning). Standalone NETWORK mode.
+    misses_push: bool,
+    /// `--pull` with `--misses`: GET the merged fleet bundle from the
+    /// points service (signed) and merge it into THIS repo's queue tree.
+    /// Standalone NETWORK mode.
+    misses_pull: bool,
     /// `--recompute-elo` (Issue 039 T2): batch PL→Elo (standard-update
     /// canonical replay) over the trajectory store — backfills/writes the
     /// final rule + span ratings onto every row. Standalone WRITE mode
@@ -9880,6 +9897,8 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
         misses_limit: None,
         misses_report: false,
         misses_merge: None,
+        misses_push: false,
+        misses_pull: false,
         recompute_elo: false,
         collapse_report: false,
         command: None,
@@ -10231,6 +10250,8 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
                 }
                 args.misses_merge = Some(PathBuf::from(value));
             }
+            "--push" => args.misses_push = true,
+            "--pull" => args.misses_pull = true,
             "--limit" => {
                 let Some(value) = it.next() else {
                     eprintln!("--limit requires a value");
@@ -12116,6 +12137,114 @@ fn run_misses_merge(src: &Path, paths: &[PathBuf]) {
         }
         Err(e) => {
             eprintln!("misses merge refused: {e}");
+            std::process::exit(2);
+        }
+    }
+}
+
+/// `cargo refine misses --push` — export THIS repo's queue bundle and
+/// POST it to the points service, signed by the account key (dapps issue
+/// 179; the join/contribute auth ladder — the service refuses typed
+/// `key_not_live` / `not_joined` for a rig that never joined, and the
+/// client renders the join hint). The bundle rides VERBATIM (the raw
+/// export JSONL — the signature covers exactly those bytes).
+#[cfg(feature = "points")]
+fn run_misses_push(paths: &[PathBuf]) {
+    if riir_refine::offline::offline() {
+        eprintln!("{}", riir_refine::offline::refusal_line("misses --push"));
+        std::process::exit(2);
+    }
+    let root = resolve_heal_root(paths);
+    let (doc, summary) = match riir_refine::misses_sync::export_bundle_lines(&root) {
+        Ok(x) => x,
+        Err(e) => {
+            eprintln!("misses export failed: {e}");
+            std::process::exit(2);
+        }
+    };
+    if summary.files == 0 {
+        println!("misses push: the queue is empty — nothing to share (honest zero)");
+        return;
+    }
+    let Some(signing) = points_account_signing() else {
+        eprintln!(
+            "misses push: no account key — run `cargo refine login` (or join) first; \
+             the service refuses unsigned pushes by design"
+        );
+        std::process::exit(2);
+    };
+    let transport = riir_refine::points_client::UreqPointsTransport::new(
+        riir_refine::points_client::POINTS_TIMEOUT_SECS,
+    );
+    let client = riir_refine::points_client::PointsClient::new(&transport);
+    match client.misses_push(&signing, &doc) {
+        Ok(ack) => {
+            println!(
+                "misses push: {} stored, {} already on the service, {} total — {} file(s) shared",
+                ack.stored, ack.duplicates, ack.total_rows, summary.files
+            );
+        }
+        Err(e) => {
+            eprintln!("misses push failed: {}", e.line());
+            std::process::exit(1);
+        }
+    }
+}
+
+/// `cargo refine misses --pull` — GET the merged fleet bundle from the
+/// points service (signed), verify it (the same digest + path law as
+/// file merges), and merge it into THIS repo's queue tree.
+#[cfg(feature = "points")]
+fn run_misses_pull(paths: &[PathBuf]) {
+    if riir_refine::offline::offline() {
+        eprintln!("{}", riir_refine::offline::refusal_line("misses --pull"));
+        std::process::exit(2);
+    }
+    let root = resolve_heal_root(paths);
+    let Some(signing) = points_account_signing() else {
+        eprintln!(
+            "misses pull: no account key — run `cargo refine login` (or join) first; \
+             the service refuses unsigned pulls by design"
+        );
+        std::process::exit(2);
+    };
+    let transport = riir_refine::points_client::UreqPointsTransport::new(
+        riir_refine::points_client::POINTS_TIMEOUT_SECS,
+    );
+    let client = riir_refine::points_client::PointsClient::new(&transport);
+    let body = match client.misses_pull_raw(&signing) {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("misses pull failed: {}", e.line());
+            std::process::exit(1);
+        }
+    };
+    // Verify + merge in-memory: write the bundle to a temp file and let
+    // the SAME merge law run (one digest/path implementation, two postures).
+    let tmp = std::env::temp_dir().join(format!(
+        "refine-misses-pull_{}_{}.jsonl",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos()
+    ));
+    if let Err(e) = std::fs::write(&tmp, body.as_bytes()) {
+        eprintln!("misses pull: staging failed: {e}");
+        std::process::exit(2);
+    }
+    let merged = riir_refine::misses_sync::merge_bundle(&root, &tmp);
+    let _ = std::fs::remove_file(&tmp);
+    match merged {
+        Ok(summary) => {
+            println!(
+                "misses pull: {} merged, {} already present, {} conflict(s) — the fleet set is in (conflicts never overwrite)",
+                summary.merged, summary.already_present, summary.conflicts
+            );
+            println!("  see them: cargo refine misses");
+        }
+        Err(e) => {
+            eprintln!("misses pull refused: {e}");
             std::process::exit(2);
         }
     }
@@ -15783,11 +15912,39 @@ fn main() {
             eprintln!("--misses is a standalone read-only mode");
             std::process::exit(2);
         }
-        let exchange_modes =
-            usize::from(args.sync_export.is_some()) + usize::from(args.misses_merge.is_some());
+        let exchange_modes = usize::from(args.sync_export.is_some())
+            + usize::from(args.misses_merge.is_some())
+            + usize::from(args.misses_push)
+            + usize::from(args.misses_pull);
         if exchange_modes > 1 {
-            eprintln!("--export and --merge are one mode each — give one, not both");
+            eprintln!("--export/--merge/--push/--pull are one mode each — give one, not several");
             std::process::exit(2);
+        }
+        if args.misses_push {
+            #[cfg(feature = "points")]
+            {
+                run_misses_push(&args.paths);
+                return;
+            }
+            #[cfg(not(feature = "points"))]
+            {
+                let _ = &args.paths;
+                eprintln!("--push requires a build with --features points");
+                std::process::exit(1);
+            }
+        }
+        if args.misses_pull {
+            #[cfg(feature = "points")]
+            {
+                run_misses_pull(&args.paths);
+                return;
+            }
+            #[cfg(not(feature = "points"))]
+            {
+                let _ = &args.paths;
+                eprintln!("--pull requires a build with --features points");
+                std::process::exit(1);
+            }
         }
         if let Some(src) = &args.misses_merge {
             run_misses_merge(src, &args.paths);
@@ -15816,6 +15973,10 @@ fn main() {
     }
     if args.misses_merge.is_some() {
         eprintln!("--merge requires --misses (cargo refine misses --merge <file|->)");
+        std::process::exit(2);
+    }
+    if args.misses_push || args.misses_pull {
+        eprintln!("--push/--pull require --misses (cargo refine misses --push | --pull)");
         std::process::exit(2);
     }
 
@@ -23823,6 +23984,14 @@ mod verb_parse_tests {
         let a = parse(&["misses", "--export", "b", "--merge", "c"]);
         assert!(a.misses);
         assert!(a.sync_export.is_some() && a.misses_merge.is_some());
+        // The network modes: --push/--pull set their flags under the verb.
+        let a = parse(&["misses", "--push"]);
+        assert!(a.misses && a.misses_push && !a.misses_pull);
+        let a = parse(&["misses", "--pull"]);
+        assert!(a.misses && a.misses_pull && !a.misses_push);
+        // Both network modes at once is parseable — the dispatch refuses.
+        let a = parse(&["misses", "--push", "--pull"]);
+        assert!(a.misses_push && a.misses_pull);
         // (`--export` WITHOUT the sync command or the misses verb is refused
         // by the post-parse combination law INSIDE parse_args_from — the
         // incumbent exit-2 gate, now misses-aware; an in-process assert on

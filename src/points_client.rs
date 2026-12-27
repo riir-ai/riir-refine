@@ -27,7 +27,7 @@ use riir_ledger::FORMAT_VERSION;
 use riir_ledger::dto::{
     BalanceResponse, ContributeRequest, ContributeResponse, ContributeRuleOutcome,
     CoverageResponse, ErrorEnvelope, InfoResponse, JoinRequest, JoinResponse, LeaveRequest,
-    LeaveResponse, RankResponse,
+    LeaveResponse, MissesPushResponse, RankResponse,
 };
 
 /// The operator override env for the points service base URL.
@@ -74,6 +74,10 @@ pub const SIG_HEADER: &str = "X-Points-Signature";
 
 /// The contribute path (issue 204 — the contribution feed).
 pub const CONTRIBUTE_PATH: &str = "/points/contribute";
+
+/// The misses-exchange path (riir-refine issue 312 T2 — the cross-rig
+/// UNFIXED-queue exchange's service lane, dapps issue 179).
+pub const MISSES_PATH: &str = "/points/misses";
 
 /// The rule-outcome axis the client sends (issue 204): one entry per
 /// rule with its landed/declined counts. The client folds + sorts by
@@ -467,6 +471,64 @@ impl<'a> PointsClient<'a> {
             .transport
             .request("POST", &url, Some(&body), &header_refs);
         self.classify(answered)
+    }
+
+    /// POST /points/misses — the cross-rig UNFIXED-queue exchange's push
+    /// half (riir-refine issue 312 T2; dapps 179). The body is the
+    /// client's own `misses --export` bundle VERBATIM (the raw JSONL —
+    /// never re-encoded), and the signature covers the raw bytes (the
+    /// server's `misses_sig_gate` law). Auth is the join/contribute
+    /// ladder: a LIVE key with an ACTIVE binding — a never-logged-in rig
+    /// reads `key_not_live`, a logged-out one `not_joined`, both typed.
+    ///
+    /// # Errors
+    /// [`PointsError`] — typed; the CLI renders the line.
+    pub fn misses_push(
+        &self,
+        signing: &ed25519_dalek::SigningKey,
+        bundle: &str,
+    ) -> Result<MissesPushResponse, PointsError> {
+        let headers = Self::signature_headers(signing, bundle.as_bytes());
+        let header_refs: Vec<(&str, &str)> =
+            headers.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        let url = format!("{}{MISSES_PATH}", self.base);
+        let answered = self
+            .transport
+            .request("POST", &url, Some(bundle), &header_refs);
+        self.classify(answered)
+    }
+
+    /// GET /points/misses — the merged fleet set as the SAME bundle
+    /// shape; the signature covers the literal `misses` (the rank
+    /// literal-signature pattern). Returns the RAW body text — the CLI
+    /// pipes it straight into `misses_sync::merge_bundle`, never a DTO
+    /// decode of authored content.
+    ///
+    /// # Errors
+    /// [`PointsError`] — typed; a non-2xx tries the `ErrorEnvelope`.
+    pub fn misses_pull_raw(
+        &self,
+        signing: &ed25519_dalek::SigningKey,
+    ) -> Result<String, PointsError> {
+        let headers = Self::signature_headers(signing, b"misses");
+        let header_refs: Vec<(&str, &str)> =
+            headers.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        let url = format!("{}{MISSES_PATH}", self.base);
+        let answered = self.transport.request("GET", &url, None, &header_refs);
+        // The net-pin refusal outranks everything — no dial happens.
+        if let Some(reason) = &self.pin_refusal {
+            return Err(PointsError::ServiceNotLive(reason.clone()));
+        }
+        let (status, body) = answered.map_err(PointsError::ServiceNotLive)?;
+        if (200..300).contains(&status) {
+            return Ok(body);
+        }
+        if let Ok(env) = serde_json::from_str::<ErrorEnvelope>(&body) {
+            if !env.code.is_empty() {
+                return Err(PointsError::Server(env));
+            }
+        }
+        Err(PointsError::ServiceNotLive(format!("HTTP {status}")))
     }
 
     /// GET /points/balance — the caller's own balance (joined identity
