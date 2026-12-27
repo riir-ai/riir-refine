@@ -1,6 +1,7 @@
 # 311 — the blueprint dual-arm census is structurally stalled: zero armed-arm rows in 260 recorded campaigns — the instrument arm was never turned on anywhere
 
-**Status:** OPEN — filed 2026-12-27 (zed-5d15e7eb@m3, the riir-refine idle housekeeping queue-sweep lane) from the issue 232 gate-state re-read. Unclaimed.
+**Status:** OPEN — filed 2026-12-27 (zed-5d15e7eb@m3, the riir-refine idle housekeeping queue-sweep lane) from the issue 232 gate-state re-read.
+**Claimed:** zed-70ea92ba@m3, 1798382980, expires 2026-12-29T14:49:40Z
 
 ## The census (2026-12-27 14:3xZ, all-repo blueprint_history.jsonl sweep, 31 stores incl. `~/.refine` + 30 sibling checkouts)
 
