@@ -4,6 +4,11 @@ The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
 
+[Plan 624](../../.plans/624_manual_float_checks_mining.md) keeps unrestricted
+`manual_is_finite` and `manual_is_infinite` edits review-only. The first can reject NaN
+where the original accepts it. The second can lose the receiver type and fail with E0689.
+[Research 628](../../.research/628_manual_float_checks.md) reproduces both on f32 and f64.
+
 [Plan 623](../../.plans/623_implicit_saturating_sub_mining.md) keeps `implicit_saturating_sub`
 review-only. The edit fails to compile when the integer type is inferred later, and drops a
 read through a custom `Deref` or `Index`. [Research 627](../../.research/627_implicit_saturating_sub.md)

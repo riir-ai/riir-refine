@@ -1,3 +1,5 @@
+> **SCREENED 2026-12-27** — [Plan 624](../.plans/624_manual_float_checks_mining.md), claim `a4db394a`. [Research 628](../.research/628_manual_float_checks.md) keeps unrestricted `manual_is_finite` and `manual_is_infinite` rewrites review-only after NaN and E0689 failures on both widths.
+
 > **SCREENED 2026-12-27** — Plan 623, claim `810a70c5`. [Research 627](../.research/627_implicit_saturating_sub.md) excludes unrestricted `implicit_saturating_sub` edits: they can fail to compile (E0689) or drop an operand read.
 
 > **SCREENED 2026-12-27** — Plan 622, claim `0d74ad8f`. [Research 626](../.research/626_manual_is_ascii_check.md) excludes unrestricted `manual_is_ascii_check` edits due to trait dispatch.
