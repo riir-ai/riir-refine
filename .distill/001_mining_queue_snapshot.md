@@ -1,4 +1,4 @@
-> **SCREENING** — [Plan 620](../.plans/620_manual_saturating_arithmetic_mining.md) covers manual_saturating_arithmetic.
+> **SCREENED 2026-12-27** — [Plan 620](../.plans/620_manual_saturating_arithmetic_mining.md), claim `d801147b`. [Research 624](../.research/624_manual_saturating_arithmetic.md) found a custom max_value changed 42 to 255 under `manual_saturating_arithmetic`. Review only.
 
 > **SCREENED 2026-12-27** — [Plan 619](../.plans/619_manual_is_power_of_two_mining.md) closed, claim `4ef56284`. [Research 623](../.research/623_manual_is_power_of_two.md) found zero and evaluation-count changes in `manual_is_power_of_two`. Review only.
 

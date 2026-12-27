@@ -4,6 +4,11 @@ The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
 
+[Plan 620](../../.plans/620_manual_saturating_arithmetic_mining.md) excluded unrestricted
+`manual_saturating_arithmetic` edits. A custom `max_value()` changed 42 to 255
+after a machine-applicable suggestion. [Research 624](../../.research/624_manual_saturating_arithmetic.md)
+includes the reproducer and exhaustive byte controls.
+
 [Plan 619](../../.plans/619_manual_is_power_of_two_mining.md) excluded unrestricted
 `manual_is_power_of_two` edits. An unguarded mask changes behavior at zero
 and repeated calls can lose side effects. [Research 623](../../.research/623_manual_is_power_of_two.md)
