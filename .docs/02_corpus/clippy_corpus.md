@@ -4,6 +4,10 @@ The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
 
+[Plan 621](../../.plans/621_manual_abs_diff_mining.md) keeps unrestricted
+`manual_abs_diff` edits review-only. [Research 625](../../.research/625_manual_abs_diff.md)
+shows how the edit removes checked subtraction panics and skips a custom dereference.
+
 [Plan 620](../../.plans/620_manual_saturating_arithmetic_mining.md) excluded unrestricted
 `manual_saturating_arithmetic` edits. A custom `max_value()` changed 42 to 255
 after a machine-applicable suggestion. [Research 624](../../.research/624_manual_saturating_arithmetic.md)
