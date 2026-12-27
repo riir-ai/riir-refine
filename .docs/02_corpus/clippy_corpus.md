@@ -4,6 +4,10 @@ The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
 
+[Plan 617](../../.research/621_manual_ilog2.md) excluded unrestricted
+`manual_ilog2`. For a zero `u8` with overflow checks off, `7 - x.leading_zeros()`
+returns `u32::MAX` and the suggested `x.ilog2()` panics.
+
 [Batch 620](../../.research/615_manual_rotate.md) found that the
 `manual_rotate` suggestion changes signed shifts. For `x = i8::MIN`,
 `(x << 1) | (x >> 7)` gives -1 and `x.rotate_left(1)` gives 1.
