@@ -8949,6 +8949,21 @@ USAGE:
                     build ships latent_retrieval; without it the order
                     degenerates to id-sorted. `--limit <N>` caps the table
                     rows of EACH section. Read-only standalone mode.
+    --export <f|-> With `--misses`: bundle THIS repo's UNFIXED queue
+                    (`.refine/misses/`, every intake lane) into one JSONL
+                    file (or stdout with `-`) so another rig can merge it —
+                    the cross-rig exchange for findings no rule fixed yet
+                    (`sync` carries APPLIED fixes; this carries the rest).
+                    Digest-pinned rows; no network lane involved.
+    --merge <f|->  With `--misses`: merge a misses bundle (another rig's
+                    exported queue) into THIS repo's `.refine/misses/`.
+                    Digest + path verified before anything writes (tampered
+                    or escaping bundle refuses whole); idempotent re-merge;
+                    a same-name-different-bytes conflict is counted, never
+                    overwritten (the local row is the incumbent). Read a
+                    remote rig straight over ssh:
+                    `ssh rig 'cd repo && cargo refine misses --export -' \
+                     | cargo refine misses --merge -`.
     --report       With `--misses`: print the conversion ledger instead of
                     the queue (Plan 091 T1.3) — conversion-per-authored-rule
                     split by authoring era (the FIFO baseline the WIRED
@@ -9355,6 +9370,11 @@ struct Args {
     /// `--report` with `--misses`: print the conversion ledger (Plan 091
     /// T1.3) instead of the queue.
     misses_report: bool,
+    /// `--merge <file|-`>` with `--misses`: merge a misses bundle (another
+    /// rig's exported `.refine/misses/` queue rows) into THIS repo's queue
+    /// tree. Digest + path verified before anything writes; conflicts are
+    /// counted, never overwritten. Standalone WRITE mode.
+    misses_merge: Option<PathBuf>,
     /// `--recompute-elo` (Issue 039 T2): batch PL→Elo (standard-update
     /// canonical replay) over the trajectory store — backfills/writes the
     /// final rule + span ratings onto every row. Standalone WRITE mode
@@ -9859,6 +9879,7 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
         misses: false,
         misses_limit: None,
         misses_report: false,
+        misses_merge: None,
         recompute_elo: false,
         collapse_report: false,
         command: None,
@@ -10197,6 +10218,19 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
             "--propose-reversal" => args.propose_reversal = true,
             "--misses" => args.misses = true,
             "--report" => args.misses_report = true,
+            "--merge" => {
+                let Some(value) = it.next() else {
+                    eprintln!(
+                        "--merge requires a value (a misses-bundle file path, or - for stdin)"
+                    );
+                    usage();
+                };
+                if args.misses_merge.is_some() {
+                    eprintln!("--merge given twice");
+                    usage();
+                }
+                args.misses_merge = Some(PathBuf::from(value));
+            }
             "--limit" => {
                 let Some(value) = it.next() else {
                     eprintln!("--limit requires a value");
@@ -11392,8 +11426,11 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
         eprintln!("--url requires `config set` (or `config adopt-state` as its oracle override)");
         usage();
     }
-    if args.sync_export.is_some() && args.command != Some(KatCommand::Sync) {
-        eprintln!("--export requires the `sync` command (cargo refine sync --export <file|->)");
+    if args.sync_export.is_some() && args.command != Some(KatCommand::Sync) && !args.misses {
+        eprintln!(
+            "--export requires the `sync` command or the `misses` verb \
+             (cargo refine sync --export <file|-> | cargo refine misses --export <file>)"
+        );
         usage();
     }
     // riir-dapps Plan 050 S1.11: the corpus-PR flag validation (the
@@ -12035,6 +12072,55 @@ fn print_suggestion(
 /// Outcomes come from the trajectory store (`latent_retrieval` builds) or
 /// the JSON envelope fallback, so the report works in every build.
 /// `limit` caps the rendered TABLE rows of each section (the `--limit` flag).
+/// `cargo refine misses --export <file|->` — bundle this repo's UNFIXED
+/// authoring queue (`.refine/misses/`, every intake lane) so another rig
+/// can merge it. Local file-plane exchange; no network lane involved.
+fn run_misses_export(out: &Path, paths: &[PathBuf]) {
+    let root = resolve_heal_root(paths);
+    match riir_refine::misses_sync::export_bundle(&root, out) {
+        Ok(summary) => {
+            if out != Path::new("-") {
+                println!(
+                    "misses bundle: {} — {} file(s), {} bytes of queue rows \
+                     (merge on another rig: `cargo refine misses --merge <file>`)",
+                    out.display(),
+                    summary.files,
+                    summary.total_bytes
+                );
+            }
+        }
+        Err(e) => {
+            eprintln!("misses export failed: {e}");
+            std::process::exit(2);
+        }
+    }
+}
+
+/// `cargo refine misses --merge <file|->` — merge a misses bundle (another
+/// rig's unfixed authoring queue) into THIS repo's `.refine/misses/` tree.
+/// Digest + path law enforced by [`riir_refine::misses_sync::merge_bundle`]:
+/// a tampered or escaping bundle refuses whole; conflicts count, never
+/// overwrite. Idempotent — re-merging a seen bundle is a no-op.
+fn run_misses_merge(src: &Path, paths: &[PathBuf]) {
+    let root = resolve_heal_root(paths);
+    match riir_refine::misses_sync::merge_bundle(&root, src) {
+        Ok(summary) => {
+            println!(
+                "misses merge: {} merged, {} already present, {} conflict(s) \
+                 (conflicts are counted, never overwritten — the local row is the incumbent)",
+                summary.merged, summary.already_present, summary.conflicts
+            );
+            if summary.merged > 0 {
+                println!("  see them: cargo refine misses");
+            }
+        }
+        Err(e) => {
+            eprintln!("misses merge refused: {e}");
+            std::process::exit(2);
+        }
+    }
+}
+
 fn run_misses_queue(limit: Option<usize>, paths: &[PathBuf]) {
     let root = resolve_heal_root(paths);
     let outcomes = load_rule_outcomes(&root);
@@ -15037,6 +15123,10 @@ fn main() {
     // dial; riir-kat/client rides the points feature). Whether a NEWER
     // epoch exists is the lease-refresh question — issue 203's migration;
     // until it lands the line is honest about what is known locally.
+    // The misses exchange's `-` modes are JSONL pipes too (export to a
+    // downstream `--merge -`, possibly over ssh) — same suppression class
+    // as the --dump-* surfaces.
+    let misses_pipe = args.misses && (args.sync_export.is_some() || args.misses_merge.is_some());
     #[cfg(feature = "points")]
     // `--version` prints its own line 0 (build_stamp) — skip the duplicate.
     // The --dump-* surfaces are JSONL pipes: the identity header would be
@@ -15046,6 +15136,7 @@ fn main() {
         && !args.version
         && !args.dump_trajectories
         && !args.dump_evidence
+        && !misses_pipe
     {
         let corpus_part = {
             let store =
@@ -15066,6 +15157,7 @@ fn main() {
         && !args.version
         && !args.dump_trajectories
         && !args.dump_evidence
+        && !misses_pipe
     {
         println!("cargo-refine {}", env!("CARGO_PKG_VERSION"));
     }
@@ -15691,6 +15783,20 @@ fn main() {
             eprintln!("--misses is a standalone read-only mode");
             std::process::exit(2);
         }
+        let exchange_modes =
+            usize::from(args.sync_export.is_some()) + usize::from(args.misses_merge.is_some());
+        if exchange_modes > 1 {
+            eprintln!("--export and --merge are one mode each — give one, not both");
+            std::process::exit(2);
+        }
+        if let Some(src) = &args.misses_merge {
+            run_misses_merge(src, &args.paths);
+            return;
+        }
+        if let Some(out) = &args.sync_export {
+            run_misses_export(out, &args.paths);
+            return;
+        }
         if args.misses_report {
             #[cfg(feature = "rustc_errors")]
             run_conversion_report();
@@ -15706,6 +15812,10 @@ fn main() {
     }
     if args.misses_report {
         eprintln!("--report requires --misses");
+        std::process::exit(2);
+    }
+    if args.misses_merge.is_some() {
+        eprintln!("--merge requires --misses (cargo refine misses --merge <file|->)");
         std::process::exit(2);
     }
 
@@ -23675,6 +23785,48 @@ mod verb_parse_tests {
                 assert!(!by_verb.bare_default, "{verb} must break the bare posture");
             }
         }
+    }
+
+    #[test]
+    fn misses_exchange_flags_parse_and_stay_standalone() {
+        // `--export` under the misses verb rides the sync flag field (one
+        // parser arm, two consumers — the combination law lives in the
+        // post-parse validation, which now admits sync|misses only).
+        let a = parse(&["misses", "--export", "bundle.jsonl"]);
+        assert!(a.misses);
+        assert_eq!(
+            a.sync_export,
+            Some(std::path::PathBuf::from("bundle.jsonl"))
+        );
+        // A flag form beside the verb form too.
+        let a = parse(&["--misses", "--export", "bundle.jsonl"]);
+        assert!(a.misses);
+        assert_eq!(
+            a.sync_export,
+            Some(std::path::PathBuf::from("bundle.jsonl"))
+        );
+        // Paths still win their positions: the bundle value is consumed,
+        // a trailing repo path is a path.
+        let a = parse(&["misses", "--export", "bundle.jsonl", "../other-repo"]);
+        assert_eq!(
+            a.paths
+                .iter()
+                .map(|p| p.display().to_string())
+                .collect::<Vec<_>>(),
+            vec!["../other-repo"]
+        );
+        // `--merge` sets its own field.
+        let a = parse(&["misses", "--merge", "-"]);
+        assert!(a.misses);
+        assert_eq!(a.misses_merge, Some(std::path::PathBuf::from("-")));
+        // Both at once is parseable — the dispatch refuses the combination.
+        let a = parse(&["misses", "--export", "b", "--merge", "c"]);
+        assert!(a.misses);
+        assert!(a.sync_export.is_some() && a.misses_merge.is_some());
+        // (`--export` WITHOUT the sync command or the misses verb is refused
+        // by the post-parse combination law INSIDE parse_args_from — the
+        // incumbent exit-2 gate, now misses-aware; an in-process assert on
+        // it would exit the harness, so its proof is the e2e posture.)
     }
 
     #[test]

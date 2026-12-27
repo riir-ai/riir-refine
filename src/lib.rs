@@ -983,7 +983,12 @@ pub mod corpus_delta;
 // law); the substrate stays opt-in pending a real-corpus GOAT cell.
 #[cfg(feature = "coverage_gap_event")]
 pub mod corpus_gap;
+
 pub mod downstream_hint;
+/// The misses-bundle exchange — cross-rig sync for the UNFIXED authoring
+/// queues. Ungated: every build can export/merge (the fleet law — a rig
+/// without a domain feature can still move another rig's queue rows).
+pub mod misses_sync;
 pub mod scope_hint;
 
 // The KAT run footer (2026-09-13 redesign): the glanceable 3-line billing
