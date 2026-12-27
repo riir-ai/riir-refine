@@ -1,6 +1,6 @@
 # Research 616 — Forge v0.2.4 delta distill verdict
 
-**Status:** DISTILLED — Batch 621 LANDED 2026-12-26 (4 rules + faces deferred; claim `83260ab9f`; fixtures b621 5/5; gates green)
+**Status:** DISTILLED — Batch 621 LANDED 2026-12-26 (4 rules + faces deferred; claim `83260ab9f`; fixtures b621 5/5; gates green); the deferred faces LANDED 2026-12-27 as the count-neutral completion pass (F1-F6, the R4 fold, the ± R6/R7 faces, the #1509 bijection — hosts entries_149/150/162/171/210/214/215/93 + sec 03/04/05; count-neutral, floors 31/0 held).
 
 ## Verdict
 

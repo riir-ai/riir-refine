@@ -1,6 +1,6 @@
 # Plan 612 — Forge v0.2.4 delta batch (nominal Batch 621)
 
-**Status:** LANDED 2026-12-26 — Batch 621 (claim `83260ab9f` zed-5d15e7eb@m3 exp 2026-12-28T16:15Z; 4 rules + faces deferred to the next count-neutral pass per the landing split; the landing commit is the record)
+**Status:** LANDED 2026-12-26 — Batch 621 (claim `83260ab9f` zed-5d15e7eb@m3 exp 2026-12-28T16:15Z; 4 rules at the landing commit `9c085cf35`; the deferred FACES LANDED 2026-12-27 as the count-neutral completion pass — F1-F6 + the R4 fold + R6/R7 ± faces + the #1509 bijection, 11 insertions over 11 host files, count web unchanged, corpus 4305 green, floors 31/0 HELD)
 
 Source: 0xtlt/forge v0.2.3 (`1a743bd2`) → v0.2.4 (commit pin `8df6d5b6ec4eaeced5cf2ca24384caf62c3503e9`), MIT OR Apache-2.0. Forge mined four times prior (B489/491/603/617); this batch covers the post-`1a743bd2` window MINUS what B617 landed (#1775 → `entries_214::install-content-identity-only-for-path-independent-outputs` + the entries_171 linker-settings example). Candidate-pool row consumed by B617 — do not re-read its forge/huacnlee rows as open.
 
