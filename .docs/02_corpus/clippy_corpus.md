@@ -4,6 +4,10 @@ The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
 
+[Plan 618](../../.research/622_manual_rem_euclid.md) excluded unrestricted
+`manual_rem_euclid`. For signed bytes and positive moduli, the intermediate
+addition overflows on 4,032 of 32,512 pairs, changing the outcome.
+
 [Plan 617](../../.research/621_manual_ilog2.md) excluded unrestricted
 `manual_ilog2`. For a zero `u8` with overflow checks off, `7 - x.leading_zeros()`
 returns `u32::MAX` and the suggested `x.ilog2()` panics.
