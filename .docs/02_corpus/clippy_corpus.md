@@ -4,6 +4,11 @@ The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
 
+[Plan 623](../../.plans/623_implicit_saturating_sub_mining.md) keeps `implicit_saturating_sub`
+review-only. The edit fails to compile when the integer type is inferred later, and drops a
+read through a custom `Deref` or `Index`. [Research 627](../../.research/627_implicit_saturating_sub.md)
+has the probes.
+
 [Plan 622](../../.plans/622_manual_is_ascii_check_mining.md) keeps `manual_is_ascii_check` review-only. A local trait changed the accepted byte count from ten to zero in [Research 626](../../.research/626_manual_is_ascii_check.md).
 
 [Plan 621](../../.plans/621_manual_abs_diff_mining.md) keeps unrestricted
