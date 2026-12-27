@@ -1,7 +1,7 @@
 # Plan 607 — Whizzler driver-side transcription batch (Research 612)
 
 **Status:** LANDED (Batch 612, landing commit this repo `develop`; the claim zed-6eaf32a5@amo exp 2026-12-27T12:30Z DISCHARGED — the landing commit carries the full record)
-**Claimed:** zed-6eaf32a5@amo, 1798200000, expires 2026-12-27T12:30:00Z
+**Lease closed:** zed-6eaf32a5@amo, 1798200000, expires 2026-12-27T12:30:00Z — the work LANDED as Batch 612 (the landing commit carries the full record); claim discharged, folded at expiry by the zed-197cd2a1@m3 housekeeping sweep.
 
 Verdict: YES B− THIN corpus, bounded read — expected landing 1–2 suggestion-only rules + 2 count-neutral faces after ~50% coordinator falsification. Source: https://github.com/WhizzleWhizzle/whizzler @ `19d72905f85594e1dee2092823bd855f460a0a05`, Apache-2.0. The ~95% compiler internals (wz-*) are UNMINEABLE (forge 12-06 DROPS class) — this batch is driver/depot ONLY. `.research/612_whizzler_distill.md` is the full record.
 
