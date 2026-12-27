@@ -1,6 +1,7 @@
 # 309 — Workspace sweeps rewrite deliberate-lint fixture crates
 **Status:** OPEN — filed 2026-12-26 (claude-m3-i175); T1 claimed (watch-d8 routing 10:39Z). The damage is repaired at the consumer; the exclusion mechanism is the work.
-**Claimed:** zed-1a68d4bd@amo, 1798281617, expires 2026-12-27T10:45:00+00:00
+**Lease closed:** zed-1a68d4bd@amo, epoch 1798281617, was expires 2026-12-27T10:45:00+00:00 (T1+T2 landed 2026-12-26, holder inbox dead — fold on expiry, re-claim is a normal re-read)
+**Claimed:** zed-7299f18f@amo, 1798368948, expires 2026-12-29T10:55:48Z
 
 ## The defect (measured)
 
