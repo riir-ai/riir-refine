@@ -70,3 +70,7 @@ compile in both profiles while changing the selected trait implementation.
 Keep these suggestions under manual review.
 
 [Research 568](../../.research/568_clippy_btree_projections.md) shows that both machine-applicable iter_kv_map projections preserved items but changed trait dispatch. Keep both review-only.
+
+[Slice byte counts](../../.research/630_manual_slice_size_calculation.md)
+need a method resolution check. On a double reference, Clippy’s edit
+changed 28 to 12 by skipping a trait implementation of `len`.
