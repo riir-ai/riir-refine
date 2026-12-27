@@ -1,6 +1,7 @@
 # 616 — permalloy mining batch (0xbyt4/permalloy)
 
-**Status:** STAGED UNCLAIMED — distill verdict recorded (`.research/620_permalloy_distill.md`, gate session `8e28c8d0-6c2b-410e-960e-9e6d1add4619` r1 REVISE folded per the reviewer's fold-condition). Claim per the standing 48h lease law.
+**Status:** STAGED — CLAIMED for authoring (Batch 623). Distill verdict recorded (`.research/620_permalloy_distill.md`, gate session `8e28c8d0-6c2b-410e-960e-9e6d1add4619` r1 REVISE folded per the reviewer's fold-condition).
+**Claimed:** zed-11827867@amo, 1798340472, expires 2026-12-29T03:15:00+00:00
 
 Source: https://github.com/0xbyt4/permalloy @ `1f271380469ae04d461389d03a1b9ee9104951c8` (MIT; fork of mote `e1a6e36` — the origin table in research 620 governs what is fresh vs inherited). Clone `.raw/permalloy` KEPT for this batch; rm at landing.
 
