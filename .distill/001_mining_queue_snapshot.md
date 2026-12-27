@@ -1,3 +1,5 @@
+> **SCREENING** — [Plan 620](../.plans/620_manual_saturating_arithmetic_mining.md) covers manual_saturating_arithmetic.
+
 > **SCREENED 2026-12-27** — [Plan 619](../.plans/619_manual_is_power_of_two_mining.md) closed, claim `4ef56284`. [Research 623](../.research/623_manual_is_power_of_two.md) found zero and evaluation-count changes in `manual_is_power_of_two`. Review only.
 
 > **SCREENED 2026-12-27** — [Plan 618](../.plans/618_manual_rem_euclid_mining.md), claim `bee9614a` closed. [Research 622](../.research/622_manual_rem_euclid.md) excludes unrestricted manual_rem_euclid because the intermediate sum can overflow. Corpus unchanged.
