@@ -106,7 +106,15 @@ fn t5_control_scanner_structure_on_in_tree_files() {
         // deliberately — the docs sweep had synced everything but this
         // file; stages 2 + stanzas 18 re-verified unchanged, only the tag
         // moved. The pin had been red since 10-29 (issue 197).
-        ("deploy", 2, 18, "rust:1.99.0-alpine"),
+        // stanzas 18 -> 20 on 2026-12-28: riir-chain i190 (`0b0f3f70`,
+        // the deploy node builds chain_settle_programs — two ARG legs +
+        // the settle build) and i191 (`0adcd3e6`, the durable-build leg:
+        // CHAIN_DURABILITY_BUILD arg + cmake in the builder apk line)
+        // grew the builder; stages 2 + base re-verified unchanged,
+        // re-measured `grep -cE '^[A-Za-z]+ '` = 20 at HEAD. The pin had
+        // been red since the i190/i191 landings (found by the plan-608
+        // guard, bmo attempt 11 — the missed-literal class again).
+        ("deploy", 2, 20, "rust:1.99.0-alpine"),
         // 9 -> 11 on 2026-08-28: riir-chain ADOPTED the healer's fixes
         // (Plan 030 T1.6), adding the `SHELL` pipefail stanza and a
         // runtime-stage `USER`. Re-verified with `grep -cE '^[A-Za-z]+ '`.
