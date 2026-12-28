@@ -2930,6 +2930,10 @@ fn run_points_join() {
     // `identity_taken` for weeks). The fallback survives ONLY for
     // ServiceNotLive — the service genuinely unreachable — where the
     // local halves standing IS the truth.
+    let transport = riir_refine::points_client::UreqPointsTransport::new(
+        riir_refine::points_client::POINTS_TIMEOUT_SECS,
+    );
+    let client = riir_refine::points_client::PointsClient::new(&transport);
     match client.join(&signing, &client_uuid, &identity.login, identity.numeric_id) {
         Ok(response) => {
             println!(
