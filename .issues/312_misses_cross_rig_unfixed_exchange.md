@@ -3,7 +3,6 @@
 **Status:** LANDED this commit (feature + gates + docs, 2026-12-27); T2/T3 parked follow-ups below
 
 **Lease closed:** amo-idle-hygiene@amo, 1798490760, was expires 2026-12-31T20:46:00Z — T3's amo+bmo legs executed same session (the record below); the 4090 leg left routed to the 4090 lane, m3 takes no jobs. The issue's remaining rows: NONE agent-side — T2/T2b/T2c DONE, T3 executed on the two mac runners; the file is a complete record (candidates for the noise-rule close at the next hygiene pass, with the standing watch on future rig legs riding each box's bin-refresh).
-**Claimed:** amo-idle-hygiene@amo, 1798490760, expires 2026-12-31T20:46:00Z
 (scope: T3 the fleet sweep runner — amo leg first: bin-age check + release rebuild (Batch 626a landed 2026-12-29; the bin-age law makes the rebuild due regardless), then `misses --push`/`--pull` on amo; bmo leg via the bridge next; 4090 leg routed separately if its Windows binary lane is live)
 **Lease closed:** zed-m3-misses-sync@m3, 1798384385, expires 2026-12-29T00:00Z (work landed same session)
 

@@ -11,20 +11,23 @@
 //! Arms:
 //! - f628_r1 (surface-crossing-groups-asymptotic-decider): the SADDLE
 //!   PARITY arm (the determinant sign flips the connectivity), the
-//!   DETERMINISM arm (union-by-min-root: face order never changes the
-//!   groups), the PATCH-SEPARATION arm (unjoined crossings stay distinct),
-//!   and the SEAM arm (a shared ambiguous face resolved with the same
-//!   canonical orientation from both sides groups identically).
+//!   DETERMINISM arm (union-by-min-root: the faces reversed order never
+//!   changes the groups), the PATCH-SEPARATION arm (unjoined crossings
+//!   stay distinct), and the SEAM arm (two cells sharing an ambiguous
+//!   face — the lower cell's z=1 face vs the upper cell's z=0 face — read
+//!   the same four physical corners through each side's canonical
+//!   orientation and resolve to the same PHYSICAL edge pairing).
 //! - f628_r3 (bounded-weathering-cap-preserves-radial-bracket): the CAP
 //!   arm (stacked layers stop at the severity cap), the NORMALIZATION
 //!   arm (erosion reads 1.0 at the gentle cap), the STRIP arm (fresh
 //!   abrasion halves patina + clamps coatings), and the SEVERITY-WIDEN
 //!   arm (the cap moves 0.28 → 0.45 with severity).
 //! - f628_r4 (cell-width-floor-negative-features): the FLOOR-BINDS arm
-//!   (an authored-narrow crack's width floors at 0.8h), the FLOOR-PASS
-//!   arm (a wide crack is untouched), and the SHALLOW-END arm (the run
-//!   term trades depth for width toward the tip — the floor never binds
-//!   a shrinking feature twice).
+//!   (an authored-narrow crack's width floors at 0.8 of the GRID CELL
+//!   EDGE), the FLOOR-PASS arm (a wide crack is untouched), and the
+//!   GRID-vs-DEPTH arm (the floor's model carries no depth term; the
+//!   same shape carves differently on two grids — the correction of
+//!   record, verdict ec8208ce r1).
 
 // ─────────────────────────────────────────────────────────────
 // f628_r1 — the crossing groups + asymptotic decider
@@ -46,14 +49,18 @@ fn group_root(roots: &[usize; 12], mut e: usize) -> usize {
     e
 }
 
-fn crossing_groups(values: &[f32; 8], crossings: &[Option<usize>; 12]) -> [usize; 12] {
+fn crossing_groups_ordered(
+    values: &[f32; 8],
+    crossings: &[Option<usize>; 12],
+    faces: &[([usize; 4], [usize; 4])],
+) -> [usize; 12] {
     let mut parents = std::array::from_fn(|i| i);
     let mut join = |a: usize, b: usize| {
         let a = group_root(&parents, a);
         let b = group_root(&parents, b);
         parents[b.max(a)] = b.min(a);
     };
-    for (corners, edges) in CUBE_FACES {
+    for &(corners, edges) in faces {
         let mut present = [0usize; 4];
         let mut count = 0;
         for edge in edges {
@@ -79,6 +86,10 @@ fn crossing_groups(values: &[f32; 8], crossings: &[Option<usize>; 12]) -> [usize
     std::array::from_fn(|edge| group_root(&parents, edge))
 }
 
+fn crossing_groups(values: &[f32; 8], crossings: &[Option<usize>; 12]) -> [usize; 12] {
+    crossing_groups_ordered(values, crossings, &CUBE_FACES)
+}
+
 #[test]
 fn f628_r1_saddle_parity_follows_the_determinant() {
     // one ambiguous face, four crossings, two parities: flipping ONE
@@ -102,19 +113,29 @@ fn f628_r1_saddle_parity_follows_the_determinant() {
 
 #[test]
 fn f628_r1_union_order_never_changes_the_groups() {
-    // determinism: the same crossings resolved over the faces in reversed
-    // order must produce the SAME groups (union-by-min-root)
-    let crossings: [Option<usize>; 12] =
-        std::array::from_fn(|e| e % 2 == 0).map(|b| b.then_some(0));
-    let _ = crossings; // the model above joins via CUBE_FACES order; assert
-    // the min-root property directly: joining (a, b) in either order
-    let mut a_first = [0usize; 12];
-    let (x, y) = (3usize, 9usize);
-    a_first[x.max(y)] = x.min(y); // join(x, y) then root
-    let mut b_first = [0usize; 12];
-    b_first[y.max(x)] = y.min(x); // join(y, x) then root
-    assert_eq!(a_first[x.max(y)], b_first[y.max(x)]);
-    assert_eq!(group_root(&a_first, x), group_root(&b_first, x));
+    // determinism: the same crossings resolved over the faces in REVERSED
+    // order produce the SAME groups — the partition is the transitive
+    // closure of the joins (order-free) and union-by-min-root makes every
+    // component's root its minimum (order-free)
+    let mut crossings: [Option<usize>; 12] = std::array::from_fn(|_| None);
+    // a saddle face (0,5,1,4) + a two-crossing face sharing edge 0
+    for e in [0usize, 5, 1, 4, 9] {
+        crossings[e] = Some(e);
+    }
+    // face 0 corners [0,1,3,2]: det = 2*1 - 1*1 = 1 > 0
+    let values = [2.0_f32, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0];
+    let mut reversed = CUBE_FACES;
+    reversed.reverse();
+    let forward = crossing_groups_ordered(&values, &crossings, &CUBE_FACES);
+    let backward = crossing_groups_ordered(&values, &crossings, &reversed);
+    assert_eq!(forward, backward, "face order never changes the groups");
+    // the partition itself: {0,5,9} root 0, {1,4} root 1, untouched identity
+    assert_eq!(forward[0], 0);
+    assert_eq!(forward[5], 0);
+    assert_eq!(forward[9], 0);
+    assert_eq!(forward[1], 1);
+    assert_eq!(forward[4], 1);
+    assert_eq!(forward[3], 3);
 }
 
 #[test]
@@ -128,16 +149,53 @@ fn f628_r1_unjoined_crossings_stay_distinct() {
 
 #[test]
 fn f628_r1_shared_face_groups_identically_from_both_tiles() {
-    // the seam law: the SAME ambiguous face seen from either tile (the
-    // canonical orientation shared) must resolve to the same groups
-    let crossings: [Option<usize>; 12] = std::array::from_fn(|e| e < 4).map(|b| b.then_some(0));
-    let values = [1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0];
-    let from_a = crossing_groups(&values, &crossings);
-    let from_b = crossing_groups(&values, &crossings); // the same canonical form
-    assert_eq!(
-        from_a, from_b,
-        "the shared orientation gives identical groups"
-    );
+    // the seam law: two cells sharing an ambiguous face — the z=1 face of
+    // the LOWER cell (face 1, corners [4,5,7,6], edges [2,7,3,6]) and the
+    // z=0 face of the UPPER cell (face 0, corners [0,1,3,2], edges
+    // [0,5,1,4]) — read the SAME four physical corners through each side's
+    // canonical orientation, so both sides compute the same determinant
+    // and the same PHYSICAL edge pairing (the group ids differ: each cell
+    // numbers its own edges; the physical mapping is A2=B0, A7=B5,
+    // A3=B1, A6=B4)
+    for shared in [[2.0_f32, 1.0, 1.0, 1.0], [-2.0_f32, 1.0, 1.0, 1.0]] {
+        // canonical face order (a,b,c,d) = the shared tuple; det = a*c - b*d
+        let a_vals = [
+            9.0, 8.0, 7.0, 6.0, shared[0], shared[1], shared[3], shared[2],
+        ];
+        // A[4..8] in canonical order [4,5,7,6] = (shared[0..4])
+        let b_vals = [
+            shared[0], shared[1], shared[3], shared[2], 3.0, 2.0, 1.0, 0.0,
+        ];
+        // B's canonical face-0 order [0,1,3,2] reads the same tuple
+        let mut a_cross: [Option<usize>; 12] = std::array::from_fn(|_| None);
+        for e in [2usize, 7, 3, 6] {
+            a_cross[e] = Some(e);
+        }
+        let mut b_cross: [Option<usize>; 12] = std::array::from_fn(|_| None);
+        for e in [0usize, 5, 1, 4] {
+            b_cross[e] = Some(e);
+        }
+        let ga = crossing_groups(&a_vals, &a_cross);
+        let gb = crossing_groups(&b_vals, &b_cross);
+        if shared[0] * shared[2] - shared[1] * shared[3] >= 0.0 {
+            // det > 0: the same physical pairing from both sides —
+            // A(2,7)+(3,6) is B(0,5)+(1,4)
+            assert_eq!(ga[2], ga[7]);
+            assert_eq!(ga[3], ga[6]);
+            assert_ne!(ga[2], ga[3]);
+            assert_eq!(gb[0], gb[5]);
+            assert_eq!(gb[1], gb[4]);
+            assert_ne!(gb[0], gb[1]);
+        } else {
+            // det < 0: A(6,2)+(7,3) is B(4,0)+(5,1)
+            assert_eq!(ga[6], ga[2]);
+            assert_eq!(ga[7], ga[3]);
+            assert_ne!(ga[6], ga[7]);
+            assert_eq!(gb[4], gb[0]);
+            assert_eq!(gb[5], gb[1]);
+            assert_ne!(gb[4], gb[5]);
+        }
+    }
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -215,51 +273,54 @@ fn f628_r3_severity_widens_the_cap_and_abrasion_strips() {
 }
 
 // ─────────────────────────────────────────────────────────────
-// f628_r4 — the cell-width floor
+// f628_r4 — the cell-width floor (0.8 of the GRID CELL EDGE, Grid::h —
+// the correction of record, verdict ec8208ce r1: never the depth)
 // ─────────────────────────────────────────────────────────────
 
-struct Crack {
-    depth: f32,
-    open: f32,
-}
-
-fn carve_floored(crack: &Crack, wide: f32, narrow: f32) -> f32 {
-    let w = (crack.open * wide * narrow).max(crack.depth * 0.8);
+fn carve_floored(grid_h: f32, open: f32, wide: f32, narrow: f32) -> f32 {
+    let w = (open * wide * narrow).max(grid_h * 0.8);
     -w
 }
 
 #[test]
 fn f628_r4_floor_binds_on_authored_narrow_cracks() {
-    let crack = Crack {
-        depth: 0.5,
-        open: 0.2,
-    };
-    let w = (crack.open * 1.0 * 1.0).max(crack.depth * 0.8);
-    assert_eq!(w, 0.4); // the floor 0.4 binds over the authored 0.2
-    let carve = carve_floored(&crack, 1.0, 1.0);
-    assert!((carve - -0.4).abs() < 1e-6);
+    // authored width 0.02 on a 0.1 m grid: the floor 0.08 binds — the
+    // crack becomes shallow-wide instead of deep-thin
+    let w = (0.02_f32).max(0.1_f32 * 0.8);
+    assert!((w - 0.08).abs() < 1e-6);
+    let carve = carve_floored(0.1, 0.02, 1.0, 1.0);
+    assert!((carve - -0.08).abs() < 1e-6);
 }
 
 #[test]
 fn f628_r4_floor_passes_on_wide_cracks() {
-    let crack = Crack {
-        depth: 0.2,
-        open: 1.0,
-    };
-    let w = (crack.open * 1.5 * 1.0).max(crack.depth * 0.8);
-    assert_eq!(w, 1.5); // the floor 0.16 does not bind
-    let carve = carve_floored(&crack, 1.5, 1.0);
-    assert!((carve - -1.5).abs() < 1e-6);
+    // authored width 0.5 on a 0.01 m grid: the floor 0.008 stays well
+    // under the authored shape
+    let w = (0.5_f32).max(0.01_f32 * 0.8);
+    assert!((w - 0.5).abs() < 1e-6);
+    let carve = carve_floored(0.01, 0.5, 1.0, 1.0);
+    assert!((carve - -0.5).abs() < 1e-6);
 }
 
 #[test]
-fn f628_r4_deep_crack_gets_shallow_not_thin() {
-    // the source's own resolution: toward the tip the run term fades the
-    // DEPTH, so the floor (0.8 of a shrinking depth) shrinks WITH it —
-    // the slit never thins below the resolvable band at its own depth
-    let depth_tip = 0.05_f32; // faded by the run term
-    let authored_width = 0.01_f32; // the naive sub-cell slit
-    let w = authored_width.max(depth_tip * 0.8);
-    assert!((w - 0.04).abs() < 1e-6); // the floor trades width for the faded depth
-    assert!(w > authored_width);
+fn f628_r4_floor_keys_on_the_grid_never_the_depth() {
+    // the R1 correction pinned (verdict ec8208ce r1): the floor keys on
+    // the GRID CELL EDGE (Grid::h), never the feature's depth — the
+    // model's signature carries no depth term at all (two cracks
+    // differing only in depth carve identically on one grid), and the
+    // same shape carves differently on two grids (grid-relative)
+    let authored = 0.05_f32;
+    let floor_coarse = 0.1_f32 * 0.8;
+    let floor_fine = 0.01_f32 * 0.8;
+    assert!(
+        authored < floor_coarse,
+        "the floor binds on the coarse grid"
+    );
+    assert!((carve_floored(0.1, authored, 1.0, 1.0) + floor_coarse).abs() < 1e-6);
+    assert!(authored > floor_fine, "the fine grid's floor never binds");
+    assert!((carve_floored(0.01, authored, 1.0, 1.0) + authored).abs() < 1e-6);
+    assert!(
+        floor_coarse - floor_fine > 0.01,
+        "the floor follows the cell edge"
+    );
 }

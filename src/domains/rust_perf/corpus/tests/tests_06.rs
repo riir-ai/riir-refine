@@ -9300,3 +9300,140 @@ fn batch625_pareto_benches() {
         }
     }
 }
+
+/// Batch 628 — the xirtus tranche-C geometry rules (`entries_219`) present,
+/// parse, carry the corrected-law notes, and the count-neutral halo face
+/// carries the verdict-ec8208ce-r1 corrections (verdict r1 REVISE items
+/// R1-R4 pinned so the wrong law cannot silently return).
+#[test]
+fn batch628_rules_present_and_parse() {
+    let corpus = build_perf_seed_corpus();
+    for (id, cat) in [
+        ("surface-crossing-groups-asymptotic-decider", "complexity"),
+        (
+            "bounded-weathering-cap-preserves-radial-bracket",
+            "arithmetic",
+        ),
+        ("cell-width-floor-negative-features", "layout"),
+    ] {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-628 rule '{id}' missing"));
+        assert_eq!(rule.category, cat, "batch-628 {id} category");
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(rule.bench_spec.is_none(), "{id} is NotBenchable-by-domain");
+    }
+    // the corrected law pins (verdict ec8208ce r1): the width floor is the
+    // GRID CELL EDGE, never the depth; the invented upper clamp is gone
+    let floor = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "cell-width-floor-negative-features")
+        .expect("the width-floor rule");
+    let notes = floor.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("Edge of a cell, metres."),
+        "the width floor must cite Grid::h's doc"
+    );
+    assert!(
+        notes.contains("h is the CELL EDGE, not the depth"),
+        "the correction-of-record line missing"
+    );
+    assert!(
+        notes.contains("invented '.min(cell * 1.2)' upper clamp"),
+        "the correction-of-record must name the invented clamp"
+    );
+    assert!(
+        !floor.fixed_code.contains(".min(cell * 1.2)"),
+        "the invented upper clamp must stay gone from the shipped code"
+    );
+    // the crossing-groups rule carries the union-by-min-root + tile-seam law
+    let saddle = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "surface-crossing-groups-asymptotic-decider")
+        .expect("the crossing-groups rule");
+    let notes = saddle.context_notes.as_deref().unwrap_or_default();
+    assert!(notes.contains("asymptotic decider"));
+    assert!(notes.contains("union-by-MIN-ROOT"));
+    assert!(notes.contains("Only the tile owning an edge emits its quad."));
+    // the halo face corrections on the batch-625 host rule: central
+    // differences, the joined_boundaries gate, no one-sided story
+    let host = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "state-diff-partial-rebake-returns-upload-rects")
+        .expect("the halo host rule");
+    let notes = host.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("CENTRAL differences"),
+        "the halo face must state the gradient is central differences"
+    );
+    assert!(
+        notes.contains("joined_boundaries"),
+        "the halo face must carry the joined_boundaries gate"
+    );
+    assert!(
+        !notes.contains("backward difference reads deeper"),
+        "the struck backward-difference story must stay gone"
+    );
+    assert!(
+        !notes.contains("one-sided per axis"),
+        "the struck one-sided-per-axis claim must stay gone"
+    );
+}
+
+/// Batch 628 R6 gate — the SHIPPED `fixed_code` strings themselves
+/// compile AND their embedded tests RUN (the fixtures are separate
+/// copies; the R2/R3 verdict defects lived only in the shipped strings,
+/// which a parse check cannot catch). Writes each rule's `fixed_code` to a
+/// pid-scoped temp file, `rustc --edition 2021 --test` it, run it.
+#[test]
+fn batch628_shipped_fixed_code_compiles_and_runs() {
+    let corpus = build_perf_seed_corpus();
+    let ids = [
+        "surface-crossing-groups-asymptotic-decider",
+        "bounded-weathering-cap-preserves-radial-bracket",
+        "cell-width-floor-negative-features",
+    ];
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".to_string());
+    for id in ids {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-628 rule '{id}' missing"));
+        let stem = id.replace('-', "_");
+        let src =
+            std::env::temp_dir().join(format!("b628_shipped_{stem}_{}.rs", std::process::id()));
+        let bin =
+            std::env::temp_dir().join(format!("b628_shipped_{stem}_{}_bin", std::process::id()));
+        std::fs::write(&src, &rule.fixed_code).unwrap_or_else(|e| panic!("write {src:?}: {e}"));
+        let compile = std::process::Command::new(&rustc)
+            .args(["--edition", "2021", "--test"])
+            .arg("-C")
+            .arg("debug-assertions=on")
+            .arg("-o")
+            .arg(&bin)
+            .arg(&src)
+            .output()
+            .expect("spawn rustc");
+        assert!(
+            compile.status.success(),
+            "shipped fixed_code of '{id}' does not compile:\n{}",
+            String::from_utf8_lossy(&compile.stderr)
+        );
+        let run = std::process::Command::new(&bin).output().expect("run bin");
+        assert!(
+            run.status.success(),
+            "shipped fixed_code tests of '{id}' fail:\n{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        let _ = std::fs::remove_file(&src);
+        let _ = std::fs::remove_file(&bin);
+    }
+}
