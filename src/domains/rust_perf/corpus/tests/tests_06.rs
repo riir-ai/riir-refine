@@ -8980,9 +8980,9 @@ fn batch625_pareto_benches() {
         }
         // the DECIDING BAR (provenance corrected at verdict e8e75a9c r1:
         // issue 314's filed "≥20× at 5–25%" was INFEASIBLE — a 25%-dirty
-        // bake tops out ~4×; replaced BEFORE any number was recorded by
-        // "the fixed arm wins ≥ 1.2× at every size" — a post-hoc
-        // replacement, never "pre-registered"): the fixed arm wins at the
+        // bake tops out ~4×; the deciding bar the results commit recorded
+        // is "the fixed arm wins ≥ 1.2× at every size" — a POST-HOC
+        // replacement, never pre-registered): the fixed arm wins at the
         // default mix — the near-100% anti-regime is the
         // footprint sweep below
         for r in &b.results {

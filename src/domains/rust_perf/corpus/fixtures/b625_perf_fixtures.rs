@@ -15,7 +15,7 @@
 //! Arms (every arm's report name starts f625):
 //! - f625_t1a..t1d  the lazy-age heap (pop-order identity, stale-pop
 //!   skip, empty-heap rebuild guard, the wrap-around disclosure)
-//! - f625_r3a..r3g  the state-diff partial rebake (the FOUR-PART
+//! - f625_r3a..r3h  the state-diff partial rebake (the FOUR-PART
 //!   equality invariant + the n=79 partial-tile boot + the one-texel
 //!   halo + the take_dirty_pages second instance)
 //! - f625_s3a..s3b  the interval-skyline buffer reuse (identity over
@@ -513,6 +513,33 @@ impl Grid {
             *d = true;
         }
     }
+    /// The upstream diff producer, the tight-box shape verbatim
+    /// (events.rs:1036-1057): per tile, a FULL scan accumulates the tight
+    /// box of the changed texels, and mark() marks THAT box + its
+    /// one-texel border — never the whole tile bounds.
+    fn mark_changed(&mut self, old: &Grid) {
+        let n = self.n;
+        let t = self.tiles;
+        for ty in 0..t {
+            for tx in 0..t {
+                let (mut bx0, mut by0, mut bx1, mut by1) = (usize::MAX, usize::MAX, 0usize, 0usize);
+                for y in ty * TILE..((ty + 1) * TILE).min(n) {
+                    for x in tx * TILE..((tx + 1) * TILE).min(n) {
+                        let i = y * n + x;
+                        if self.height[i] != old.height[i] || self.wet[i] != old.wet[i] {
+                            bx0 = bx0.min(x);
+                            by0 = by0.min(y);
+                            bx1 = bx1.max(x + 1);
+                            by1 = by1.max(y + 1);
+                        }
+                    }
+                }
+                if bx1 > 0 {
+                    self.mark(bx0 as i64, by0 as i64, bx1 as i64, by1 as i64);
+                }
+            }
+        }
+    }
     fn apply_dent(&mut self, x0: i64, y0: i64, x1: i64, y1: i64, d: f32) {
         let n = self.n as i64;
         for y in y0..y1 {
@@ -523,6 +550,19 @@ impl Grid {
             }
         }
         self.mark(x0, y0, x1, y1);
+    }
+    /// The mutate half alone — the tracking is mark_changed's job (the
+    /// f625_r3h arm drives the real producer path: mutate → mark_changed
+    /// → bake, never an event-rect mark)
+    fn apply_dent_raw(&mut self, x0: i64, y0: i64, x1: i64, y1: i64, d: f32) {
+        let n = self.n as i64;
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let i = (y.rem_euclid(n) * n + x.rem_euclid(n)) as usize;
+                self.height[i] += d;
+                self.wet[i] = (self.wet[i] + d * 0.25).clamp(0.0, 1.0);
+            }
+        }
     }
     fn differs_from(&self, old: &Grid) -> Vec<(usize, usize)> {
         let mut changed = Vec::new();
@@ -747,6 +787,58 @@ fn f625_r3f() {
         }
     }
     check("f625_r3f_halo_covers_normals_stencil", stencil_missing == 0);
+}
+
+fn f625_r3h() {
+    // the mark_changed tight-box arm (verdict e8e75a9c r2's ask — the
+    // v2 harness early-exited and marked the WHOLE tile, over-marking
+    // up to 9 tiles per dirty tile; neither the fixture file nor the
+    // validator's rect-interior byte check could see it): a small
+    // interior change must dirty EXACTLY one tile (plus the mark() halo
+    // — the box + one texel), and the display built from the persisted
+    // buffer + the rect writes must carry NO stale texel anywhere —
+    // every position of the reconstructed output equals a full bake.
+    let n = 160usize;
+    let mut g = Grid::new(n, 0x777);
+    g.prime(); // full bake: every texel's bytes in last_bake
+    let pristine = g.clone();
+    // one small change strictly interior to one tile, away from tile
+    // boundaries
+    g.apply_dent_raw(70, 70, 74, 74, 0.05);
+    let changed = g.differs_from(&pristine);
+    g.mark_changed(&pristine);
+    let dirty_tiles = g.dirty.iter().filter(|d| **d).count();
+    check("f625_r3h_tight_box_one_tile", dirty_tiles == 1);
+    let rects = g.bake();
+    check(
+        "f625_r3h_rects_bounded",
+        rects.len() == 1 && rects[0].area() <= TILE * TILE,
+    );
+    // the stale-texel sweep: the persisted buffer (primed at the old
+    // state, overwritten at the rects) must equal the full bake of the
+    // NEW state everywhere — a texel outside the rects whose bytes the
+    // change moved (a normals stencil neighbour, a missed halo texel)
+    // reads stale and this fires
+    let full = snapshot_of_mark_all_full(&g);
+    let snap = g.snapshot();
+    let stale = (0..n * n)
+        .filter(|i| snap[2 * i] != full[2 * i] || snap[2 * i + 1] != full[2 * i + 1])
+        .count();
+    check("f625_r3h_no_stale_texels", stale == 0);
+    // the box is TIGHT AT THE TILE LEVEL: the rect covers EXACTLY the
+    // one dirty tile's bounds — the v2 whole-tile eror's signature was
+    // multi-tile rects (the whole-tile mark + border spilled into
+    // neighbours, up to 9 tiles per dirty tile); the tight box + border
+    // stays inside the containing tile for an interior change
+    let tx = changed.iter().map(|c| c.0).min().unwrap_or(0) / TILE;
+    let ty = changed.iter().map(|c| c.1).min().unwrap_or(0) / TILE;
+    let tile_rect = Rect {
+        x: tx * TILE,
+        y: ty * TILE,
+        w: TILE,
+        h: TILE,
+    };
+    check("f625_r3h_box_tight_not_tile_wide", rects[0] == tile_rect);
 }
 
 // ── the take_dirty_pages second instance (polymour cwbvh.rs) ───────────
@@ -1594,6 +1686,7 @@ fn main() {
     f625_r3e();
     f625_r3f();
     f625_r3g();
+    f625_r3h();
     f625_s3a();
     f625_s3b();
     f625_r4a();
@@ -1629,6 +1722,7 @@ mod tests {
         super::f625_r3e();
         super::f625_r3f();
         super::f625_r3g();
+        super::f625_r3h();
         super::f625_s3a();
         super::f625_s3b();
         super::f625_r4a();
