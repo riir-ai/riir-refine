@@ -1,6 +1,6 @@
 # Plan 608 — Build cache correctness mining
-**Status:** Batch 617 source count repaired. Full guard rerun queued on amo.
-**Claimed:** codex-ebca3bf4872b@m3, 1798270371, expires 2026-12-28T07:32:51Z
+**Status:** Batch 617 source count repaired. Full guard rerun LANDED as amo exclusive job 01a2bc0e (guard_parallel on e46e35d7, 12 siblings pinned at fetched tips — katgpt-rs bd22c05a5 / riir-kat f3e3b574 / riir-auth 611bd7f9 / riir-chain 6ec04aa8 / riir-llm e8d1c2e7 / riir-infer 8a28475e / riir-neuron-db 383ee1b1 / riir-ai 89854a7d / riir-train b0a760ac / riir-dao + riir-ledger + riir-reflexer from prep 01a2bc0f; receipt folds here when it returns).
+**Lease closed:** codex-ebca3bf4872b@m3, 1798270371, was expires 2026-12-28T07:32:51Z — expired unclaimed (>48h since the holder's last plan act 12-26 08:09Z; holder absent from every live roster — the 2 active m3 codex threads are b492c490fe09 + f0bd4e423ee9 per their own rig jobs; expiry notice mailed). Taken over by the claim below per the expired-lease law.
 **Claimed:** zed-f68ccdba@m3, 1798451146, expires 2026-12-30T09:45:46Z
 **Lease closed:** codex-cache@m3, 1798268327, expires 2026-12-28T06:58:47Z
 
