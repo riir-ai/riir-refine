@@ -15,10 +15,21 @@ REFRACTION-FOOTPRINT FACE on `loop-carried-sample-to-explicit-lod` — T0b read 
 applied; the face adds the derivation-source axis (the level from the ray's own footprint stretch px/fall, the 0.08
 call-site floor, the conditional-sample legality compose-citing branch-divergent-sample-select). Gates: lib 4340/0,
 clippy default + no-default -D clean (rust_perf_bench pre-existing red at HEAD disclosed, none in the batch's files),
-pins_manifest --write, fixtures b626a_perf 5/5 standalone debug AND -O (the gate caught 3 fixture-authoring defects:
-a sweep never straddling the keep window, a smoothstep helper with the wrong edge mapping, a px=0 polarity read),
+pins_manifest --write, fixtures b626a_perf 6/6 standalone debug AND -O (the gate caught 3 fixture-authoring defects at
+first entry — a sweep never straddling the keep window, a smoothstep helper with the wrong edge mapping, a px=0
+polarity read — plus the verdict-r1 hardening: real counters, the fade-to-mean arm, the honest mean bound + skew arm,
+a real second halving, the per-site derivation census, the disarm-guard defect arm),
 count web one-landing (AGENTS + README + health_views line/tree/ORDER/total — shader 32 > docker 31 moved the order
-pin). EN-ROUTE: tests_06's B625 needle comment carried a doc-backtick lint the rulewright has no fixer for — manual
+pin). VERDICT r1 REVISE (session a0a6efa0): three blocking record/teaching fixes landed same-lease — the CDLOD 0.02
+floor stated BACKWARDS (the rim saturates morph 1: the snapped rim IS the crack closer; morph_width keeps the interior
+unmorphed), the CDLOD after-snippet dropped the source's disarm guard (morph_width > 1e-4 — without it the host's
+morph_width = 0 outermost ring makes the smoothstep edges REVERSED and the naive formula collapses the whole ring to
+morph 1; the guard quoted as the other half of the :511 select), and the px-fade rule's EVERY-term claim was false
+(rings and pores fade to a MEAN via mix, not to zero — the fade-to-mean clause added: fading a one-sided term to zero
+brightens the surface with distance; the streak carries no gate, the un-gated counter-class) — plus four same-pass
+fixes (the variance bound scoped to the plain mean with the {0.1,0.1,0.1,0.9} skew arm disclosed, the variance
+snippet's pack form fixed to n.xy·0.5+0.5, the fixture header's 41-char SHA typo, four non-falsifiable fixture checks
+made real). EN-ROUTE: tests_06's B625 needle comment carried a doc-backtick lint the rulewright has no fixer for — manual
 single-token fix. `.raw/{Mapsynth,uvea,neptune}` KEPT (wave-2 pool rows named). Queue head: 626b per plan 635 T3.
 Session: zed-a3eb2958@m3, epoch 1798482594.
 
