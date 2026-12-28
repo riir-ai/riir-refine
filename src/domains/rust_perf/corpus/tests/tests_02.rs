@@ -171,8 +171,8 @@ fn forty_three_annotated_rules_carry_context_notes() {
         .collect();
     assert_eq!(
         annotated.len(),
-        747, // Batch 623 adds four annotated permalloy rules (entries_216 — Plan 616 / Research 620); prior Batch 621 adds four forge rules (entries_215 — Plan 612 / Research 616).
-        "expected 747 annotated rules after Batch 623 (entries_216 x4); prior Batch 621 (entries_214 x4); prior Batch 615 (entries_212); prior Batch 614 (entries_211 x2 + the simd-chunk host face); prior Batch 612 (entries_210 — the whizzler driver-side batch, Plan 607 / Research 612); prior Batch 563 (entries_209); prior Batch 611 (entries_208 + the entries_03 R2 host face first); then Batch 610 (entries_207 first; then Batch 609 (entries_206); then Batch 605 (entries_204); then Batch 604 ( then Batch 605 (entries_204); then Batch 604 (entries_203); then Batch 603 (entries_202); then Batch 601 (entries_201 — the three omlx rules carry context_notes; Batch 599 entries_200; Batch 598 entries_199 before them)"
+        749, // Batch 625 adds two annotated rules (entries_217 — Plan 635 T1 / Research 639); prior Batch 623 adds four annotated permalloy rules (entries_216 — Plan 616 / Research 620); prior Batch 621 adds four forge rules (entries_215 — Plan 612 / Research 616).
+        "expected 749 annotated rules after Batch 625 (entries_217 x2); prior Batch 623 (entries_216 x4); prior Batch 621 (entries_214 x4); prior Batch 615 (entries_212); prior Batch 614 (entries_211 x2 + the simd-chunk host face); prior Batch 612 (entries_210 — the whizzler driver-side batch, Plan 607 / Research 612); prior Batch 563 (entries_209); prior Batch 611 (entries_208 + the entries_03 R2 host face first); then Batch 610 (entries_207 first; then Batch 609 (entries_206); then Batch 605 (entries_204); then Batch 604 ( then Batch 605 (entries_204); then Batch 604 (entries_203); then Batch 603 (entries_202); then Batch 601 (entries_201 — the three omlx rules carry context_notes; Batch 599 entries_200; Batch 598 entries_199 before them)"
     );
     assert!(annotated.contains(&"neon-tbl-replicate-2bit-codec-sdot-block-rescale")); // Batch 204 -- the NotBenchable-on-x86_64 note + the staged M3 GOAT + the B62 bench-design law
     assert!(annotated.contains(&"dataflow-fixpoint-convergence-traversal-order")); // Batch 202 -- the NotBenchable decision-content note (the pin B202's landing missed)
@@ -290,7 +290,7 @@ fn context_notes_backward_compatible_serde() {
     let annotated = back.iter().filter(|e| e.context_notes.is_some()).count();
     assert_eq!(
         annotated,
-        747, // Batch 623 adds four annotated permalloy rules (entries_216 — Plan 616 / Research 620); prior Batch 621 adds four forge rules (entries_215 — Plan 612 / Research 616).
+        749, // Batch 625 adds two annotated rules (entries_217 — Plan 635 T1 / Research 639); prior Batch 623 adds four annotated permalloy rules (entries_216 — Plan 616 / Research 620); prior Batch 621 adds four forge rules (entries_215 — Plan 612 / Research 616).
     );
     // Simulate a pre-field snapshot: strip `context_notes` from JSON.
     // (A real old snapshot simply omits the key; serde(default) → None.)
@@ -334,8 +334,8 @@ fn drafter_propagates_context_notes_from_perf_corpus() {
         .collect();
     assert_eq!(
         annotated.len(),
-        747, // Batch 623 adds four annotated permalloy rules (entries_216 — Plan 616 / Research 620); prior Batch 621 adds four forge rules (entries_215 — Plan 612 / Research 616).
-        "expected 747 annotated rules after Batch 623 (entries_216 x4); prior Batch 621 (entries_214 x4); prior Batch 615 (entries_212); prior Batch 614 (entries_211 x2 + the simd-chunk host face); prior Batch 612 (entries_210 — the whizzler driver-side batch, Plan 607 / Research 612); prior Batch 563 (entries_209); prior Batch 611 (entries_208 + the entries_03 R2 host face first); then Batch 610 (entries_207 first; then Batch 609 (entries_206); then Batch 605 (entries_204); then Batch 604 ( then Batch 605 (entries_204); then Batch 604 (entries_203); then Batch 603 (entries_202); then Batch 601 (entries_201 — the three omlx rules carry context_notes; Batch 599 entries_200; Batch 598 entries_199 before them)"
+        749, // Batch 625 adds two annotated rules (entries_217 — Plan 635 T1 / Research 639); prior Batch 623 adds four annotated permalloy rules (entries_216 — Plan 616 / Research 620); prior Batch 621 adds four forge rules (entries_215 — Plan 612 / Research 616).
+        "expected 749 annotated rules after Batch 625 (entries_217 x2); prior Batch 623 (entries_216 x4); prior Batch 621 (entries_214 x4); prior Batch 615 (entries_212); prior Batch 614 (entries_211 x2 + the simd-chunk host face); prior Batch 612 (entries_210 — the whizzler driver-side batch, Plan 607 / Research 612); prior Batch 563 (entries_209); prior Batch 611 (entries_208 + the entries_03 R2 host face first); then Batch 610 (entries_207 first; then Batch 609 (entries_206); then Batch 605 (entries_204); then Batch 604 ( then Batch 605 (entries_204); then Batch 604 (entries_203); then Batch 603 (entries_202); then Batch 601 (entries_201 — the three omlx rules carry context_notes; Batch 599 entries_200; Batch 598 entries_199 before them)"
     );
     assert!(
         annotated

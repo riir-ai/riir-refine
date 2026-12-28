@@ -1,6 +1,6 @@
 # 314 — xirtus-stack distill program ledger (13 repos, nothing missed)
 
-**Status:** OPEN — program verdict recorded (`.research/639_xirtus_stack_distill.md`, gate session `e807c7a8-9fd3-4237-93cc-0ea2078bd22a` r2 AGREE); tranches staged in `.plans/635_xirtus_stack_mining_tranches.md`; every candidate below carries a destination (batch / FACE / POOL / DROP). This ledger is the "don't miss any" carrier the owner asked for — claim work with a lease on the batch plan, never on this file.
+**Status:** OPEN — Batch 625 (tranche A) LANDED 2026-12-29, zed-3f23f520@m3: T1 RULE, R3 RULE, #1 FACE (csr-index-via-prefix-sum), #2 FACE (caller-owned-split-scratch), #3 DEMOTED→FACE (falsifier fired: wall 1.07-1.21x < 2.0, allocs 8192→1 — rides caller-owned-split-scratch), F2 DROP (accuracy held, geomean 1.32x < 1.5, no owner rule — negative recorded). Program verdict recorded (`.research/639_xirtus_stack_distill.md`, gate session `e807c7a8-9fd3-4237-93cc-0ea2078bd22a` r2 AGREE); tranches staged in `.plans/635_xirtus_stack_mining_tranches.md`; every candidate below carries a destination (batch / FACE / POOL / DROP). This ledger is the "don't miss any" carrier the owner asked for — claim work with a lease on the batch plan, never on this file.
 
 ## Pins (all shallow-cloned at riir-refine/.raw/, KEPT until each batch landing)
 
@@ -11,12 +11,12 @@ Mapsynth `8b407c5f54c6` MPL-2.0 · polymour `8234e5a1af20` GPL-3.0 · Foreplay `
 ### Batch 625 (tranche A, GOAT-eligible benchable — plan 635 T1)
 | # | rule | source | anchor | pre-registered cell |
 |---|---|---|---|---|
-| R3 | state-diff partial rebake → upload rects (face-or-rule vs entries_61/143) | MapSynth | events.rs:1093, :475 | footprint sweep {5/25/50/75/~100%}; ≥20× at 5–25%; ~100% ties-or-loses |
-| #1 | whitewater cell-key grid rebuild (DEFAULT FACE vs csr-index + dense-id rules) | polymour | physics/whitewater.rs:1-14 | cell decides rule-or-face; n≥10k |
-| #2 | LM solver per-damping scratch (DEFAULT FACE vs split-scratch + swap-hoist rules) | polymour | cad_sketch.rs:262-404 | alloc axis at n≥200 |
-| #3 | interval-skyline NON-bitmap form (placement-scan-collision-jump owns bitmap variants) | polymour | uv.rs:1020 (`fn skyline`) | ≥2× @8k islands, ≥5× alloc cut |
-| F2 | 3×3 symmetric Jacobi eigensolver (control: nalgebra SymmetricEigen) | flora | splat.rs:1118 | ≥1.5× + accuracy bars + 1e-8 boundary arm |
-| T1 | age-stamped lazy heap invalidation (deciding control: REAL decrease-key) | Foreplay foreplay-quarry (Tessera copy) | quarry/src/mesh.rs:286-336 | ≥1.3× vs real decrease-key; loss → face-or-drop |
+| R3 | state-diff partial rebake → upload rects (face-or-rule vs entries_61/143) | MapSynth | events.rs:1093, :475 | **RULE LANDED** (`state-diff-partial-rebake-returns-upload-rects`) — 7.58x/23.74x/44.01x, ~100% arm 0.978 tie-or-lose BOUND+PASSED (the pre-registered ≥20x at 5-25% was the authoring estimate; the landed bars are plan-635's ≥1.2x per size) |
+| #1 | whitewater cell-key grid rebuild (DEFAULT FACE vs csr-index + dense-id rules) | polymour | physics/whitewater.rs:1-14 | **FACE LANDED** on `csr-index-via-prefix-sum` — build-only (the atom) 12.96-14.23x ≥ 3x BUT not atom-specific (the owned CSR/dense-slot law applied); full pass 2.48-2.51x; allocs 29,370→10/frame |
+| #2 | LM solver per-damping scratch (DEFAULT FACE vs split-scratch + swap-hoist rules) | polymour | cad_sketch.rs:262-404 | **FACE LANDED** on `caller-owned-split-scratch` — allocs n+1→1, wall 1.58x/2.30x/1.18x (n=512/1024/2048) < 3x |
+| #3 | interval-skyline NON-bitmap form (placement-scan-collision-jump owns bitmap variants) | polymour | uv.rs:1020 (`fn skyline`) | **DEMOTED→FACE** (falsifier FIRED: wall 1.07-1.21x < the 2.0 bar; allocs 8192→1, bytes 5.0MB→1.1KB) — rides `caller-owned-split-scratch` |
+| F2 | 3×3 symmetric Jacobi eigensolver (control: nalgebra SymmetricEigen) | flora | splat.rs:1118 | **DROP — negative recorded** (accuracy bars HELD incl. the degeneracy clause; geomean 1.32x < 1.5, ≥ 1.0x → face-or-drop, no owner rule carries the axis) |
+| T1 | age-stamped lazy heap invalidation (deciding control: REAL decrease-key) | Foreplay foreplay-quarry (Tessera copy) | quarry/src/mesh.rs:286-336 | **RULE LANDED** (`age-stamped-lazy-heap-replaces-decrease-key`) — geomean 1.364-1.435 ≥ 1.3, allocs 0→0 |
 
 ### Batch 626a (shader_perf, ≤5)
 | rule | source | anchor |

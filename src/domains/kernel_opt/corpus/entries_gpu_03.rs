@@ -419,6 +419,39 @@ pub(super) fn entries() -> Vec<KernelRule> {
         KernelRule {
             rule_id: "caller-owned-split-scratch".to_string(),
             gpu_concept: "when a per-tick hot-path computation needs an intermediate AND an output buffer, allocate NEITHER inside the call: take one caller-owned scratch slice, carve it into the two logical regions with split_at_mut (the borrow checker proves the regions disjoint — no aliasing hazard), and return the output as a borrowed view of the scratch so nothing is copied out of the callee. The size contract is a real release-mode check (checked_add + len compare returning None), not a debug assert. Where a trait signature forces an owned/allocating shape, quarantine it as a documented cold adapter and route the hot loop through the scratch-taking entry point instead. This is the host-side twin of scratch reuse in kernel pipelines: zero allocation per tick, zero ownership handoff. Distinct from staging-reuse-grow-only-map-prefix (device-side grow-only staging for async map reads — this is a borrow-split protocol over one caller allocation with a borrowed return) and from inplace-output-alias (aliases input with output within one kernel — these two regions are deliberately disjoint, split by the borrow checker)".to_string(),
+                        // FACE (count-neutral, Batch 625 / Plan 635 T1 / Research 639 wave-2 — polymour @
+                        // 8234e5a1af20, GPL-3.0 transcription-only, quotes verified at the pin — TWO
+                        // instances of this rule's per-call-allocation axis, both FACE-default per the
+                        // pre-registered plan-635 bar [rule only if >= 3x AND atom-specific]):
+                        // (a) the LM-SCRATCH instance — cad_sketch.rs:345 `let mut a = jtj.clone();`
+                        // clones the nested `Vec<Vec<f64>>` Jacobian-normal-matrix ONCE PER DAMPING
+                        // ATTEMPT (10 per LM iteration), because the solve IS destructive (`a[i][i] +=
+                        // lambda * diag` :346-349, then `solve_linear_system(&mut a, &g)` :783-833
+                        // reduces in place) — the clone is semantically required, so the atom is the
+                        // NESTED STORAGE: a flat `Vec<f64>` with stride makes the required clone ONE
+                        // memcpy with ONE allocation instead of n+1. Measured standalone cell (m3, -O,
+                        // interleaved pairs, median; n=512/1024/2048): allocs n+1 → 1 at every size;
+                        // wall 1.58x (n=512, 2.0 MiB) / 2.30x (n=1024, 8.0 MiB) / 1.18x (n=2048, 32
+                        // MiB — the memcpy dominates and the per-row mallocs amortize away) — under
+                        // the 3x bar at the LM's own sizes, wall is not the bound; the same layout
+                        // also buys the post-clone diag touch (:346-349 `a[i][i]`, double indirection
+                        // → stride arithmetic, 1.28x at n=2048). Same class at :351 `x.clone()` (the
+                        // trial-vector snapshot per attempt), :789 rhs `to_vec()`, :841
+                        // `numerical_rank` `to_vec()`. FACE-DEFAULT held.
+                        // (b) the SKYLINE instance — uv.rs:1020 `fn skyline` packs rectangles into a
+                        // strip and allocates a fresh `Vec<(f64, f64, f64)>` PER PLACED RECT
+                        // (`uv.rs:1051 let mut next: Vec<...> = Vec::with_capacity(sky.len() + 2);`
+                        // inside the `for &i in order` loop, then `sky.clear(); for s in next` swaps
+                        // the contents back) — the swap-target buffer is loop-carried state and
+                        // belongs OUTSIDE the loop, reused across rects; measured in the earlier
+                        // tranche cell: allocs 8192 → 1, transient bytes 5.0 MB → 1.1 KB, wall
+                        // 1.07-1.21x (the allocation is real but not the bound — the O(sky²)
+                        // scan dominates, and `placement-scan-collision-jump` (entries_157) owns
+                        // the scan side INCLUDING the skyline-packers' bitmap variants, which is
+                        // exactly why this stays a scratch-lifecycle face and never grows a scan
+                        // claim). FACE-DEFAULT held; distinct-from the entries_157 anti-regime both
+                        // directions: that rule prices WHERE to scan, this face prices WHERE THE
+                        // SWAP BUFFER LIVES. Count-neutral face, Batch 625.
             ref_shape: "// Naive: every call allocates, and the result escapes as an owned Vec.\nfn forward(&self, hidden: &[f32]) -> Option<Vec<f32>> {\n    let rank = self.rank();\n    let out_dim = self.out_dim as usize;\n    if hidden.len() != self.in_dim as usize { return None; }\n    let mut inter = vec![0.0f32; rank];      // heap alloc per call\n    self.matvec_a(hidden, &mut inter);\n    for v in inter.iter_mut() { *v = sigmoid(*v); }\n    let mut out = vec![0.0f32; out_dim];     // second heap alloc per call\n    self.matvec_b(&inter, &mut out);\n    Some(out)                                // caller must clone to keep it\n}".to_string(),
             opt_pattern: "// Optimized: one caller-owned scratch, borrow-split into intermediate +\n// output; output returned as a view — zero alloc, zero copy, caller\n// reuses the same buffer forever.\nfn forward<'a>(&self, hidden: &[f32], scratch: &'a mut [f32]) -> Option<&'a [f32]> {\n    let rank = self.rank();\n    let out_dim = self.out_dim as usize;\n    if hidden.len() != self.in_dim as usize { return None; }\n    let needed = rank.checked_add(out_dim)?;       // overflow-safe contract\n    if scratch.len() < needed { return None; }     // real release-mode check\n    let (inter, out) = scratch.split_at_mut(rank); // disjoint views, one buffer\n    self.matvec_a(hidden, inter);\n    for v in inter.iter_mut() { *v = sigmoid(*v) * self.scale; }\n    self.matvec_b(inter, out);\n    Some(out)                                      // borrowed slice, not a Vec\n}\n\n// Cold adapter (trait signature without scratch): pays ONE transient alloc,\n// documented as cold — hot loops never route through it.\nfn route_into(&self, from: &[f32], out: &mut [f32]) {\n    let rank = self.rank();\n    let mut buf = vec![0.0f32; rank + out.len()];\n    if self.forward(from, &mut buf).is_some() {\n        out.copy_from_slice(&buf[rank..]);\n    }\n}".to_string(),
         },

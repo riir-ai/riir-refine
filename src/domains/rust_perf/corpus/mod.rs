@@ -9,7 +9,7 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 781 entries across 15 categories as of Batch 617 (Plan 608 / Research 613).
+//! 791 entries across 16 categories as of Batch 625 (Plan 635 T1 / Research 639 tranche A).
 //! Prior 777 entries across 15 categories as of Batch 616 (Plan 605, Research
 //! 610, `entries_213`): three worker-pool rules and the baked-handler
 //! dispatch rule. Prior 773 entries as of Batch 615 (Plan 590, Research
@@ -1371,6 +1371,7 @@ mod entries_213;
 mod entries_214;
 mod entries_215;
 mod entries_216;
+mod entries_217;
 mod entries_22;
 mod entries_23;
 mod entries_24;
@@ -1793,6 +1794,8 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_215::entries());
     // Batch 623 (Plan 616 / Research 620): the permalloy rust_perf half.
     entries.extend(entries_216::entries());
+    // Batch 625 (Plan 635 T1 / Research 639): the xirtus tranche A half.
+    entries.extend(entries_217::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());

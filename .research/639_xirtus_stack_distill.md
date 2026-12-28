@@ -1,6 +1,6 @@
 # 639 — xirtus-stack distill program (12 sources, 7 analyst lanes)
 
-**Status:** DISTILLED — pending owner decision (batch tranches staged unclaimed; see `.plans/635_xirtus_stack_mining_tranches.md` + `.issues/314_xirtus_stack_distill_ledger.md`)
+**Status:** LANDED T1 — Batch 625 landed 2026-12-29 (zed-3f23f520@m3: 2 rules + 3 faces + 1 drop, all six tranche-A cells executed, falsifiers honored; measured block in plan 635 T1). T2–T6 (Batches 626a–d) staged unclaimed; tranches + ledger: `.plans/635_xirtus_stack_mining_tranches.md` + `.issues/314_xirtus_stack_distill_ledger.md`
 
 - 2026-12-28, zed@m3. User ask: `@distill` on github.com/xirtus/Mapsynth ("good addition to riir-refab under feature flag no consumer yet") + github.com/xirtus/polymour + github.com/xirtus/Foreplay, and Foreplay's README stack table = "distill them all" (Genny, Fauna, Uvea, Flora, xirtus-Instinct, Eris, MapSynth, Tessera, Iguazu, Neptune, RockForge, Miss Daisy).
 - **Iguazu NOT re-done** — already distilled 2026-12-27/28 (MARGINAL C+ faces-first, staged nominal Batch 624, gate session `a9e91877-d412-486a-8594-09328d2f06bc`).

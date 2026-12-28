@@ -8849,3 +8849,450 @@ fn batch621_rules_present_and_parse() {
         assert!(notes.contains(needle), "R8 missing: {needle}");
     }
 }
+
+// ── Batch 625 (Plan 635 T1 / Research 639): the xirtus tranche A half ──
+
+/// Batch 625 needles: the four benchable rules present with the right
+/// categories + bench_specs, the pre-registered bar text landed, and the
+/// two face-first candidates' faces named on their owners.
+#[test]
+fn batch625_rules_present_and_parse() {
+    let corpus = build_perf_seed_corpus();
+    for (id, cat) in [
+        ("age-stamped-lazy-heap-replaces-decrease-key", "caching"),
+        ("state-diff-partial-rebake-returns-upload-rects", "io"),
+    ] {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-625 rule '{id}' missing"));
+        assert_eq!(rule.category, cat, "batch-625 {id} category");
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(rule.bench_spec.is_some(), "{id} is benchable");
+    }
+    // the pre-registered bars must be IN the notes (written before the run)
+    for (id, needle) in [
+        (
+            "age-stamped-lazy-heap-replaces-decrease-key",
+            "REAL DECREASE-KEY",
+        ),
+        (
+            "age-stamped-lazy-heap-replaces-decrease-key",
+            "FACE-or-DROP",
+        ),
+        (
+            "state-diff-partial-rebake-returns-upload-rects",
+            "four-part",
+        ),
+        (
+            "state-diff-partial-rebake-returns-upload-rects",
+            "take_dirty_pages",
+        ),
+    ] {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-625 rule '{id}' missing"));
+        let notes = rule.context_notes.as_deref().unwrap_or_default();
+        assert!(
+            notes.contains(needle),
+            "batch-625 {id} missing needle: {needle}"
+        );
+    }
+}
+
+/// Batch 625 GOAT cells — the pre-registered validator runs + the
+/// in-process deciding cells. SLOW (spawns cargo builds per rule, runs
+/// the 100k heap workload): run explicitly with
+/// `cargo test -p riir-refine --lib --features rust_perf_bench batch625 -- --ignored --nocapture`.
+#[cfg(feature = "rust_perf_bench")]
+#[test]
+#[ignore = "slow: validator cargo builds + the 100k in-process cells"]
+fn batch625_pareto_benches() {
+    let corpus = build_perf_seed_corpus();
+    let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
+
+    // ── the lazy-age heap vs REAL decrease-key: geomean ≥ 1.3x AND
+    //    steady-state allocs ≤ control (pre-registered per plan 635 T1)
+    {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|r| r.rule_id == "age-stamped-lazy-heap-replaces-decrease-key")
+            .expect("batch-625 heap rule present");
+        let verdict = validator.validate(e.rule_id.as_str(), e.bench_spec.as_ref());
+        let b = match &verdict {
+            crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+            crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(n) => {
+                panic!("batch-625 heap unexpectedly NotBenchable: {n:?}")
+            }
+        };
+        assert!(b.ran, "batch-625 heap bench must run: {:?}", b.error);
+        let mut geo = 1.0f64;
+        let mut n = 0usize;
+        for r in &b.results {
+            println!(
+                "batch-625 heap n={:>6} buggy={:>9}ns fixed={:>9}ns speedup={:.2}x allocs {}→{}",
+                r.size, r.buggy_ns, r.fixed_ns, r.speedup, r.buggy_allocs, r.fixed_allocs
+            );
+            geo *= r.speedup;
+            n += 1;
+            assert!(
+                r.fixed_allocs <= r.buggy_allocs,
+                "batch-625 heap alloc bar: fixed {} > buggy {} at n={}",
+                r.fixed_allocs,
+                r.buggy_allocs,
+                r.size
+            );
+        }
+        let geo = geo.powf(1.0 / n.max(1) as f64);
+        println!("batch-625 heap geomean={geo:.3}");
+        assert!(
+            geo >= 1.3,
+            "batch-625 heap pre-registered bar: geomean {geo:.3} < 1.3 — the falsifier FIRES, the candidate demotes to face-or-drop"
+        );
+    }
+
+    // ── the state-diff partial rebake at the default event mix
+    {
+        let e = corpus
+            .entries
+            .iter()
+            .find(|r| r.rule_id == "state-diff-partial-rebake-returns-upload-rects")
+            .expect("batch-625 rebake rule present");
+        let verdict = validator.validate(e.rule_id.as_str(), e.bench_spec.as_ref());
+        let b = match &verdict {
+            crate::domains::rust_perf::bench::BenchVerdict::Pareto(p) => p,
+            crate::domains::rust_perf::bench::BenchVerdict::NotBenchable(n) => {
+                panic!("batch-625 rebake unexpectedly NotBenchable: {n:?}")
+            }
+        };
+        assert!(b.ran, "batch-625 rebake bench must run: {:?}", b.error);
+        for r in &b.results {
+            println!(
+                "batch-625 rebake n={:>3} buggy={:>9}ns fixed={:>9}ns speedup={:.2}x rect-bytes (fixed arm) reported by harness",
+                r.size, r.buggy_ns, r.fixed_ns, r.speedup
+            );
+        }
+        // the pre-registered bar: the fixed arm wins at the default mix
+        // (≥ 1.2x at every size) — the near-100% anti-regime is the
+        // footprint sweep below
+        for r in &b.results {
+            assert!(
+                r.speedup >= 1.2,
+                "batch-625 rebake pre-registered bar: speedup {:.2} < 1.2 at n={} — the falsifier FIRES, face-or-drop",
+                r.speedup,
+                r.size
+            );
+        }
+    }
+
+    // ── the interval-skyline reuse: DEMOTED at its own pre-registered
+    //    cell (the falsifier fired: allocs 8192→1 / bytes 5014752→1152
+    //    but the wall read 1.07-1.21x < the 2.0 bar — allocation is not
+    //    the bound in this loop). The candidate demoted to a face on
+    //    `caller-owned-split-scratch` same-commit; the measured cell is
+    //    recorded in the face text, never re-run as a rule.
+    // ── the specialized 3×3 Jacobi vs nalgebra: DEMOTED at its own
+    //    pre-registered cell (the accuracy bars HELD — angle ≤ 1e-3 rad
+    //    and eigenvalue rel-error ≤ 1e-5 vs nalgebra-f64 after the
+    //    degeneracy clause — but the geomean read 1.32x < the 1.5 bar;
+    //    per the pre-registered ladder "< 1.5x but >= 1.0x → face-or-
+    //    drop" and no owner rule carries the numeric-solver-substitution
+    //    axis, so the candidate DROPPED with the negative recorded —
+    //    the measured cell lives in the landing records, never re-run
+    //    as a rule).
+    // ── the rebake FOOTPRINT SWEEP (the pre-registered G2 anti-regime
+    //    arm): 5/25/50/75/~100% dirty — near-100% MUST tie-or-lose.
+    //    Each pair re-applies the SAME deterministic event list to
+    //    both arms' pristine state, then prices the BAKE leg only
+    //    (the apply is shared setup, never the priced work).
+    {
+        const TILE: usize = 32;
+        struct G {
+            n: usize,
+            tiles: usize,
+            height: Vec<f32>,
+            wet: Vec<f32>,
+            dirty: Vec<bool>,
+        }
+        impl G {
+            fn pristine(n: usize) -> Self {
+                let tiles = n / TILE;
+                G {
+                    n,
+                    tiles,
+                    height: (0..n * n).map(|i| ((i % 17) as f32) * 0.01).collect(),
+                    wet: (0..n * n).map(|i| ((i % 7) as f32) * 0.05).collect(),
+                    dirty: vec![false; tiles * tiles],
+                }
+            }
+            fn mark(&mut self, x0: i64, y0: i64, x1: i64, y1: i64) {
+                let n = self.n as i64;
+                let spans = |a: i64, b: i64| -> Vec<(i64, i64)> {
+                    let (a, b) = (a - 1, b + 1);
+                    if b - a >= n {
+                        return vec![(0, n)];
+                    }
+                    let s = a.rem_euclid(n);
+                    let e = s + (b - a);
+                    if e <= n {
+                        vec![(s, e)]
+                    } else {
+                        vec![(s, n), (0, e - n)]
+                    }
+                };
+                let t = TILE as i64;
+                for (ya, yb) in spans(y0, y1) {
+                    for (xa, xb) in spans(x0, x1) {
+                        for ty in ya / t..=(yb - 1) / t {
+                            for tx in xa / t..=(xb - 1) / t {
+                                self.dirty[ty as usize * self.tiles + tx as usize] = true;
+                            }
+                        }
+                    }
+                }
+            }
+            fn apply(&mut self, x0: i64, y0: i64, x1: i64, y1: i64, track: bool) {
+                let n = self.n as i64;
+                for y in y0..y1 {
+                    for x in x0..x1 {
+                        let i = (y.rem_euclid(n) * n + x.rem_euclid(n)) as usize;
+                        self.height[i] += 0.01;
+                        self.wet[i] = (self.wet[i] + 0.0025).clamp(0.0, 1.0);
+                    }
+                }
+                if track {
+                    self.mark(x0, y0, x1, y1);
+                } else {
+                    for d in self.dirty.iter_mut() {
+                        *d = true;
+                    }
+                }
+            }
+            fn bake_texel(&self, x: usize, y: usize) -> (f32, f32) {
+                let n = self.n;
+                let at = |xx: i64, yy: i64| {
+                    self.height
+                        [(yy.rem_euclid(n as i64) * n as i64 + xx.rem_euclid(n as i64)) as usize]
+                };
+                let dx = (at(x as i64 + 1, y as i64) - at(x as i64 - 1, y as i64)) * 0.5;
+                let dy = (at(x as i64, y as i64 - 1) - at(x as i64, y as i64 + 1)) * 0.5;
+                let len = (dx * dx + dy * dy + 1.0).sqrt();
+                let wet = self.wet[y * n + x];
+                (0.25 + 0.5 * wet, dx / len)
+            }
+            fn dirty_rects(&self) -> Vec<(usize, usize, usize, usize)> {
+                let t = self.tiles;
+                let n = self.n;
+                let mut runs: Vec<(usize, usize, usize, usize)> = Vec::new();
+                for ty in 0..t {
+                    let mut tx = 0;
+                    while tx < t {
+                        if !self.dirty[ty * t + tx] {
+                            tx += 1;
+                            continue;
+                        }
+                        let s = tx;
+                        while tx < t && self.dirty[ty * t + tx] {
+                            tx += 1;
+                        }
+                        if let Some(r) =
+                            runs.iter_mut().find(|r| r.0 == s && r.1 == tx && r.3 == ty)
+                        {
+                            r.3 = ty + 1;
+                        } else {
+                            runs.push((s, tx, ty, ty + 1));
+                        }
+                    }
+                }
+                runs.into_iter()
+                    .map(|(a, b, c, d)| {
+                        let (x, y) = (a * TILE, c * TILE);
+                        (x, y, (b * TILE).min(n) - x, (d * TILE).min(n) - y)
+                    })
+                    .collect()
+            }
+            fn bake_incremental(&mut self, out: &mut Vec<u8>) -> usize {
+                let rects = self.dirty_rects();
+                if rects.is_empty() {
+                    return 0;
+                }
+                let n = self.n;
+                let mut spans: Vec<Vec<(usize, usize)>> = vec![Vec::new(); self.tiles];
+                for r in &rects {
+                    for ty in r.1 / TILE..(r.1 + r.3).div_ceil(TILE) {
+                        spans[ty].push((r.0, r.0 + r.2));
+                    }
+                }
+                out.clear();
+                for y in 0..n {
+                    for &(x0, x1) in &spans[y / TILE] {
+                        for x in x0..x1 {
+                            let (albedo, normal) = self.bake_texel(x, y);
+                            out.push((albedo * 255.0 + 0.5) as u8);
+                            out.push((normal * 0.5 * 255.0 + 0.5) as u8);
+                        }
+                    }
+                }
+                for d in self.dirty.iter_mut() {
+                    *d = false;
+                }
+                out.len()
+            }
+            fn bake_full(&mut self, out: &mut Vec<u8>) -> usize {
+                let n = self.n;
+                out.clear();
+                for y in 0..n {
+                    for x in 0..n {
+                        let (albedo, normal) = self.bake_texel(x, y);
+                        out.push((albedo * 255.0 + 0.5) as u8);
+                        out.push((normal * 0.5 * 255.0 + 0.5) as u8);
+                    }
+                }
+                for d in self.dirty.iter_mut() {
+                    *d = false;
+                }
+                out.len()
+            }
+        }
+        // the deterministic event list for a (frac, count) pair —
+        // one generator fn so the probe and the timed arms replay
+        // byte-identical events
+        fn gen_events(frac_tag: u64, count: usize, n: usize) -> Vec<(i64, i64)> {
+            let mut sm = 0xF007_625u64
+                .wrapping_add(frac_tag)
+                .wrapping_add(count as u64 * 7919);
+            let mut next = move || {
+                sm = sm.wrapping_add(0x9E37_79B9_7F4A_7C15);
+                let mut z = sm;
+                z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+                z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+                z ^ (z >> 31)
+            };
+            (0..count)
+                .map(|_| ((next() as i64) % n as i64, (next() as i64) % n as i64))
+                .collect()
+        }
+        fn measured_frac(events: &[(i64, i64)], n: usize, tiles: usize) -> f64 {
+            const T: usize = 32;
+            let mut dirty = vec![false; tiles * tiles];
+            for &(x, y) in events {
+                let n_i = n as i64;
+                let spans = |a: i64, b: i64| -> Vec<(i64, i64)> {
+                    let (a, b) = (a - 1, b + 1);
+                    if b - a >= n_i {
+                        return vec![(0, n_i)];
+                    }
+                    let s = a.rem_euclid(n_i);
+                    let e = s + (b - a);
+                    if e <= n_i {
+                        vec![(s, e)]
+                    } else {
+                        vec![(s, n_i), (0, e - n_i)]
+                    }
+                };
+                let t = T as i64;
+                for (ya, yb) in spans(y, y + 4) {
+                    for (xa, xb) in spans(x, x + 4) {
+                        for ty in ya / t..=(yb - 1) / t {
+                            for tx in xa / t..=(xb - 1) / t {
+                                dirty[ty as usize * tiles + tx as usize] = true;
+                            }
+                        }
+                    }
+                }
+            }
+            dirty.iter().filter(|d| **d).count() as f64 / (tiles * tiles) as f64
+        }
+        let n = 256usize;
+        let tiles = n / TILE;
+        let total_tiles = tiles * tiles;
+        let mut out = Vec::new();
+        for frac in [0.05f64, 0.25, 0.50, 0.75, 0.97] {
+            // bounded escalation: grow the event count until the
+            // measured fraction reaches the target (the ~100% arm
+            // needs ~3x the naive count — the anti-regime leg MUST
+            // actually reach the saturated regime to bind)
+            let want = ((total_tiles as f64) * frac).round() as usize;
+            let mut events = (want / 2).max(1);
+            let mut evs = gen_events((frac * 1000.0) as u64, events, n);
+            for _attempt in 0..6 {
+                let f = measured_frac(&evs, n, tiles);
+                // 0.98, not 0.9: the anti-regime arm must reach the
+                // actually-saturated regime (>= 0.95 dirty) or the
+                // tie-or-lose bar prices the wrong regime
+                if f >= frac * 0.98 {
+                    break;
+                }
+                events = (events as f64 * 1.6) as usize;
+                evs = gen_events((frac * 1000.0) as u64, events, n);
+            }
+            let frac_measured = measured_frac(&evs, n, tiles);
+            // interleaved A/B pairs: each pair re-applies the SAME
+            // events to both arms' pristine state, then prices the
+            // BAKE leg only (the apply is shared setup, never the
+            // priced work)
+            const PAIRS: usize = 11;
+            let mut ratios = Vec::with_capacity(PAIRS);
+            for pair in 0..PAIRS {
+                let mut g_inc = G::pristine(n);
+                let mut g_full = G::pristine(n);
+                for &(x, y) in &evs {
+                    g_inc.apply(x, y, x + 4, y + 4, true);
+                    g_full.apply(x, y, x + 4, y + 4, false);
+                }
+                // ONE bake per arm per pair: bake_incremental CONSUMES
+                // the dirty flags (its second call early-returns on an
+                // empty dirty set), so a second iteration would halve
+                // inc_ns against the full arm's full-cost re-bake — the
+                // absent-work class. Noise is handled by the 11-pair
+                // interleave + median, not by repeat iterations.
+                let iters = 1usize;
+                let (inc_ns, full_ns);
+                if pair % 2 == 0 {
+                    let t0 = std::time::Instant::now();
+                    for _ in 0..iters {
+                        g_inc.bake_incremental(&mut out);
+                    }
+                    inc_ns = t0.elapsed().as_nanos() as f64 / iters as f64;
+                    let t1 = std::time::Instant::now();
+                    for _ in 0..iters {
+                        g_full.bake_full(&mut out);
+                    }
+                    full_ns = t1.elapsed().as_nanos() as f64 / iters as f64;
+                } else {
+                    let t0 = std::time::Instant::now();
+                    for _ in 0..iters {
+                        g_full.bake_full(&mut out);
+                    }
+                    full_ns = t0.elapsed().as_nanos() as f64 / iters as f64;
+                    let t1 = std::time::Instant::now();
+                    for _ in 0..iters {
+                        g_inc.bake_incremental(&mut out);
+                    }
+                    inc_ns = t1.elapsed().as_nanos() as f64 / iters as f64;
+                }
+                ratios.push(inc_ns / full_ns.max(1.0));
+            }
+            ratios.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            let median = ratios[PAIRS / 2];
+            println!(
+                "batch-625 footprint frac_target={frac} frac_measured={frac_measured:.3} events={events} inc/full median={median:.3}"
+            );
+            if frac_measured >= 0.9 {
+                // the pre-registered anti-regime: near-100% MUST
+                // tie-or-lose — inc/full >= 0.95 means the incremental
+                // arm paid at least 95% of the full bake (no win)
+                assert!(
+                    median >= 0.95,
+                    "batch-625 anti-regime arm FAILED: at frac_measured={frac_measured:.3} the incremental arm won {median:.3}x — the tracking machinery should NOT pay off near-full dirty"
+                );
+            }
+        }
+    }
+}

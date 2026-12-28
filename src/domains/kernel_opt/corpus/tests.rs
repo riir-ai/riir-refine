@@ -19042,7 +19042,7 @@ fn batch249_slice3_rust_perf_riders() {
     let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
     assert_eq!(
         corpus.entries.len(),
-        789, // Batch 623 adds four permalloy rules (entries_216 — Plan 616 / Research 620); prior Batch 621 adds four forge rules (entries_215 — Plan 612 / Research 616).
+        791, // Batch 625 adds two rules (entries_217 — Plan 635 T1 / Research 639 tranche A: age-stamped-lazy-heap-replaces-decrease-key [caching, the Tessera lazy-age heap] + state-diff-partial-rebake-returns-upload-rects [io, the MapSynth bake-rect wire]; prior Batch 623 adds four permalloy rules (entries_216 — Plan 616 / Research 620); prior Batch 621 adds four forge rules (entries_215 — Plan 612 / Research 616).
         "unexpected rust_perf corpus size while checking the three riders"
     );
     let riders: [(&str, &[&str]); 3] = [

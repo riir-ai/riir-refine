@@ -518,6 +518,35 @@ pub(super) fn entries() -> Vec<KernelRule> {
         KernelRule {
             rule_id: "csr-index-via-prefix-sum".to_string(),
             gpu_concept: "GPU-side CSR sparse layout via prefix sum".to_string(),
+            // FACE (count-neutral, Batch 625 / Plan 635 T1 / Research 639 wave-2 — polymour @
+            // 8234e5a1af20, GPL-3.0 transcription-only, quotes verified at the pin — the
+            // SPARSE-3D FLOAT-FLOOR CELL-KEY REBUILD instance of this rule's CSR-layout law):
+            // physics/whitewater.rs builds a `HashMap<(i64, i64, i64), Vec<usize>>` spatial
+            // hash per call (`SpatialHash::build` :47-66 — `cells.entry(key).or_default().push(i)`
+            // per particle), and the same positions pay the rebuild TWICE per frame:
+            // `classify()` :236 `let hash = SpatialHash::build(positions, r);` and
+            // `emit_from_fluid_particles()` :390 `let hash = SpatialHash::build(&fluid_pos[..n], r);`
+            // — 2 full rebuilds of the same index per emit step. The CSR layout is OWNED here
+            // (this rule) and the hash→dense-slot pole is owned by rust_perf's
+            // `dense-id-domain-hashmap-to-slot-array` (entries_72) — dense-id is
+            // INAPPLICABLE as-is because the keys are float-floor (unbounded 3-D domain), but
+            // a per-frame bounding box REBOUNDS the domain: counting-sort CSR over
+            // [origin, origin + ceil(extent/cell)) gives every particle an O(1) arithmetic
+            // cell index (no hash, no per-cell Vec). Measured standalone cell (m3, -O,
+            // interleaved A/B pairs, median; 50k particles, r=0.12, fluid slab + spray,
+            // grid 30×12×30 — the bbox regime whitewater actually runs in): build-only (the
+            // atom, 2 builds/frame) 4.47-5.38ms → 0.36-0.37ms = **12.96-14.23x**, allocs
+            // ~14.7k/build (one per occupied cell, one map) → 5-10/frame; full pass (2
+            // builds + 2 neighbor folds/frame, the classify+emit posture) 1884-2068ms →
+            // 764-817ms = **2.48-2.51x** — the fold's 27-cell neighbor sweep rides the same
+            // arithmetic index, so the layout win compounds past the rebuild. Fold-count
+            // equivalence asserted between arms (both visit identical neighbor sets).
+            // FACE-DEFAULT held per the pre-registered plan-635 bar (rule only if >= 3x AND
+            // atom-specific — the win IS the owned CSR/dense-slot law applied to the
+            // rebuild, no new law): lands HERE, never as a rule. The bbox-grid regime
+            // clause the face carries: a scene-spanning point cloud (unbounded per-frame
+            // extent) needs a hierarchical index instead — the fluid-surface cluster IS
+            // the whitewater regime.
             ref_shape: "// naive: host-side boolean scan + push to build index lists\nfn build_indices_host(mask: &[bool], n_cols: usize, n_rows: usize, indices: &mut Vec<(usize, usize)>) {\n    indices.clear();\n    for row in 0..n_rows {\n        for col in 0..n_cols {\n            if mask[row * n_cols + col] {\n                indices.push((row, col));\n            }\n        }\n    }\n}".to_string(),
             opt_pattern: "// optimized: GPU kernel — prefix sum within tiles + atomic slot counter\nuse std::sync::atomic::{AtomicUsize, Ordering};\nfn build_indices_prefix_sum(mask: &[bool], col_idx: &mut [usize], which: &mut [usize], crow: &mut [usize], counts: &[AtomicUsize], n_cols: usize, n_rows: usize) {\n    for row in 0..n_rows {\n        let mut running = 0usize;\n        for start in (0..n_cols).step_by(BLOCK) {\n            let m = load_mask_tile(mask, row, start, BLOCK);\n            let prefix = prefix_sum(&m);\n            for k in 0..BLOCK {\n                if m[k] {\n                    let slot = crow[row] + running + prefix[k];\n                    col_idx[slot] = start + k;\n                    which[slot] = counts[start + k].fetch_add(1, Ordering::Relaxed);\n                }\n            }\n            running += sum(&m);\n        }\n        crow[row + 1] = crow[row] + running;\n    }\n}".to_string(),
         },
