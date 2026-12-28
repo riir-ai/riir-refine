@@ -66,7 +66,7 @@ pub(super) fn entries() -> Vec<PerfRule> {
 fn reverse_pass_symmetric_relaxation() -> PerfRule {
     PerfRule {
         rule_id: "reverse-pass-symmetric-relaxation".to_string(),
-        name: "an iterative relaxation swept in ONE direction propagates error ahead of the sweep like a wave that feeds on itself — run the same pass once FORWARD and once REVERSED over the element list (symmetric Gauss-Seidel) so each half's directional drift is cancelled by the return sweep, and the relaxation becomes a symmetric step that only calms".to_string(),
+        name: "the source's stability law: an iterative relaxation swept in ONE direction propagates error ahead of the sweep like a wave that feeds on itself — run the same pass once FORWARD and once REVERSED over the element list (symmetric Gauss-Seidel) so each half's directional drift is cancelled by the return sweep, and the relaxation becomes a symmetric step that only calms".to_string(),
         category: "complexity".to_string(),
         buggy_code: r#"// NAIVE: a cloth solver's constraint pass sweeps the element list ONCE,
 // always in list order. Element i reads its neighbour's CURRENT-frame

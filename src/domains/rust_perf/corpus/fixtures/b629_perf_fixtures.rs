@@ -410,26 +410,31 @@ fn f629_n3_soundness_no_false_negatives_under_half_skin_drift() {
     // cached — is trivial: the cache holds whatever it held.)
     let see = 1.0_f32;
     let skin = 0.5_f32;
-    // the pair's gap at search time: see + skin + margin (outside the
-    // inflated reach)
-    let gap0 = see + skin + 0.1;
+    // the pair's gap at search time: EXACTLY see + skin (the boundary,
+    // on binary-exact f32 constants - 1.0, 0.5, 0.25 every value a
+    // binary fraction, the algebra exact); the query's strict < excludes
+    // the exactly-at pair
+    let gap0 = see + skin; // 1.5, exact
     let base: Vec<V3> = vec![V3(0.0, 0.0, 0.0), V3(gap0, 0.0, 0.0)];
     // the search-time cache (nothing inside the inflated reach)
     let cached = DriftCache::query(&base, see + skin);
-    assert!(cached.is_empty(), "the pair is outside the inflated reach");
+    assert!(
+        cached.is_empty(),
+        "the pair AT the inflated reach is not cached (strict <)"
+    );
     // each endpoint drifts the MAXIMUM the band tolerates: half the skin,
-    // toward each other (0.25 each) — the worst case for closing
+    // toward each other (0.25 each, exact) — the worst case for closing
     let half = skin / 2.0;
     let drifted: Vec<V3> = vec![V3(half, 0.0, 0.0), V3(gap0 - half, 0.0, 0.0)];
-    let worst_gap = gap0 - 2.0 * half; // = see + 0.1 — still outside the reach
+    let worst_gap = gap0 - 2.0 * half; // = see, EXACTLY — the boundary
     assert!(
-        worst_gap >= see,
-        "the drifted pair's gap cannot reach the contact reach: no false negative"
+        (worst_gap - see).abs() < 1e-9,
+        "the drifted pair's gap lands exactly on the contact reach"
     );
     let post = DriftCache::query(&drifted, see);
     assert!(
         post.is_empty(),
-        "the drifted pair is still not a contact — the empty cache was sound"
+        "the pair AT the reach does not register (strict <) — no false negatives, boundary pinned"
     );
 }
 
