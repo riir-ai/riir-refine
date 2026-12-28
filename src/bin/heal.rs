@@ -8990,12 +8990,14 @@ USAGE:
                      | cargo refine misses --merge -`.
     --push         With `--misses` (points builds): export + POST this
                     repo's queue bundle to the points service, signed by
-                    the account key (the join/contribute ladder — zero
-                    provisioning; a rig that never logged in refuses typed
-                    `key_not_live`, run `cargo refine login` once).
+                    the account key (the live-key floor — every logged-in
+                    rig pushes as itself; a rig that never logged in
+                    refuses typed `key_not_live`, run `cargo refine login`
+                    once). The verb form: `cargo refine push`.
     --pull         With `--misses` (points builds): GET the merged fleet
                     bundle (signed) and merge it here — every rig converges
-                    on the same unfixed set without ssh.
+                    on the same unfixed set without ssh. The verb form:
+                    `cargo refine pull`.
     --report       With `--misses`: print the conversion ledger instead of
                     the queue (Plan 091 T1.3) — conversion-per-authored-rule
                     split by authoring era (the FIFO baseline the WIRED
@@ -10915,6 +10917,14 @@ fn parse_args_from(argv: impl IntoIterator<Item = String>) -> Args {
             // (mine/unmine/purge are NOT here — REMOVED 2026-11-06 per the
             // owner's vocabulary law extension: the mining surface is gone,
             // join/leave is the contribution surface; see issue 192 GAP 10.)
+            "push" if args.paths.is_empty() && !args.misses_push && args.command.is_none() => {
+                args.misses = true;
+                args.misses_push = true;
+            }
+            "pull" if args.paths.is_empty() && !args.misses_pull && args.command.is_none() => {
+                args.misses = true;
+                args.misses_pull = true;
+            }
             "refill" if args.paths.is_empty() && !args.refill && args.command.is_none() => {
                 args.refill = true;
             }
@@ -24012,6 +24022,14 @@ mod verb_parse_tests {
         let a = parse(&["misses", "--push"]);
         assert!(a.misses && a.misses_push && !a.misses_pull);
         let a = parse(&["misses", "--pull"]);
+        assert!(a.misses && a.misses_pull && !a.misses_push);
+        // The TOP-LEVEL verbs (the owner's UX ask 2026-12-28): `cargo
+        // refine push` / `cargo refine pull` set the mode AND imply the
+        // misses posture (the verb/flag duality, the misses precedent).
+        let a = parse(&["push"]);
+        assert!(a.misses && a.misses_push && !a.misses_pull);
+        assert!(!a.bare_default, "push must break the bare posture");
+        let a = parse(&["pull"]);
         assert!(a.misses && a.misses_pull && !a.misses_push);
         // Both network modes at once is parseable — the dispatch refuses.
         let a = parse(&["misses", "--push", "--pull"]);
