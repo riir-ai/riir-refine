@@ -224,6 +224,14 @@ construction); a vote decides membership only — it never moves funds.
 Record: [Bench 005](../../.benchmarks/) lives in riir-dapps (the G9-GOV
 e2e); this repo's half is the CLI + the signed-intent queue.
 
+**Legacy state adoption** (issue 313, `1fe5f4e6`). Run
+`cargo refine config adopt-state devnet` or select `mainnet` explicitly.
+For a legacy burn acknowledgment the client reads ledger identity at
+`GET /` before requesting the account’s `/history` row. Only a matching
+first commitment authorizes adoption. A charge book lacks that proof
+and stays in place. A partial adoption exits 2. Inspect the refused files
+before using `--discard` to quarantine the remaining legacy state.
+
 **Onboarding (kat-011 T0.2, [Plan 059](../../.plans/059_kat011_t02_and_corpus_runtime_counts.md); canonical-identity chain per Issue 081):**
 `login` on a fresh machine adopts the default `~/.ssh/id_ed25519` as the
 account identity when it parses as an unencrypted Ed25519 OpenSSH key —
