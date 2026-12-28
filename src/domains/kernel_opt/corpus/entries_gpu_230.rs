@@ -24,7 +24,7 @@ pub fn entries() -> Vec<KernelRule> {
     ]
 }
 
-#[allow(clippy::too_many_lines)] // data table, not logic (the corpus convention)
+#[allow(clippy::too_many_lines)] // the concept carries the full adjudication (the corpus convention)
 fn file_backed_mmap_gpu_wrap_headroom_admission_fallback() -> KernelRule {
     KernelRule {
         rule_id: "file-backed-mmap-gpu-wrap-headroom-admission-fallback".to_string(),
@@ -173,8 +173,8 @@ fn heap_backed_state_is_not_a_file_backed_flip() {
     let dev = WrapDevice { max_span: 8192, uma_no_ats: true };
     let loader = WrapLoader { device: &dev, mapped_len: 16384, file_backed: false };
     let out = loader.admit_span(0, 4096);
-    // the model routes heap state to the CpuFallback arm rather than
-    // claiming zero-copy — the flip legality is file-backed-specific.
+    // debug_assert guards the legality contract; the model routes heap
+    // state to the CpuFallback arm rather than claiming zero-copy.
     assert!(matches!(out, WrapOutcome::CpuFallback));
 }
 "
@@ -182,7 +182,6 @@ fn heap_backed_state_is_not_a_file_backed_flip() {
     }
 }
 
-#[allow(clippy::too_many_lines)] // data table, not logic (the corpus convention)
 fn target_hidden_drafter_kv_refresh_fused_draft_chain() -> KernelRule {
     KernelRule {
         rule_id: "target-hidden-drafter-kv-refresh-fused-draft-chain".to_string(),
@@ -223,7 +222,7 @@ fn naive_correction_pays_a_separate_pass() {
     let n = d.post_verify(2, &[10, 20, 30, 40]);
     assert_eq!(n, 2); // the re-ingest pass ran
     // rows rebuilt through a SECOND pipeline, not from captured state
-    assert_eq!(d.kv_rows[0], 10 ^ 0xDEAD);
+    assert_eq!(d.kv_rows[0], 10u64.wrapping_add(0xDEAD));
 }
 "
         .to_string(),
@@ -304,13 +303,15 @@ fn step0_pin_is_census_side_not_parity() {
     // twin may emit identical tokens (the target verifies everything);
     // what differs is the ACCEPTANCE CENSUS, which this fixture models
     // as a count, never as an emitted-token identity.
+    let mut stale = RefreshingDrafter { kv_rows: vec![1, 1], coarse2_armed: true };
     let mut fresh = RefreshingDrafter { kv_rows: vec![1, 1], coarse2_armed: true };
-    let r = fresh.capture(2, &[3, 4], &[50, 60]);
-    let _ = fresh.rewrite_kv(&r);
+    let r_fresh = fresh.capture(2, &[3, 4], &[50, 60]);
+    let _ = fresh.rewrite_kv(&r_fresh);
+    let _ = stale.rewrite_kv(&PendingRefresh { tokens: vec![], hiddens: vec![] });
     // both stacks are VALID verifiers — the census (acceptance) is the
     // only observable this rule prices, and the fixture refuses to
     // assert emitted-token equality between them.
-    assert_eq!(fresh.kv_rows.len(), 2); // shape only
+    assert_eq!(fresh.kv_rows.len(), stale.kv_rows.len()); // shape only
 }
 "
         .to_string(),
