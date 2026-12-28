@@ -220,4 +220,65 @@ fn step_len(d: f32) -> f32 {
 }
 "#,
     ),
+    // ── Batch 626a (Plan 635 T2 / Research 639 wave-2) ────────────────
+    (
+        "px-fade-detail-keep",
+        r#"@fragment
+fn shade_bark(p: vec3<f32>, px: f32) -> vec4<f32> {
+  var c = base(p);
+  // grain at 0.0009 m width, flecks at 0.0004 m — every pixel pays both,
+  // and below one px the oscillations alias into shimmer.
+  let grain = noise(p * 1200.0);
+  c *= 1.0 + 0.09 * grain;
+  let flecks = noise(p * 3000.0);
+  c = mix(c, highlight(), 0.4 * flecks);
+  return vec4<f32>(c, 1.0);
+}
+"#,
+    ),
+    (
+        "variance-absorbed-roughness-mip",
+        r#"@fragment
+fn mip_halve(v: Corner) -> Out {
+  let at = vec2i(v.at.xy) * 2;
+  var rough = 0.0;
+  var slope = vec2f(0.0);
+  for (var k = 0; k < 4; k++) {
+    let q = at + vec2i(k & 1, k >> 1u);
+    rough += textureLoad(rest, q, 0).x * 0.25;
+    let n = textureLoad(norm, q, 0).xy * 2.0 - 1.0;
+    slope += -n * 0.25;
+  }
+  // plain means: the sub-texel slope variance mass is dropped — the
+  // coarse level shades sharper than the geometry it represents.
+  return Out(rough, slope);
+}
+"#,
+    ),
+    (
+        "dilation-invariant-feature-coordinate",
+        r#"fn feature_radius(pupil_edge: f32, iris_radius: f32) -> f32 {
+  // keyed to ABSOLUTE radius: dilation rescales the picture around it
+  // (or forces a per-state re-bake of the whole map set).
+  0.3 * iris_radius
+}
+fn sample_map(r: f32, pupil_edge: f32, iris_radius: f32) -> f32 {
+  let u = r / iris_radius;
+  tex_sample(u)
+}
+"#,
+    ),
+    (
+        "cdlod-zero-crack-border-morph",
+        r#"@vertex
+fn vs_patch(local_grid: vec2<f32>, tile: Tile) -> VsOut {
+  let d_fine = tile.size / tile.grid_n;
+  let raw_xz = tile.origin + local_grid * d_fine;
+  // every vertex displaced at the SAME fine lod — the coarse neighbor
+  // samples only its own (sparser) vertices: T-junction cracks at the border.
+  let disp = sample_disp(raw_xz, d_fine);
+  return place(raw_xz + disp);
+}
+"#,
+    ),
 ];

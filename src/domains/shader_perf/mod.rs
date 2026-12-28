@@ -166,6 +166,14 @@ pub enum ShaderFamily {
     /// in fragment scanners, exact lower-bound pruning, analytical span
     /// bounds, distance-only query splits, numeric step/normal scaling).
     Raymarch,
+    /// Per-pixel-footprint detail admission — procedural detail terms gated
+    /// by the width that survives the pixel's footprint (the px-fade
+    /// family: fade below resolvability, skip where the gate saturates).
+    PixelFootprint,
+    /// Map/parameterization-space decisions — features keyed to normalized
+    /// or state-relative coordinates so one baked map serves every state
+    /// (the dilation-invariant family).
+    MapSpace,
 }
 
 impl ShaderFamily {
@@ -180,6 +188,8 @@ impl ShaderFamily {
             Self::DerivativeSafety => "derivative-safety",
             Self::Numerics => "numerics",
             Self::Raymarch => "raymarch",
+            Self::PixelFootprint => "pixel-footprint",
+            Self::MapSpace => "map-space",
         }
     }
 }

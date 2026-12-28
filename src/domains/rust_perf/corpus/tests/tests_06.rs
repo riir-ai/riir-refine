@@ -8853,7 +8853,7 @@ fn batch621_rules_present_and_parse() {
 // ── Batch 625 (Plan 635 T1 / Research 639): the xirtus tranche A half ──
 
 /// Batch 625 needles: the four benchable rules present with the right
-/// categories + bench_specs, the pre-registered bar text landed, and the
+/// categories + `bench_specs`, the pre-registered bar text landed, and the
 /// two face-first candidates' faces named on their owners.
 #[test]
 fn batch625_rules_present_and_parse() {

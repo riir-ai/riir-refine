@@ -97,7 +97,7 @@ pub fn build_shader_seed_corpus() -> ShaderSeedCorpus {
             ),
             rule(
                 "loop-carried-sample-to-explicit-lod",
-                "textureSample inside a potentially-unbounded loop in a @fragment function: implicit derivatives are implementation-defined WGSL where the trip count is non-uniform (per-pixel divergence). TWO-REGIME — explicit-LOD (textureSampleLevel) is semantics-preserving ONLY where the LOD is reconstructible (the screen-space-uniform / fullscreen-quad class, LOD 0); everywhere else the substitution GUESSES the LOD and is a visual break wearing a perf fix's clothes. v1 ships the citation with this annotation; the bounded proposer is refused on the non-reconstructible shapes (the guessed-lod-substitution refusal). FACE (Batch 503 slice 1, Plan 481 / Research 509 SP3, count-neutral — the PINNED-MARCH-MIP twin, SamG-Coder/SmartImposter-WebGPU @ a7097fd79 MIT, quotes byte-verified at the pin 2026-12-13): when the loop's samples ARE explicit-LOD (this annotation's advice followed) and the loop's steps COMPARE samples against each other (solidity latches, span tests), read the whole marched field at ONE PINNED level computed ONCE outside the loop — march.wgsl 'm.march_lod = floor(m.lod + 0.5);', every in-loop depth/coverage fetch passing it — while the EXACT level goes only to the fetches whose value is consumed directly (the winning texel's albedo/normal, 'out.a = textureSampleLevel(atlas_albedo, atlas_sampler, auv, m.layer, m.lod)'). THE AXIS THIS FACE ADDS: the owner flags implicit-vs-explicit LOD under the derivative hazard; the face adds the CONSISTENCY + derivation-count axis — one pinned level is one cache working set and one derivation (computed once outside the loop, never re-derived per fetch); mixed-mip corruption of cross-step comparisons (a coarse read unlatching a fine read's solid) is the INFERRED mechanism, unmeasured in the source — the source's only level experiment says the OPPOSITE direction is safe ('moving it a level either way changed nothing measurable on the opaque crowns', RESULTS-march.md, i.e. the pinned level's rounding is not picture-bearing, which is what makes the pin FREE), and the discipline lands as decision content, not a measured defect class. GRADE NOTE (verdict r1, recorded): the standalone-rule promotion was REFUSED at the batch verdict — the plan's T1 conditional ('mechanically distinct at the body read') was met by inference alone, the write-down law holds, and SP3 ships as THIS face only. Batch 503 slice 1.",
+                "textureSample inside a potentially-unbounded loop in a @fragment function: implicit derivatives are implementation-defined WGSL where the trip count is non-uniform (per-pixel divergence). TWO-REGIME — explicit-LOD (textureSampleLevel) is semantics-preserving ONLY where the LOD is reconstructible (the screen-space-uniform / fullscreen-quad class, LOD 0); everywhere else the substitution GUESSES the LOD and is a visual break wearing a perf fix's clothes. v1 ships the citation with this annotation; the bounded proposer is refused on the non-reconstructible shapes (the guessed-lod-substitution refusal). FACE (Batch 503 slice 1, Plan 481 / Research 509 SP3, count-neutral — the PINNED-MARCH-MIP twin, SamG-Coder/SmartImposter-WebGPU @ a7097fd79 MIT, quotes byte-verified at the pin 2026-12-13): when the loop's samples ARE explicit-LOD (this annotation's advice followed) and the loop's steps COMPARE samples against each other (solidity latches, span tests), read the whole marched field at ONE PINNED level computed ONCE outside the loop — march.wgsl 'm.march_lod = floor(m.lod + 0.5);', every in-loop depth/coverage fetch passing it — while the EXACT level goes only to the fetches whose value is consumed directly (the winning texel's albedo/normal, 'out.a = textureSampleLevel(atlas_albedo, atlas_sampler, auv, m.layer, m.lod)'). THE AXIS THIS FACE ADDS: the owner flags implicit-vs-explicit LOD under the derivative hazard; the face adds the CONSISTENCY + derivation-count axis — one pinned level is one cache working set and one derivation (computed once outside the loop, never re-derived per fetch); mixed-mip corruption of cross-step comparisons (a coarse read unlatching a fine read's solid) is the INFERRED mechanism, unmeasured in the source — the source's only level experiment says the OPPOSITE direction is safe ('moving it a level either way changed nothing measurable on the opaque crowns', RESULTS-march.md, i.e. the pinned level's rounding is not picture-bearing, which is what makes the pin FREE), and the discipline lands as decision content, not a measured defect class. GRADE NOTE (verdict r1, recorded): the standalone-rule promotion was REFUSED at the batch verdict — the plan's T1 conditional ('mechanically distinct at the body read') was met by inference alone, the write-down law holds, and SP3 ships as THIS face only. FACE (Batch 626a, Plan 635 T2 / Research 639 wave-2, count-neutral — the REFRACTION-FOOTPRINT instance, the uvea foreplay-eyes eye stack @ 34699c2f2e6b MPL-2.0, quotes byte-verified at the pin 2026-12-28): a sample through a REFRACTING/curved interface picks its level ANALYTICALLY from the ray's own footprint stretch, never a guessed constant (this owner's refused substitution class refined) and never implicit derivatives — which the conditional sample has already made undefined ('if (o.clear <= 0.0) { return o; }' — eye.wgsl:59, the branch-divergent-sample-select shape; the iris sample sits behind it at :63-66). Verbatim, eye.wgsl:62: 'let level = max(log2(px / fall * size / (2.0 * wide)), 0.0);' — px the pixel's width at the dome (the caller passes it, :33 'px: a pixel's width there'), fall the refracted ray's z-fall ('let fall = max(-t.z, 0.08);' :61 — a grazing refracted ray spreads the pixel footprint by 1/fall, and the 0.08 floor caps the stretch demand at 12.5x), size the texture dimension, 2.0*wide the iris map's world span — texel size = span/size, footprint = px/fall, level = log2 of the ratio, max-clamped at 0 (never finer than mip 0). THE FACE'S AXES: (a) the level's footprint source is the SAMPLING SURFACE's geometry the shader already computed — the direct read beside it carries NO stretch ('max(log2(px * size / 6.3), 0.0)' — the white of the eye, :52), the refracted read carries the ÷fall form — not the screen-space derivative (undefined here) and not a constant; (b) the companion slope taps ride the SAME level's texel size ('let e = exp2(level) / size;' :64 — one level derivation serves the color read AND both offset normal taps, no mip mixing between them). Compose: the owner owns explicit-vs-implicit legality; branch-divergent-sample-select owns the conditional-sample hazard that FORCES explicit here; this face names WHERE the correct level value comes from when the geometry, not the screen, owns the footprint. Batch 626a.",
                 "@fragment\nfn glow(t: texture_2d<f32>, s: sampler, uv: vec2<f32>) -> vec4<f32> {\n  var acc = vec4<f32>(0.0);\n  var i = 0u;\n  loop {\n    i = i + 1u;\n    if (i >= 64u) { break; }\n    let off = f32(i) * 0.003;\n    acc = acc + textureSample(t, s, uv + vec2<f32>(off, 0.0));\n  }\n  return acc / 64.0;\n}",
                 "@fragment\nfn glow(t: texture_2d<f32>, s: sampler, uv: vec2<f32>) -> vec4<f32> {\n  var acc = vec4<f32>(0.0);\n  var i = 0u;\n  loop {\n    i = i + 1u;\n    if (i >= 64u) { break; }\n    let off = f32(i) * 0.003;\n    // explicit LOD 0: valid ONLY in the screen-space-uniform class —\n    // annotate + verify the scene is a fullscreen quad before taking.\n    acc = acc + textureSampleLevel(t, s, uv + vec2<f32>(off, 0.0), 0.0);\n  }\n  return acc / 64.0;\n}",
                 ShaderFamily::SampleBudget,
@@ -624,6 +624,150 @@ fn fade(@location(0) t: f32) -> @location(0) f32 {
     return 1.0 - smoothstep(0.0, 1.0, t);
 }",
                 ShaderFamily::Numerics,
+            ),
+            // ── Batch 626a (Plan 635 T2 / Research 639 wave-2, the xirtus
+            //    stack shader half — MapSynth R1/R2, uvea U1, neptune N1;
+            //    uvea U2 landed as the refraction-footprint FACE on
+            //    loop-carried-sample-to-explicit-lod above) ───────────────
+            rule(
+                "px-fade-detail-keep",
+                "THE DECISION SOURCE (Research 639 wave-2, Tuanzi/MapSynth @ 8b407c5f54c6 MPL-2.0, quotes byte-verified at the pin 2026-12-28): a procedurally-shaded surface's high-frequency detail terms (wood fibre, growth rings, pores, ray flecks — each a noise/fbm evaluation) are gated by the PIXEL FOOTPRINT: the term's feature width w (world units) divides the pixel's world width px (passed in, 'px: f32,        // width of a pixel there, metres' — solid.wgsl:45) and the ratio drives a smoothstep fade with a 1–3 px window — 'fn solid_keep(w: f32, px: f32) -> f32 { return solid_ss(1.0, 3.0, w / max(px, 1e-6)); }' (tools.wgsl:39, the max(px, 1e-6) guard killing the div-by-zero at a degenerate px) — and EVERY fine term multiplies by its own keep: fibre 'solid_noise(...) * solid_keep(0.0007, px)' + '... * solid_keep(0.0024, px)' (solid.wgsl:115-116), the growth rings 'solid_keep(w.ring, px)' (:111), pores 'let kp = solid_keep(0.0005, px);' (:124) + the tick '... * solid_keep(0.0011, px)' (:127), ray flecks '... * w.rays * solid_keep(0.0007, px)' (:132). THE AXIS THIS RULE OWNS: per-pixel detail ADMISSION — a term whose width falls under ~1 px cannot land in the pixel (its oscillations alias or average away), so the fade kills it before the alias starts AND marks the evaluation a branch may skip where the gate saturates zero (WGSL evaluates the multiply regardless — the skip is the author's branch on the same gate value; the fade is what makes the skip picture-safe). ANTI-REGIME: terms whose width stays resolvable at every view distance (the skip never fires — the unconditional evaluation serves and the gate is pure overhead there); px computed at a different scale than the pixel rasterizes with (the gate must read the SAME footprint — a wrong px mis-fades); detail fixed at bake time (a pre-baked texture carries no shading-path gate — the rule belongs to the procedural path). Suggest-only (quality+perf decision content — no validator hosts the picture-difference axis, the dial9/Batch-136 annotation class); no scanner pattern (needs the width-vs-footprint relationship, corpus + fixtures authoritative). Plan 635 T2 / Research 639 wave-2. Batch 626a.",
+                "// THE DEFECT: every fine detail term evaluates unconditionally —
+// at a pixel whose footprint is 4x the term's width the oscillations
+// alias (or average to a flat wash the shader paid full noise cost for).
+@fragment
+fn shade_wood(p: vec3<f32>, px: f32) -> vec4<f32> {
+  var c = base(p);
+  // fibre at 0.0007 m width, pores at 0.0005 m — every pixel pays both:
+  let fibre = noise(p * 1500.0);
+  c *= 1.0 + 0.085 * fibre;
+  let pores = noise(p * 2600.0);
+  c *= 1.0 - 0.52 * pores;
+  return vec4<f32>(c, 1.0);
+}",
+                "// THE FIX: each term carries its own px gate — the width vs the
+// pixel's world width, smoothstepped over a 1–3 px window; where the
+// gate saturates zero the term's evaluation is skippable (picture-safe).
+fn keep(w: f32, px: f32) -> f32 {
+  let t = clamp((w / max(px, 1e-6) - 1.0) / 2.0, 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
+}
+@fragment
+fn shade_wood(p: vec3<f32>, px: f32) -> vec4<f32> {
+  var c = base(p);
+  if (keep(0.0007, px) > 1e-3) {
+    let fibre = noise(p * 1500.0);
+    c *= 1.0 + 0.085 * fibre * keep(0.0007, px);
+  }
+  let kp = keep(0.0005, px);
+  if (kp > 1e-3) {
+    let pores = noise(p * 2600.0);
+    c *= 1.0 - 0.52 * pores * kp;
+  }
+  return vec4<f32>(c, 1.0);
+}",
+                ShaderFamily::PixelFootprint,
+            ),
+            rule(
+                "variance-absorbed-roughness-mip",
+                "THE DECISION SOURCE (Research 639 wave-2, Tuanzi/MapSynth @ 8b407c5f54c6 MPL-2.0, quotes byte-verified at the pin 2026-12-28): a traced surface's normal+roughness mip chain absorbs the SUB-LEVEL SLOPE VARIANCE into the coarser level's roughness — at every downscale (the bake's four-look texel pass AND each halve) the roughness fourth moment and the slope energy accumulate together and the mean-slope energy is subtracted: 'let a = t.rough * t.rough; al += (a * a + dot(t.slope, t.slope)) * 0.25;' / 'al -= dot(slope, slope);' / 'return pack(c, edge, slope, sqrt(sqrt(clamp(al, 0.0001, 1.0))), open, h);' (trace_bake.wgsl:33-36) — and the halve repeats the same identity over the 2×2: 'let s = -n / sqrt(max(1.0 - dot(n, n), 0.02));' + 'al += (a * a + dot(s, s)) * 0.25;' / 'al -= dot(slope, slope);' / 'vec4f(sqrt(sqrt(clamp(al, 0.0001, 1.0))), rest.yzw)' (trace_mips.wgsl:13-27) — the E[X²]−E[X]² identity splitting the accumulated second moment into mean-slope (removed; it stays in the averaged normal 'normalize(vec3f(-slope, 1.0))') and variance (kept; folded into the mip's roughness through the fourth-root store). THE AXIS THIS RULE OWNS: mip-chain ENERGY accounting — a plain-mean roughness downscale loses the sub-texel slope-variance mass, so distance shading reads sharper than the geometry it represents (specular sparkle/aliasing at the coarse levels); the absorbing form keeps every coarser level MONOTONE ROUGHER (E[r⁴]^(1/4) ≥ E[r], plus Var[s] ≥ 0 — the mip chain can never sharpen), at one dot + one sqrt of extra ALU per texel ONCE at bake; the halve's slope decode carries its own floor ('max(1.0 - dot(n, n), 0.02)' — the denominator floor keeping the decode finite at near-hemispherical normals) and the store clamps ('clamp(al, 0.0001, 1.0)'). ANTI-REGIME: chains whose coarse levels feed non-specular shading only (no specular energy to conserve — plain means serve); mip generation by the GPU's own box filter (the hook is the custom bake/halve pass, not an autogenerate mip chain); scalar roughness with no normal companion (no slope variance exists to absorb). Suggest-only (quality+perf decision content — the win is the picture at distance; no validator hosts it, the dial9/Batch-136 annotation class); no scanner pattern (pipeline-shape rule, corpus + fixtures authoritative — the B501s2 R12 precedent). Plan 635 T2 / Research 639 wave-2. Batch 626a.",
+                "// THE DEFECT: the mip halve plain-means the roughness and the
+// normal — the sub-texel slope variance vanishes, so the coarse level
+// shades SHARPER than the geometry it represents (sparkle at distance).
+@fragment
+fn halve(v: Corner) -> Maps {
+  let at = vec2i(v.at.xy) * 2;
+  var rough = 0.0; var slope = vec2f(0.0);
+  for (var k = 0; k < 4; k++) {
+    let q = at + vec2i(k & 1, k >> 1u);
+    rough += textureLoad(rest, q, 0).x * 0.25;
+    let n = textureLoad(norm, q, 0).xy * 2.0 - 1.0;
+    slope += -n * 0.25; // mean slope only — the variance mass is dropped
+  }
+  return Maps(rough, slope);
+}",
+                "// THE FIX: accumulate the roughness fourth moment BESIDE the slope
+// energy, subtract the mean-slope energy, store the fourth root — the
+// variance rides INTO the mip's roughness (monotone rougher).
+@fragment
+fn halve(v: Corner) -> Maps {
+  let at = vec2i(v.at.xy) * 2;
+  var slope = vec2f(0.0); var al = 0.0;
+  for (var k = 0; k < 4; k++) {
+    let q = at + vec2i(k & 1, k >> 1u);
+    let r = textureLoad(rest, q, 0).x;
+    let n = textureLoad(norm, q, 0).xy * 2.0 - 1.0;
+    let s = -n / sqrt(max(1.0 - dot(n, n), 0.02));
+    slope += s * 0.25;
+    let a = r * r;
+    al += (a * a + dot(s, s)) * 0.25;
+  }
+  al -= dot(slope, slope); // E[x²+y²] − |E[x,y]|² = the variance kept
+  let n = normalize(vec3f(-slope, 1.0));
+  return Maps(sqrt(sqrt(clamp(al, 0.0001, 1.0))), n.xy);
+}",
+                ShaderFamily::Numerics,
+            ),
+            rule(
+                "dilation-invariant-feature-coordinate",
+                "THE DECISION SOURCE (Research 639 wave-2, the uvea foreplay-eyes eye stack @ 34699c2f2e6b MPL-2.0, quotes byte-verified at the pin 2026-12-28): a surface whose ANATOMICAL STATE changes at runtime (the pupil dilates) keeps its authored maps valid by defining every feature in the DILATION-NORMALIZED coordinate — rho = (r − pupil_edge) / (iris_radius − pupil_edge), '0 at the pupil margin, 1 at the root' — verbatim, anatomy.rs:211-217: '/// Normalised iris coordinate: 0 at the pupil margin, 1 at the root.' + '/// Features are defined in this coordinate so dilation stretches the' + '/// stroma radially instead of scaling it.' + 'pub fn iris_rho(&self, r: f32, th: f32) -> f32 { let edge = self.pupil_edge(th); if self.veil <= 0.0 { return (r - edge) / (self.iris_radius() - edge); }' (the veil arm's nearest-opening form the second half). The mesh vertices re-derive per state by INVERTING the same coordinate ('let edge = self.pupil_edge(th); let r = edge + (ri - edge) * rho;' — iris_mesh, anatomy.rs:371-373), the baked maps ride the polar grid ('the iris uses polar (u = angle / 2pi, v = rho)' — the EyeMesh.uvs doc :327-329), and the map module's own contract repeats it ('Because features live in rho, pupil dilation stretches the stroma instead of scaling the picture.' — iris.rs:20-21; the collarette's position is rho-native, 'Collarette position in rho (0 pupil .. 1 root), about 0.3.' :111). THE AXIS THIS RULE OWNS: map-space parameterization — features keyed to the STATE-RELATIVE coordinate (one bake serves every state; the stretch IS the animation) vs features keyed to absolute space (a state change rescales or re-bakes the picture: the collarette drifts off the stroma, texel density breaks, or a per-state texture set ships). ANTI-REGIME: features that genuinely live in absolute space (a fixed highlight, a scar at a world position — normalizing moves them); state ranges where the state-relative frame folds (the normalization denominator → 0 at edge == radius — refuse loud, never divide); consumers needing world-space reads beside the map (keep both coordinates; the map samples the normalized one). Suggest-only (decision content — the win is one bake + the correct stretch; no validator hosts either axis); no scanner pattern (parameterization-shape rule, corpus + fixtures authoritative). Plan 635 T2 / Research 639 wave-2. Batch 626a.",
+                "// THE DEFECT: the collarette keyed to ABSOLUTE radius — dilation
+// rescales the picture around it (or forces a per-state re-bake).
+fn feature_radius(pupil_edge: f32, iris_radius: f32) -> f32 {
+  // absolute: 30% of the iris radius, pupil-independent
+  0.3 * iris_radius
+}
+fn sample_map(r: f32, pupil_edge: f32, iris_radius: f32) -> f32 {
+  // lookup keyed to absolute r — the map slides under the feature
+  let u = r / iris_radius;
+  tex_sample(u)
+}",
+                "// THE FIX: features live in the dilation-normalized coordinate —
+// rho = (r − edge) / (radius − edge); the mesh inverts it per state,
+// the one baked map serves every pupil width, the stretch IS the state.
+fn iris_rho(r: f32, pupil_edge: f32, iris_radius: f32) -> f32 {
+  (r - pupil_edge) / (iris_radius - pupil_edge)
+}
+fn feature_radius(pupil_edge: f32, iris_radius: f32) -> f32 {
+  // rho 0.3 rides the margin: the collarette tracks the pupil
+  pupil_edge + 0.3 * (iris_radius - pupil_edge)
+}
+fn sample_map(r: f32, pupil_edge: f32, iris_radius: f32) -> f32 {
+  let rho = iris_rho(r, pupil_edge, iris_radius);
+  tex_sample(rho)
+}",
+                ShaderFamily::MapSpace,
+            ),
+            rule(
+                "cdlod-zero-crack-border-morph",
+                "THE DECISION SOURCE (Research 639 wave-2, the neptune ocean stack @ b58d15aecd8e MPL-2.0, quotes byte-verified at the pin 2026-12-28): a tiled LOD grid erases the cracks at coarse/fine tile borders by MORPHING THE ODD-GRID VERTICES toward the even positions the coarser neighbor shares — the vertex stage reads the tile's ring box ('let box_center = tile_patch.ring_box_center_half.xy; let half_extent = tile_patch.ring_box_center_half.z; let morph_width = tile_patch.ring_box_center_half.w;' — ocean_render.rs vs_ocean_cdlod :925-927), ramps the morph by edge distance over a band that stays clear of the fine interior ('morph = 1.0 - smoothstep(0.02 * tile_size, morph_width, d_edge);' :933 — the 0.02*tile_size floor keeping the tile's own fine grid unmorphed at the very edge), moves ONLY the odd lattice points ('let vx_i = u32(round(local_grid.x)); let vz_i = u32(round(local_grid.y)); let odd_xz = vec2<f32>(f32(vx_i & 1u), f32(vz_i & 1u)); let rest_xz = raw_xz - odd_xz * (morph * d_fine);' :936-939 — at morph 1 an odd vertex lands exactly on the even neighbor's rest position, which the coarser mesh also samples: zero crack by construction, no stitching strips), and feeds the displaced-LOD selection the COARSENED spacing ('let d_eff = d_fine * (1.0 + morph);' :941 — the FFT cascade LOD tracks the morphed grid density, so displacement sampling stays consistent with the geometry the morph creates). THE HOST HALF: the band width derives per patch ('let morph_width = select(0.58 * tile_size, 0.0, ring + 1u >= ring_count);' :511 — a fraction of tile size, and ZERO on the outermost ring where no coarser neighbor exists, so the morph arms only where a seam can open; the patch row docs the contract '/// `[ring_box_center_x, ring_box_center_z, ring_half_extent_m, morph_width_m]`' :296-297). THE AXIS THIS RULE OWNS: vertex-stage LOD continuity — the parity-snapped morph (odd→even) makes two grids of different spacing agree exactly on shared vertices WITHOUT a separate stitch pass or index trick; the morph band + the d_eff coupling keep the displacement's LOD read on the same density the vertices now sample. ANTI-REGIME: continuous vertex position feeds (skin/skeletal deformation — the morph belongs to grid/terrain/patch LOD); index schemes that already stitch (reduced-triangle neighbors — the morph double-animates their shared edge); displacement read at a fixed LOD beside a morphed grid (the d_eff coupling IS the consistency clause — skip it and the fine displacement pops at the band). Suggest-only (decision content — the win is zero cracks at LOD borders; no validator hosts seam visibility); no scanner pattern (pipeline-shape rule, corpus + fixtures authoritative — the B501s2 R12 precedent). Plan 635 T2 / Research 639 wave-2. Batch 626a.",
+                "// THE DEFECT: two adjacent tiles at different grid spacing share a
+// border the coarse mesh samples only at its own vertices — the fine
+// tile's odd vertices carry no matching coarse vertex: T-junction cracks.
+@vertex
+fn vs_tile(local_grid: vec2<f32>, tile: Tile) -> VsOut {
+  let d_fine = tile.size / tile.grid_n;
+  let raw_xz = tile.origin + local_grid * d_fine;
+  let disp = sample_disp(raw_xz, d_fine); // every vertex displaced at the
+  return place(raw_xz + disp);            // SAME fine lod — cracks open
+}",
+                "// THE FIX: the border band morphs the ODD vertices toward the even
+// positions the coarse neighbor shares; the LOD read coarsens with it.
+@vertex
+fn vs_tile(local_grid: vec2<f32>, tile: Tile) -> VsOut {
+  let d_fine = tile.size / tile.grid_n;
+  let raw_xz = tile.origin + local_grid * d_fine;
+  let d_edge = tile.half_extent - max(abs(raw_xz.x - tile.box_center.x),
+                                      abs(raw_xz.y - tile.box_center.y));
+  let morph = 1.0 - smoothstep(0.02 * tile.size, tile.morph_width, d_edge);
+  let vx = u32(round(local_grid.x)); let vz = u32(round(local_grid.y));
+  let odd = vec2<f32>(f32(vx & 1u), f32(vz & 1u));
+  let rest_xz = raw_xz - odd * (morph * d_fine); // odd→even: zero crack
+  let d_eff = d_fine * (1.0 + morph);            // the LOD read follows
+  let disp = sample_disp(rest_xz, d_eff);
+  return place(rest_xz + disp);
+}",
+                ShaderFamily::StageTraffic,
             ),
         ],
     }

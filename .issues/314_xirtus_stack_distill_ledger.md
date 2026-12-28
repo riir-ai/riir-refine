@@ -1,6 +1,6 @@
 # 314 — xirtus-stack distill program ledger (13 repos, nothing missed)
 
-**Status:** OPEN — Batch 625 (tranche A) LANDED 2026-12-29 (landed `02b566f97` + the verdict-e8e75a9c-r1 follow-up), zed-3f23f520@m3: T1 RULE, R3 RULE, #1 FACE (csr-index-via-prefix-sum), #2 FACE (caller-owned-split-scratch), #3 DEMOTED→FACE (falsifier fired: wall 1.07-1.21x < 2.0, allocs 8192→1 — rides caller-owned-split-scratch), F2 DROP (accuracy held, geomean 1.32x < 1.5, no owner rule — negative recorded). The r1 REVISE's five record fixes landed same-lease (bar provenance, mix/size corrections, T1 snippet + disclosures, profile labels, the committed cell source). Program verdict recorded (`.research/639_xirtus_stack_distill.md`, gate session `e807c7a8-9fd3-4237-93cc-0ea2078bd22a` r2 AGREE); tranches staged in `.plans/635_xirtus_stack_mining_tranches.md`; every candidate below carries a destination (batch / FACE / POOL / DROP). This ledger is the "don't miss any" carrier the owner asked for — claim work with a lease on the batch plan, never on this file.
+**Status:** OPEN — Batch 626a (tranche B, shader_perf) LANDED 2026-12-29 (zed-a3eb2958@m3): 4 rules + 1 count-neutral face — R1 `px-fade-detail-keep` (NEW family PixelFootprint), R2 `variance-absorbed-roughness-mip` (Numerics, two in-source instances priced), U1 `dilation-invariant-feature-coordinate` (NEW family MapSpace), N1 `cdlod-zero-crack-border-morph` (StageTraffic), U2 adjudicated FACE on `loop-carried-sample-to-explicit-lod` (the refraction-footprint instance — the win IS the owner's explicit-LOD law; compose-cites branch-divergent-sample-select). Gates: lib 4340/0, clippy default + no-default -D clean (rust_perf_bench pre-existing red at HEAD, 73 errors, none in the batch's files — disclosed), pins_manifest --write (shader 28→32), fixtures b626a_perf 5/5 standalone debug AND -O zero warnings (the gate caught 3 fixture-authoring defects en route: a sweep that never straddled the keep window, a smoothstep helper with the wrong edge mapping, a px=0 polarity read — all fixed pre-entry), count web one-landing (AGENTS + README + health_views line/tree/order/total — the order pin moved shader ahead of docker at 32 > 31). .raw/{Mapsynth,uvea,neptune} KEPT (wave-2 pool rows named, same plan). Batch 625 (tranche A) LANDED 2026-12-29 (landed `02b566f97` + the verdict-e8e75a9c-r1 follow-up), zed-3f23f520@m3: T1 RULE, R3 RULE, #1 FACE (csr-index-via-prefix-sum), #2 FACE (caller-owned-split-scratch), #3 DEMOTED→FACE (falsifier fired: wall 1.07-1.21x < 2.0, allocs 8192→1 — rides caller-owned-split-scratch), F2 DROP (accuracy held, geomean 1.32x < 1.5, no owner rule — negative recorded). The r1 REVISE's five record fixes landed same-lease (bar provenance, mix/size corrections, T1 snippet + disclosures, profile labels, the committed cell source). Program verdict recorded (`.research/639_xirtus_stack_distill.md`, gate session `e807c7a8-9fd3-4237-93cc-0ea2078bd22a` r2 AGREE); tranches staged in `.plans/635_xirtus_stack_mining_tranches.md`; every candidate below carries a destination (batch / FACE / POOL / DROP). This ledger is the "don't miss any" carrier the owner asked for — claim work with a lease on the batch plan, never on this file.
 
 ## Pins (all shallow-cloned at riir-refine/.raw/, KEPT until each batch landing)
 
@@ -18,14 +18,14 @@ Mapsynth `8b407c5f54c6` MPL-2.0 · polymour `8234e5a1af20` GPL-3.0 · Foreplay `
 | F2 | 3×3 symmetric Jacobi eigensolver (control: nalgebra SymmetricEigen) | flora | splat.rs:1118 | **DROP — negative recorded** (accuracy bars HELD incl. the degeneracy clause; geomean 1.32x < 1.5, ≥ 1.0x → face-or-drop, no owner rule carries the axis) |
 | T1 | age-stamped lazy heap invalidation (deciding control: REAL decrease-key) | Foreplay foreplay-quarry (Tessera copy) | quarry/src/mesh.rs:286-336 | **RULE LANDED** (`age-stamped-lazy-heap-replaces-decrease-key`) — geomean 1.369-1.465 (--release) ≥ 1.3, allocs 0→0; op-count vs item-count + the ~2× capacity disclosure in-rule |
 
-### Batch 626a (shader_perf, ≤5)
-| rule | source | anchor |
-|---|---|---|
-| R1 px-fade detail keep | MapSynth | tools.wgsl:39; solid.wgsl:115-132 |
-| R2 variance→roughness mip absorption | MapSynth | trace_mips.wgsl:13-23 |
-| U1 dilation-invariant iris ρ | uvea | iris.rs:10-25 |
-| U2 refraction-aware mip atom | uvea | shaders/eye.wgsl:60-70 |
-| N1 CDLOD zero-crack border morph | neptune | ocean_render.rs:927-941 |
+### Batch 626a (shader_perf, ≤5) — **LANDED 2026-12-29 (zed-a3eb2958@m3): 4 rules + 1 face**
+| rule | source | anchor | landing |
+|---|---|---|---|
+| R1 px-fade detail keep | MapSynth | tools.wgsl:39; solid.wgsl:115-132 | **RULE** `px-fade-detail-keep` (PixelFootprint) |
+| R2 variance→roughness mip absorption | MapSynth | trace_mips.wgsl:13-23 | **RULE** `variance-absorbed-roughness-mip` (Numerics) — two in-source instances priced (trace_mips + trace_bake :33-36) |
+| U1 dilation-invariant iris ρ | uvea | iris.rs:10-25 | **RULE** `dilation-invariant-feature-coordinate` (MapSpace) — the meat anchor is anatomy.rs:211-227 + the mesh inversion :371-373 |
+| U2 refraction-aware mip atom | uvea | shaders/eye.wgsl:60-70 | **FACE** on `loop-carried-sample-to-explicit-lod` (the refraction-footprint instance; compose-cites branch-divergent-sample-select) — T0b adjudicated face-or-rule |
+| N1 CDLOD zero-crack border morph | neptune | ocean_render.rs:927-941 | **RULE** `cdlod-zero-crack-border-morph` (StageTraffic) — host half :511 (the outermost-ring select) priced in-rule |
 
 ### Batch 626b (kernel_opt, ≤5)
 | rule | source | anchor |
