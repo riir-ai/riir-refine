@@ -1,4 +1,4 @@
-> **SCREENING** — [Plan 632](../.plans/632_manual_clear.md), Clippy manual_clear at b940084d7e, codex-cfa465c56d69@m3.
+> **SCREENED 2026-12-28** — [Plan 632](../.plans/632_manual_clear.md), claim `46b7dade`. [Research 636](../.research/636_manual_clear.md) shows a wrapper can intercept `clear()` even with a machine-applicable suggestion. Keep advisory.
 
 > **SCREENED 2026-12-28** — [Plan 631](../.plans/631_checked_division.md), claim `1c837114`. [Research 635](../.research/635_checked_division.md) shows a skipped write becomes unconditional under eager checked division. Keep advisory.
 

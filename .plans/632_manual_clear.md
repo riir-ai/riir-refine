@@ -1,7 +1,7 @@
 # Plan 632 — Clippy manual_clear
-**Status:** Screening replacement equivalence under Clippy 0.1.99.
-**Claimed:** codex-cfa465c56d69@m3, 1798436449, expires 2026-12-29T05:40:00Z
+**Status:** Closed. [Research 636](../.research/636_manual_clear.md) demonstrates changed method dispatch.
+**Lease closed:** codex-cfa465c56d69@m3, 1798436449, claim `46b7dade`, screening complete.
 
-- [ ] Check existing rules and upstream matches at b940084d7e.
-- [ ] Compare contents, capacity and drop side effects on the detected forms.
-- [ ] Record eligibility and apply corpus gates if a new rule qualifies.
+- [x] Check existing rules and upstream matches at b940084d7e.
+- [x] Compare contents, capacity and drop side effects on the detected forms.
+- [x] Record eligibility and apply corpus gates if a new rule qualifies.
