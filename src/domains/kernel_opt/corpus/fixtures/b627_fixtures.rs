@@ -366,6 +366,29 @@ fn f627_c_sub_threshold_writes_accumulate_from_the_last_kept_value() {
 }
 
 #[test]
+fn f627_c_incremental_delta_writers_lose_sub_threshold_deltas() {
+    // the anti-regime loss arm: a writer handing RELATIVE deltas (the
+    // source's `cell += delta` closure semantics) never crosses — its own
+    // state moves 0.01 while the map stays untouched
+    let mut map = GroundMap::new(64);
+    let mut seen = 0u64;
+    let mut cell: f32 = 0.0;
+    for _ in 0..1000 {
+        cell += 1e-5;
+        map.write_cell(1, 1e-5); // the delta, never the absolute
+    }
+    assert_eq!(map.version, 0);
+    assert!(map.changed_since(&mut seen).is_empty());
+    assert!(
+        (cell - 0.01).abs() < 1e-6,
+        "the writer's own state moved 0.01 — lost to the map"
+    );
+    let mut ok = GroundMap::new(64);
+    ok.write_cell(1, 1000.0 * 1e-5); // the absolute writer crosses
+    assert_eq!(ok.version, 1);
+}
+
+#[test]
 fn f627_c_border_tile_clamps_and_rows_compose_the_offset() {
     let mut map = GroundMap::new(70);
     map.write_cell(69, 1.0);
@@ -518,8 +541,8 @@ fn validate(plan: &ColorPlan, tets: &[[usize; 4]]) -> bool {
     for c in 0..plan.color_count {
         let (s, e) = (plan.color_offsets[c], plan.color_offsets[c + 1]);
         for &v in &plan.color_vertices[s..e] {
-            if seen[v] {
-                return false;
+            if seen[v] || plan.color_of_vertex[v] != c {
+                return false; // permutation + agreement: a packing bug refuses
             }
             seen[v] = true;
         }
@@ -553,6 +576,34 @@ fn f627_e_validator_holds_on_mixed_mesh_and_plan_is_deterministic() {
     assert!(validate(&plan, &tets));
     let again = colour(6, &adjacency);
     assert_eq!(plan.color_of_vertex, again.color_of_vertex);
+}
+
+#[test]
+fn f627_e_a_packing_bug_is_refused_even_when_the_colours_are_right() {
+    // corrupt the PLAN's grouped order (swap vertices 1 and 4 between their
+    // colour blocks): the same-tet COLOUR check alone still passes — but
+    // the kernel dispatches FROM color_vertices, so wave colour-0 would run
+    // vertex 4 beside vertex 1 (they share tet {1,2,4,5}); the agreement
+    // clause (the source's color.rs:177-179) is what refuses
+    let tets = [[0usize, 1, 2, 3], [1, 2, 4, 5]];
+    let adjacency = tet_adjacency(6, &tets);
+    let mut plan = colour(6, &adjacency);
+    let (c1, c4) = (plan.color_of_vertex[1], plan.color_of_vertex[4]);
+    let p1 = plan.color_offsets[c1]
+        + plan.color_vertices[plan.color_offsets[c1]..plan.color_offsets[c1 + 1]]
+            .iter()
+            .position(|&v| v == 1)
+            .unwrap();
+    let p4 = plan.color_offsets[c4]
+        + plan.color_vertices[plan.color_offsets[c4]..plan.color_offsets[c4 + 1]]
+            .iter()
+            .position(|&v| v == 4)
+            .unwrap();
+    plan.color_vertices.swap(p1, p4);
+    assert!(
+        !validate(&plan, &tets),
+        "the agreement clause must refuse a racing pack"
+    );
 }
 
 #[test]
