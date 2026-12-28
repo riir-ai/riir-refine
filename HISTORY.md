@@ -26,7 +26,7 @@ unmorphed), the CDLOD after-snippet dropped the source's disarm guard (morph_wid
 morph_width = 0 outermost ring makes the smoothstep edges REVERSED and the naive formula collapses the whole ring to
 morph 1; the guard quoted as the other half of the :511 select), and the px-fade rule's EVERY-term claim was false
 (rings and pores fade to a MEAN via mix, not to zero — the fade-to-mean clause added: fading a one-sided term to zero
-brightens the surface with distance; the streak carries no gate, the un-gated counter-class) — plus four same-pass
+brightens the surface with distance; the streak ungated with no reason given) — plus four same-pass
 fixes (the variance bound scoped to the plain mean with the {0.1,0.1,0.1,0.9} skew arm disclosed, the variance
 snippet's pack form fixed to n.xy·0.5+0.5, the fixture header's 41-char SHA typo, four non-falsifiable fixture checks
 made real). EN-ROUTE: tests_06's B625 needle comment carried a doc-backtick lint the rulewright has no fixer for — manual
