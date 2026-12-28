@@ -8978,13 +8978,17 @@ fn batch625_pareto_benches() {
                 r.size, r.buggy_ns, r.fixed_ns, r.speedup
             );
         }
-        // the pre-registered bar: the fixed arm wins at the default mix
-        // (≥ 1.2x at every size) — the near-100% anti-regime is the
+        // the DECIDING BAR (provenance corrected at verdict e8e75a9c r1:
+        // issue 314's filed "≥20× at 5–25%" was INFEASIBLE — a 25%-dirty
+        // bake tops out ~4×; replaced BEFORE any number was recorded by
+        // "the fixed arm wins ≥ 1.2× at every size" — a post-hoc
+        // replacement, never "pre-registered"): the fixed arm wins at the
+        // default mix — the near-100% anti-regime is the
         // footprint sweep below
         for r in &b.results {
             assert!(
                 r.speedup >= 1.2,
-                "batch-625 rebake pre-registered bar: speedup {:.2} < 1.2 at n={} — the falsifier FIRES, face-or-drop",
+                "batch-625 rebake replacement bar (disclosed post-hoc): speedup {:.2} < 1.2 at n={} — the falsifier FIRES, face-or-drop",
                 r.speedup,
                 r.size
             );
