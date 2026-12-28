@@ -95,10 +95,19 @@ pub struct ContributeOutcome {
 /// local so the feed needs no kat fixstat dep).
 #[must_use]
 pub fn fresh_contribute_run_id(machine: &str) -> [u8; 32] {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    // The per-process sequence makes one-machine uniqueness STRUCTURAL, not
+    // clock-luck: two adjacent calls share the pid and can read the SAME
+    // nanos on a coarse timer (measured on bmo, plan-608 guard attempt 9 —
+    // the byte-identical-digest failure of
+    // the_run_id_is_32_bytes_and_does_not_repeat), so the counter is the
+    // load-bearing half within a process and the clock spreads processes.
+    static RUN_SEQ: AtomicU64 = AtomicU64::new(0);
     let mut h = blake3::Hasher::new();
     h.update(b"riir-refine.points.contribute.run.v1");
     h.update(machine.as_bytes());
     h.update(&std::process::id().to_le_bytes());
+    h.update(&RUN_SEQ.fetch_add(1, Ordering::Relaxed).to_le_bytes());
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
