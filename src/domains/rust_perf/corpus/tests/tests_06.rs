@@ -9361,6 +9361,25 @@ fn batch628_rules_present_and_parse() {
     assert!(notes.contains("asymptotic decider"));
     assert!(notes.contains("union-by-MIN-ROOT"));
     assert!(notes.contains("Only the tile owning an edge emits its quad."));
+    // the weathering rule: erosion normalizes against the FIXED 0.28
+    // floor, never "the same cap" as the severity-widened removal cap
+    // (the r1-R3/F2 correction — the header must not contradict the
+    // inline comment)
+    let weather = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "bounded-weathering-cap-preserves-radial-bracket")
+        .expect("the weathering rule");
+    assert!(
+        !weather.fixed_code.contains("SAME cap"),
+        "the false same-cap erosion claim must stay gone from the shipped code"
+    );
+    assert!(
+        weather
+            .fixed_code
+            .contains("erosion normalizes against the FIXED 0.28 floor"),
+        "the corrected erosion header must be present"
+    );
     // the halo face corrections on the batch-625 host rule: central
     // differences, the joined_boundaries gate, no one-sided story
     let host = corpus

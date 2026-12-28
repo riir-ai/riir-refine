@@ -221,9 +221,10 @@ fn ref_stacked_layers_over_erode_the_core() {
 "#
         .to_string(),
         fixed_code: r#"// FIXED: the accumulator caps at the extraction-safe fraction of the
-// radius; erosion normalizes against the SAME cap so a fully-eroded rock
-// reads exactly 1.0; fresh abrasion strips older deposits (patina,
-// coatings) instead of pushing removal past the cap.
+// radius; erosion normalizes against the FIXED 0.28 floor (never the
+// severity-widened cap — the widened cap's ratio exceeds 1 and the
+// clamp's own .min(1.0) absorbs it); fresh abrasion strips older
+// deposits (patina, coatings) instead of pushing removal past the cap.
 #![allow(dead_code)]
 
 #[derive(Default)]
@@ -344,7 +345,7 @@ fn carve_floored(grid_h: f32, open: f32, wide: f32, narrow: f32) -> f32 {
 #[test]
 fn opt_shallow_crack_on_a_coarse_grid_the_floor_binds() {
     // authored width 0.02 on a 0.1 m grid: the floor 0.08 binds — the
-    // crack becomes shallow-wide instead of deep-thin, resolvable
+    // crack widened to a resolvable width instead of staying sub-cell
     let w = (0.02_f32).max(0.1_f32 * 0.8);
     assert!((w - 0.08).abs() < 1e-6, "the floor bound the carve width");
     let carve = carve_floored(0.1, 0.02, 1.0, 1.0);

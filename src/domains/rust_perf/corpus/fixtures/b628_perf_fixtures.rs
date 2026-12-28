@@ -285,7 +285,7 @@ fn carve_floored(grid_h: f32, open: f32, wide: f32, narrow: f32) -> f32 {
 #[test]
 fn f628_r4_floor_binds_on_authored_narrow_cracks() {
     // authored width 0.02 on a 0.1 m grid: the floor 0.08 binds — the
-    // crack becomes shallow-wide instead of deep-thin
+    // crack widened to a resolvable width instead of staying sub-cell
     let w = (0.02_f32).max(0.1_f32 * 0.8);
     assert!((w - 0.08).abs() < 1e-6);
     let carve = carve_floored(0.1, 0.02, 1.0, 1.0);
@@ -306,9 +306,9 @@ fn f628_r4_floor_passes_on_wide_cracks() {
 fn f628_r4_floor_keys_on_the_grid_never_the_depth() {
     // the R1 correction pinned (verdict ec8208ce r1): the floor keys on
     // the GRID CELL EDGE (Grid::h), never the feature's depth — the
-    // model's signature carries no depth term at all (two cracks
-    // differing only in depth carve identically on one grid), and the
-    // same shape carves differently on two grids (grid-relative)
+    // model's signature carries no depth term at all, so the floor
+    // CANNOT read a depth (a depth-based floor is unrepresentable here),
+    // and the same shape carves differently on two grids (grid-relative)
     let authored = 0.05_f32;
     let floor_coarse = 0.1_f32 * 0.8;
     let floor_fine = 0.01_f32 * 0.8;
