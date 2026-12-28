@@ -1,10 +1,8 @@
 //! riir-kat Issue 003 T4/T6/T8 (the refine half) — the `config
 //! adopt-state` + `config get` state-stamp surface, end to end through the
 //! real binary. Hermetic exactly like `kat_burn_stack`: own account dir,
-//! own `.refine` root, own service URL; the one mock is a loopback
-//! `/history` oracle. NOTHING here reaches a real ledger — the adopt test
-//! rides the `--url` dev-rig override, and the declared-net MATCH path
-//! never dials the other net (the lazy second pass).
+//! own `.refine` root, own service URL. The declared ledger is loopback.
+//! Only a mismatch can consult the alternate hosted ledger.
 
 #![cfg(all(
     feature = "latent_retrieval",
@@ -83,35 +81,71 @@ fn ack_body(contributed: bool, hex: Option<&str>) -> String {
     )
 }
 
-/// A one-request loopback `/history` oracle: answers the contribution fact
-/// for whatever account asks. Returns the base URL.
-fn spawn_history_mock(contributed: bool, hex: Option<&str>) -> String {
+/// Run the real command against a ledger that serves identity before history.
+/// Keep listening until the child exits so a missing or extra request fails
+/// the route assertion without leaving a blocked accept thread behind.
+fn adopt_with_history(dir: &Path, hex: &str) -> (Option<i32>, String) {
+    use std::time::Duration;
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let addr = listener.local_addr().expect("addr");
-    let body = format!(
-        "{{\"account_id\": \"{}\", \"balance_micro\": 0, \"granted\": true, \"burn\": null, \
-         \"contributed\": {contributed}, \"first_commitment_hex\": {}, \"events\": [], \
-         \"events_total\": 0, \"events_truncated\": false, \"receipts\": [], \
-         \"receipts_total\": 0, \"receipts_truncated\": false, \"receipts_total_matching\": 0, \
-         \"purchases\": [], \"purchases_total\": 0, \"purchases_truncated\": false}}",
-        "0".repeat(32),
-        hex.map_or("null".to_string(), |h| format!("\"{h}\""))
-    );
-    std::thread::spawn(move || {
-        if let Ok((stream, _)) = listener.accept() {
-            let mut reader = BufReader::new(&stream);
-            let mut line = String::new();
-            let _ = reader.read_line(&mut line);
-            let mut writer = stream;
-            let _ = writeln!(
-                writer,
-                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-                body.len(),
-                body
-            );
+    let url = format!("http://{addr}");
+    listener.set_nonblocking(true).unwrap();
+    std::thread::scope(|scope| {
+        let command = scope.spawn(|| {
+            heal(
+                dir,
+                &url,
+                &["config", "adopt-state", "devnet", "--url", &url],
+            )
+        });
+        let mut requests = 0;
+        while !command.is_finished() {
+            let (mut stream, _) = match listener.accept() {
+                Ok(conn) => conn,
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(Duration::from_millis(5));
+                    continue;
+                }
+                Err(e) => panic!("accept: {e}"),
+            };
+            stream.set_nonblocking(false).unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            let mut lines = BufReader::new(&stream).lines();
+            let line = lines.next().unwrap().unwrap();
+            assert!(lines.any(|l| l.unwrap().is_empty()));
+            let body = match requests {
+                0 => {
+                    assert_eq!(line, "GET / HTTP/1.1");
+                    format!(
+                        r#"{{"service":"kat","env":"devnet","ledger_id":"{}"}}"#,
+                        "ab".repeat(32)
+                    )
+                }
+                1 => {
+                    let acct = line
+                        .strip_prefix("GET /history?acct=")
+                        .and_then(|s| s.strip_suffix("&limit=1 HTTP/1.1"))
+                        .expect("one account history row");
+                    assert!(acct.len() == 32 && acct.bytes().all(|b| b.is_ascii_hexdigit()));
+                    format!(
+                        r#"{{"account_id":"{acct}","balance_micro":0,"granted":true,"burn":null,
+                        "contributed":true,"first_commitment_hex":"{hex}","events":[],
+                        "events_total":0,"events_truncated":false,"receipts":[],
+                        "receipts_total":0,"receipts_truncated":false,"receipts_total_matching":0,
+                        "purchases":[],"purchases_total":0,"purchases_truncated":false}}"#
+                    )
+                }
+                _ => panic!("unexpected additional oracle request: {line}"),
+            };
+            write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+            requests += 1;
         }
-    });
-    format!("http://{addr}")
+        let result = command.join().unwrap();
+        assert_eq!(requests, 2, "expected identity and history: {}", result.1);
+        result
+    })
 }
 
 /// T6: `config get` names every state file's network stamp — the UNSTAMPED
@@ -210,21 +244,14 @@ fn adopt_state_discard_quarantines_everything() {
 /// T4's happy path: the mock oracle's contribution row MATCHES the ack's
 /// first commitment → the file ADOPTS into the declared net's dir (the
 /// loopback `--url` override's port-less net key, the burn-stack law), the
-/// non-oracle charge book in the same run still refuses, and the OTHER
-/// ledger is never dialed (one request mock + the declared match = no
-/// second dial).
+/// charge book in the same run still refuses without its own oracle read.
 #[test]
 fn adopt_state_oracle_match_adopts_into_the_net_dir() {
     let dir = scratch("adopt");
     login(&dir);
     write_state(&dir, "kat_burn_ack.json", &ack_body(true, Some("ab12cd34")));
     write_state(&dir, "kat_charge.json", "{\"charged_kat\": 5}");
-    let mock = spawn_history_mock(true, Some("ab12cd34"));
-    let (code, text) = heal(
-        &dir,
-        &mock,
-        &["config", "adopt-state", "devnet", "--url", &mock],
-    );
+    let (code, text) = adopt_with_history(&dir, "ab12cd34");
     assert!(
         text.contains("adopted kat_burn_ack.json"),
         "the matching ack must adopt. output:\n{text}"
@@ -233,6 +260,11 @@ fn adopt_state_oracle_match_adopts_into_the_net_dir() {
         code,
         Some(2),
         "the refused charge book keeps the run at exit 2. output:\n{text}"
+    );
+    assert!(
+        text.lines()
+            .any(|l| l.contains("REFUSED kat_charge.json") && l.contains("--discard")),
+        "{text}"
     );
     let dest = dir
         .join(".refine")
@@ -247,26 +279,27 @@ fn adopt_state_oracle_match_adopts_into_the_net_dir() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// T4's wrong-net arm: the ack's fact matches the OTHER ledger — adoption
-/// to the declared net REFUSES with the belongs-to line (the lazy second
-/// pass consulted the other mock).
+/// The declared ledger answers but its commitment does not match.
 #[test]
 fn adopt_state_names_the_other_net_on_a_mismatch() {
     let dir = scratch("wrongnet");
     login(&dir);
     write_state(&dir, "kat_burn_ack.json", &ack_body(true, Some("ff99")));
-    let declared = spawn_history_mock(true, Some("ab12cd34"));
-    let (code, text) = heal(
-        &dir,
-        &declared,
-        &["config", "adopt-state", "devnet", "--url", &declared],
-    );
+    let (code, text) = adopt_with_history(&dir, "ab12cd34");
     // The other net is the REAL https://mainnet.gist.rs here — the lazy
-    // pass dials it once. An offline box yields the discard-only refusal
+    // pass checks it. An offline box yields the discard-only refusal
     // (fail-closed); a connected box may yield belongs-to. Both refuse —
     // assert the refusal + the file's survival, not the network's shape.
     assert_eq!(code, Some(2), "a mismatch must refuse. output:\n{text}");
-    assert!(text.contains("REFUSED kat_burn_ack.json"), "{text}");
+    assert!(
+        text.lines().any(|line| {
+            line.contains("REFUSED kat_burn_ack.json")
+                && line.contains("--discard")
+                && (line.contains("devnet answered, no match")
+                    || line.contains("belongs to mainnet"))
+        }),
+        "{text}"
+    );
     assert!(
         dir.join(".refine").join("kat_burn_ack.json").is_file(),
         "the refused file must stay in place"

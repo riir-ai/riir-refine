@@ -4809,7 +4809,7 @@ fn run_kat_adopt_state(net: &str, discard: bool, url_override: Option<&str>, pat
                     f.rel
                 )),
                 AdoptVerdict::DiscardOnly { reason } => refused.push(format!(
-                    "{}: {reason}{}",
+                    "{}: {reason} — `--discard` quarantines it{}",
                     f.rel,
                     other_why
                         .as_deref()
