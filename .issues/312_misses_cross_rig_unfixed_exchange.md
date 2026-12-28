@@ -2,9 +2,18 @@
 
 **Status:** LANDED this commit (feature + gates + docs, 2026-12-27); T2/T3 parked follow-ups below
 
+**Lease closed:** amo-idle-hygiene@amo, 1798490760, was expires 2026-12-31T20:46:00Z — T3's amo+bmo legs executed same session (the record below); the 4090 leg left routed to the 4090 lane, m3 takes no jobs. The issue's remaining rows: NONE agent-side — T2/T2b/T2c DONE, T3 executed on the two mac runners; the file is a complete record (candidates for the noise-rule close at the next hygiene pass, with the standing watch on future rig legs riding each box's bin-refresh).
 **Claimed:** amo-idle-hygiene@amo, 1798490760, expires 2026-12-31T20:46:00Z
 (scope: T3 the fleet sweep runner — amo leg first: bin-age check + release rebuild (Batch 626a landed 2026-12-29; the bin-age law makes the rebuild due regardless), then `misses --push`/`--pull` on amo; bmo leg via the bridge next; 4090 leg routed separately if its Windows binary lane is live)
 **Lease closed:** zed-m3-misses-sync@m3, 1798384385, expires 2026-12-29T00:00Z (work landed same session)
+
+**T3 amo+bmo legs EXECUTED 2026-12-29T03:3x-04:0x+07 (amo-idle-hygiene@amo, the lease above):**
+- **bin-age repair (the B248 law, DUE regardless of T3):** the installed global binary was `fe06198c011d` (pre-626/627 corpus) — rebuilt at the FULL release set from `src/build_stamp.rs`'s `RELEASE_FEATURES` (the first build omitted kernel_pregate/shader_perf/index_cache/ane_pregate; the pinned `release_set_matches_the_release_workflow` test + the `--version release set: complete` line caught it before install) → amo binary now `f797b742e03d`, release set COMPLETE. `~/.cargo/bin/cargo-refine` on amo is a STANDALONE COPY, not a symlink — the copy step is required after every rebuild here (the install-probe-hazard's non-symlink posture; noted for the 044-style bin-refresh lanes).
+- **amo `misses --push`: 13 file(s) shared (13 already on the service, 0 new)** · `--pull: 13 already present, 0 conflicts` — amo's queue converged.
+- **bmo leg:** the bridge route (`katopz@192.168.10.2`, ssh bounded) — repo was 8 ahead / clean / FF-able (its local commits all already on origin; only the checkout was stale) → fetched (note: `git fetch origin develop` on bmo updates FETCH_HEAD but NOT the `origin/develop` tracking ref — a bare `git fetch origin` is required there; observed live), ff-merged to origin (`f34cc975`), rebuilt at the full release set (1m57s), binary refreshed → bmo binary now `f34cc9759e6d`, release set COMPLETE. `misses --push`: honest zero (bmo queue empty) · `--pull: 13 merged, 0 conflicts` — **the fleet set now lives on all three of amo/bmo/the service** (the service held 13 from the 12-28 m3 push; amo matched 13; bmo pulled the same 13).
+- **4090 leg: NOT executed** — its Windows binary lane + the jammed queue (2 running, 5 queued) make the rebuild-and-swap a separate act; rides the 4090 lane (the schtasks gitsync law) — left routed, not claimed.
+- **m3: takes no jobs** (the 044/158 record) — its 12-28 push already seeded the service; no leg owed.
+Session: amo-idle-hygiene@amo, epochs 1798490760 (claim) / this close ~1798491900.
 
 ## The ask (owner, 2026-12-27)
 
