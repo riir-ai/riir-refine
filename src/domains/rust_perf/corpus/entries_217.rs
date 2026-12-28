@@ -553,7 +553,7 @@ pub fn run_fixed(inp: &Input) {
 // call against the expected full buffer at the rect positions — the
 // halo-staleness catcher (a missed stencil texel produces bytes that
 // differ from the full bake and the assert fires). The event mix holds
-// the dirty fraction ~12-19% so every size stays inside the rule's
+// the dirty fraction ~11-13% so every size stays inside the rule's
 // regime; the ~100%-dirty anti-regime arm is the batch cell's footprint
 // sweep, not this harness.
 
