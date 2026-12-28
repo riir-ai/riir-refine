@@ -325,13 +325,16 @@ def store_series() -> dict | None:
 #   kernel_opt  rule_id:   over src/domains/kernel_opt/corpus/*.rs   → 393
 #   rust_perf   rule_id:   over src/domains/rust_perf/corpus/*.rs    → 126
 #   clippy      lint_name: over src/domains/clippy_lints/corpus.rs   → 40
-#   sec         rule_id:   over src/domains/sec/corpus.rs            → 6
-# (HEAD counts verified against the pinned batch totals 2026-08-28.)
+#   sec         rule_id:   over src/domains/sec/corpus/entries_*.rs  → 181+
+# (HEAD counts verified against the pinned batch totals 2026-08-28; the sec
+# path re-pinned at the corpus split — ca58cc16e moved the monolith into a
+# corpus/ folder and this table's old file path counted 0 ever since, the
+# plan-608 guard red's Python twin.)
 CORPUS_DOMAINS = [
     ("kernel_opt", "src/domains/kernel_opt/corpus", "rule_id:"),
     ("rust_perf", "src/domains/rust_perf/corpus", "rule_id:"),
     ("clippy_lints", "src/domains/clippy_lints/corpus.rs", "lint_name:"),
-    ("sec", "src/domains/sec/corpus.rs", "rule_id:"),
+    ("sec", "src/domains/sec/corpus", "rule_id:"),
     # Docker's corpus uses the positional `rule()` shorthand constructor, so
     # there is no per-entry `rule_id:` text — the old needle counted the
     # constructor's PLUMBING (exactly 2 at every rev) and the git-mined layer

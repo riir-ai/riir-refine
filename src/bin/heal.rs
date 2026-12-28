@@ -14024,7 +14024,14 @@ const CORPUS_DOMAIN_TABLE: &[(&str, &str, &str)] = &[
         "src/domains/clippy_lints/corpus.rs",
         "lint_name:",
     ),
-    ("sec", "src/domains/sec/corpus.rs", "rule_id:"),
+    // The sec corpus outgrew its monolith the same way (ca58cc16e split the
+    // 9040-line corpus.rs into a corpus/ folder, the rust_perf shape) — the
+    // row points at the DIRECTORY. The split missed this table and
+    // gen_dashboard.py's twin, so every source-walk stamp counted sec:0
+    // against a live corpus (the plan-608 guard's "needle for sec counts 0,
+    // runtime corpus has 181" red — the walked-0 shape, not a shared
+    // initializer).
+    ("sec", "src/domains/sec/corpus", "rule_id:"),
     // Docker's corpus uses the positional `rule()` shorthand constructor
     // (corpus.rs's own design note), so there is no per-entry `rule_id:`
     // text — the old needle counted the constructor's PLUMBING (exactly 2
