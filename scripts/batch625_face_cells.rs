@@ -43,17 +43,25 @@ unsafe impl GlobalAlloc for Counting {
         ALLOCS.fetch_add(1, Ordering::Relaxed);
         unsafe { System.alloc(l) }
     }
-    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }
+    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+        unsafe { System.dealloc(p, l) }
+    }
 }
 #[global_allocator]
 static A: Counting = Counting;
 
 #[derive(Clone, Copy)]
-struct Vec3 { x: f32, y: f32, z: f32 }
+struct Vec3 {
+    x: f32,
+    y: f32,
+    z: f32,
+}
 
 struct Rng(u64);
 impl Rng {
-    fn new(seed: u64) -> Self { Self(seed.wrapping_add(0x9E37_79B9_7F4A_7C15)) }
+    fn new(seed: u64) -> Self {
+        Self(seed.wrapping_add(0x9E37_79B9_7F4A_7C15))
+    }
     fn next_u64(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;
@@ -111,11 +119,17 @@ impl SpatialHash {
         for (i, &p) in positions.iter().enumerate() {
             let mut count = 0u64;
             hash.query_neighbors(p, r, |j| {
-                if j == i { return; }
+                if j == i {
+                    return;
+                }
                 let d = positions[j];
-                let dx = d.x - p.x; let dy = d.y - p.y; let dz = d.z - p.z;
+                let dx = d.x - p.x;
+                let dy = d.y - p.y;
+                let dz = d.z - p.z;
                 let d2 = dx * dx + dy * dy + dz * dz;
-                if d2 <= r_sq && d2 > 1e-12 { count += 1; }
+                if d2 <= r_sq && d2 > 1e-12 {
+                    count += 1;
+                }
             });
             acc = acc.wrapping_add(count);
         }
@@ -135,11 +149,19 @@ impl CsrGrid {
     fn cell_of(&self, p: Vec3) -> Option<[usize; 3]> {
         let mut c = [0usize; 3];
         for a in 0..3 {
-            let v = match a { 0 => p.x, 1 => p.y, _ => p.z };
+            let v = match a {
+                0 => p.x,
+                1 => p.y,
+                _ => p.z,
+            };
             let g = ((v - self.origin[a]) * self.inv_cell).floor();
-            if g < 0.0 { return None; }
+            if g < 0.0 {
+                return None;
+            }
             let gi = g as usize;
-            if gi >= self.dims[a] { return None; }
+            if gi >= self.dims[a] {
+                return None;
+            }
             c[a] = gi;
         }
         Some(c)
@@ -149,8 +171,12 @@ impl CsrGrid {
         let mut max = [f32::MIN; 3];
         for p in positions {
             for (a, v) in [p.x, p.y, p.z].into_iter().enumerate() {
-                if v < min[a] { min[a] = v; }
-                if v > max[a] { max[a] = v; }
+                if v < min[a] {
+                    min[a] = v;
+                }
+                if v > max[a] {
+                    max[a] = v;
+                }
             }
         }
         let inv_cell = 1.0 / cell_size.max(1e-5);
@@ -181,7 +207,13 @@ impl CsrGrid {
             items[slot] = i as u32;
             cursor[c as usize] += 1;
         }
-        Self { origin: min, inv_cell, dims, starts, items }
+        Self {
+            origin: min,
+            inv_cell,
+            dims,
+            starts,
+            items,
+        }
     }
     fn grid_index(p: Vec3, min: [f32; 3], inv_cell: f32, dims: [usize; 3]) -> usize {
         let gx = (((p.x - min[0]) * inv_cell).floor().max(0.0) as usize).min(dims[0] - 1);
@@ -203,17 +235,27 @@ impl CsrGrid {
                             let gx = cx as i64 + dx;
                             let gy = cy as i64 + dy;
                             let gz = cz as i64 + dz;
-                            if gx < 0 || gy < 0 || gz < 0 { continue; }
+                            if gx < 0 || gy < 0 || gz < 0 {
+                                continue;
+                            }
                             let (gx, gy, gz) = (gx as usize, gy as usize, gz as usize);
-                            if gx >= dxs || gy >= dys || gz >= dzs { continue; }
+                            if gx >= dxs || gy >= dys || gz >= dzs {
+                                continue;
+                            }
                             let c = gz * dxs * dys + gy * dxs + gx;
                             for k in grid.starts[c]..grid.starts[c + 1] {
                                 let j = grid.items[k as usize] as usize;
-                                if j == i { continue; }
+                                if j == i {
+                                    continue;
+                                }
                                 let d = positions[j];
-                                let ddx = d.x - p.x; let ddy = d.y - p.y; let ddz = d.z - p.z;
+                                let ddx = d.x - p.x;
+                                let ddy = d.y - p.y;
+                                let ddz = d.z - p.z;
                                 let d2 = ddx * ddx + ddy * ddy + ddz * ddz;
-                                if d2 <= r_sq && d2 > 1e-12 { count += 1; }
+                                if d2 <= r_sq && d2 > 1e-12 {
+                                    count += 1;
+                                }
                             }
                         }
                     }
@@ -315,25 +357,42 @@ fn cell_a() {
         f_build = t0.elapsed().as_nanos() as f64;
         full_ratios.push(t_bug / t_fix.max(1.0));
         build_ratios.push(b_build / f_build.max(1.0));
-        buggy_allocs += ba; fixed_allocs += fa;
-        buggy_full_ns += t_bug / 2.0; fixed_full_ns += t_fix / 2.0;
-        buggy_build_ns += b_build; fixed_build_ns += f_build;
+        buggy_allocs += ba;
+        fixed_allocs += fa;
+        buggy_full_ns += t_bug / 2.0;
+        fixed_full_ns += t_fix / 2.0;
+        buggy_build_ns += b_build;
+        fixed_build_ns += f_build;
     }
     let med_full = median(&mut full_ratios);
     let med_build = median(&mut build_ratios);
     println!(
         "cell A 2-builds+2-folds/frame: buggy {:.2}ms allocs {} | fixed {:.2}ms allocs {} | full-pass median ratio {:.2}x",
-        buggy_full_ns / 1e6, buggy_allocs / PAIRS,
-        fixed_full_ns / 1e6, fixed_allocs / PAIRS, med_full
+        buggy_full_ns / 1e6,
+        buggy_allocs / PAIRS,
+        fixed_full_ns / 1e6,
+        fixed_allocs / PAIRS,
+        med_full
     );
     println!(
         "cell A build-only (the atom, per build): buggy {:.2}ms | fixed {:.2}ms | median ratio {:.2}x",
-        buggy_build_ns / PAIRS as f64 / 1e6, fixed_build_ns / PAIRS as f64 / 1e6, med_build
+        buggy_build_ns / PAIRS as f64 / 1e6,
+        fixed_build_ns / PAIRS as f64 / 1e6,
+        med_build
     );
     let dims_note = {
-        let mut min = [f32::MAX; 3]; let mut max = [f32::MIN; 3];
-        for p in &positions { for (a, v) in [p.x, p.y, p.z].into_iter().enumerate() {
-            if v < min[a] { min[a] = v; } if v > max[a] { max[a] = v; } } }
+        let mut min = [f32::MAX; 3];
+        let mut max = [f32::MIN; 3];
+        for p in &positions {
+            for (a, v) in [p.x, p.y, p.z].into_iter().enumerate() {
+                if v < min[a] {
+                    min[a] = v;
+                }
+                if v > max[a] {
+                    max[a] = v;
+                }
+            }
+        }
         let inv = 1.0 / R;
         format!(
             "grid dims {:.0}x{:.0}x{:.0}",
@@ -349,7 +408,11 @@ fn cell_b() {
     println!("═══ cell B: nested Vec<Vec<f64>> clone vs flat buffer (cad_sketch LM scratch) ═══");
     for &n in &[512usize, 1024, 2048] {
         let jtj: Vec<Vec<f64>> = (0..n)
-            .map(|r| (0..n).map(|c| (((r * 31 + c) % 97) as f64) * 0.01).collect())
+            .map(|r| {
+                (0..n)
+                    .map(|c| (((r * 31 + c) % 97) as f64) * 0.01)
+                    .collect()
+            })
             .collect();
         let flat: Vec<f64> = jtj.iter().flatten().copied().collect();
         // verification: the flat layout carries the same bytes (exact
@@ -359,7 +422,11 @@ fn cell_b() {
         for probe in 0..1024usize {
             let r = (probe * 7919) % n;
             let c = (probe * 104729) % n;
-            assert_eq!(flat[r * n + c], jtj[r][c], "flat layout bytes differ at ({r},{c})");
+            assert_eq!(
+                flat[r * n + c],
+                jtj[r][c],
+                "flat layout bytes differ at ({r},{c})"
+            );
         }
         const PAIRS: usize = 11;
         let mut ratios = Vec::with_capacity(PAIRS);
@@ -401,15 +468,20 @@ fn cell_b() {
                 black_box(a);
             }
             ratios.push(tn / tf.max(1.0));
-            nested_allocs += an; flat_allocs += af;
-            nested_ns += tn; flat_ns += tf;
+            nested_allocs += an;
+            flat_allocs += af;
+            nested_ns += tn;
+            flat_ns += tf;
         }
         let med = median(&mut ratios);
         println!(
             "cell B n={n} ({:.1} MiB): nested clone {:.2}ms allocs {} | flat clone {:.2}ms allocs {} | median {:.2}x",
             (n * n * 8) as f64 / (1024.0 * 1024.0),
-            nested_ns / PAIRS as f64 / 1e6, nested_allocs / PAIRS,
-            flat_ns / PAIRS as f64 / 1e6, flat_allocs / PAIRS, med
+            nested_ns / PAIRS as f64 / 1e6,
+            nested_allocs / PAIRS,
+            flat_ns / PAIRS as f64 / 1e6,
+            flat_allocs / PAIRS,
+            med
         );
     }
     // context row: the diag touch the consumer pays right after the clone
@@ -417,24 +489,43 @@ fn cell_b() {
     // indirection vs flat stride arithmetic)
     let n = 2048usize;
     let jtj: Vec<Vec<f64>> = (0..n)
-        .map(|r| (0..n).map(|c| (((r * 31 + c) % 97) as f64) * 0.01).collect())
+        .map(|r| {
+            (0..n)
+                .map(|c| (((r * 31 + c) % 97) as f64) * 0.01)
+                .collect()
+        })
         .collect();
     let flat: Vec<f64> = jtj.iter().flatten().copied().collect();
     let mut a_nested = jtj.clone();
     let mut a_flat = flat.clone();
     let t0 = std::time::Instant::now();
-    for i in 0..n { let diag = a_nested[i][i].abs().max(1.0); a_nested[i][i] += 0.001 * diag; }
+    for i in 0..n {
+        let diag = a_nested[i][i].abs().max(1.0);
+        a_nested[i][i] += 0.001 * diag;
+    }
     let tn = t0.elapsed().as_nanos() as f64;
     let t0 = std::time::Instant::now();
-    for i in 0..n { let diag = a_flat[i * n + i].abs().max(1.0); a_flat[i * n + i] += 0.001 * diag; }
+    for i in 0..n {
+        let diag = a_flat[i * n + i].abs().max(1.0);
+        a_flat[i * n + i] += 0.001 * diag;
+    }
     let tf = t0.elapsed().as_nanos() as f64;
     black_box((a_nested, a_flat));
-    println!("cell B context: diag touch n=2048 nested {:.1}µs | flat {:.1}µs | {:.2}x", tn / 1e3, tf / 1e3, tn / tf.max(1.0));
+    println!(
+        "cell B context: diag touch n=2048 nested {:.1}µs | flat {:.1}µs | {:.2}x",
+        tn / 1e3,
+        tf / 1e3,
+        tn / tf.max(1.0)
+    );
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let which = args.get(1).map(|s| s.as_str()).unwrap_or("ab");
-    if which.contains('a') { cell_a(); }
-    if which.contains('b') { cell_b(); }
+    if which.contains('a') {
+        cell_a();
+    }
+    if which.contains('b') {
+        cell_b();
+    }
 }
