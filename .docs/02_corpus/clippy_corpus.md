@@ -4,6 +4,11 @@ The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
 
+[Plan 633](../../.plans/633_manual_instant_elapsed.md) keeps `manual_instant_elapsed`
+advisory. Replacing `Instant::now() - sample()` with `sample().elapsed()` includes
+time spent inside the call after sampling. [Research 637](../../.research/637_manual_instant_elapsed.md)
+reproduces the difference with both binaries.
+
 [Plan 625](../../.plans/625_manual_strip_mining.md) keeps unrestricted `manual_strip`
 review-only. A trait on `String` can intercept the suggested method call even when both
 versions compile. [Research 629](../../.research/629_manual_strip.md) includes the reproducer.
