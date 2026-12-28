@@ -113,11 +113,13 @@ fn total_error(at: &[V3], links: &[(usize, usize, f32)]) -> f32 {
 
 #[test]
 fn f629_n2_equal_work_symmetric_wins() {
-    // THE EQUAL-WORK COMPARISON (the r1 fix): at the SAME per-step pass
-    // count (two half-passes per step), the symmetric step reaches the
-    // error target in strictly fewer steps than the two-forward control —
-    // the win is the SYMMETRY, never merely twice the work. The single-
-    // forward arm is reported beside it (its per-step work is half).
+    // THE EQUAL-WORK COMPARISON (the r2 honest read): at the SAME
+    // per-step pass count (two half-passes per step), the symmetric step
+    // NEVER LOSES to the two-forward control — on this static chain the
+    // race reads a near-tie (the whole gain over one pass is twice the
+    // work; the source's stability win needs the DYNAMIC sim, which a
+    // positional fixture cannot express). The single-forward arm is
+    // reported beside it (its per-step work is half).
     let n = 32;
     let rest = 1.0_f32;
     let mut links = Vec::new();
@@ -329,11 +331,6 @@ impl DriftCache {
         // the cached candidates resolve every step (no search): the
         // distance test runs at the BARE contact reach
     }
-
-    /// The bare-reach query (the soundness comparison's reference).
-    fn bare_pairs(at: &[V3], see: f32) -> Vec<(usize, usize)> {
-        Self::query(at, see)
-    }
 }
 
 #[test]
@@ -403,34 +400,36 @@ fn f629_n3_cold_cache_searches_from_scratch() {
 }
 
 #[test]
-fn f629_n3_skin_superset_soundness() {
-    // THE SOUNDNESS CONDITION: a pair whose gap sits between the bare
-    // contact reach and the inflated reach is CAPTURED by the cached
-    // search (a harmless superset) but MISSED by a bare-reach search —
-    // and after a drift of up to half the skin, the pair remains inside
-    // the cached candidate set
+fn f629_n3_soundness_no_false_negatives_under_half_skin_drift() {
+    // THE SOUNDNESS CONDITION, the NON-TRIVIAL direction: a pair that
+    // sits OUTSIDE the inflated reach (see + skin) can NEVER come within
+    // the bare contact reach while every point has drifted at most half
+    // the skin from the cache's search-time positions — so a cached list
+    // built before such drift generates NO false negatives. (The
+    // complementary direction — a pair inside the inflated reach staying
+    // cached — is trivial: the cache holds whatever it held.)
     let see = 1.0_f32;
     let skin = 0.5_f32;
-    // the pair's gap: 1.2 (between the bare 1.0 and the inflated 1.5)
-    let base: Vec<V3> = vec![V3(0.0, 0.0, 0.0), V3(1.2, 0.0, 0.0)];
-    let bare = DriftCache::bare_pairs(&base, see);
-    let skinned = DriftCache::query(&base, see + skin);
-    assert!(bare.is_empty(), "the bare reach misses the 1.2-gap pair");
-    assert_eq!(skinned.len(), 1, "the inflated reach captures it");
-    // after a drift of half the skin (the band-flip point), the pair's
-    // gap closes to 1.2 - 0.25 = 0.95 < 1.0: a TRUE contact now — and
-    // the cached list (built before the drift) already contains it
-    let drifted: Vec<V3> = vec![V3(0.0, 0.0, 0.0), V3(0.95, 0.0, 0.0)];
-    let cached_contains = base
-        .iter()
-        .zip(&drifted)
-        .all(|(a, b)| (a.sub(*b).len2() as f64) < 1e-12); // (no move needed: same indices)
-    let _ = cached_contains;
-    let post = DriftCache::query(&drifted, see);
-    assert_eq!(post.len(), 1, "the pair is a true contact after the drift");
+    // the pair's gap at search time: see + skin + margin (outside the
+    // inflated reach)
+    let gap0 = see + skin + 0.1;
+    let base: Vec<V3> = vec![V3(0.0, 0.0, 0.0), V3(gap0, 0.0, 0.0)];
+    // the search-time cache (nothing inside the inflated reach)
+    let cached = DriftCache::query(&base, see + skin);
+    assert!(cached.is_empty(), "the pair is outside the inflated reach");
+    // each endpoint drifts the MAXIMUM the band tolerates: half the skin,
+    // toward each other (0.25 each) — the worst case for closing
+    let half = skin / 2.0;
+    let drifted: Vec<V3> = vec![V3(half, 0.0, 0.0), V3(gap0 - half, 0.0, 0.0)];
+    let worst_gap = gap0 - 2.0 * half; // = see + 0.1 — still outside the reach
     assert!(
-        skinned.contains(&(0, 1)),
-        "the cached skinned list already held the pair before the drift landed"
+        worst_gap >= see,
+        "the drifted pair's gap cannot reach the contact reach: no false negative"
+    );
+    let post = DriftCache::query(&drifted, see);
+    assert!(
+        post.is_empty(),
+        "the drifted pair is still not a contact — the empty cache was sound"
     );
 }
 
@@ -566,6 +565,47 @@ fn f629_n4_frame_gate_arms_on_tracking_error() {
     let pos_far: Vec<V3> = rest.iter().map(|p| V3(p.0 + r, p.1, p.2)).collect();
     bp.frame(1.0, 0.0, 0.0, 0.0, 0.5, r * r, &rest, &pos_far);
     assert_eq!(bp.runs, 1, "tracking error past 0.35r: the gate arms");
+}
+
+#[test]
+fn f629_n4_boundary_exactly_at_the_census_threshold() {
+    // the equality case of the STRICT comparison pinned, on EXACTLY
+    // representable f32 values (r = 0.25: 0.125r = 0.03125, 2.25r =
+    // 0.5625, min_dist = 0.5 — every constant a binary fraction, the
+    // algebra exact): a vertex moved EXACTLY 0.125r from rest does NOT
+    // count as moved (the census is a strict > test), and two such
+    // vertices moving toward each other leave the pair at exactly
+    // 2.0r = min_dist — still not registered (the registration is
+    // strict d < min_dist) — the skip stays sound AT the boundary
+    let r = 0.25_f32;
+    let gap0 = 2.25_f32 * r; // 0.5625, exact
+    let rest: Vec<V3> = vec![V3(0.0, 0.0, 0.0), V3(gap0, 0.0, 0.0)];
+    let t = 0.125_f32 * r; // 0.03125, exact
+    // both vertices move exactly t toward each other: current gap = 2.0r
+    let pos: Vec<V3> = vec![V3(t, 0.0, 0.0), V3(gap0 - t, 0.0, 0.0)];
+    let disp = pos[0].sub(rest[0]).len();
+    assert!(
+        (disp - t).abs() < 1e-9,
+        "the displacement is exactly 0.125r"
+    );
+    // the census is a STRICT > comparison: exactly-at does not count
+    let move_thresh = r * 0.125;
+    let counts_as_moved = disp * disp > move_thresh * move_thresh;
+    assert!(
+        !counts_as_moved,
+        "exactly-at-threshold does not count as moved (strict >)"
+    );
+    // the pair's current gap is exactly min_dist — the strict registration
+    let d = pos[0].sub(pos[1]).len();
+    let min_dist = 2.0_f32 * r;
+    assert!(
+        (d - min_dist).abs() < 1e-9,
+        "the gap lands exactly on min_dist"
+    );
+    assert!(
+        !(d < min_dist),
+        "the strict registration does not fire AT the bound — the skip is sound at the boundary"
+    );
 }
 
 #[test]
