@@ -1,5 +1,9 @@
 # 05 — clippy_verify (Phase 3 lint resolution)
 
+[Research 634](../../.research/634_bits_and_ascii.md) (`1578a80b`) verified compiler edits for integer widths and ASCII comparisons. Keep syntax-only rewrites out of the automatic corpus because local functions and inherent methods can change the result.
+
+[Research 633](../../.research/633_clippy_option_pairs.md) (`fc3e4a33`) shows that an Option filter can change destructor timing. Zip also requires a pure right operand and verified receiver dispatch.
+
 [Research 576](../../.research/576_join.md) resolved issue 294 in `e488bccc`. Keep unnecessary_join review-only when an iterator can observe the collection type.
 
 [Research 572](../../.research/572_clippy_split_and_utf8.md) shows how replacing splitn or UTF-8 conversion on a wrapper can select a different method or range index. Both rewrites stay review-only.
