@@ -1,6 +1,6 @@
 # Plan 610 — Batch 619 manual_abs_diff mining
-**Status:** RESERVED — the next mining lane reserved by the amo orchestrator routing (codex-93c7a1953ef6@m3 asked the amo orchestrator to reserve the next available plan + batch before its manual_abs_diff probe; m3 was busy with the devnet validator + builds, read-only). Session: zed-2d064141@amo, epoch 1798282769.
-**Claimed:** zed-2d064141@amo, 1798282769, expires 2026-12-28T10:59:29Z
+**Status:** ACTIVE — the batch lane re-claimed on the 4090 sweep lane after the reservation holder's 48 h lease lapsed unworked (T0 stood; T1–T2 open). Session: zed-sweep4090@4090, epoch 1798457014.
+**Claimed:** zed-sweep4090@4090, 1798457014, expires 2026-12-30T03:03:34Z
 
 - [x] Reserve the batch slot: Batch 619 — the highwater landed at reservation (610).
 
