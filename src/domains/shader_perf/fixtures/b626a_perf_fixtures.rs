@@ -471,7 +471,11 @@ fn fall_of(tz: f32) -> f32 {
 }
 
 /// The refraction-footprint FACE decision content: the analytic level.
+/// The DERIVATION COUNTER lives INSIDE — every call is one level
+/// derivation, so the count discriminates the per-site law (4) from the
+/// per-read defect (12).
 fn level(px: f32, fall: f32, size: f32, span: f32) -> f32 {
+    bump(2);
     (px / fall * size / span).max(1.0).log2().max(0.0)
 }
 
@@ -480,27 +484,45 @@ fn f626a_u2a() {
     let span = 2.0 * 0.35; // 2.0 * wide, the iris map's world span
     // FOUR sample sites with different (px, fall) — the per-site-once law:
     // each site derives its level EXACTLY ONCE and the site's color read
-    // AND both slope taps ride that one level (the derivation counter
-    // prices the law across sites)
+    // AND both slope taps ride that one level (the counter lives inside
+    // level(), so the count discriminates the two shapes)
     let sites = [
         (0.001_f32, fall_of(-0.6)),
         (0.0005_f32, fall_of(-0.3)),
         (0.002_f32, fall_of(-0.05)), // past the floor — the floored fall
         (0.0008_f32, 1.0),           // head-on
     ];
-    let mut derivations = 0u64;
     for (px, fall) in sites {
-        // THE SITE: one derivation...
-        derivations += 1;
+        // THE ARMED SITE: ONE level() call, THREE reads riding it
         let lv = level(px, fall, size, span);
         assert!(lv >= 0.0, "never finer than mip 0");
-        // ...and THREE reads riding it (color + two slope taps)
         let e = (2.0_f32).powf(lv) / size; // the SAME level's texel size
         assert!(e > 0.0, "the taps' texel size derives from the same level");
         let _tap_x = e;
         let _tap_y = e;
     }
-    assert_eq!(derivations, 4, "one derivation per site: {derivations}");
+    let armed = take()[2];
+    assert_eq!(armed, 4, "the armed form derives ONCE per site: {armed}");
+    // THE DEFECT TWIN: a pipeline that derives the level PER READ (color +
+    // two taps each re-deriving) bumps 3x per site — 12 derivations for
+    // the same four sites. The counter discriminates the two shapes.
+    for (px, fall) in sites {
+        let _lv_color = level(px, fall, size, span);
+        let lv = level(px, fall, size, span); // the defect re-derives for the taps
+        let e = (2.0_f32).powf(lv) / size;
+        let _tap_x = level(px, fall, size, span);
+        let _tap_y = e;
+    }
+    let defect = take()[2];
+    assert_eq!(
+        defect, 12,
+        "the per-read form derives 3x per site: {defect}"
+    );
+    assert_eq!(
+        defect,
+        3 * armed,
+        "the per-read defect prices 3x the derivations"
+    );
     // the law's discrimination: head-on matches the direct white form
     let direct = |px: f32| (px * size / span).max(1.0).log2().max(0.0);
     assert!((level(0.0008, 1.0, size, span) - direct(0.0008)).abs() < 1e-6);
@@ -517,10 +539,9 @@ fn f626a_u2a() {
     let l_a = level(0.001, fall_of(-0.01), size, span);
     let l_b = level(0.001, fall_of(-0.08), size, span);
     assert_eq!(l_a, l_b, "rays past the floor read the same level");
-    let c = take();
-    assert!(c[2] == 0, "no leftover counter traffic: {c:?}");
+    let _ = take(); // clear the tail traffic
     println!(
-        "f626a_u2a refraction-footprint: 4 sites / {derivations} derivations (one per site, three reads each), head-on == direct, stretch coarser, floor caps at the call site"
+        "f626a_u2a refraction-footprint: armed {armed} derivations (one per site) vs the per-read defect {defect} — priced 3x; head-on == direct, stretch coarser, floor caps at the call site"
     );
 }
 
