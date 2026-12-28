@@ -121,6 +121,7 @@ pub const LINT_GROUPS: &[(&str, &str)] = &[
     ("len_without_is_empty", "style"),
     ("let_and_return", "style"),
     ("let_unit_value", "style"),
+    ("manual_abs_diff", "complexity"),
     ("manual_bit_width", "pedantic"),
     ("manual_checked_ops", "complexity"),
     ("manual_clamp", "complexity"),

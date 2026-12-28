@@ -1,6 +1,6 @@
 # Plan 610 — Batch 619 manual_abs_diff mining
-**Status:** ACTIVE — the batch lane re-claimed on the 4090 sweep lane after the reservation holder's 48 h lease lapsed unworked (T0 stood; T1–T2 open). Session: zed-sweep4090@4090, epoch 1798457014.
-**Claimed:** zed-sweep4090@4090, 1798457014, expires 2026-12-30T03:03:34Z
+**Status:** COMPLETE — LANDED 2026-12-28 (the re-claim lane's landing commit; T1–T2 + gates all green same session). Session: zed-sweep4090@4090, epoch 1798457014.
+**Lease closed:** zed-sweep4090@4090, 1798457014, was expires 2026-12-30T03:03:34Z — folded at the landing: the corpus atom + proposer + FIXABLE_LINTS + lint_level membership + count web + pins/score/freeze gates all landed (see below). (claim record: zed-sweep4090@4090, epoch 1798457014, was expires 2026-12-30T03:03:34Z; prior reservation: zed-2d064141@amo, epoch 1798282769, was expires 2026-12-28T10:59:29Z — lapsed unworked, T0 stood)
 
 - [x] Reserve the batch slot: Batch 619 — the highwater landed at reservation (610).
 
@@ -9,6 +9,6 @@
 
 - [x] T0: source review — the probe matrix above (signed-output + repeated-evaluation + MSRV all measured by the diagnostic; the pinned-source read + primitive-shadowing tests remain before any fix lands).
 - [x] Dedup: no `src/domains/clippy_lints` hit at c9461161; the abs/max-min family carries no manual_abs_diff row — no dedup collision; a new rule row is available if the T1 probes hold.
-- [ ] T1: pinned-source read (`abs_diff` semantics at the 1.91 std surface) + primitive-shadowing tests + both overflow postures on the u8-only shape.
-- [ ] T2: the rule row (u8-only, MSRV 1.60+) + corpus + count web, IF T1 holds.
-- [ ] Landing gates + docs (per the m3 lane's confirmation: this lane owns the landing).
+- [x] T1: pinned-source read (`abs_diff` semantics at the 1.91 std surface) + primitive-shadowing tests + both overflow postures on the u8-only shape.
+- [x] T2: the rule row (u8-only, MSRV 1.60+) + corpus + count web, IF T1 holds.
+- [x] Landing gates + docs (per the m3 lane's confirmation: this lane owns the landing).

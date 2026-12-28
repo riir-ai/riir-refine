@@ -1107,6 +1107,23 @@ pub fn build_seed_corpus() -> Corpus<ClippyLintDomain> {
             buggy_code: "pub fn bac_a(ok: bool) -> bool {\n    assert_eq!(ok, true);\n    ok\n}".to_string(),
             fixed_code: "pub fn bac_a(ok: bool) -> bool {\n    assert!(ok);\n    ok\n}".to_string(),
         },
+        // ── Batch 619 (plan 610, the manual_abs_diff mining lane,
+        // 2026-12-28): the if-else mirrored subtraction → `u8::abs_diff`.
+        // The pinned u8 body is value-identical for EVERY pair under both
+        // overflow postures (the psadbw-priming wide-typed arm); the wider
+        // unsigned bodies ARE the manual branch form. u8-only v1 (the
+        // plan-610 scope; signed refuses — signed `abs_diff` returns the
+        // UNSIGNED type — and unprovable types stay silent, the
+        // manual_is_multiple_of conservative-divergence precedent). The
+        // two-fn file carries the plain `>` form AND the `<` form (the
+        // receiver is the FIRST-ARM-LEFT operand — `if a < b { b - a }`
+        // emits `b.abs_diff(a)`, probe-exact).
+        ClippyFixEntry {
+            lint_name: "manual_abs_diff".to_string(),
+            lint_group: "complexity".to_string(),
+            buggy_code: "pub fn gap_gt(a: u8, b: u8) -> u8 { if a > b { a - b } else { b - a } }\npub fn gap_lt(a: u8, b: u8) -> u8 { if a < b { b - a } else { a - b } }".to_string(),
+            fixed_code: "pub fn gap_gt(a: u8, b: u8) -> u8 { a.abs_diff(b) }\npub fn gap_lt(a: u8, b: u8) -> u8 { b.abs_diff(a) }".to_string(),
+        },
         // ── Batch 171 (the coverage-report pack XIV, Plan 163): the
         // comment-byte tab spacing (probe: `///`/`//!`/`/** */`/code
         // samples all fire; regular `//` silent — mirrored) + the
@@ -1617,9 +1634,11 @@ mod tests {
         // Batch 347 (2026-11-10, plan 358 — the P120 rulewright-miss
         // trio) added `let_unit_value` = 118 (the intake's two slice-math
         // rules verified EXISTING; only the let_unit_value gap was real).
-        // plan 329 P1: MANIFEST-DERIVED — a red means the corpus moved
-        // without `scripts/pins_manifest.py --write`; land the manifest
-        // diff WITH the corpus change.
+        // Batch 619 (2026-12-28, plan 610 — the manual_abs_diff mining
+        // lane, re-claimed after the 48 h reservation lapsed) added
+        // `manual_abs_diff` = 124. plan 329 P1: MANIFEST-DERIVED — a red
+        // means the corpus moved without `scripts/pins_manifest.py
+        // --write`; land the manifest diff WITH the corpus change.
         assert_eq!(
             corpus.entries.len(),
             crate::pins_manifest::count("clippy_lints", "rules")

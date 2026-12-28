@@ -241,6 +241,7 @@ pub mod legacy_numeric_constants;
 pub mod len_without_is_empty;
 pub mod let_and_return;
 pub mod let_unit_value;
+pub mod manual_abs_diff;
 pub mod manual_checked_ops;
 pub mod manual_clamp;
 pub mod manual_is_multiple_of;
@@ -1037,6 +1038,27 @@ pub const FIXABLE_LINTS: &[&str] = &[
     // doc'd divergence); message args carried verbatim; interior
     // comments refuse (the drops_interior_comment law).
     "bool_assert_comparison",
+    // ── Batch 619 (plan 610, the manual_abs_diff mining lane, landed
+    // 2026-12-28) — `if a > b { a - b } else { b - a }` → `a.abs_diff(b)`
+    // (+ the 8 condition orderings, paren arms/condition, the reversed
+    // receiver = first-arm-left). FIXABLE on the u8-only scope: the
+    // pinned `u8::abs_diff` body (uint_macros 1.60-stable, the
+    // psadbw-priming wide-typed arm) is value-identical to the manual
+    // shape for EVERY pair under BOTH overflow postures, and the wider
+    // unsigned bodies ARE the manual branch form (upstream fires them;
+    // the u8-only v1 scope keeps the typed proof one width, widening is
+    // the disclosed follow-up). Guards: both operands PROVABLY u8 (typed
+    // param/let + u8 suffix + as-cast + arithmetic unification — the
+    // manual_is_multiple_of machinery narrowed to one width; signed
+    // refuses because signed `abs_diff` returns the UNSIGNED type) and
+    // side-effect-free (the T0 Cell::take eval-count hazard — the pattern
+    // duplicates each operand into condition + arm), consistent arm
+    // order (the flipped shape is upstream-silent), bare single-expr
+    // arms only (stmt arms / else-if chains refuse), attrs refuse,
+    // self-recursion inside `fn abs_diff` refuses. COMPLEXITY group,
+    // warn-by-default at the installed 1.99 driver (probe: mute-complexity
+    // silences, mute-style does not).
+    "manual_abs_diff",
 ];
 
 /// One-line semantic-shift annotations for the fixable lints whose rewrite
@@ -1435,6 +1457,8 @@ fn dispatch_rule_edits(
         "while_let_on_iterator" => while_let_on_iterator::collect_edits(source, file),
         "single_char_pattern" => single_char_pattern::collect_edits(source, file),
         "manual_is_multiple_of" => manual_is_multiple_of::collect_edits(source, file),
+        // ── Batch 619 (plan 610 — the manual_abs_diff mining lane) ──
+        "manual_abs_diff" => manual_abs_diff::collect_edits(source, file),
         // ── Batch 89 (fired-histogram expansion) ──
         "use_self" => use_self::collect_edits(source, file),
         "suboptimal_flops" => suboptimal_flops::collect_edits(source, file),
@@ -2379,6 +2403,12 @@ impl S {
                 "useless_vec",
                 "fn take(x: &[i32]) -> i32 { x.iter().sum() }\nfn probe() -> i32 { take(&vec![1, 2, 3]) }",
                 "take(&[1, 2, 3])",
+            ),
+            // ── Batch 619 (plan 610 — the manual_abs_diff mining lane) ──
+            (
+                "manual_abs_diff",
+                "fn gap(a: u8, b: u8) -> u8 { if a > b { a - b } else { b - a } }",
+                "a.abs_diff(b)",
             ),
         ];
         let pruner = crate::pruner::RustAnalyzerPruner::new();

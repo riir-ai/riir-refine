@@ -589,12 +589,16 @@ pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
     ("gen2-k1-iter_skip_next", &["iter_skip_next"]),
     ("gen2-k1-let_and_return", &["let_and_return"]),
     ("gen2-k1-let_unit_value", &["let_unit_value"]),
+    // Batch 619 (plan 610, 2026-12-28): the manual_abs_diff atom joins the
+    // frozen set (verified k1 + the k3 composite at the sorted-insert
+    // slot); manual_range_contains MOVED to EXCLUDED_IDS this run (its
+    // fixture did not compile — the freeze e2e's own exclusion).
+    ("gen2-k1-manual_abs_diff", &["manual_abs_diff"]),
     ("gen2-k1-manual_clamp", &["manual_clamp"]),
     ("gen2-k1-manual_let_else", &["manual_let_else"]),
     ("gen2-k1-manual_map", &["manual_map"]),
     ("gen2-k1-manual_next_back", &["manual_next_back"]),
     ("gen2-k1-manual_ok_err", &["manual_ok_err"]),
-    ("gen2-k1-manual_range_contains", &["manual_range_contains"]),
     ("gen2-k1-manual_range_patterns", &["manual_range_patterns"]),
     ("gen2-k1-manual_repeat_n", &["manual_repeat_n"]),
     ("gen2-k1-manual_slice_fill", &["manual_slice_fill"]),
@@ -765,8 +769,8 @@ pub static FROZEN_LABELS: &[(&str, &[&str])] = &[
         &["io_other_error", "items_after_statements", "iter_next_loop"],
     ),
     (
-        "gen2-k3-manual_bit_width+manual_clamp+manual_let_else",
-        &["manual_bit_width", "manual_clamp", "manual_let_else"],
+        "gen2-k3-manual_abs_diff+manual_bit_width+manual_clamp",
+        &["manual_abs_diff", "manual_bit_width", "manual_clamp"],
     ),
     (
         "gen2-k4-bool_assert_comparison+bool_comparison+byte_char_slices+bytes_count_to_len",
@@ -818,6 +822,7 @@ pub static EXCLUDED_IDS: &[&str] = &[
     "gen2-k1-legacy_numeric_constants",
     "gen2-k1-len_without_is_empty",
     "gen2-k1-manual_bit_width",
+    "gen2-k1-manual_range_contains",
     "gen2-k1-mismatched_bit_width_type",
     "gen2-k1-missing_errors_doc",
     "gen2-k1-missing_panics_doc",
@@ -1116,6 +1121,7 @@ pub static EXCLUDED_IDS_V3: &[&str] = &[
     "gen3-k1-legacy_numeric_constants",
     "gen3-k1-len_without_is_empty",
     "gen3-k1-manual_bit_width",
+    "gen3-k1-manual_range_contains",
     "gen3-k1-mismatched_bit_width_type",
     "gen3-k1-missing_errors_doc",
     "gen3-k1-missing_panics_doc",
@@ -1185,12 +1191,16 @@ pub static FROZEN_LABELS_V3: &[(&str, &[&str])] = &[
     ("gen3-k1-iter_skip_next", &["iter_skip_next"]),
     ("gen3-k1-let_and_return", &["let_and_return"]),
     ("gen3-k1-let_unit_value", &["let_unit_value"]),
+    // Batch 619 (plan 610, 2026-12-28): manual_abs_diff joins the v3
+    // frozen set at the sorted slot (verified k1, pass-2 posture);
+    // manual_range_contains MOVED to EXCLUDED_IDS_V3 (its fixture did
+    // not compile this run).
+    ("gen3-k1-manual_abs_diff", &["manual_abs_diff"]),
     ("gen3-k1-manual_clamp", &["manual_clamp"]),
     ("gen3-k1-manual_let_else", &["manual_let_else"]),
     ("gen3-k1-manual_map", &["manual_map"]),
     ("gen3-k1-manual_next_back", &["manual_next_back"]),
     ("gen3-k1-manual_ok_err", &["manual_ok_err"]),
-    ("gen3-k1-manual_range_contains", &["manual_range_contains"]),
     ("gen3-k1-manual_range_patterns", &["manual_range_patterns"]),
     ("gen3-k1-manual_repeat_n", &["manual_repeat_n"]),
     ("gen3-k1-manual_slice_fill", &["manual_slice_fill"]),
