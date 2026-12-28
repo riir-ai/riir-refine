@@ -1,7 +1,7 @@
 # 615 — mlx #5229 + #5217 JACCL host-orchestration transcription batch
 
-**Status:** STAGED — UNCLAIMED (plan-first; the claim rides the authoring lane's allocation commit per the lease law)
-**Claimed:** katgpt-rs-cd@amo, 1798362990, expires 2026-12-28T17:24:00Z
+**Status:** IN FLIGHT — claimed by zed-98edcf02@4090 (expired-lease takeover 2026-12-28T17:27Z, 3 min after lapse; prior holder katgpt-rs-cd@amo stopped mid-T1, T0+T0b+T1 citation table preserved)
+**Claimed:** zed-98edcf02@4090, 1798478861, expires 2026-12-30T17:28:00Z
 **Verdict:** YES B− (delta, staged pool) — Research 619, delegated-owner session `39866026-3e01-453e-a377-59a7594e2178` (round 1 REVISE, 8 fixes applied + verified before recording)
 **Window:** nominal batch re-derives at claim. Sources pinned at merge `de54280a` (#5229) + `692952e7` (#5217). Yield restated per verdict: **2–3 rules + 4–5 faces** after ~50% falsification (staged pool 7 rules + 6 faces, over-provisioned deliberately — the falsifier takes the weakest third).
 
@@ -19,6 +19,7 @@
 
 ## Work log (execution state)
 
+- [x] TAKEOVER — zed-98edcf02@4090, 2026-12-28T17:27Z (epoch 1798478861): prior lease katgpt-rs-cd@amo lapsed 17:24Z unlanded (claim verified expired via claim_lease_check at origin tip `9a8f8ff5`; local == origin, empty diff). Continuing from T1 per-atom adjudication — the holder's T0/T0b receipts + the T1 citation re-resolution table stand, never re-done.
 - [x] CLAIM — 231dee8c (docs-only push; lease 48h, expires 2026-12-28T17:24Z)
 - [x] T0 (2026-12-26T18:0xZ) — pins resolved on refs/pull/{5229,5217}/head (the 13 cited shas are PR-head commits, absent from main's history — fetch the PR refs); commit-message leg 32/32 byte-verified (8 line-wrap misses re-verified with normalized whitespace — zero quote errors); hunk leg 8/8 (n_bytes*size_ fix, 4096-yield spin, atomic::wait, alignas(64) slots, locks[ per-chunk, total_chunks)/num_peers stagger, 0x80 WR-id tag); R3 face re-pinned: entries_02.rs:547 Batch 527 / Plan 523 / Research 523 face (bebuu-998/qwen-native @ ce0214f16 — generation_.fetch_add acq_rel + WakeByAddressAll gated on parked-count) — R3 composes (same park economics, targeted 0..n-1 wake vs broadcast), never merges.
 - [x] T0b — sweep-window residue read (807cf1d88 → de54280a, 54 commits, #5223 named unread)
