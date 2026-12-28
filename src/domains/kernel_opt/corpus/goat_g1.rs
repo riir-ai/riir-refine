@@ -180,7 +180,14 @@ pub fn expected_corpus_files() -> Vec<String> {
     // Batch 615 continues: entries_gpu_227 joins at landing.
     // Batch 623 (Plan 616 / Research 620): entries_gpu_228 joins AT
     // LANDING (the permalloy kernel half — the discipline holding).
-    for n in 1..=228 {
+    // Batch 626 (Plan 613 / Research 617): entries_gpu_229 + entries_gpu_230
+    // join in the same commit — 229 is a BACKFILL: B624 (3fdef8da0) landed
+    // entries_gpu_229 (the mlx #5229+#5217 JACCL kernel half) WITHOUT the
+    // goat_g1 join (expected_corpus_files stopped at 1..=228, this vec list
+    // and the len assert at 229 — the Issue-287 blind-list class, 6th
+    // instance; disclosed at the Batch-626 landing). 230 joins AT LANDING
+    // (the refract delta batch — the discipline restored).
+    for n in 1..=230 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -590,6 +597,12 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         // Batch 623 (Plan 616 / Research 620): entries_gpu_228 joins AT
         // LANDING (the permalloy kernel half — the discipline holding).
         entries_gpu_228,
+        // Batch 626 (Plan 613 / Research 617): 229 backfills (the B624
+        // census miss disclosed in expected_corpus_files above) + 230
+        // joins AT LANDING (the refract delta batch — the discipline
+        // restored).
+        entries_gpu_229,
+        entries_gpu_230,
         entries_gpu_217,
         entries_gpu_37,
         entries_gpu_36,
@@ -1516,7 +1529,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 229); // Numbered modules plus popcorn (228 numbered + popcorn; entries_gpu_228 at Batch 623 — the discipline holding).
+        assert_eq!(names.len(), 231); // Numbered modules plus popcorn (230 numbered + popcorn; entries_gpu_229 backfill + entries_gpu_230 at Batch 626 — the Issue-287 B624 miss disclosed and repaired in the same commit).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));
