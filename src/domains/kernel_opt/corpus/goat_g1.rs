@@ -186,8 +186,10 @@ pub fn expected_corpus_files() -> Vec<String> {
     // goat_g1 join (expected_corpus_files stopped at 1..=228, this vec list
     // and the len assert at 229 — the Issue-287 blind-list class, 6th
     // instance; disclosed at the Batch-626 landing). 230 joins AT LANDING
-    // (the refract delta batch — the discipline restored).
-    for n in 1..=230 {
+    // (the refract delta batch — the discipline restored). Batch 627
+    // (Plan 635 T3 / Research 639): entries_gpu_231 joins AT LANDING —
+    // the discipline holding.
+    for n in 1..=231 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -600,9 +602,11 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         // Batch 626 (Plan 613 / Research 617): 229 backfills (the B624
         // census miss disclosed in expected_corpus_files above) + 230
         // joins AT LANDING (the refract delta batch — the discipline
-        // restored).
+        // restored). Batch 627 (Plan 635 T3 / Research 639): 231 joins
+        // AT LANDING — the discipline holding.
         entries_gpu_229,
         entries_gpu_230,
+        entries_gpu_231,
         entries_gpu_217,
         entries_gpu_37,
         entries_gpu_36,
@@ -1529,7 +1533,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 231); // Numbered modules plus popcorn (230 numbered + popcorn; entries_gpu_229 backfill + entries_gpu_230 at Batch 626 — the Issue-287 B624 miss disclosed and repaired in the same commit).
+        assert_eq!(names.len(), 232); // Numbered modules plus popcorn (231 numbered + popcorn; entries_gpu_231 at Batch 627 — Plan 635 T3 / Research 639, the xirtus tranche-B kernel half — joins AT LANDING, the discipline holding).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));
