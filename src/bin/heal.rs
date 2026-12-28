@@ -2922,12 +2922,14 @@ fn run_points_join() {
         eprintln!("join: {e}");
         std::process::exit(2);
     }
-    // The binding call — the P2 service. Until it answers, the local
-    // halves stand and the sentence says exactly that.
-    let transport = riir_refine::points_client::UreqPointsTransport::new(
-        riir_refine::points_client::POINTS_TIMEOUT_SECS,
-    );
-    let client = riir_refine::points_client::PointsClient::new(&transport);
+    // The binding call — the P2 service is LIVE (Plan 061). A typed
+    // server refusal (identity_taken / binding_conflict / not_joined)
+    // renders the REMEDY — never the old P2-era fallback sentence, which
+    // masked real refusals behind a success-sounding line (the 2026-12-28
+    // finding: the owner's re-join loop was this sentence papering over
+    // `identity_taken` for weeks). The fallback survives ONLY for
+    // ServiceNotLive — the service genuinely unreachable — where the
+    // local halves standing IS the truth.
     match client.join(&signing, &client_uuid, &identity.login, identity.numeric_id) {
         Ok(response) => {
             println!(
@@ -2935,12 +2937,30 @@ fn run_points_join() {
                 response.epoch
             );
         }
+        Err(riir_refine::points_client::PointsError::ServiceNotLive(reason)) => {
+            println!("join: the contribution service is unreachable ({reason})");
+            println!(
+                "🎉 join: your GitHub identity ({}) and consent are recorded locally; \
+                 the binding retries on your next join once the service answers",
+                riir_refine::kat_footer::bold_cyan(&identity.login)
+            );
+        }
         Err(e) => {
             println!("{}", e.line());
             println!(
-                "🎉 join: your GitHub identity ({}) and consent are recorded locally; the binding completes when the contribution service ships",
-                riir_refine::kat_footer::bold_cyan(&identity.login)
+                "join: the LOCAL consent stands, but the SERVER binding did NOT land — \
+                 fix the named refusal and run `cargo refine join` again"
             );
+            if let riir_refine::points_client::PointsError::Server(env) = &e {
+                if env.code == "identity_taken" {
+                    println!(
+                        "  the identity ({}) is bound to an OLDER account key — \
+                         run `cargo refine leave` from the machine/key that holds it, \
+                         then join here",
+                        identity.login
+                    );
+                }
+            }
         }
     }
     // The post-join backlog seam: fix runs that ended BEFORE the join had
