@@ -1,8 +1,8 @@
 # Plan 613 — Refract delta batch (CerebralCoding/refract @ 710fa4f3)
 
-**Claimed:** Refract@m3, 1798297500, expires 2026-12-28T15:00:00Z
+**Claim renewal:** Refract@m3, 1798483300, expires 2026-12-30T18:41:00Z
 
-**Status:** claimed — T0 candidates+owners verified at the pin (face walk in flight); T0b ADJUDICATED: R1′ KEEP (B) + R3′ KEEP (B−), the faces-only outcome NOT taken; heavy authoring routes to amo/bmo (m3 no-jobs)
+**Status:** claimed (renewal after the 2026-12-28T15:00Z expiry notice from zed-0185b67e@4090; no competing claim at re-read) — T0 candidates+owners verified at the pin; T0b ADJUDICATED: R1′ KEEP (B) + R3′ KEEP (B−), faces-only NOT taken; remaining: face-slate quote walk → T1–T3 authoring on bmo/amo (never m3)
 Source verdict: Research 617 (verdict gate session `e4ad4a92-48f0-4f5e-9be7-4e5e5304c6db` r1 REVISE → r2 AGREE; six amendments folded, three non-blocking notes resolved). Delta pin `710fa4f3c3a4fdde93343bff5f2e3c8032e62bc8` (v0.5.12-experimental, Apache-2.0; vs first-visit pin `45411d91` = 99 commits); `.raw/refract` removed at the recording commit — re-clone at T0. **Pre-registered outcome: faces-only if both rule candidates fold at T0b** (a double fold is a valid result).
 
 - [ ] T0 — re-clone `.raw/refract` at the pin; verify tip == `710fa4f3`; re-read every candidate/face quote site before authoring (churn warning: 1b5d652/dd8ec0a/9c47ab4 touch the exact verify/MTP regions; any moved line = update the cite or drop the row)
