@@ -85,10 +85,10 @@ struct CutThroughHop {
 impl CutThroughHop {
     /// Reduce in place + forward zero-copy: no `out`, no `send`.
     /// Returns the forwardable view of the receive buffer.
-    fn step(&mut self, peer_bytes: &[u8], our_partial: &[u8]) -> &[u8] {
+    fn step<'a>(&'a mut self, peer_bytes: &[u8], our_partial: &[u8]) -> &'a [u8] {
         debug_assert_eq!(peer_bytes.len(), our_partial.len());
         for (r, (p, mine)) in self.recv.iter_mut().zip(peer_bytes.iter().zip(our_partial)) {
-            *r = r.wrapping_add(p).wrapping_add(*mine); // both contributions
+            *r = r.wrapping_add(*p).wrapping_add(*mine); // both contributions
         }
         let _ = our_partial; // folded above — the borrow ends here
         &self.recv // zero-copy forward: the wire reads what we reduced
