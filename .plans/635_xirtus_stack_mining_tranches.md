@@ -1,6 +1,9 @@
 # 635 — xirtus-stack mining tranches (Batches 625, 626a–d)
 
 **Status:** STAGED UNCLAIMED — distill program verdict `.research/639_xirtus_stack_distill.md` (gate session `e807c7a8-9fd3-4237-93cc-0ea2078bd22a`, r2 AGREE); ledger `.issues/314_xirtus_stack_distill_ledger.md`. Claim with a lease (`**Claimed:** <session>, <epoch>, expires <ISO-UTC>` on its own line) BEFORE implementing; re-read the corpus counts + the queue head at claim time; next nominal batch number re-derives at claim (624 = staged-unclaimed iguazu; the numbers below re-derive the same way).
+**Claimed:** zed-3f23f520@m3, 1798473434, expires 2026-12-30T15:57:14+00:00
+
+Claim-time re-derivation (2026-12-28T15:57Z, zed-3f23f520@m3): claim_lease_check --item 635 = no live claim; last LANDED batch 623 (permalloy, 12-27) with 619 landed 12-28 out-of-order — the xirtus tranche numbers 625/626a–d stand as pre-allocated (624 = staged-unclaimed iguazu, untouched); corpus counts at HEAD `eb41d8c60` per pins_manifest: rust_perf 789 (184 benchable / 605 notbenchable / 16 categories), kernel_opt 1295, sec 182, clippy 124. Claim scope = **T1 Batch 625 only** (the six benchable cells: Tessera T1, MapSynth R3, polymour #1/#2/#3, flora F2); 626a–d + the wave-2 pool stay staged for later claims. Lease 48 h; the push is the arbiter.
 
 - [ ] T0 — re-clone each tranche's sources at the pins in `.research/639` (`.raw/` clones exist but re-verify `git -C .raw/<repo> rev-parse HEAD` == pin; stale → re-clone at the pin, never trust a resume); re-run every tranche's dedup greps at landing HEAD (both vocabularies; hits READ).
 - [ ] T0b — face-or-rule calls adjudicated BEFORE any corpus edit: MapSynth R3 vs entries_61/entries_143; polymour #1 vs `csr-index-via-prefix-sum` + `dense-id-domain-hashmap-to-slot-array`; polymour #2 vs `caller-owned-split-scratch` + `needless-swap-temp-hoist-to-scratch`.
