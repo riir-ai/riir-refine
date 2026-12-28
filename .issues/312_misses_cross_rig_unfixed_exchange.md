@@ -59,19 +59,23 @@ that and do sync all existing all rigs."
 
 ## Deliberately out of scope (the follow-ups)
 
-- **T2 — the service lane — DONE 2026-12-27** (riir-dapps issue 179,
-  worker version `5372198c` on gen2): `POST|GET /points/misses` behind
-  the service bearer, the merged fleet set served as the SAME bundle
-  shape so `--merge -` consumes the response verbatim. Live at its
-  first gate: gen2 answers typed 503 `unconfigured` (no
-  `KAT_USAGE_TOKEN` ever provisioned there — the incumbent
-  `/points/usage` lane answers identically). **Arming = the owner's
-  vault ceremony** (`wrangler secret put KAT_USAGE_TOKEN`) + the value
-  distributed to rig envs; then the curl recipe in dapps issue 179
-  works and T1's ssh transport becomes the fallback.
-- **T2b — client flags** (`misses --push/--pull` over the dial law):
-  the curl recipe covers the act; sugar when the lane is armed.
-- **T3 — the fleet sweep runner**: a loop that walks every repo with a
-  `.refine/misses/` tree on every rig, exports, merges into one
-  aggregator view. Operational, not product; the pipe form is the unit
-  it would call.
+- **T2 — the service lane — DONE + LIVE 2026-12-28** (riir-dapps
+  issues 179+181, worker `d54f7c9f` on gen2): `POST|GET /points/misses`
+  behind the points plane's Ed25519 account-key signature ladder (the
+  join/contribute auth — ZERO provisioning; the original bearer
+  posture assumed a KAT-flavored secret that never existed on gen2 and
+  was the wrong axis per Proposal 025 Posture C anyway). **LIVE
+  PROVEN**: `--push` stored 12 rows on the service; `--pull` merged the
+  fleet set back (12 already present) — signed by the owner's current
+  key after the stranded-binding fix (dapps 181).
+- **T2c — the join-UX fix** (2026-12-28, refine `0906b0e1`+`6c8b49a06`):
+  the join verb's P2-era fallback sentence masked typed server refusals
+  (the owner's `identity_taken` sat behind "recorded locally…" for
+  weeks); typed refusals now render their remedy. The stranded-binding
+  root cause + the remedy options: dapps issue 181 (owner-gated).
+- **T3 — the fleet sweep runner**: amo/bmo pull develop + rebuild,
+  then every rig runs `misses --push`/`--pull` — the queues converge
+  through the service with no ssh.
+- **T2b — DONE** (this landing): the client flags were pulled forward
+  from sugar to requirement the moment the server swapped to the
+  signature gate (curl cannot sign).
