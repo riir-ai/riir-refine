@@ -19042,7 +19042,7 @@ fn batch249_slice3_rust_perf_riders() {
     let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
     assert_eq!(
         corpus.entries.len(),
-        793, // Batch 624 adds two JACCL rules (entries_218 x2 — Plan 615 / Research 619; renumbered 217→218 at the rebase, the first-allocation law); prior Batch 625 adds two xirtus rules (entries_217 — Plan 635 T1 / Research 639); prior Batch 623 adds four permalloy rules (entries_216 — Plan 616 / Research 620); prior Batch 621 adds four forge rules (entries_215 — Plan 612 / Research 616).
+        796, // Batch 628 adds three xirtus tranche-C geometry rules (entries_219 — Plan 635 T4 / Research 639, all NotBenchable bench_spec None); prior Batch 624 adds two JACCL rules (entries_218 x2 — Plan 615 / Research 619; renumbered 217→218 at the rebase, the first-allocation law); prior Batch 625 adds two xirtus rules (entries_217 — Plan 635 T1 / Research 639); prior Batch 623 adds four permalloy rules (entries_216 — Plan 616 / Research 620); prior Batch 621 adds four forge rules (entries_215 — Plan 612 / Research 616).
         "unexpected rust_perf corpus size while checking the three riders"
     );
     let riders: [(&str, &[&str]); 3] = [

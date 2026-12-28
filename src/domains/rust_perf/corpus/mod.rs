@@ -1373,6 +1373,7 @@ mod entries_215;
 mod entries_216;
 mod entries_217;
 mod entries_218;
+mod entries_219;
 mod entries_22;
 mod entries_23;
 mod entries_24;
@@ -1802,6 +1803,9 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     // 217→218 at the rebase: Batch 625 landed the 217 slot first, the
     // first-allocation law).
     entries.extend(entries_218::entries());
+    // Batch 628 (Plan 635 T4 / Research 639): the xirtus tranche-C geometry
+    // half — the Surface Nets family seed, the weathering cap, the cell floor.
+    entries.extend(entries_219::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
