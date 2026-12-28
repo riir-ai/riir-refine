@@ -1,6 +1,6 @@
 # Issue 313 — kat_adopt_state_cli: the oracle mock accepts ONE connection while the adopt flow makes multiple dials — the happy-path test cannot pass
-
-**Status:** OPEN — pre-existing at develop (m3 + bmo reproduced 2026-12-28); unclaimed
+**Status:** Active 28 December 2026 ICT. Reproducing the oracle refusal on develop.
+**Claimed:** codex-oracle@m3, 1798461361, expires 2026-12-29T12:30:00Z
 **Repos:** riir-refine
 
 `tests/kat_adopt_state_cli.rs::adopt_state_oracle_match_adopts_into_the_net_dir`
