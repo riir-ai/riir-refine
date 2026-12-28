@@ -1,6 +1,7 @@
 # Plan 608 — Build cache correctness mining
 **Status:** Batch 617 source count repaired. Full guard rerun queued on amo.
 **Claimed:** codex-ebca3bf4872b@m3, 1798270371, expires 2026-12-28T07:32:51Z
+**Claimed:** zed-f68ccdba@m3, 1798451146, expires 2026-12-30T09:45:46Z
 **Lease closed:** codex-cache@m3, 1798268327, expires 2026-12-28T06:58:47Z
 
 - [x] Read source patches and licenses at the pinned commits.
