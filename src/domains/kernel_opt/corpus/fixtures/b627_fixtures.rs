@@ -367,25 +367,22 @@ fn f627_c_sub_threshold_writes_accumulate_from_the_last_kept_value() {
 
 #[test]
 fn f627_c_incremental_delta_writers_lose_sub_threshold_deltas() {
-    // the anti-regime loss arm: a writer handing RELATIVE deltas (the
-    // source's `cell += delta` closure semantics) never crosses — its own
-    // state moves 0.01 while the map stays untouched
+    // the anti-regime loss arm, the increment writer's real shape: the
+    // writer reads the map's KEPT cell as its accumulator and adds each
+    // event's delta (map-backed `cell += delta`) — never crosses; the kept
+    // value is NONZERO (0.5) to prove the loss is not a kept-0 artifact
     let mut map = GroundMap::new(64);
     let mut seen = 0u64;
-    let mut cell: f32 = 0.0;
+    map.write_cell(1, 0.5);
+    assert_eq!(map.changed_since(&mut seen).len(), 1); // the seeding write
     for _ in 0..1000 {
-        cell += 1e-5;
-        map.write_cell(1, 1e-5); // the delta, never the absolute
+        let v = map.cells[1] + 1e-5; // kept + delta — the increment shape
+        map.write_cell(1, v);
     }
-    assert_eq!(map.version, 0);
+    assert_eq!(map.version, 1, "no increment ever crossed the threshold");
     assert!(map.changed_since(&mut seen).is_empty());
-    assert!(
-        (cell - 0.01).abs() < 1e-6,
-        "the writer's own state moved 0.01 — lost to the map"
-    );
-    let mut ok = GroundMap::new(64);
-    ok.write_cell(1, 1000.0 * 1e-5); // the absolute writer crosses
-    assert_eq!(ok.version, 1);
+    map.write_cell(1, 0.5 + 1000.0 * 1e-5); // the absolute writer crosses
+    assert_eq!(map.version, 2);
 }
 
 #[test]
