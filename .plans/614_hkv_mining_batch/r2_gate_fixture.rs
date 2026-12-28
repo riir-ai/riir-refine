@@ -86,13 +86,33 @@ fn max_abs_diff(a: &[f32; 8], b: &[f32; 8]) -> f32 {
 fn main() {
     // The query and the single-owner ground-truth set: positions 0..=5,
     // each owned once (0..SINK = the sink tier, SINK.. = the live tier).
-    let q: [f32; 8] = [0.5, -0.25, 0.125, 0.0625, -0.03125, 0.015625, 0.0078125, 0.00390625];
+    let q: [f32; 8] = [
+        0.5, -0.25, 0.125, 0.0625, -0.03125, 0.015625, 0.0078125, 0.00390625,
+    ];
     let mk = |pos: i64| -> Item {
         let base = pos as f32;
         Item {
             pos,
-            key: [base * 0.1, -base * 0.05, base * 0.025, 0.5, -0.25, 0.125, 0.0625, 0.03125],
-            value: [0.2, base * 0.1, -base * 0.05, 0.4, base * 0.02, 0.1, -0.05, 0.02],
+            key: [
+                base * 0.1,
+                -base * 0.05,
+                base * 0.025,
+                0.5,
+                -0.25,
+                0.125,
+                0.0625,
+                0.03125,
+            ],
+            value: [
+                0.2,
+                base * 0.1,
+                -base * 0.05,
+                0.4,
+                base * 0.02,
+                0.1,
+                -0.05,
+                0.02,
+            ],
         }
     };
     let truth_set: Vec<Item> = (0..=5).map(mk).collect();

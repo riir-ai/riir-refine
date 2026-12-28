@@ -25,8 +25,11 @@ fn corpus_detector_and_fixable_tables_agree() {
     // missed it too — found red at HEAD 2026-10-14 by the alignment sweep
     // (the third instance of this exact failure mode). Batch 328 (the
     // oss-fuzz distill, profiling-profile-debug-assertions) moves it WITH
-    // the batch — the B146 discipline.
-    assert_eq!(entries.len(), 8, "Phase 1 ships exactly 8 rules");
+    // the batch — the B146 discipline. Batch 607 (600e225d0, the owner
+    // perf-notes rules) grew dist 8→10 and missed THIS pin (the fourth
+    // instance of the same failure mode; found red at HEAD 2026-12-28 by
+    // the plan-608 guard, bmo attempt 10).
+    assert_eq!(entries.len(), 10, "Phase 1 ships exactly 10 rules");
     let ids: std::collections::BTreeSet<String> =
         entries.iter().map(|r| r.rule_id.clone()).collect();
     let detectors: std::collections::BTreeSet<String> =
