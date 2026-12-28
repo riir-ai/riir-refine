@@ -9,7 +9,17 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 781 entries across 15 categories as of Batch 617 (Plan 608 / Research 613).
+//! 800 entries across 16 categories as of Batch 629 (Plan 635 T6 pool clause /
+//! Research 639 wave-2, `entries_220`): the genny physics/solver family —
+//! `reverse-pass-symmetric-relaxation` \[complexity\] +
+//! `drift-band-pair-cache-refit-hysteresis` \[caching\] +
+//! `triangle-inequality-broadphase-early-out` \[complexity\] +
+//! `dvec3-interior-f32-boundary-projection` \[arithmetic\], all
+//! NotBenchable-by-domain, + 1 count-neutral face on `entries_18`
+//! (the subwave ordering instance). Prior 796 entries across 16 categories
+//! as of Batch 628 (Plan 635 T4, Research 639, `entries_219`) — the header
+//! chain went stale at Batch 617 (781); the batches between landed their
+//! counts in the pins manifest + the test literals.
 //! Prior 777 entries across 15 categories as of Batch 616 (Plan 605, Research
 //! 610, `entries_213`): three worker-pool rules and the baked-handler
 //! dispatch rule. Prior 773 entries as of Batch 615 (Plan 590, Research
@@ -1375,6 +1385,7 @@ mod entries_217;
 mod entries_218;
 mod entries_219;
 mod entries_22;
+mod entries_220;
 mod entries_23;
 mod entries_24;
 mod entries_25;
@@ -1806,6 +1817,10 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     // Batch 628 (Plan 635 T4 / Research 639): the xirtus tranche-C geometry
     // half — the Surface Nets family seed, the weathering cap, the cell floor.
     entries.extend(entries_219::entries());
+    // Batch 629 (Plan 635 T6 pool clause / Research 639 wave-2): the genny
+    // physics/solver family — the reverse-pass relaxation, the drift-band
+    // pair-cache, the broadphase early-out, the precision-boundary projection.
+    entries.extend(entries_220::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
