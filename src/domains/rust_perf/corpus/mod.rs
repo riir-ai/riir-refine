@@ -9,7 +9,11 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 800 entries across 16 categories as of Batch 629 (Plan 635 T6 pool clause /
+//! 803 entries across 16 categories as of Batch 630 (Plan 635 T6 pool clause /
+//! Research 639 wave-2, `entries_221`): the foreplay-net io/netcode family
+//! seed - the baseline-delta codec, the bitset set-delta interest, the
+//! quantized change gate, all NotBenchable-by-domain. Prior 800 entries as
+//! of Batch 629 (Plan 635 T6 pool clause /
 //! Research 639 wave-2, `entries_220`): the genny physics/solver family —
 //! `reverse-pass-symmetric-relaxation` \[complexity\] +
 //! `drift-band-pair-cache-refit-hysteresis` \[caching\] +
@@ -1386,6 +1390,7 @@ mod entries_218;
 mod entries_219;
 mod entries_22;
 mod entries_220;
+mod entries_221;
 mod entries_23;
 mod entries_24;
 mod entries_25;
@@ -1821,6 +1826,10 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     // physics/solver family — the reverse-pass relaxation, the drift-band
     // pair-cache, the broadphase early-out, the precision-boundary projection.
     entries.extend(entries_220::entries());
+    // Batch 630 (Plan 635 T6 pool clause / Research 639 wave-2): the
+    // foreplay-net io/netcode family seed - the baseline-delta codec,
+    // the bitset set-delta interest, the quantized change gate.
+    entries.extend(entries_221::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
