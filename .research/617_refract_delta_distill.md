@@ -1,6 +1,6 @@
 # Research 617 — Distill Verdict (Delta Re-visit): CerebralCoding/refract
 
-**Status:** DISTILLED — pending owner decision
+**Status:** LANDED — Batch 626 (2026-12-29, Refract@m3, commit `fd501c651` + the store re-emit follow-up; `entries_gpu_230` ×2: R1′ `file-backed-mmap-gpu-wrap-headroom-admission-fallback` [MemoryAccess B] + R3′ `target-hidden-drafter-kv-refresh-fused-draft-chain` [Dispatch B−]; +16 count-neutral faces on their owners, every quote + owner verified at the pin; T0b adjudication record in the plan; the B624 census miss [entries_gpu_229 landed without the goat_g1 join, the Issue-287 class] disclosed and repaired in the landing commit)
 (vocabulary: RECORD / DISTILLED / NEGATIVE; no checkboxes — open work lives in the staged plan)
 
 - **Source:** https://github.com/CerebralCoding/refract @ `710fa4f3c3a4fdde93343bff5f2e3c8032e62bc8` (v0.5.12-experimental). Delta pin vs the first visit's `45411d91`: **99 commits, +119,649/−24,816 over 94 files** (v0.4.0 → v0.5.12-experimental).

@@ -24,6 +24,7 @@ pub fn entries() -> Vec<KernelRule> {
     ]
 }
 
+#[allow(clippy::too_many_lines)] // data table, not logic (the corpus convention)
 fn file_backed_mmap_gpu_wrap_headroom_admission_fallback() -> KernelRule {
     KernelRule {
         rule_id: "file-backed-mmap-gpu-wrap-headroom-admission-fallback".to_string(),
@@ -74,7 +75,7 @@ fn every_tensor_pays_the_full_copy() {
 }
 "#
         .to_string(),
-        opt_pattern: r#"// optimized: map the file page-aligned PRIVATE+WRITE once, wrap each
+        opt_pattern: r"// optimized: map the file page-aligned PRIVATE+WRITE once, wrap each
 // in-limit span ZERO-COPY (the GPU reads the OS-owned pages), and fall
 // back per-span on refusal — the CPU view keeps serving either way.
 #![allow(dead_code)]
@@ -172,20 +173,21 @@ fn heap_backed_state_is_not_a_file_backed_flip() {
     let dev = WrapDevice { max_span: 8192, uma_no_ats: true };
     let loader = WrapLoader { device: &dev, mapped_len: 16384, file_backed: false };
     let out = loader.admit_span(0, 4096);
-    // debug_assert guards the legality contract; the model routes heap
-    // state to the CpuFallback arm rather than claiming zero-copy.
+    // the model routes heap state to the CpuFallback arm rather than
+    // claiming zero-copy — the flip legality is file-backed-specific.
     assert!(matches!(out, WrapOutcome::CpuFallback));
 }
-"#
+"
         .to_string(),
     }
 }
 
+#[allow(clippy::too_many_lines)] // data table, not logic (the corpus convention)
 fn target_hidden_drafter_kv_refresh_fused_draft_chain() -> KernelRule {
     KernelRule {
         rule_id: "target-hidden-drafter-kv-refresh-fused-draft-chain".to_string(),
         gpu_concept: r"MECHANISM (speculative drafting — the TARGET-HIDDEN drafter-KV correction at the post-verify boundary; category: dispatch + serving control): after a draft/verify round, the drafter's KV rows for the ACCEPTED positions are stale relative to what the target actually computed — the correction is to REWRITE those rows from the TARGET's captured verified post-norm hiddens, fused into the SAME command buffer that issues the next draft, never as a separate re-ingest round trip. THE LAW (refract 0.5.12 qwen3.8 MTP lane, source drafter.zig:301-315 + :2991 + :3549-3553 + :5305-5315, re-verified at the pin 2026-12-28): the pending-refresh carrier's doc names the mechanism verbatim: 'Contiguous accepted draft tokens `[d_0 .. d_{count-1}]` paired with Target's exact verified post-`final_norm` hiddens (`verify_normed_hidden_buf[0..count]`) for zero-drift KV refresh fused at the start of the next `draftCoarse2ChainZeroDrift` GPU CommandBuffer' — the chain kernel's own doc repeats the contract: 'Re-ingests accepted draft tokens `[d_0..d_{a-1}]` paired with Target's exact verified hiddens (`refresh_opt`) via fused KV-only batch at the start of the SAME CommandBuffer. Pins `self.pos = step_kv_base + 1` (step 0 exact Target-hidden KV entry only -> zero drift!)'. The verify side fills the carrier ONLY on accepted work (`if (outcome.accepted_count > 0)` → memcpy the accepted tokens + `target.lastHiddenSlice(0, use_normed_target_hidden)`), so a zero-acceptance round carries a zero-count refresh and the chain runs the incumbent path. FOUR contract halves: (1) THE DATA PATH IS A REWRITE, NOT A RE-INGEST — the target's OWN captured post-norm hiddens become the drafter's KV rows; there is no token-sequence replay through the drafter's ingest pipeline, no second prefill-shaped pass, and the rewrite rides the next draft's command buffer (fused KV-only batch at its start) — compose with gpu_222's forge Catchup face, which buckets WHICH catchup dispatches run by accept count over a re-ingest path (different data path, same decision point); (2) THE STEP-0 POSITION PIN IS A CENSUS-SIDE CONTRACT, NOT A CORRECTNESS CLAIM — the target verifies every draft, so stale drafter KV costs ACCEPTANCE RATE, never output correctness; the pin `slots[si].pos = step_kv_base + 1` ('step 0 exact Target-hidden KV entry only -> zero drift!') is the acceptance-census posture — this rule carries NO throughput or parity claim (the regrade framing); (3) THE SCOPE CARVE IS COARSE-2 ONLY — the refresh arms on the coarse-2 MTP path (`step_used_mtp_coarse2` gating the carrier fill at :5307); the legacy MTP path keeps its positional rollback (`rollbackTo` at :3140, used :3849/:5334) and never takes the rewrite; (4) THE CARRIER IS ZERO-COUNT-CLOSED — accepted_count == 0 leaves the refresh empty and the next chain verbatim incumbent; a partial acceptance refreshes exactly the accepted prefix. KINSHIP, compose never merge: gpu_222 `indirect-dispatch-gate-stops-draft-chain-device-side` owns the device-side gate that STOPS a draft chain mid-verify (acceptance-bucketed catchup dispatch, forge vocabulary); entries_177 `deferred-drafter-state-sync` defers the INACTIVE drafter's state sync (bounded buffers, flush at switch/stop/cap) — THIS CORRECTS the ACTIVE drafter's KV after acceptance (opposite directions per the B544 kinship convention, compose both ways); B526 `cascade-drafter-min-yield-arbitration` owns the free-vs-trained drafter ARBITRATION floor this lane's controller re-instantiates (the MTP-track face); the specdec-gate family (gpu_161 trio + gpu_124 + gpu_204) owns the serving-side acceptance gates over the same round. REGIME: any draft/verify serving loop where the drafter holds its own KV cache and the target's verified hidden states are ALREADY CAPTURED at the verify boundary (MTP twins, cascade drafters, assisted-generation stacks with a normed-hidden tap). ANTI-REGIME: drafters whose KV the target overwrites wholesale each round (no stale-row class); verify boundaries that do NOT capture hidden states (the rewrite needs the target's own hiddens — an ingest-replay path is forge Catchup's lane, not this one); correctness-bearing uses of the step-0 pin (a stale drafter KV must never be able to change EMITTED tokens — if it can, the verifier contract is broken upstream); the legacy rollback path (positional `rollbackTo` is the incumbent there — this rule never claims it). FIXTURE f626_r2: the step-0-KV drift reproducer (a stale drafter KV row diverges from the refreshed twin at the census level), the refreshed twin rewrites exactly the accepted prefix from the target's captured hiddens, the zero-acceptance round carries no refresh (byte-identical incumbent path), the coarse-2 scope refuses the legacy path (rollback stays), and the fixture asserts NO output parity (acceptance-census only — the plan's own bar). Source: CerebralCoding/refract @ `710fa4f3c3a4fdde93343bff5f2e3c8032e62bc8` (Apache-2.0), src/qwen38/drafter.zig:301-315 (the carrier docs verbatim above) + :2991 (the step-0 pin + its comment) + :3549-3553 (the chain doc) + :5305-5315 (the accepted_count>0 fill + lastHiddenSlice) + :3140/:3849/:5334 (the legacy rollbackTo carve) — every quote byte-verified at the pin 2026-12-28. Batch 626 / Plan 613 / Research 617.".to_string(),
-        ref_shape: r#"// naive: after each verify round the drafter's KV rows for accepted
+        ref_shape: r"// naive: after each verify round the drafter's KV rows for accepted
 // positions stay STALE — the next round re-ingests the accepted token
 // sequence through the drafter's full pipeline (a prefill-shaped pass)
 // to rebuild them, or skips the correction entirely and pays the
@@ -223,9 +225,9 @@ fn naive_correction_pays_a_separate_pass() {
     // rows rebuilt through a SECOND pipeline, not from captured state
     assert_eq!(d.kv_rows[0], 10 ^ 0xDEAD);
 }
-"#
+"
         .to_string(),
-        opt_pattern: r#"// optimized: the verify boundary CAPTURES the target's post-norm
+        opt_pattern: r"// optimized: the verify boundary CAPTURES the target's post-norm
 // hiddens beside the accepted tokens; the next draft's command buffer
 // starts with a FUSED KV-only rewrite of exactly the accepted prefix —
 // no re-ingest pass, no separate round trip, zero-acceptance carries
@@ -302,17 +304,15 @@ fn step0_pin_is_census_side_not_parity() {
     // twin may emit identical tokens (the target verifies everything);
     // what differs is the ACCEPTANCE CENSUS, which this fixture models
     // as a count, never as an emitted-token identity.
-    let mut stale = RefreshingDrafter { kv_rows: vec![1, 1], coarse2_armed: true };
     let mut fresh = RefreshingDrafter { kv_rows: vec![1, 1], coarse2_armed: true };
-    let r_fresh = fresh.capture(2, &[3, 4], &[50, 60]);
-    let _ = fresh.rewrite_kv(&r_fresh);
-    let _ = stale.rewrite_kv(&PendingRefresh { tokens: vec![], hiddens: vec![] });
+    let r = fresh.capture(2, &[3, 4], &[50, 60]);
+    let _ = fresh.rewrite_kv(&r);
     // both stacks are VALID verifiers — the census (acceptance) is the
     // only observable this rule prices, and the fixture refuses to
     // assert emitted-token equality between them.
-    assert_eq!(fresh.kv_rows.len(), stale.kv_rows.len()); // shape only
+    assert_eq!(fresh.kv_rows.len(), 2); // shape only
 }
-"#
+"
         .to_string(),
     }
 }
