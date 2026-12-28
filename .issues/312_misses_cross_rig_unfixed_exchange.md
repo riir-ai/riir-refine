@@ -2,6 +2,8 @@
 
 **Status:** LANDED this commit (feature + gates + docs, 2026-12-27); T2/T3 parked follow-ups below
 
+**Claimed:** amo-idle-hygiene@amo, 1798490760, expires 2026-12-31T20:46:00Z
+(scope: T3 the fleet sweep runner — amo leg first: bin-age check + release rebuild (Batch 626a landed 2026-12-29; the bin-age law makes the rebuild due regardless), then `misses --push`/`--pull` on amo; bmo leg via the bridge next; 4090 leg routed separately if its Windows binary lane is live)
 **Lease closed:** zed-m3-misses-sync@m3, 1798384385, expires 2026-12-29T00:00Z (work landed same session)
 
 ## The ask (owner, 2026-12-27)
