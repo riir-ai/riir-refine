@@ -1,0 +1,211 @@
+# 639 — xirtus-stack distill program (12 sources, 7 analyst lanes)
+
+**Status:** DISTILLED — pending owner decision (batch tranches staged unclaimed; see `.plans/635_xirtus_stack_mining_tranches.md` + `.issues/314_xirtus_stack_distill_ledger.md`)
+
+- 2026-12-28, zed@m3. User ask: `@distill` on github.com/xirtus/Mapsynth ("good addition to riir-refab under feature flag no consumer yet") + github.com/xirtus/polymour + github.com/xirtus/Foreplay, and Foreplay's README stack table = "distill them all" (Genny, Fauna, Uvea, Flora, xirtus-Instinct, Eris, MapSynth, Tessera, Iguazu, Neptune, RockForge, Miss Daisy).
+- **Iguazu NOT re-done** — already distilled 2026-12-27/28 (MARGINAL C+ faces-first, staged nominal Batch 624, gate session `a9e91877-d412-486a-8594-09328d2f06bc`).
+- Method: 7 parallel analyst lanes with disjoint scopes (MapSynth-deep / polymour / Foreplay / flora+Tessera+rockforge / genny+fauna+uvea / eris+instinct-spec / neptune+missdaisy-spec). Coordinator verified 5 critical claims by own grep — ALL PASSED: (i) CWBVH8 bit-7 hetero packing `0x80` exists ONLY in Foreplay `sexos_gpu.rs:157-206` (polymour `cwbvh.rs` zero hits); (ii) skyline zero-owner confirmed by `entries_157.rs`'s own context note; (iii) Tessera `changed_since` ground/lib.rs:166; (iv) MapSynth `bake()->Vec<Rect>` events.rs:1093; (v) Foreplay `structure_version`/`transform_version` sexos_gpu.rs:1570-1571.
+- Verdict gate: session `e807c7a8-9fd3-4237-93cc-0ea2078bd22a` (claude_code) — r1 REVISE (six conditions) → r2 AGREE with five fold-in fixes, ALL folded in this note + plan 635 + issue 314.
+
+## Pins + licenses
+
+| repo | pin | license | size | verdict |
+|---|---|---|---|---|
+| Mapsynth | `8b407c5f54c6` | MPL-2.0 | 30.3k LoC src, 28 test files, no benches, opt-level-3-only release | MARGINAL-YES: C+ corpus / B lane intel |
+| polymour | `8234e5a1af20` | GPL-3.0-only (transcription-only) | 246k LoC, 337 rs, no benches/CI, missing `sex-satin` sibling blocks compilation | YES B+ |
+| Foreplay | `2df00741a6de` | per-crate split: ~66 crates MPL-2.0, 12 GPL-3.0 studio, MIT-OpenRigLogic vendored (Epic @ `994deb4`), Apache-2.0 MHR persona data | 1.94M LoC, ~78 crates | YES (bounded): 4–5 rules + faces, suggestion-only |
+| genny | `2c9d0e028e14` | MIXED per manifest: root + four genny-side crates (incl. `foreplay-physiology`) GPL-3.0-only; shared `foreplay-*` crates mostly MPL-2.0 — ⚠ the `foreplay-*` prefix does NOT imply MPL; record per manifest; conservative GPL posture governs anything touching both | 155k LoC / 9 crates | YES B− |
+| fauna | `1f215315b611` | MPL-2.0 (repo IS Foreplay's shared-crate set; per-repo sha attribution) | 297k LoC | MARGINAL C+ faces-first |
+| uvea | `34699c2f2e6b` | MPL-2.0 (= Foreplay `foreplay-eyes` published standalone — provenance noted) | 5.2k LoC, all read | YES B− |
+| flora | `71137ee97745` | MPL-2.0 | 7.8k LoC + 1.9k WGSL | YES B |
+| xirtus-Instinct | `9fd62902d4870` | MPL-2.0 | SPEC-ONLY: README + media gifs; docs/ has NO text files (verified); implementation lives in Foreplay `foreplay-motion` | DECLINE (spec-only, pointer) |
+| eris | `0b5ffbd644d1` | MPL-2.0 (synced from Foreplay every 6h — Foreplay is the canonical edit site) | 77.3k LoC, 309 tests, no benches | MARGINAL lane-intel: 0 rules / 2 faces + 1 corroboration |
+| Tessera | `6e95ce493d13` | MPL-2.0 (members ground + quarry) | 7.1k LoC | YES B+ |
+| neptune | `b58d15aecd8e` | MPL-2.0 | 76k LoC, WGSL inline in .rs | GO LOW-YIELD |
+| rockforge | `432a41dfc682` | per-file: runtime crates MPL-2.0, tooling GPL — record per file | 32k LoC, 102 tests | YES B |
+| missdaisy | `a95d34ecd5ef` | README-only at pin (docs/ text absent — verified) | spec-only; implements in `foreplay-crumple`/`gameplay` | NO-GO (spec-only pointer + procedure note) |
+
+Clones: `.raw/` KEPT (2.7G total, Foreplay 1.9G) for the staged batches per the permalloy/iguazu precedent — removed at each batch landing.
+
+## Per-repo verdicts + candidates
+
+Destination codes: **625** = tranche A (plan 635, GOAT-eligible benchable) · **626a** shader_perf · **626b** kernel_opt · **626c** rust_perf geometry · **626d** sec + tails · **FACE** = count-neutral face at the named owner's next corpus touch · **POOL** = unclaimed pool (listed in `.issues/314`, claimable with a lease) · **DROP** = recorded reason, never filed.
+
+### MapSynth @ `8b407c5f54c6` — MARGINAL-YES (C+ corpus / B lane intel)
+
+30.3k LoC, 65 rs + 20 WGSL, 28 test files (4.8k LoC, incl. naga WGSL wall + CPU contract tests). `unsafe_op_in_unsafe_fn=deny`, `undocumented_unsafe_blocks=deny` — house-compatible. No benches; GPU lanes benched ad-hoc via examples. Modules: engines bark/ground/rock; `fit.rs` auto-fitting (palette k-means, template match, coordinate search @256px, tone fit); `ab.rs` spectral A/B judge; `solid.rs` 27 volumetric point-functions + WGSL twin; `earth.rs` layered soils; `events.rs` living surfaces; `object.rs`+`bvh.rs` whole-mesh bake (sun-time map, weathering processes); `trace.rs` scan→vector; mural/carve/sketch/people/ceiling/cartoon/bas/signs/tomb/lost = ornamental content engines; `pile.rs`/`hide.rs`/`carpet.rs` fabrics.
+
+| cand | pattern + regime | anchor | dedup | dest |
+|---|---|---|---|---|
+| R1 | **px-fade detail keep** — sub-pixel feature amplitude fades by pixel width (anti-sparkle AMPLITUDE axis; corpus LOD owners are sampling axes) | tools.wgsl:39; solid.wgsl:115-132 | sparkle/px-fade/pixel-width → 1 unrelated prose hit; unowned | 626a |
+| R2 | **variance→roughness mip absorption** — mip downsample keeps slope energy, residual variance becomes roughness | trace_mips.wgsl:13-23 | mip-roughness/variance in shader corpus → 0 | 626a |
+| R3 | **state-diff partial rebake returns upload rects** — 32-texel dirty tiles + 1-texel stencil halo, wrap-aware rect split, `bake()->Vec<Rect>` (events.rs:1093); recompute production half | events.rs:48-54, :1035-1064 | dirty-region GENUS owned (entries_61/entries_143/entries_135-R3 own skip/cull/load); the recompute+upload-rect half unowned → **face-or-rule at authoring** | **625** |
+| R4 | event-content FNV seed (`0xcbf29ce484222325 ^ count`) | events.rs:271-288 | FACE on gpu_03 counter-derived-seed-stateless-noise (same class, different fold) | FACE |
+| R5 | quantile-init k-means (clustering init RNG-independence) | fit.rs:75-77 | unowned; tiny, suggestion | POOL |
+| R6 | "change the simulation, never paint the output" — fit tone only, shape from sim | METHOD.md rules 2-4; fit.rs:5 | measurement-honesty family adjacent (B427-R8 labels, never the fit-vs-paint split) | POOL |
+
+GOAT lead: **R3** — benchable on rust_perf_bench; G1 incremental≡full (upstream tests assert equality; `mark()` widens one texel, events.rs:475); G2 pre-registered footprint sweep {5/25/50/75/~100% dirty} — near-100% MUST tie-or-lose (bars in plan 635); rule text carries the one-texel stencil halo + cross-references rockforge R2. Lane intel: seal-render living terrain (events.rs Surface ↔ grass/weather lanes; horizon.rs Max-1988 maps), seal-remake zone ground events (footprints/ruts — visual-only, R13-safe), seal-game-editor material-authoring page (fit.rs loop + ab.md as authoring instrument), riir-vessel trace 3-mode ladder (baked BC3/BC5/BC1 → grain overlays → live; 85KB vectors vs 28MB scans), riir-retro horizon maps. riir-refab adoption: see `.proposals/001_mapsynth_material_lane.md` — std-only subset port, feature `mapsynth` default-OFF, **loud refusal applies ONLY with the feature off** (not the trellis2 both-postures stub shape); no `image` dep (raw slices); wgpu NOT ported. Procedure: **mapsynth-fit** skill CANDIDATE ONLY — authored when the refab port lands (no consumer before then); trigger "fit/grow/author a PBR material from a scan"; no overlap with `shader-art` (GLSL authoring ≠ scan-to-preset fitting) or `pixel-it` (3D→pixel sprites) — boundary written into the eventual skill. DROPS: bvh.rs (binned-SAH owned by entries_gpu_157 family), holo/crystal octahedral packing (niche), all ornamental content engines, trace_gpu/micromesh/terrain_micro variants. UNREAD for authoring: events.rs apply() :527-812, object.rs bake bodies, fit.rs search tail, ab.rs stats, ground/bark/rock/earth/snow/preset/mesh, docs/ subdirs, 20 of 28 test files.
+
+### polymour @ `8234e5a1af20` — YES B+ (GPL-3.0 transcription-only)
+
+246k LoC (sex-3d 148k, apps 82k); no benches/profiles/CI (README "334+ Mrays/s M5" is an UNVERIFIED claim, never ours); README "341 tests" claim stale (673 `#[test]` in sex-3d). Missing `sex-satin` sibling blocks compilation — fixtures are standalone-original.
+
+| cand | pattern + regime | anchor | dedup | dest |
+|---|---|---|---|---|
+| #1 | whitewater HashMap spatial hash rebuilt per frame → counting-sort CSR | physics/whitewater.rs:1-14 | **CSR layout OWNED** (`csr-index-via-prefix-sum`, `dense-id-domain-hashmap-to-slot-array` named); candidate narrows to the sparse 3D cell-key rebuild atom → **DEFAULT FACE; cell decides** | 625 (face-first) |
+| #2 | LM solver `jtj.clone()` per damping attempt | cad_sketch.rs:262-404 | **`caller-owned-split-scratch` + `needless-swap-temp-hoist-to-scratch` named** — same allocation class → **DEFAULT FACE; rule only if LM-specific shape proven** (per-damping diagonal mutation reuse without rebuild) | 625 (face-first) |
+| #3 | skyline UV packer per-rect Vec rebuild + width ladder | **uv.rs:1020 (`fn skyline`)** | **`placement-scan-collision-jump` (entries_157) owns rect-placement scanning INCLUDING "skyline packers' bitmap variants"**; claim narrows to the interval-skyline NON-bitmap form its anti-regime leaves open; uv_pro.rs `SkylinePacker` edits in place — different packer, EXCLUDED | 625 |
+| #4 | audit_mesh `Vec<BTreeSet<u32>>` vertex neighbors | beyond.rs:728-775 | BTreeSet-per-vertex unowned; kin entries_126 meshopt family | POOL |
+| #5 | ReSTIR DI reservoirs (WRS merge, MIS combine, M-capping) | gpu/restir_svgf.rs:191-246 | zero owner ('restir' 0; entries_115 reservoir = bypassed control only) | POOL |
+| #6 | CWBVH8 base Ylitie-2017 80-byte layout | gpu/cwbvh.rs:35-82 | zero corpus owner ('cwbvh' 0); base layout = **polymour FIRST-SEEN** (bit-shared with Foreplay per their own doc; Foreplay's bit-7 hetero packing is the separate Foreplay atom) | POOL (decision content) |
+| #7 | Voronoi radial-impact fracture + interior UVs + glue union-find | fracture.rs:62-280, :695 | zero owner (entries_gpu_226 'voronoi' = D4-lattice false positive) | POOL |
+| #8 | 4-RoSy quad remesher (Gauss-Seidel orientation+position fields) | retopo.rs:1338-1560 | zero owner; strong decision content | POOL |
+| #9 | wasm addon fuel+memory host-cap-bypass + atomic transactions | polymour-wasm/src/lib.rs:8-60 | FACE on wasm_validator fuel-bounded lane | 626d (FACE) |
+| #10 | 3-way scene merge (aspect-by-aspect, conflict = both differ AND disagree) | beyond.rs:272-420 | no merge-semantics owner; procedure overlap noted | POOL |
+
+OWNED (faces/compose only): A-Trous SVGF = gpu_157 `edge-avoiding-atrous-denoise-variance-guided` (compose for the temporal/disocclusion atoms); binned-SAH CPU BVH = ANTI-REGIME of gpu_157 `sah-tree-depth-bounded-by-traversal-stack`; CoW = entries_83/203/174. Smooth-union = textbook iq smin (naming lesson: `to_mesh_marching_cubes` is surface-nets). Poisson scatter = textbook area-CDF. Drops: glue union-find (textbook DSU), FLIP potentials (no axis beyond #1), meshlet cluster LOD (claim unverified in source), AgX tonemap (unread — note not claim). Procedure: mesh audit→per-target score→autofix→re-audit ladder (beyond.rs:691-949) — skill seam candidate for the sge export path, ADVISORY NOTE only (no sibling edits). Lane intel: uv_pro texel-density/atlas lanes ↔ riir-vessel/feat-vessel-pack (pattern transcription, GPL never a dep); MCP 16-tool taxonomy ↔ riir-mcp-client/riir-viz GM dashboard (template if the editor ever charters an MCP lane).
+
+### Foreplay @ `2df00741a6de` — YES (bounded; suggestion-only)
+
+1.94M LoC, ~78 crates; header+targeted reads only for the priority crates, everything else UNSEEN (list at bottom). License map read from LICENSES/README.md: every candidate below sits in an MPL-2.0 crate; the FeelSpec procedure sits in GPL crates → procedure-text-only consumption.
+
+| cand | pattern + regime | anchor | dedup | dest |
+|---|---|---|---|---|
+| (a) | CWBVH8 **UnifiedLeafTag bit-7 hetero meta-byte** `0x80 | ((tag)<<5) | offset` — one traversal tree serving triangles/splats/SDF/skinned-tets via typed leaf dispatch | sexos_gpu.rs:123-151, :157-247, :860-893 | **VERIFIED unique** (polymour zero `0x80` hits); base layout polymour-first-seen | 626b |
+| (b) | TlasBlasCache **dual version counters** (structure vs transform — animated transforms bump transform-only, zero BLAS work) + typed refit receipt | sexos_gpu.rs:1642-1730, :370-390 | **closest cousin gpu_157 `refit-slack-loose-tree-vs-rebuild`; the zero-owner claim is WITHDRAWN** — narrow claim = the version-split + typed receipt; grade C+ suggestion | 626b |
+| (c) | ground-map reader-watermark dirty-tile delta (`changed_since(&mut seen)`, contiguous row runs) | foreplay-ground/src/lib.rs | run-coalescing = FACE on entries_gpu_131 `copy-plan-coalesces-contiguous-regions`; watermark half = decision content | 626b (face + suggestion) |
+| (d) | foliage-sway-safe temporal reuse (`INSTANCE_FLAG_LEANS` — history survives sway, M_max clamps) | wavefront_restir.rs header + sexos_gpu.rs flags | A-Trous owned gpu_157 (compose); sway-keep clause = the decision content | 626b |
+| (e) | fillers: bounce-only Morton Z-sort (var<workgroup>), RestirPgCell 8-bin EMA guiding, Tiny-NeDO fixed-point 64-bit gradient accumulation | wavefront_restir.rs:433-478; foreplay-physics/neural_deform.rs:5-9 | Morton kin entries_126; **Tiny-NeDO FACE on the Issue-940 determinism family** (fixed-point as the adjacent pole to our fold-order pins) | 626b (faces) |
+
+GOAT: none — no validator hosts GPU traversal/refit walls (honest bench_spec None). Lane intel: **riir-retro rhrc** — their LumenZero tier-boundary (rays near / angular-cascade mid / analytic far, lumen_zero.rs:1-25) is a compose/contrast note for OUR reciprocal 2D form; their cascade math bodies UNREAD (never claim parity). **seal-anim** — foreplay-motion's learned instinct net (IN=18 pose questions → OUT=22 joints, trained by foreplay-rehearsal) is riir-train territory; modelless-first law; record-don't-act. **bevy pilot_dylib** — their hot-reload STATE-migration claim UNVERIFIED (`rg migrat` zero in foreplay-ir; IrValue is a Godot-Variant mirror) — never cited as landed. Procedure: **FeelSpec** closed-loop verification (Observe→Plan→Act→Verify over EditorCommand; 300-tick headless gates with mid-run live tuning; CMA-ES feel autotuner; SSIM/PSNR gates `ssim < 0.985` fails) → ADVISORY: amend the sge capture lane with an SSIM/PSNR diff arm + route feel-autotune through `calibration-gate`; prover_10kx invariant-sweep ≈ our chaos gate (nothing new). Drops: AgX (commodity), meshlet 64/124 partition (commodity, C), SexOS/Satin zero-syscall stack (unportable platform), ClassDB 471-class claim (unverified), 3JSE/REA roadmap prose. UNREAD: wavefront_restir bodies (4,225L), SVGF shader bodies, unified_pipeline (10,250L), nanite_cluster_gpu (9,551L), persona_gpu (9,379L), oxide_mst_view (15,667L), hyper_view (8,197L), physics rapier/godot bridges, net module bodies, crumple vehicle bodies (missdaisy claim UNVERIFIED), ground/soil bodies, motion bodies, harness rpc.rs (5,855L), all 52 verifier suites, eyes/anatomy/physiology/face-studio.
+
+### flora @ `71137ee97745` — YES B
+
+| cand | pattern + regime | anchor | dedup | dest |
+|---|---|---|---|---|
+| F1 | stochastic-rank prefix LOD with area conservation (bucket+shuffle ranks spread through space; shader keeps rank ≤ frac, scales 1/sqrt(frac) — total leaf area constant) | grow.rs:1035-1089; draw.wgsl vs_leaf | stochastic-rank/area-conserv zero | POOL |
+| F2 | **3×3 symmetric Jacobi eigensolver** (10 sweeps, det-flip, quat+σ) | splat.rs:1118 | jacobi corpus hits = chain-rule Jacobians; **no eigensolver owner**; glam has NO symmetric eigensolver — control = nalgebra `SymmetricEigen` via harness `[dep:]` marker | **625** |
+| F3 | Beer-Lambert crown AO (LAD voxel grid, 7 sky dirs, exp(-0.5·τ) march) | grow.rs:734-801 | transmittance = 1 prose hit | POOL |
+| F4 | TAA foliage jitter guard (sub-pixel attenuation smoothstep + per-frame clamp; needle-class tighter) | dynamics.rs:225-281 | taa/jitter hits = projection-schedule + specdec gates — no temporal-stability owner | POOL |
+| F5 | 4-tier foliage LOD ladder + per-pixel R2 blue-noise transitions | splat.rs:540-635 | FACE on `march-handover-shared-random-channel` (shared-random axis) | FACE |
+| F6 | GPU cull: projected-height bucket pick + atomicAdd + bucket-cap clamp | cull.wgsl | naive form the owned Hi-Z/compaction rules improve on — lane intel | DROP (lane intel) |
+
+F2 = GOAT-eligible benchable (bars in plan 635: G1 orthonormality + determinism; G2 time + accuracy vs nalgebra; boundary arm at the absolute 1e-8 skip threshold).
+
+### Tessera @ `6e95ce493d13` — YES B+
+
+Members: `ground` (tessera-ground) + `quarry`. ⚠ **ATTRIBUTION CORRECTED (gate r1 fix 5): quarry's `mesh.rs` is byte-identical to Foreplay `crates/foreplay-quarry/src/mesh.rs` and the standalone rockforge clone has NO quarry crate — Foreplay owns the pin; Tessera cited as the carrying copy.** The gate's round-1 "vendored rockforge-quarry, cite both" line is struck.
+
+| cand | pattern + regime | anchor | dedup | dest |
+|---|---|---|---|---|
+| T1 | **age-stamped lazy heap invalidation** — heap entries carry `age = age[a]+age[b]`, stale pops skipped; decrease-key replaced by monotone bump | quarry/src/mesh.rs:286-336 (canonical: Foreplay foreplay-quarry) | unowned vs entries_136 generation-tokens (async results) / entries_42 queue-ordering / entries_161 radix-select; **deciding control = indexed heap with REAL decrease-key** (eager rebuild = straw framing only) | **625** |
+| T2 | **perceptual-epsilon change gating with accumulation** — sub-threshold writes accumulate against the last kept value ("not lost one by one") + tile stamps + `changed_since` reader cursor (ground/lib.rs:166) | ground/src/lib.rs:56, :125-148 | dirty-tile/changed_since zero; substrate-class | 626c |
+| T3 | screen-space LOD pick `min_px` with reach slack (cull must cover displacement: wind sway 5.2·sway.y + ground response) | shaders/scatter.wgsl:270 | min_px/projected-size zero | POOL |
+| T4 | CPU skip_unused empty-bucket draw suppression (±0.99/1.01 rounding room) | src/gpu.rs:1000 | empty-draw zero; software-GPU consumer-thin | POOL |
+| T5 | length-preserving wind arc `sin(angle)/angle` + tanh clamp ("no stem folds over"); trodden plants via ground.wear | shaders/scatter.wgsl in_wind | gust/sway zero | POOL |
+| T6 | advected multi-octave gust field — octave rejected by consumer span; all readers of one Wind feel the same gust | ground/src/wind.rs:44 | gust zero | POOL |
+| T7 | Felzenszwalb-Huttenlocher exact distance transform (f64 lower envelope, 2-pass) | quarry/src/seat.rs:110 | distance-transform zero | POOL |
+
+### rockforge @ `432a41dfc682` — YES B (per-file licenses: runtime MPL, tooling GPL)
+
+| cand | pattern + regime | anchor | dedup | dest |
+|---|---|---|---|---|
+| R1 | **Surface Nets family seed** — dual vertices at edge-crossing centroids + union-find crossing groups + asymptotic decider | sdf_caves.rs:405-440 | surface nets/dual contour/asymptotic decider **zero — no SDF→mesh family in corpus** | **626c** (gate reviewer recommendation) |
+| R2 | **dirty-region halo must include the gradient stencil** (min−0.5·voxel, max+1.5·voxel) + tile-seam single-ownership | sdf_caves.rs:1128-1134, :458-473 | halo/stencil zero | 626c |
+| R3 | bounded weathering cap preserves the radial bracket (removal ≤ size·mix(0.28,0.45,severity); ordered layers, fresh abrasion strips older patina) | recipe.rs:615-624 | unowned | 626c |
+| R4 | cell-width floor for negative features (crack width ≥ 0.8·h — "a slit thinner than a cell breaks into a row of holes") | quarry/stone.rs:674-678 | unowned | 626c |
+| R5 | band-limited SDF relief (evaluate only within `band` of the face) | quarry/stone.rs:244-252 | unowned; face-adjacent to exact-lower-bound-prune family if pushed | POOL |
+| R6 | measured bidirectional LOD admission (kept only when max radial deviation ≤ budget, measured BOTH directions) | recipe.rs:102, :177-221 | adjacent sloppy-simplify owns the sloppy factor; this owns measured admission | POOL |
+| R7 | skin-projection erosion (nearest-skin effect applied to all points behind it) | quarry/stone.rs:440-472 | unowned | POOL |
+| R8 | aspect-matched per-part projection grids; missing Voronoi cell keeps its ID reserved | recipe.rs:85-88; rock_forge.rs:916-922 | unowned | POOL |
+
+### genny @ `2c9d0e028e14` — YES B− (GPL posture; adult-content domain: MECHANISMS ONLY, never anatomical content)
+
+Mixed licenses per manifest (root + four genny-side crates GPL-3.0-only incl. `foreplay-physiology`; shared `foreplay-*` crates mostly MPL-2.0). WGSL↔Rust layout pinned by tests; naga dev-dep.
+
+| cand | pattern + regime | anchor | dedup | dest |
+|---|---|---|---|---|
+| G1 | greedy vertex-coloring → race-free Gauss-Seidel dispatch (per-color dynamic uniform offsets; 8-storage-buffer budget packing; 64-wide workgroups) | genny-tissue/src/color.rs:1-30; anatomy_vbd.wgsl:330 | graph-coloring zero; kin gpu_21 subdivision-write-ownership (face cite) | 626b |
+| G2 | XPBD soft-tissue perf kit (32-byte aligned prebaked constraints; pinned-constraint culling; zero-sqrt bend fast path; principal-axis 1D SAP; Far-At-Rest + 3-ray odd-parity self-collision; hydrostatic volume preserve) | genny-v5/wiggy_xpbd.rs:12-30, :524-531 | cache-line kin entries_02 align-64 (face); XPBD/cloth clean (gpu_60 hit = metaphor) | POOL (faces at next touch) |
+| G3 | quasi-static stiff split (only time constants integrate — "stable at any frame rate instead of a stiff integrator") | foreplay-physiology/circulation.rs:6-13 | stiff/quasi-static grep owed at T0 | POOL |
+| G4 | exact sparse subdivision operator + transpose pull-back (X_sub = M·P exact to 1e-6 ⇒ Mᵀ·G; Nicolet preconditioner) | genny-pelvis/inverse_fit.rs:8-21 | subdivision operator unowned (gpu_21 = work-subdivision, face kin) | POOL |
+| G5 | swept-AABB broadphase + normal-gated nearest (tree bounds from/to per step; back-facing cloth rejected) | foreplay-drape/solver.rs:289-310 | SAP kin entries_143/157 = different axes | POOL |
+
+Coverage: seeds the physics/procedural-geometry families (0 corpus owners) — follow-up pool: **rapier + parry + Avian** (accumulation clause: pool sources read before the batch window fold into the same batch). Procedure YES: the 6-rung CPU↔WGSL twin ladder (versioned binary SoA contract / CPU reference in the shader's arithmetic order / naga layout gate / asset-time-vs-per-frame split / analytical downgrade path / QA gates with failing assertions) → ADVISORY: amend `rust-developer` (cite `rust-port` for rung 2). Lane intel: glb_export.rs zero-dep glTF-2 exporter + strict validator ↔ pixel-it/seal imported models; anatomy/soa.rs versioned SoA contract ↔ riir-vessel ARTB; fauna gait → riir-ai monster motor (gait rides UNDER the brain+FSM per the house law). Numbers: "under 180 µs" / "< 1.0 ms" claims = source-only, never ours.
+
+### fauna @ `1f215315b611` — MARGINAL C+ faces-first (ANALYST-REPORTED grades)
+
+297k LoC but the mineable share is ~15-20k (gait + coat + plan/flesh/wing); ~60 per-species growth files = the ambient-structure KILL class.
+
+| cand | pattern | anchor | dedup | dest |
+|---|---|---|---|---|
+| F1 | Froude-class gait selection + grounded-foot pinning ("Speed and size choose the gait… the Froude number says when a walk stops paying") | foreplay-fauna/gait.rs:1-5, :353-558 | gait/froude/footfall zero | POOL (lane intel: riir-ai monster motor + seal pet_follow) |
+| F2 | pelt tile placement (27-cell 3×3×3 lattice jittered-tile loop, best-height, 12-cover vocabulary) | shaders/skin.wgsl:14-45 | worley/cellular clean | POOL |
+| F3 | fur-lock bundle shader w/ distance collapse | shaders/fur.wgsl:6-24 | thin — fold-or-face at T0b | POOL |
+
+### uvea @ `34699c2f2e6b` — YES B− (ANALYST-REPORTED grades; = foreplay-eyes standalone)
+
+| cand | pattern | anchor | dedup | dest |
+|---|---|---|---|---|
+| U1 | dilation-invariant iris representation (stroma in normalized ρ — dilation stretches, never scales) | iris.rs:10-25 | pupil/dilat clean | 626a |
+| U2 | refraction-aware mip atom (texture LOD priced through the refracted footprint 1/fall) | shaders/eye.wgsl:60-70 | kin glsl-studies refraction-pass rule = pass-budget axis, distinct | 626a |
+| U3 | two-tier SSS stand-in ladder (wrapped per-channel diffuse vs 11-tap separable Gaussian — one law, two fidelity tiers, disclosed approximation) | optics.rs:15-17 | scatter hits = false senses | POOL |
+| U4 | caustic via light-ray dome-exit refraction | eye.wgsl:75-90 | unowned | POOL |
+| U6 | grow-then-bake with disclosed loss (azimuthal-equidistant UV; "lose the view-dependent cornea parallax") | bake.rs:5-9 | mirrors the house "reference keeps the job" law | NOTE |
+
+Drops: U5 branching-walk sclera vessels (drop-thin), animal pupil presets (data). Face material: gpu.rs 2×2 rotated-grid 4-tap mips + sRGB fold → texture-pipeline face.
+
+### eris @ `0b5ffbd644d1` — MARGINAL lane-intel (0 rules / 2 faces + 1 corroboration)
+
+No benches; the win metric is simulation fidelity — no validator class. **Analyst-reported novelty claims (not coordinator-verified).** Sigmoid-law check: COMPLIANT (argmax + priority/whim ties; linear-share draws over a fixed near-band; logistic response curves per-consideration — never softmax).
+
+Faces: Taylor-lower-bound skip in exp-weighted argmax (inner.rs:254-285) → **entries_87 lower-bound-precheck** (second instance); deterministic whim tie-break `beats()` (brain.rs:924-932, utility.rs:192-198) → **gpu_187 tie cluster**. Corroboration: market `dear` re-trigger latch (market.rs:199-231) → **sec entries_117 enforcement-effect-latch** (B441). Conservation corroboration: `money_only_changes_hands` test (tests/town.rs:27-33) = R13/OutcomeRow echo — cite in audit prose if useful.
+
+Lane intel (top-3, ADVISORY — file+content named, never sibling-edited by this lane): (1) `loosely()` crowd-dispersal near-tie pick (brain.rs:897-922 — offers within `near` of best draw a linear share, seeded splitmix pick) → riir-ai: hero hunt anti-convergence (composes the Issue-1340 value axis; also monster packs picking the same hero); (2) `learns_hour` asymmetric hour-learning (animal.rs:47-74 — harm ⇒ +0.9 delta, quiet ⇒ 0.95 decay, 8 time-buckets, u8-quantized, class-gated) → riir-ai: place × hour-bucket hazard memory (anti-camp; our ledgers are place-keyed only; composes riir-stealth + kin_tombstone); (3) `Tiring` repetition satiation (brain.rs:156-163 — per-repetition share loss + hard cap + recovery) → riir-ai: combo/command damp axis (our damps are time-shaped, this is repetition-shaped). Also: multiplicative clamped price/wage walk (market.rs:67-76) → seal shop dynamics idea; cause-chain EventIds → runetrace cause ids; drawn-LUT curves = our authored-DATA law echo. UNREAD: nne_learning_agents.rs (3.6k L), statetree_smartobjects.rs (3.2k L), multiverse_mcts, encounter_director, living/* (25 files).
+
+### xirtus-Instinct @ `9fd62902d4870` — DECLINE (spec-only)
+
+README + media gifs only; docs/ has no text files (verified). Implementation = Foreplay `foreplay-motion` (MPL-2.0, Matsynth-lineage text vendored from xirtus/Matsynth @ `c78940fd` per LICENSES/README) + trainer `foreplay-rehearsal`. The `.fipack` typed-class refusals + checksum mirror riir-vessel A2 laws (BLAKE3 > their FNV-1a64) — compose-note, zero new content. Procedure axis EMPTY (no stackable workflow against standing skills).
+
+### neptune @ `b58d15aecd8e` — GO LOW-YIELD
+
+WGSL inline in .rs (reaches shader_perf as .rs raw strings, line-rules per the Issue-212 posture). Feature ladder ocean→world.
+
+| cand | pattern | anchor | dedup | dest |
+|---|---|---|---|---|
+| N1 | CDLOD zero-crack border morph (odd boundary vertices snapped onto even coarse-ring vertices BEFORE displacement — adjacent rings share bit-identical coords; morph 0.58×tile smoothstep) | ocean_render.rs:11-13, :511, :927-941 | clipmap/CDLOD/crack-morph zero | 626a |
+| N2 | hexagonal barycentric aperiodic tiling (3 hashed rotated taps, variance-preserving sum(vp_i²)=1) | ocean_render.rs:14-17 | zero | POOL |
+| N3 | non-blocking GPU→CPU telemetry ring (single-pass workgroup reductions → 64B buffer, 3-frame map_async staging ring) | acoustics.rs:1-16 | compose entries_gpu_61 (overwrite-gating owns safety; THIS owns the readback pole) | POOL |
+| N4 | 48-byte fixed-stride record contract (Pod size-asserted; second emitter produces layout-compatible records) | lip_extractor.rs:25-45 | kin entries_gpu_209/entries_73 (compose) | POOL |
+| N5 | two-regime fluid posture (2.5D SWE whole-map + narrow-band 3D APIC/FLIP plunge band + ballistic outside) | lib.rs:9-13; flip.rs:19-22 | zero fluid owner; two-regime family compose | POOL |
+| N6 | matched-clamp CPU↔WGSL parity (finite_depth_dispersion mirrored line-for-line incl. clamp floors; Stockham parity test) | ocean.rs:417-435 ↔ :1040-1052 | FACE on entries_88 reference-round-replication | FACE |
+| N7 | overflow-safe fixed-point atomic<i32> APIC scatter | flip.rs:35 | FACE on entries_gpu_208 (B528 TurboNAX DET_I32) — second instance | FACE |
+
+**FFT ocean solver EXCLUDED on its own dedup/value grounds** (JONSWAP/Tessendorf/dispersion = algorithm-shaped domain math, lane intel; the gpu_166 line is the MLX-slice scope note it is — never a standing corpus ban; left as an open pool item if a lane ever wants it). Also dropped: multigrid RB-SOR (textbook), buoyancy/tube-ride (domain controllers), Toksvig/Schlick/Eikonal/caustics/SSFR/Weber/Ihmsen (simulation-domain lane intel, zero-owner each — `foam|whitecap|toksvig|gerstner|jonswap|multigrid` all zero). Provenance posture exemplary IN-SOURCE: box-labeled measured bench tables + "104/104 live GPU+CPU tests" in README; numbers stay upstream provenance.
+
+### missdaisy @ `a95d34ecd5ef` — NO-GO (spec-only)
+
+README-only at the pin (docs/ text absent — verified; 7 media images). Implementing crates (probe): `foreplay-crumple`, `foreplay-gameplay`, `foreplay-snow` — owned by the Foreplay lane. M1-M6 mechanisms (tyre thermal/wear grip, active suspension level-ride, crash-from-metal two-solver posture, parts book 377/2,819, laminated windscreens ≤5 cracks, cumulative dents) = design-doc grade, zero quotable code. **Vehicles have NO fleet consumer today — profit axis LOW, recorded not routed.** Procedure gold (advisory note only): the **simulate-not-animate counting falsifier** ("55 glasses: 0.13° vs 3.0° lean, 54/55 fall — simulated, not animated" — a physics claim proven by COUNTING on the real sim, echoing our real-boot/PROGRESS law) + box-labeled measured tables + the declared-gaps honesty section (README:104-112, "two crash tests just miss their limits").
+
+## Cross-source coordination (coordinator-resolved)
+
+1. **CWBVH8 first-seen:** base Ylitie-2017 80-byte layout = polymour (`gpu/cwbvh.rs`, bit-shared with Foreplay per their own doc); Foreplay's `UnifiedLeafTag` bit-7 hetero packing = a separate Foreplay atom (VERIFIED: polymour has zero `0x80` hits). Neither batch re-lands the other's atom; both cite this resolution.
+2. **SVGF A-Trous** = gpu_157 owned — both repos faces/compose only.
+3. **Binned-SAH CPU BVH** = anti-regime of gpu_157 `sah-tree-depth-bounded-by-traversal-stack` — dropped by both analysts.
+4. **CoW families** owned (entries_83/203/174) — polymour CowMesh = compose/face only.
+5. **Tessera quarry = Foreplay foreplay-quarry** (byte-identical mesh.rs) — Foreplay canonical, Tessera carrying copy.
+6. **eris upstream = Foreplay** (6h sync) — any future outbound-PR cites Foreplay as canonical.
+
+## Program yield (post-~50% falsification)
+
+**8–15 rules total** + ~25–35 faces + 4 procedure items + the lane-intel bundles. Tranche split (≤5 landed rules per batch, per the gate): **625** = MapSynth R3 + polymour #1/#2/#3 (face-first cells) + flora F2 + Tessera T1 · **626a** shader_perf ≤5 (MapSynth R1/R2, uvea U1/U2, neptune N1) · **626b** kernel_opt ≤5 (Foreplay (a)/(b)/(c)/(d), genny G1) · **626c** rust_perf geometry ≤5 (rockforge R1/R2/R3/R4, Tessera T2) · **626d** sec + tails (polymour #9 face + the faces roster). Everything else = faces or the unclaimed pool listed by name in `.issues/314`. If tranche-A cells all tie → faces-only close = MARGINAL C+ record, never stretched.
+
+## Weakest points (disclosed)
+
+1. eris / xirtus-Instinct / missdaisy are thin — lane-intel/pointer grades, honestly graded.
+2. genny's mixed licenses (root GPL vs crate MPL) — conservative GPL posture; adult-content domain: mechanisms only, never anatomical content.
+3. Foreplay read coverage is header-level for most of 1.94M LoC — the UNREAD list above is explicit; "UNSEEN, not clean".
+4. Every magnitude number is modeled or upstream-claimed — **analyst-reported**; GOAT cells must measure; no README number is ever ours.
+5. Three face-or-rule calls adjudicate at authoring (MapSynth R3; polymour #1; polymour #2).
+6. The ~50% falsifier governs every batch; per-source attribution pins BOTH shas for the genny/fauna shared-crate overlap.
+7. eris novelty-vs-our-ledgers, uvea/fauna grades, modeled magnitudes = **analyst-reported**; the coordinator-verified list is the five claims at the top.
