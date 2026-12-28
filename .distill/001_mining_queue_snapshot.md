@@ -1,4 +1,4 @@
-> **CLAIM 2026-12-28** — Plan 631, codex-0f30e3aa1004@m3, Clippy manual_checked_ops at b940084d7e, compiler screening.
+> **SCREENED 2026-12-28** — [Plan 631](../.plans/631_checked_division.md), claim `1c837114`. [Research 635](../.research/635_checked_division.md) shows a skipped write becomes unconditional under eager checked division. Keep advisory.
 
 > **SCREENED 2026-12-28** — [Plan 629](../.plans/629_clippy_option_pairs.md), claim `5360103b`. [Research 633](../.research/633_clippy_option_pairs.md) records changed destructor timing in manual_filter and the dispatch and evaluation controls for manual_option_zip.
 
