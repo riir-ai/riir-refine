@@ -44,7 +44,7 @@ REPO = Path(__file__).resolve().parent.parent
 # Bumped by hand at each content revision — never derived from the clock,
 # so --check is deterministic across days.
 SKILL_VERSION = 3
-SKILL_DATE = "2026-11-18"
+SKILL_DATE = "2026-12-28"
 
 SKILL_PATH = REPO / "assets" / "agent_skill" / "SKILL.md"
 
@@ -83,6 +83,8 @@ CATEGORIES = {
     "info": ("points", "what the network fixed, by domain — counts only, never code"),
     "corpus": ("points", "corpus state + the freshness offer (always free)"),
     "sync": ("points", "push redacted batches + pull the corpus lease"),
+    "push": ("points", "push the repo's unfixed queue bundle to the network (issue 312 exchange)"),
+    "pull": ("points", "pull the merged fleet bundle back into the local queue (issue 312 exchange)"),
     "update": ("points", "corpus lease refresh (auto-runs at most once per 12 h before a run)"),
     "upgrade": ("points", "verified binary self-update (checksums verified, dev builds refused)"),
     # Local posture + service URL.
@@ -108,6 +110,8 @@ CATEGORIES = {
     "stats": ("reports", "the standing self-evolve health panel (read-only)"),
     "score-bench": ("reports", "the frozen score bench (needs --features score_bench)"),
     "necessity-bench": ("reports", "component-necessity flip-rate harness (score_bench)"),
+    "compose-report": ("reports", "compose the maintainer report from a run's outcomes"),
+    "compose-evidence": ("reports", "compose per-fix landing-evidence records for the trainer join (722)"),
     "fixer": ("reports", "the fixer-rate contribution view"),
     "trainer": ("reports", "the trainer (self-evolve) lane's health view (read-only, offline)"),
     # Ops / money / devnet-ops — they exist, but the PUBLIC agent skill omits
