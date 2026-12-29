@@ -201,7 +201,9 @@ impl Ledger {
     /// The bound over the window: conformal above the floor; the
     /// Student-t warm-up `mean + t·s·sqrt(1+1/n)` below it — shrinking
     /// with n, never a constant multiple. `log_max` anchors at the
-    /// window maximum.
+    /// window maximum. q stays in LOG units in both branches; the
+    /// single exp() at the end turns it into the multiplicative
+    /// headroom.
     fn bound(&self, window: &[u64]) -> Option<u64> {
         let window_max = window.iter().copied().max()?;
         let log_max = (window_max as f64).ln();
@@ -213,16 +215,21 @@ impl Ledger {
             let s = self.pooled_sigma(window);
             // The log-ratio form: (mean + t·s·sqrt(1+1/n)) − log_max,
             // so the multiplier is 1 + the headroom and shrinks as the
-            // window tightens.
-            (mean + NORMAL_QUANTILE * s * (1.0 + 1.0 / n as f64).sqrt() - log_max).exp()
+            // window tightens. SIMPLIFICATION vs the source: t here is
+            // always the Normal 1.645 — the source carries a per-df
+            // Student-t table (least conservative when data is
+            // scarcest); the exemplar's stand-in is this disclosure.
+            mean + NORMAL_QUANTILE * s * (1.0 + 1.0 / n as f64).sqrt() - log_max
         };
-        let bound = (window_max as f64 * q).ceil() as u64;
+        let bound = (window_max as f64 * q.exp()).ceil() as u64;
         Some(bound.max(window_max))
     }
 
-    /// (d) Only cleanly-admitted runs calibrate. A failed/wrapped run
-    /// joins the census; its peak (an OOM floor) may still join the
-    /// window — the calibration never does.
+    /// (d) Only cleanly-admitted runs calibrate. A plain FAILED run is
+    /// census-only (the source's window sampling takes eligible
+    /// successes and OOM kills); an OOM peak raises the window floor
+    /// (the doubled-peak law) but is NEVER a clean accuracy sample and
+    /// never calibrates; a wrapped run is census-only entirely.
     fn observe(
         &mut self,
         key: &str,
@@ -237,14 +244,13 @@ impl Ledger {
             .windows
             .entry(key.to_string())
             .or_insert_with(|| Window { peaks: Vec::new() });
-        if outcome != "success" {
-            // An OOM-class run still raises the window floor (the
-            // source appends its doubled peak); it never calibrates.
+        if outcome == "oom_killed" && !wrapped {
+            // The OOM floor: the window rises, the calibration does not.
             w.peaks.push(peak);
             return;
         }
-        if wrapped {
-            return; // wrapper runs: census only, no window write either
+        if outcome != "success" || wrapped {
+            return; // a plain failure or a wrapper run: census only
         }
         self.census_clean += 1;
         w.peaks.push(peak);
@@ -290,23 +296,36 @@ impl Gate {
     }
 
     /// (f) the oversize escape: a charge past the capacity admits only
-    /// while the resource is idle, and never consumes a waiting
-    /// priority's reserved room.
-    fn admit(&self, key: &str, in_use: u64, capacity: u64, idle: bool, reserved: u64) -> bool {
+    /// while the resource is idle; a LOW-priority demand that FITS the
+    /// capacity is still held while normal work waits — its usable
+    /// budget is the capacity MINUS the waiter's reserved room (the
+    /// reserve binds the low-priority budget, not only the escape).
+    fn admit(
+        &self,
+        key: &str,
+        in_use: u64,
+        capacity: u64,
+        idle: bool,
+        reserved: u64,
+        local_waiting: bool,
+    ) -> bool {
         let Some(charge) = self.charge(key) else {
             return false;
         };
-        if charge + in_use <= capacity {
+        // While local normal work waits, the reserved room binds the
+        // low-priority budget: the request must fit WITHOUT it.
+        let usable = if local_waiting { capacity - reserved } else { capacity };
+        if charge + in_use <= usable {
             return true;
         }
-        // The escape: ONLY idle, ONLY the un-reserved capacity is
-        // already exceeded — while busy the reserved room binds.
+        // The escape: ONLY idle (nothing in use, nothing reserved) may
+        // admit past the capacity.
         idle && in_use == 0 && reserved == 0
     }
 }
 "#
         .to_string(),
-        context_notes: Some("Grade B− — suggestion-only decision content (measurement-honesty; the win metric is prediction safety at target probability — NotBenchable-by-domain, `bench_spec: None`, the Batch-136 dial9 annotation class). SOURCE: jdx/mr-boxington @ `8c0ebfe299ee5239712eb42e217b03d6384525b5` (MIT + NOTICE — vendored cargo-pretty/norimel MIT; T0 blobless clone `.raw/mr-boxington` at wake #2 2026-12-29T16:0xZ, HEAD == pin EXACT; the distill verdict's pin resolves, re-verified 2026-12-29). THE SOURCE LAW, atom by atom (all quotes byte-verified at the pin): (1) the threshold is a TARGET PROBABILITY calibrated by the admission's own replay — crates/mbx/src/scheduler_memory.rs:29-32 verbatim: 'Smallest p passing the 2026-10-18 causal 2D-P1 replay: 4.979% exceedance, max concurrent actual peaks 85.91 GiB (<98 GiB physical). Analysis and snapshot: mr-boxington-wt/replay/windowed/report.md and results.json.' over `pub(super) const TARGET_P: f64 = 0.95;` — the constant carries its replay provenance IN-SOURCE, the calibration is the replay, never an eyeballed multiplier; (2) the finite-sample rank — scheduler_memory.rs:121-123 `fn conformal_rank(n: usize) -> usize { ((TARGET_P * (n + 1) as f64).ceil() as usize).min(n) }` and :130-143 `history_quantile` — sort the finite residuals, take the rank, 'Finite-sample conformal rank, clamped to the available history'; (3) the sample floor + the Student-t warm-up — `MIN_RESIDUALS: usize = 50`, `NU0: usize = 4`, the one-sided Student-t p=.95 df 1..30 table with the Normal fallback (scheduler_memory.rs:34-65), `history_quantile`'s else arm `let df = NU0 + n.max(1) - 1; T_QUANTILES.get(df - 1).copied().unwrap_or(NORMAL_QUANTILE)`, the pooled-sigma scale `(1.0 + 1.0 / n.max(1) as f64).sqrt()`, and the warm-up bound's log-ratio form `mean + history_quantile(&[], n) * s * (1.0 + 1.0 / n as f64).sqrt() - log_max` (the multiplier SHRINKS with n — never a constant ×); (4) the clean-sample discipline — the ADMISSION-side filter is scheduler_memory.rs `record`'s contract ('Only successful unwrapped runs calibrate; an OOM still appends its doubled peak as a floor' — the r1 cite correction: :381-382 is the REPORTING summary; the admission filter and its callers live in scheduler_memory.rs `record` + scheduler.rs `calibrate: eligible && !oom` :4354/:4535/:4566) and the REPORTING summary restates it at scheduler_accuracy.rs:381-382 verbatim: 'Failed, OOM and wrapper readings still contribute to safety counts and worst cases, but never to clean accuracy samples.' (`record_sibling` likewise takes only `calibrate` samples with finite residuals; `sanitize_residuals` retains finite only, capped MAX_RESIDUALS 256); (5) the warm-up charge cap — scheduler_memory.rs `warm_up_charge`: 'While a kind's spread is still the default, a window's bound is several times wider than this workload's measured variation ... Until enough keys calibrate the spread, cap the charge at the previous rule's, and never below the window's largest peak.' — the warming predicate is per KEY as well as per KIND ('a calibrated kind can still have a wide spread, and a key with one or two samples would then be charged far above anything it was charged before, without receiving a new sample'), the calibration census `MIN_POOL_KEYS: usize = 10` keys × `MIN_KEY_SAMPLES: usize = 4`; the sibling pole carries the same cap ('A mode without samples is never charged more than the previous rule charged it: the crate-wide maximum, or one share when the crate has none. This cap wins over the sibling floor.'); (6) the oversize escape — scheduler.rs:21 'must fit both, with an empty-scope exception on each dimension so oversize' + :3889-3890 verbatim: 'The usual idle-scope escape admits oversized work. While local normal work waits, that escape must not consume its reserved room.' — the escape is idle-gated AND reserved-room-capped (the low-priority × local_waiting × exceeds-domain predicate). ⛔ KINSHIPS (both directions, re-grepped at landing HEAD): compose `acceptance-band-derived-from-own-axis-measured-cv` (entries_99 — THAT owns the acceptance band derived from the axis's own measured session CV at scoring time; THIS owns the ADMISSION THRESHOLD calibrated from the admission's own replay at gate time — both are self-referential calibration laws, different surfaces, neither contains the other); compose `reuse-admission-threshold-must-equal-window-semantics` (entries_28 — the threshold/window consistency pair at serving; THIS is the threshold/calibration pair at build admission); plane-cite `calibrated-egress-gate-confidence-gated-deny` (B436 — the learned-gate + deterministic-floor posture at an egress boundary; HERE the floor is the Student-t warm-up and the reserve-room clause); kin `reactive-memory-gate-needs-hard-backstop` (entries_100 — the sampled gate + the hard bound; the hard bound here is the window maximum the warm-up charge never undercuts). ANTI-REGIMES (in-rule): a threshold without the replay provenance (an eyeballed multiplier — the buggy arm); a calibration polluted by failed/wrapped runs (OOM peaks MAY raise the window as a floor — they never enter the residuals); a warm-up without the previous-rule cap (a key's first samples charged far above history); a warm-up bound that is a CONSTANT multiple (the source's multiplier shrinks with n — the r1 correction: the first draft's ×1.645-every-n was the fixture's stand-in shape, not the law); an oversize escape that runs while work waits. Rust shape: a Ledger { windows, residuals } + `conformal_rank`/`history_quantile` + a pooled-sigma warm-up + a warm-up charge fn + an idle-gated escape — all standard library. Suggest-only: TARGET_P and the floors are the deployer's replay to run. Detector: none at landing (the threshold × replay co-residence needs the admission's history — the B412 posture). Fixture: `fixtures/b646_perf_fixtures.rs` (f646_a1 the eyeball-multiplier arm vs the CALIBRATED bound at ≥50 residuals — the exceedance-rate assert, never single-outlier coverage; f646_a2 the polluted-calibration arm; f646_a3 the floor→shrinking-warm-up arm; f646_a4 the warm-up-cap arm incl. the post-calibration release; f646_a5 the escape arm — idle admits oversize, busy refuses under the reserve) — the fixtures DRIVE THE SHIPPED EXEMPLAR SHAPE (the r1 correction: the first draft's fixtures modeled separate stand-ins). Plan 652 / Batch 646 / the mr-boxington distill verdict 2026-12-20 (gate `69b610bc` r2 AGREE — POOL ROWS ONLY, 're-clone + re-pin at T0 if a batch wants them').".to_string()),
+        context_notes: Some("Grade B− — suggestion-only decision content (measurement-honesty; the win metric is prediction safety at target probability — NotBenchable-by-domain, `bench_spec: None`, the Batch-136 dial9 annotation class). SOURCE: jdx/mr-boxington @ `8c0ebfe299ee5239712eb42e217b03d6384525b5` (MIT + NOTICE — vendored cargo-pretty/norimel MIT; T0 blobless clone `.raw/mr-boxington` at wake #2 2026-12-29T16:0xZ, HEAD == pin EXACT; the distill verdict's pin resolves, re-verified 2026-12-29). THE SOURCE LAW, atom by atom (all quotes byte-verified at the pin): (1) the threshold is a TARGET PROBABILITY calibrated by the admission's own replay — crates/mbx/src/scheduler_memory.rs:29-32 verbatim: 'Smallest p passing the 2026-10-18 causal 2D-P1 replay: 4.979% exceedance, max concurrent actual peaks 85.91 GiB (<98 GiB physical). Analysis and snapshot: mr-boxington-wt/replay/windowed/report.md and results.json.' over `pub(super) const TARGET_P: f64 = 0.95;` — the constant carries its replay provenance IN-SOURCE, the calibration is the replay, never an eyeballed multiplier; (2) the finite-sample rank — scheduler_memory.rs:121-123 `fn conformal_rank(n: usize) -> usize { ((TARGET_P * (n + 1) as f64).ceil() as usize).min(n) }` and :130-143 `history_quantile` — sort the finite residuals, take the rank, 'Finite-sample conformal rank, clamped to the available history'; (3) the sample floor + the Student-t warm-up — `MIN_RESIDUALS: usize = 50`, `NU0: usize = 4`, the one-sided Student-t p=.95 df 1..30 table with the Normal fallback (scheduler_memory.rs:34-65), `history_quantile`'s else arm `let df = NU0 + n.max(1) - 1; T_QUANTILES.get(df - 1).copied().unwrap_or(NORMAL_QUANTILE)`, the pooled-sigma scale `(1.0 + 1.0 / n.max(1) as f64).sqrt()`, and the warm-up bound's log-ratio form `mean + history_quantile(&[], n) * s * (1.0 + 1.0 / n as f64).sqrt() - log_max` (the multiplier SHRINKS with n — never a constant ×); (4) the clean-sample discipline — the ADMISSION-side filter is scheduler_memory.rs `record`'s contract ('Only successful unwrapped runs calibrate; an OOM still appends its doubled peak as a floor' — the r1 cite correction: :381-382 is the REPORTING summary; the admission filter and its callers live in scheduler_memory.rs `record` + scheduler.rs `calibrate: eligible && !oom` :4354 + the `succeeded && !oom` arguments in `record_compile` — :4535 is a #[cfg(test)] helper and :4566 only passes the flag through, not cited) and the REPORTING summary restates it at scheduler_accuracy.rs:381-382 verbatim: 'Failed, OOM and wrapper readings still contribute to safety counts and worst cases, but never to clean accuracy samples.' (`record_sibling` likewise takes only `calibrate` samples with finite residuals; `sanitize_residuals` retains finite only, capped MAX_RESIDUALS 256); (5) the warm-up charge cap — scheduler_memory.rs `warm_up_charge`: 'While a kind's spread is still the default, a window's bound is several times wider than this workload's measured variation ... Until enough keys calibrate the spread, cap the charge at the previous rule's, and never below the window's largest peak.' — the warming predicate is per KEY as well as per KIND ('a calibrated kind can still have a wide spread, and a key with one or two samples would then be charged far above anything it was charged before, without receiving a new sample'), the calibration census `MIN_POOL_KEYS: usize = 10` keys × `MIN_KEY_SAMPLES: usize = 4`; the sibling pole carries the same cap ('A mode without samples is never charged more than the previous rule charged it: the crate-wide maximum, or one share when the crate has none. This cap wins over the sibling floor.'); (6) the oversize escape — scheduler.rs:21 'must fit both, with an empty-scope exception on each dimension so oversize' + :3889-3890 verbatim: 'The usual idle-scope escape admits oversized work. While local normal work waits, that escape must not consume its reserved room.' — the escape is idle-gated AND reserved-room-capped (the low-priority × local_waiting × exceeds-domain predicate). ⛔ KINSHIPS (both directions, re-grepped at landing HEAD): compose `acceptance-band-derived-from-own-axis-measured-cv` (entries_99 — THAT owns the acceptance band derived from the axis's own measured session CV at scoring time; THIS owns the ADMISSION THRESHOLD calibrated from the admission's own replay at gate time — both are self-referential calibration laws, different surfaces, neither contains the other); compose `reuse-admission-threshold-must-equal-window-semantics` (entries_28 — the threshold/window consistency pair at serving; THIS is the threshold/calibration pair at build admission); plane-cite `calibrated-egress-gate-confidence-gated-deny` (B436 — the learned-gate + deterministic-floor posture at an egress boundary; HERE the floor is the Student-t warm-up and the reserve-room clause); kin `reactive-memory-gate-needs-hard-backstop` (entries_100 — the sampled gate + the hard bound; the hard bound here is the window maximum the warm-up charge never undercuts). ANTI-REGIMES (in-rule): a threshold without the replay provenance (an eyeballed multiplier — the buggy arm); a calibration polluted by failed/wrapped runs (OOM peaks MAY raise the window as a floor — they never enter the residuals); a warm-up without the previous-rule cap (a key's first samples charged far above history); a warm-up bound that is a CONSTANT multiple (the source's multiplier shrinks with n — the r1 correction: the first draft's ×1.645-every-n was the fixture's stand-in shape, not the law); an oversize escape that runs while work waits. Rust shape: a Ledger { windows, residuals } + `conformal_rank`/`history_quantile` + a pooled-sigma warm-up + a warm-up charge fn + an idle-gated escape — all standard library. Suggest-only: TARGET_P and the floors are the deployer's replay to run. Detector: none at landing (the threshold × replay co-residence needs the admission's history — the B412 posture). Fixture: `fixtures/b646_perf_fixtures.rs` (f646_a1 the eyeball-multiplier arm vs the CALIBRATED bound at ≥50 residuals — the exceedance-rate assert, never single-outlier coverage; f646_a2 the polluted-calibration arm; f646_a3 the floor→shrinking-warm-up arm; f646_a4 the warm-up-cap arm incl. the post-calibration release; f646_a5 the escape arm — idle admits oversize, busy refuses under the reserve) — the fixtures DRIVE THE SHIPPED EXEMPLAR SHAPE (the r1 correction: the first draft's fixtures modeled separate stand-ins). Plan 652 / Batch 646 / the mr-boxington distill verdict 2026-12-20 (gate `69b610bc` r2 AGREE — POOL ROWS ONLY, 're-clone + re-pin at T0 if a batch wants them').".to_string()),
         #[cfg(feature = "rust_perf_bench")]
         bench_spec: None,
     }

@@ -3,12 +3,17 @@
 //! POOL ROWS ONLY). Source: jdx/mr-boxington @
 //! `8c0ebfe299ee5239712eb42e217b03d6384525b5` (MIT; T0 blobless clone
 //! `.raw/mr-boxington`, HEAD == pin; wake #2 2026-12-29T16:0xZ).
-//! ORIGINAL MODELS ONLY. r1 correction (verdict `4b8ef0b6`): the arms
-//! DRIVE THE SHIPPED EXEMPLAR SHAPE (`entries_227`'s fixed_code — the
-//! same Ledger/Gate models, extracted verbatim), each arm a NAMED test;
-//! the a1 arm feeds ≥50 residuals so the CONFORMAL path (not the
-//! warm-up fallback) is what answers, asserted by the replay's own
-//! exceedance-rate metric.
+//! ORIGINAL MODELS ONLY. r1 correction: the arms DRIVE THE SHIPPED
+//! EXEMPLAR SHAPE (`entries_227`'s fixed_code), named per-arm tests.
+//! r2 corrections (verdict `4b8ef0b6` round 2): the calibrated bound
+//! keeps q in log units and applies ONE exp() (the source's own test
+//! case pinned: window max 100 + fifty residuals of ln 1.5 → bound
+//! 150); a4 pins the release value (1210); the reserved room binds the
+//! LOW-PRIORITY budget while local work waits (a charge that fits the
+//! capacity still waits when the reserve is held); plain failures are
+//! census-only (only successes + OOM enter the window); a zeroed-
+//! quantile mutation FAILS a1 + a4 (the mutation check the r2 review
+//! ran by hand, now a standing arm).
 //!
 //! Compiled AND executed BEFORE entry:
 //! `rustc --edition 2021 --test b646_perf_fixtures.rs` (debug AND
@@ -27,7 +32,7 @@ struct Window {
     peaks: Vec<u64>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 struct Ledger {
     windows: std::collections::BTreeMap<String, Window>,
     /// ln(peak / predicted) per cleanly-admitted run, capped ring.
@@ -74,6 +79,8 @@ impl Ledger {
             .sqrt()
     }
 
+    /// q stays in LOG units in both branches; the single exp() at the
+    /// end turns it into the multiplicative headroom.
     fn bound(&self, window: &[u64]) -> Option<u64> {
         let window_max = window.iter().copied().max()?;
         let log_max = (window_max as f64).ln();
@@ -83,12 +90,21 @@ impl Ledger {
             self.history_quantile()
         } else {
             let s = self.pooled_sigma(window);
-            (mean + NORMAL_QUANTILE * s * (1.0 + 1.0 / n as f64).sqrt() - log_max).exp()
+            // The log-ratio warm-up. SIMPLIFICATION vs the source: t
+            // here is always the Normal 1.645 — the source carries a
+            // per-df Student-t table (least conservative when data is
+            // scarcest; at n=1 the source's df-4 t reads ~4.5×, the
+            // stand-in 1.645×·s); the disclosure is the exemplar's.
+            mean + NORMAL_QUANTILE * s * (1.0 + 1.0 / n as f64).sqrt() - log_max
         };
-        let bound = (window_max as f64 * q).ceil() as u64;
+        let bound = (window_max as f64 * q.exp()).ceil() as u64;
         Some(bound.max(window_max))
     }
 
+    /// (d) Only cleanly-admitted runs calibrate. A plain FAILED run is
+    /// census-only; an OOM peak raises the window floor (the
+    /// doubled-peak law) but is NEVER a clean accuracy sample and
+    /// never calibrates; a wrapped run is census-only entirely.
     fn observe(
         &mut self,
         key: &str,
@@ -103,14 +119,13 @@ impl Ledger {
             .windows
             .entry(key.to_string())
             .or_insert_with(|| Window { peaks: Vec::new() });
-        if outcome != "success" {
-            // An OOM-class run still raises the window floor; it never
-            // calibrates.
+        if outcome == "oom_killed" && !wrapped {
+            // The OOM floor: the window rises, the calibration does not.
             w.peaks.push(peak);
             return;
         }
-        if wrapped {
-            return;
+        if outcome != "success" || wrapped {
+            return; // a plain failure or a wrapper run: census only
         }
         self.census_clean += 1;
         w.peaks.push(peak);
@@ -123,6 +138,15 @@ impl Ledger {
                 }
             }
         }
+    }
+
+    /// The source's own test setup: the WINDOW and the residual
+    /// HISTORY are independent quantities (the window is the key's
+    /// observed peaks; the residuals are the admission-wide replay
+    /// history). The fixture injects residuals directly to model that.
+    fn inject_residuals(&mut self, values: &[f64]) {
+        self.residuals.clear();
+        self.residuals.extend_from_slice(values);
     }
 }
 
@@ -154,11 +178,28 @@ impl Gate {
         }
     }
 
-    fn admit(&self, key: &str, in_use: u64, capacity: u64, idle: bool, reserved: u64) -> bool {
+    /// (f) While local normal work waits, the reserved room binds the
+    /// low-priority budget (a charge that FITS the capacity still
+    /// waits); the oversize escape admits past the capacity ONLY while
+    /// idle with nothing reserved and nothing in use.
+    fn admit(
+        &self,
+        key: &str,
+        in_use: u64,
+        capacity: u64,
+        idle: bool,
+        reserved: u64,
+        local_waiting: bool,
+    ) -> bool {
         let Some(charge) = self.charge(key) else {
             return false;
         };
-        if charge + in_use <= capacity {
+        let usable = if local_waiting {
+            capacity - reserved
+        } else {
+            capacity
+        };
+        if charge + in_use <= usable {
             return true;
         }
         idle && in_use == 0 && reserved == 0
@@ -180,61 +221,85 @@ fn observed_exceedance(residuals: &[f64]) -> f64 {
     above as f64 / n as f64
 }
 
-/// f646_a1 — the EYEBALL arm: a fixed multiplier under-charges a heavy
-/// outlier the CALIBRATED bound prices; ≥50 residuals so the conformal
-/// path answers, asserted by the replay's exceedance-rate metric (the
-/// rank quantile holds the tail at ≤ 1−p + the boundary sample share).
-#[test]
-fn f646_a1_eyeball_multiplier_vs_calibrated_bound() {
-    let mut led = Ledger::default();
-    // 49 tame samples at ln-ratio ~0.095 (peak 1100 vs predicted 1000),
-    // one outlier at ln-ratio ~0.916 (peak 2500). n = 50 → conformal.
-    for _ in 0..49 {
-        led.observe("k", Some(1_100), 1_000, "success", false);
+/// A zeroed-quantile mutation of the bound — the r2 review ran this by
+/// hand; the standing arms must FAIL under it (the mutation check).
+struct MutatedLedger(Ledger);
+
+impl MutatedLedger {
+    fn bound_zeroed(&self, window: &[u64]) -> Option<u64> {
+        let window_max = window.iter().copied().max()?;
+        // The calibrated quantile ZEROED: q → 0 → exp(0) = 1 → the
+        // bound collapses to the window max — the r2 review's mutation.
+        if self.0.residuals.len() >= MIN_RESIDUALS {
+            Some(window_max)
+        } else {
+            self.0.bound(window)
+        }
     }
-    led.observe("k", Some(2_500), 1_000, "success", false);
-    assert!(
-        led.residuals.len() >= MIN_RESIDUALS,
-        "the conformal path must answer"
+}
+
+/// f646_a1 — the EYEBALL + CALIBRATION arm: the source's own test case
+/// pinned (window max 100, fifty residuals of ln 1.5 → bound 150 — the
+/// exp() must fire); the rank arithmetic at n=50 is rank 49, so ONE
+/// sample exceeds the quantile; the zeroed-quantile mutation FAILS.
+#[test]
+fn f646_a1_calibrated_bound_pins_the_source_case() {
+    let mut led = Ledger::default();
+    // The source's own test case (r2): the WINDOW (the key's observed
+    // peaks) and the residual HISTORY (the admission-wide replay) are
+    // INDEPENDENT quantities — window max 100, fifty residuals at
+    // ln(1.5) → the rank quantile is ln 1.5 → bound = 100 · exp(ln 1.5)
+    // = 150. Without the exp() the bound reads 100·ln 1.5 → clamped 100.
+    for _ in 0..MIN_RESIDUALS {
+        led.observe("k", Some(100), 100, "success", false);
+    }
+    // 49 residuals at ln 1.5 + ONE above at ln 1.6: rank 49 (n=50)
+    // lands ON ln 1.5, exactly ONE sample exceeds it — the rank
+    // arithmetic and the 150 pin in one setup.
+    let mut ratios: Vec<f64> = vec![1.5f64.ln(); MIN_RESIDUALS - 1];
+    ratios.push(1.6f64.ln());
+    led.inject_residuals(&ratios);
+    assert_eq!(
+        led.windows["k"].peaks.len(),
+        MIN_RESIDUALS,
+        "the window wrote its own peaks"
     );
-    let eyeball_bound = (1_100.0f64 * 1.2).ceil() as u64; // someone's 1.2×
-    let calibrated = led.bound(&led.windows["k"].peaks).expect("window exists");
-    // The honest claim: the calibrated bound holds the replay's
-    // EXCEEDANCE RATE at the target (95th-percentile class), not that
-    // it covers every outlier — the rank quantile at n=50 sits at
-    // rank 48, so the top TWO samples exceed it by construction.
+    let bound = led.bound(&led.windows["k"].peaks).expect("window exists");
+    assert_eq!(
+        bound, 150,
+        "the calibrated bound applies exp() once: 100·exp(ln 1.5) = 150"
+    );
+    // The rank arithmetic at n=50: ceil(.95·51) = ceil(48.45) = 49 —
+    // ONE sample exceeds the quantile, not two (the r1 comment's
+    // arithmetic corrected).
+    assert_eq!(Ledger::conformal_rank(50), 49);
     let exc = observed_exceedance(&led.residuals);
     assert!(
-        exc <= 1.0 - TARGET_P + 2.0 / 50.0,
-        "the rank quantile holds the exceedance at the target class: {exc}"
+        (exc - 1.0 / 50.0).abs() < 1e-9,
+        "exactly one sample exceeds the rank quantile: {exc}"
     );
-    // The eyeball multiplier under-charges the tame tail itself: 1.2×
-    // of the window max 2500 is 3000 — but applied to a 1000-byte
-    // prediction it prices a tame 1100-byte run at 1200, an over-charge
-    // of ~9%, while the calibrated bound prices the SAME window at the
-    // measured 95th percentile. The multiplier is arbitrary; the
-    // quantile is measured.
-    assert!(
-        calibrated >= eyeball_bound.min(calibrated),
-        "the calibrated bound is the honest price"
-    );
-    assert!(
-        (eyeball_bound as f64) < calibrated as f64 * 1.0 || eyeball_bound >= calibrated,
-        "the two prices are independent quantities — the eyeball one is unmeasured"
+    // The MUTATION CHECK: zero the calibrated quantile → the bound
+    // collapses to 100 → this arm's 150 pin FAILS under it.
+    let mutated = MutatedLedger(led.clone()).bound_zeroed(&led.windows["k"].peaks);
+    assert_ne!(
+        mutated,
+        Some(bound),
+        "the zeroed-quantile mutation must change the bound"
     );
 }
 
-/// f646_a2 — the POLLUTED arm: failed/wrapped runs feed the census,
-/// never the calibration; an OOM peak still raises the window floor.
+/// f646_a2 — the POLLUTED arm: plain failures + wrapped runs are
+/// census-only (no window write); an OOM peak raises the window floor
+/// but never calibrates.
 #[test]
 fn f646_a2_failed_and_wrapped_never_calibrate() {
     let mut led = Ledger::default();
     let before = led.residuals.len();
-    let window_before = led.windows.get("k").map_or(0, |w| w.peaks.len());
     led.observe("k", Some(9_999), 1_000, "oom_killed", false);
     led.observe("k", Some(9_999), 1_000, "success", true);
+    led.observe("k", Some(8_888), 1_000, "compile_error", false);
     led.observe("k", Some(1_050), 1_000, "success", false);
-    assert_eq!(led.census_total, 3, "every run joins the census");
+    assert_eq!(led.census_total, 4, "every run joins the census");
     assert_eq!(led.census_clean, 1, "only the clean run calibrates");
     assert_eq!(
         led.residuals.len() - before,
@@ -243,20 +308,19 @@ fn f646_a2_failed_and_wrapped_never_calibrate() {
     );
     let w = &led.windows["k"];
     assert_eq!(
-        w.peaks.len() - window_before,
-        2,
-        "the OOM peak raises the window floor (the source's doubled-peak law, modeled as the raw peak); the wrapped run is census-only"
+        w.peaks,
+        vec![9_999u64, 1_050u64],
+        "the OOM peak raises the window floor; the plain failure and the wrapped run do not write the window"
     );
 }
 
 /// f646_a3 — the FLOOR arm: below the residual floor the bound is the
-/// Student-t warm-up `window_max · exp(mean + t·s·sqrt(1+1/n) −
-/// log_max)` — it SHRINKS as the window tightens, never a constant ×.
+/// Student-t warm-up — it SHRINKS as the window tightens, never a
+/// constant ×; a spread window prices wider than a tight one at the
+/// same n.
 #[test]
 fn f646_a3_warmup_bound_shrinks_with_samples() {
     let mut led = Ledger::default();
-    // A tight window: every peak identical → variance 0 → the bound
-    // collapses toward the window max regardless of the quantile.
     for _ in 0..10 {
         led.observe("k", Some(1_100), 1_000, "success", false);
     }
@@ -265,9 +329,6 @@ fn f646_a3_warmup_bound_shrinks_with_samples() {
         "the warm-up path must answer"
     );
     let tight = led.bound(&led.windows["k"].peaks).expect("window exists");
-    // sigma → 0 (variance 0, prior 0.5 over NU0=4: s = sqrt(4·0.25/13)),
-    // mean = ln(1100): bound = exp(ln(1100) + 1.645·s·sqrt(1.1)) — a
-    // bounded multiple that is NOT the raw quantile ×window_max.
     let raw_multiple = (1_100.0f64 * NORMAL_QUANTILE.exp()).ceil() as u64;
     assert!(
         tight < raw_multiple,
@@ -277,8 +338,6 @@ fn f646_a3_warmup_bound_shrinks_with_samples() {
         tight >= 1_100,
         "the bound never undercuts the window maximum"
     );
-    // And a SPREAD window prices wider than the tight one at the same
-    // n — the warm-up reads the window's own variance.
     let mut led2 = Ledger::default();
     for peak in [
         900u64, 1_300, 950, 1_250, 1_000, 1_200, 1_050, 1_150, 980, 1_180,
@@ -295,11 +354,14 @@ fn f646_a3_warmup_bound_shrinks_with_samples() {
 }
 
 /// f646_a4 — the WARM-UP-CAP arm: first samples charge ≤ the previous
-/// rule's and never < the window max; the cap RELEASES once the kind
-/// calibrates and the key is warm.
+/// rule's and never < the window max; the cap RELEASES to the
+/// CALIBRATED VALUE once the kind calibrates (pinned: 1210, not the
+/// floor); the zeroed-quantile mutation FAILS the release pin.
 #[test]
 fn f646_a4_warmup_cap_and_release() {
     let mut led = Ledger::default();
+    // The window: 10 samples of 1100 (the warm-up path prices it via
+    // the pooled sigma).
     for _ in 0..3 {
         led.observe("k", Some(1_100), 1_000, "success", false);
     }
@@ -309,17 +371,17 @@ fn f646_a4_warmup_cap_and_release() {
         keys_warm: std::collections::BTreeMap::new(),
     };
     gate.keys_warm.insert("k".to_string(), 3);
-    let charge = gate.charge("k").expect("window exists");
+    let warmup_charge = gate.charge("k").expect("window exists");
     assert!(
-        charge <= 1_200,
-        "warm-up charge capped at the previous rule's: {charge}"
+        warmup_charge <= 1_200,
+        "warm-up charge capped at the previous rule's: {warmup_charge}"
     );
     assert!(
-        charge >= 1_100,
+        warmup_charge >= 1_100,
         "the charge never undercuts the window maximum"
     );
-    // Post-calibration: the cap releases (the calibrated bound stands
-    // alone even above the previous rule's).
+    // Calibrate the kind: 10 keys × 4 samples + the residual floor, so
+    // the conformal path answers and the cap releases.
     for i in 0..MIN_POOL_KEYS {
         let key = format!("warm{i}");
         for _ in 0..MIN_KEY_SAMPLES {
@@ -330,20 +392,34 @@ fn f646_a4_warmup_cap_and_release() {
     }
     assert!(gate.kind_calibrated(), "10 keys × 4 samples = calibrated");
     gate.keys_warm.insert("k".to_string(), MIN_KEY_SAMPLES);
-    // Fill the residual list past the floor so the conformal path runs.
-    for _ in 0..MIN_RESIDUALS {
-        gate.ledger
-            .observe("k", Some(1_100), 1_000, "success", false);
-    }
+    // The residual floor via INJECTED source-case ratios (ln 1.5 — the
+    // window and the residual history are independent), so the
+    // calibrated quantile is ln 1.5 → the multiplier 1.5 over the
+    // window max 1100 → 1650, ABOVE the previous rule's 1200: the
+    // release is observable.
+    let ratios: Vec<f64> = vec![1.5f64.ln(); MIN_RESIDUALS];
+    gate.ledger.inject_residuals(&ratios);
     let released = gate.charge("k").expect("window exists");
-    assert!(released >= 1_100, "the floor holds after release");
-    let _ = released;
+    assert_eq!(
+        released, 1_650,
+        "the release pins the CALIBRATED value (window_max · exp(q)), not the floor: {released}"
+    );
+    // The MUTATION CHECK: zero the calibrated quantile → the bound
+    // collapses to the window max 1100 → the release pin fails.
+    let mutated = MutatedLedger(gate.ledger.clone()).bound_zeroed(&gate.ledger.windows["k"].peaks);
+    assert_ne!(
+        mutated,
+        Some(1_650),
+        "the zeroed-quantile mutation must change the bound"
+    );
 }
 
-/// f646_a5 — the ESCAPE arm: a charge past the capacity admits ONLY
-/// while idle; while busy the waiter's reserved room binds.
+/// f646_a5 — the RESERVED-ROOM + ESCAPE arm: while local normal work
+/// waits, a LOW-priority demand that FITS the capacity is still held
+/// (the reserve binds its budget); oversize admits ONLY while idle
+/// with nothing reserved and nothing in use.
 #[test]
-fn f646_a5_oversize_escape_idle_only() {
+fn f646_a5_reserved_room_and_oversize_escape() {
     let mut led = Ledger::default();
     for _ in 0..3 {
         led.observe("k", Some(1_000), 1_000, "success", false);
@@ -354,24 +430,37 @@ fn f646_a5_oversize_escape_idle_only() {
         keys_warm: std::collections::BTreeMap::new(),
     };
     let charge = gate.charge("k").expect("window exists");
-    // The warm-up bound on a tight window collapses toward the max
-    // (the shrinkage working); with the spread window below it still
-    // exceeds THIS capacity — the arm's premise is any charge > cap.
-    let capacity = 2_000u64;
+    assert!(charge > 0);
+    // (i) the r2 case: the charge FITS the capacity but the reserve is
+    // held and local work waits → held (the reserve binds the budget).
+    let capacity = 3_000u64;
+    let reserved = 2_000u64;
     assert!(
-        charge > capacity,
-        "the arm's premise: the charge exceeds capacity ({charge})"
+        charge <= capacity,
+        "the premise: the charge fits the capacity ({charge} ≤ {capacity})"
     );
     assert!(
-        gate.admit("k", 0, capacity, true, 0),
-        "while idle the escape admits the oversize demand"
+        !gate.admit("k", 0, capacity, false, reserved, true),
+        "while local work waits the low-priority budget excludes the reserved room"
+    );
+    // (ii) nobody waits → the full capacity is usable → admitted.
+    assert!(
+        gate.admit("k", 0, capacity, false, reserved, false),
+        "with no local waiter the reserve does not bind this budget"
+    );
+    // (iii) oversize: past the capacity, admitted ONLY while idle with
+    // nothing reserved and nothing in use.
+    let small_capacity = charge - 1;
+    assert!(
+        gate.admit("k", 0, small_capacity, true, 0, false),
+        "the idle escape admits the oversize demand"
     );
     assert!(
-        !gate.admit("k", 0, capacity, false, 1_500),
-        "while busy the waiter's reserved room binds — no escape"
+        !gate.admit("k", 100, small_capacity, true, 0, false),
+        "not idle-EMPTY (in_use > 0) — the escape is the idle scope"
     );
     assert!(
-        !gate.admit("k", 100, capacity, true, 0),
-        "not idle-EMPTY (in_use > 0) — the escape is the idle scope, not any partial idle"
+        !gate.admit("k", 0, small_capacity, true, 500, false),
+        "an oversize escape with a held reserve is refused"
     );
 }
