@@ -1,5 +1,7 @@
 # 05 — clippy_verify (Phase 3 lint resolution)
 
+[Research 640](../../.research/640_manual_take.md) shows that a relative `std::mem::take` path can change both the result and the flag. Keep unrestricted `manual_take` review-only.
+
 [Research 634](../../.research/634_bits_and_ascii.md) (`1578a80b`) verified compiler edits for integer widths and ASCII comparisons. Keep syntax-only rewrites out of the automatic corpus because local functions and inherent methods can change the result.
 
 [Research 633](../../.research/633_clippy_option_pairs.md) (`fc3e4a33`) shows that an Option filter can change destructor timing. Zip also requires a pure right operand and verified receiver dispatch.
