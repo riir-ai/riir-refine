@@ -1,4 +1,4 @@
-# Plan 641 — Clippy manual_div_ceil
+# Plan 642 — Clippy manual_div_ceil
 
 **Status:** Open 29 December 2026 ICT. Screen the lint's rewrite safety under the standing
 clippy-screening program (the `manual_*` walk down the coverage report's evidence-ranked
