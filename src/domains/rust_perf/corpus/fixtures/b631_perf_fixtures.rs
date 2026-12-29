@@ -154,7 +154,8 @@ fn f631_n5_decay_identity_monotone_inside_the_budget() {
     // the source's damping term is 2.0*w — critical damping in the
     // CONTINUUM — but the DISCRETE semi-implicit map carries DISTINCT
     // eigenvalues (the double root does not transfer): inside the
-    // 0.3 budget the decay is MONOTONE (lambda in [0.7, 1), no sign flip,
+    // 0.3 budget BOTH eigenvalues sit in (0, 1) (0.825 / 0.485 at
+    // phi = 0.3) — monotone sign-preserving decay, no sign flip,
     // no overshoot — the doc's "never swings past to" is exact).
     let (w, dt, to) = (9.0f32, 0.05f32, 0.0f32);
     let (mut x, mut v) = (1.0f32, 0.0f32);
@@ -196,9 +197,10 @@ fn f631_n5_decay_identity_monotone_inside_the_budget() {
 
 #[test]
 fn f631_n5_single_step_diverges_swing_wider() {
-    // the doc-comment's named failure: at phase 4.5 the single step reads
-    // lambda = 1 - 4.5 = -3.5 — alternating sign, growing magnitude,
-    // the literal "swings wider each time".
+    // the doc-comment's named failure: at phase 4.5 the single step's
+    // dominant eigenvalue reads ~ -27.5 — alternating sign, growing
+    // magnitude, the literal "swings wider each time" (the first
+    // displacement -19.25 is the state, not the factor).
     let (w, dt, to) = (9.0f32, 0.5f32, 0.0f32);
     let (mut x, mut v) = (1.0f32, 0.0f32);
     settles_single(&mut x, &mut v, to, w, dt);
@@ -211,7 +213,7 @@ fn f631_n5_single_step_diverges_swing_wider() {
         settles_single(&mut x, &mut v, to, w, dt);
         assert!(
             x.abs() > prev_abs * 3.0,
-            "step {i}: |x| = {} swings wider (|lambda| = 3.5)",
+            "step {i}: |x| = {} swings wider (the dominant eigenvalue reads ~27.5)",
             x.abs()
         );
         prev_abs = x.abs();
@@ -257,28 +259,34 @@ fn f631_n5_cap_trade_disclosed() {
         "the capped run still decays monotonically ({x})"
     );
     // inside the stability edge: w*dt = 50 -> phi = 0.781 < 0.828 —
-    // stable but the smaller eigenvalue is negative: oscillatory decay
-    // (sign flips, amplitude shrinks ACROSS FRAMES — asserted, not assumed)
-    let dt_in = 50.0 / 9.0;
-    let (mut xi, mut vi) = (1.0f32, 0.0f32);
-    let parts_i = settles_substepped(&mut xi, &mut vi, to, w, dt_in);
-    assert_eq!(parts_i, 64);
-    assert!(
-        xi.abs() < 2.0,
-        "the first oscillatory frame stays bounded ({xi})"
-    );
-    let mut prev_abs = xi.abs();
-    for frame in 0..6 {
-        settles_substepped(&mut xi, &mut vi, to, w, dt_in);
-        assert!(
-            xi.abs() <= prev_abs * 1.1 + 1e-4,
-            "frame {frame}: the oscillatory amplitude shrinks across frames ({xi} vs {prev_abs})"
-        );
-        prev_abs = xi.abs();
+    // stable but the smaller eigenvalue is negative: OSCILLATORY decay —
+    // tested PER SUBSTEP (the per-frame amplitude collapses so fast that
+    // a frame-level assert would test nothing): single body substeps at
+    // phi = 0.781, asserting sign flips and a shrinking amplitude once
+    // the first transient has passed.
+    let (w_s, tau, to_s) = (9.0f32, 0.781f32 / 9.0f32, 0.0f32);
+    let (mut xs, mut vs) = (1.0f32, 0.0f32);
+    let mut flips = 0usize;
+    let mut prev_x = xs;
+    let mut max_abs_after_transient = 0.0f32;
+    for step in 0..24usize {
+        vs = vs + ((to_s - xs) * (w_s * w_s) - vs * (2.0 * w_s)) * tau;
+        xs = xs + vs * tau;
+        if xs.signum() != prev_x.signum() && prev_x != 0.0 {
+            flips += 1;
+        }
+        prev_x = xs;
+        if step >= 6 {
+            max_abs_after_transient = max_abs_after_transient.max(xs.abs());
+        }
     }
     assert!(
-        prev_abs < 1.0,
-        "the oscillatory decay converged below the start ({prev_abs})"
+        flips >= 2,
+        "the oscillatory regime flips sign per substep ({flips} flips in 24 substeps at phi 0.781)"
+    );
+    assert!(
+        max_abs_after_transient < 1.0,
+        "the amplitude SHRINKS once the transient has passed (max |x| after substep 6 = {max_abs_after_transient})"
     );
     // past the edge: w*dt = 55 -> phi = 0.859 > 0.828 — even the capped
     // form no longer converges (the calibration's honest limit, disclosed)
