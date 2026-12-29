@@ -141,3 +141,11 @@ rebuilt CLI scanned five spans and left the file byte-identical. All 19
 targeted tests passed. The m3 Gen 1 correctness replay matched the previous
 35-fixture row in every field except timestamp and revision. This reproducer
 does not exercise the default compile gate.
+
+### Hidden enum variants and downstream clients
+
+Keep `manual_non_exhaustive` review-only. A client can name a public variant
+hidden from rustdoc. Adding the attribute breaks an exhaustive client match
+even before the variant is removed. Compile downstream consumers when
+reviewing this migration. [Research 642](../../.research/642_manual_non_exhaustive.md)
+reproduces both failures and the wildcard control.
