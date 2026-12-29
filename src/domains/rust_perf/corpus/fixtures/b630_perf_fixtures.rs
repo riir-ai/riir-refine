@@ -203,16 +203,15 @@ fn f630_c1_equal_tier_preserves_the_running_delta() {
 
 #[test]
 fn f630_c1_ladder_arms_explicit() {
-    // the four arms: the anchor cell establishes the running delta (the
-    // sentinel-start residual rides the raw-16 arm), the SECOND cell's
-    // rate rides the arm its magnitude names
-    // the anchor cell carries half = 1 (d1 = 1, the sentinel-start residual
+    // the four arms: the anchor cell (half 1) establishes the running delta
+    // (its residual d1 = 1 rides the 4-bit arm — the zero-init prev_deltas),
+    // the rate cell's residual = rate - 1 rides the arm its magnitude names
+    // the anchor cell carries half = 1 (d1 = 1: the first residual against
     // rides raw 16, the running delta absorbs 1); the rate cell's residual =
     // rate - 1 (the running delta is 1)
     let mut c = C1Codec::new();
-    c.write_cell(0b0001, &[1], None); // the anchor: d1 = 1, the sentinel residual raw 16
+    c.write_cell(0b0001, &[1], None); // the anchor: d1 = 1, the first residual rides the raw-16 arm
     c.write_cell(0b0001, &[6], None); // the rate +5: residual 5 - 1 = 4? no: d1 = 6-1 = 5, residual = 5 - 1 = 4... 
-    // WAIT: prev_lanes[0] = 1 after the anchor; cell 2's d1 = 6 - 1 = 5;
     // prev_deltas = 1; residual = 5 - 1 = 4 — the 4-bit arm at 4
     assert_eq!(
         c.ladder_writes[1],
@@ -403,7 +402,7 @@ fn f630_c1_baseline_ladder_mixed_100_50_58() {
     // gives residual -92; the prev_lanes-skipping sketch gave -142
     let mut c = C1Codec::new();
     // cell A: lane 0 = 100 (no baseline: reference = prev_lanes 0) → the
-    // sentinel-start residual
+    // first residual (the zero-init prev_deltas)
     c.write_cell(0b0001, &[100], None);
     // cell B: lane 0 = 50 WITH baseline 50 → the EQUAL tier (the running
     // delta untouched) — but prev_lanes updates to 50
