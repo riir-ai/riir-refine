@@ -1,0 +1,58 @@
+# Plan 662 — Bench 061 local-half refresh: the workspace fired histogram at the current toolchain
+
+**Status:** OPEN — claimed by glm-5.3-flash@amo; heavy capture ROUTED to bmo (the quiet runner; `agent-mail rig run bmo --shared`); adjudication on amo after the capture returns.
+**Claimed:** glm-5.3-flash@amo, 1798588087, expires 2026-12-31T23:59:00Z
+
+The screening lane's own record names the remaining evidence lane: the
+[wave-5 row](../.distill/001_mining_queue_snapshot.md) (2026-12-30) closes
+with "ZERO dual-evidence rows still (the Bench-061 local half is a separate
+lane)". Bench 061's local half — the 6-repo in-context clippy capture
+(T0.1: katgpt-rs, riir-ai, riir-train, riir-chain, riir-neuron-db,
+riir-dapps at their recorded HEADs; `--workspace --all-targets -W
+clippy::all -W clippy::pedantic -W clippy::nursery`, primary-span
+attribution, hard-error files excluded wholesale) — was captured 2026-08-30
+at cargo 1.97 and is STALE-FLAGGED by the same law that flagged Bench 094
+("counts RANK, they do not measure today"). The default-eco half refreshed
+2026-12-30 (wave 5, plan 661, t05 at the pinned 0.1.99 driver `b940084d7e`);
+this plan refreshes the LOCAL half at the same driver so the coverage join
+can produce DUAL-EVIDENCE rows for the first time (both sources agree a lint
+fires in the wild AND in our own workspace = the strongest intake ordering
+signal the re-rank has).
+
+Zero GPU. Plain `cargo clippy` over the six workspace repos — hours of CPU,
+zero wall-clock sensitivity (a census) → bmo `--shared`, never a timing bar,
+never on a busy rig. amo keeps adjudication only.
+
+- [ ] P0 — pre-flight: `cargo clippy --version` reads the pinned 0.1.99
+  `b940084d7e` on bmo; the six repos ff'd to origin/develop and their HEADs
+  recorded per repo (the capture binds per-repo HEAD like T0.1 did); the
+  original instrument re-read (`examples/t01_real_repo_label.rs` — reuse
+  VERBATIM, never a second capture script; the plan-494 corpus-expansion
+  lane consumed this dataset shape).
+- [ ] P1 — the capture on bmo: the six repos, one at a time, `--shared`,
+  resume-safe partial JSONL per repo (crash = re-run the one repo), est 4h;
+  the T0.1 exclusions carried (hard-error files excluded wholesale,
+  primary-span attribution unchanged).
+- [ ] P2 — the local fired histogram at 0.1.99: per-repo + merged tables,
+  BLAKE3 dataset pin, side-by-side vs the 2026-08-30 capture (drift rows:
+  new heads, dropped heads, moved counts — the same drift discipline wave 5
+  used; toolchain-attributed deltas disclosed, never patched).
+- [ ] P3 — the DUAL-EVIDENCE join: inner-join the local histogram against
+  `094_t05`'s default-eco histogram; count the dual-evidence rows (the wave-5
+  row's ZERO should flip > 0 — if it stays 0, that is the honest finding and
+  the re-rank's intake signal stays default-eco-ranked).
+- [ ] P4 — coverage-report re-read at the joined evidence: the
+  evidence-carrying uncovered default-firing head set re-ranked
+  (dual-evidence rows first); the top-20 standing pack-19 adjudications
+  re-checked against the new ordering (survive unchanged in direction =
+  recorded; a flipped head = a NEW screen candidate, never an auto-unrefuse).
+- [ ] P5 — bench doc §Local-refresh block (or a new bench doc if 061's
+  identity is wrong for this — decide at write time by what the record
+  cites), plan close, snapshot row, corpus counts unchanged (zero corpus
+  delta expected — this is an evidence lane; a corpus change would need its
+  own batch plan per Protocol A).
+
+Discipline: the claim row rides this plan (pushed before any capture); bmo
+job posts start/end mails; any verdict-relevant surprise (a repo fails to
+compile at -W nursery on the new driver, a histogram inversion) stops for a
+recorded Claude verdict before conclusions land.
