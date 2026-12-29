@@ -206,13 +206,9 @@ fn f630_c1_ladder_arms_explicit() {
     // the four arms: the anchor cell (half 1) establishes the running delta
     // (its residual d1 = 1 rides the 4-bit arm — the zero-init prev_deltas),
     // the rate cell's residual = rate - 1 rides the arm its magnitude names
-    // the anchor cell carries half = 1 (d1 = 1: the first residual against
-    // rides raw 16, the running delta absorbs 1); the rate cell's residual =
-    // rate - 1 (the running delta is 1)
     let mut c = C1Codec::new();
-    c.write_cell(0b0001, &[1], None); // the anchor: d1 = 1, the first residual rides the raw-16 arm
-    c.write_cell(0b0001, &[6], None); // the rate +5: residual 5 - 1 = 4? no: d1 = 6-1 = 5, residual = 5 - 1 = 4... 
-    // prev_deltas = 1; residual = 5 - 1 = 4 — the 4-bit arm at 4
+    c.write_cell(0b0001, &[1], None); // the anchor: d1 = 1, the first residual rides the 4-bit arm (the zero-init prev_deltas)
+    c.write_cell(0b0001, &[6], None); // the rate +5: d1 = 5, prev_deltas = 1, residual = 5 - 1 = 4 — the 4-bit arm
     assert_eq!(
         c.ladder_writes[1],
         (0, 4, 4),
@@ -247,7 +243,9 @@ fn f630_c1_ladder_arms_explicit() {
 #[test]
 fn f630_c1_exact_repeat_detected_not_passed() {
     // the exact-repeat fast path is DETECTED by the codec from the mask +
-    // the words (never passed in): the same mask + the same words = one bool
+    // the words (never passed in): the same mask + the same words = the
+    // mask-repeat bool + the word-repeat bool (2 bools total; repeat_bools
+    // counts the word-repeat)
     let mut c = C1Codec::new();
     c.write_cell(0b0011, &[7, 9], None); // the anchor cell (2 residuals)
     let before = c.repeat_bools;
