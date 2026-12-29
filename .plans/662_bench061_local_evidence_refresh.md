@@ -24,7 +24,11 @@ zero wall-clock sensitivity (a census) → bmo `--shared`, never a timing bar,
 never on a busy rig. amo keeps adjudication only.
 
 - [ ] P0 — pre-flight: `cargo clippy --version` reads the pinned 0.1.99
-  `b940084d7e` on bmo; the six repos ff'd to origin/develop and their HEADs
+  `b940084d7e` ON BMO IN THE PIN DIR (run the gate from `~/git/riir-refine`,
+  never from `~` — the 2026-12-30 first attempt read bmo's DEFAULT toolchain
+  1.98.1 → clippy 0.1.98 and tripped the gate exit 3, job
+  `01a2c435-955f`; the pin-dir resolution is 1.99.0 → 0.1.99 ✓, retry job
+  `01a2c436-bee8`); the six repos ff'd to origin/develop and their HEADs
   recorded per repo (the capture binds per-repo HEAD like T0.1 did); the
   original instrument re-read (`examples/t01_real_repo_label.rs` — reuse
   VERBATIM, never a second capture script; the plan-494 corpus-expansion
