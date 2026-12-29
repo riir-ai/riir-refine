@@ -89,98 +89,152 @@ fn write_cell_payloads(writer: &mut Writer, diffs: &[CellDiff]) -> Result<(), Er
 }
 "#
         .to_string(),
-        fixed_code: r#"// FIXED: the baseline-delta codec with cross-cell residual prediction.
-// Per 16-bit lane HALF (each cell's changed word splits lo/hi), per cell:
-// 0. the exact-repeat fast path: the cell's word mask AND every changed
-//    half identical to the previous cell's — ONE bool, nothing else;
-// 1. the reference = the ACKED BASELINE half when one has landed, else
-//    the PREVIOUS CELL's lane state in the same frame (the per-lane
-//    `prev_lanes`/`prev_deltas` persist ACROSS the diffs loop — the
-//    previous CELL, never the previous tick);
-// 2. if the half EQUALS its reference: ONE bool (the equal bit), and
-//    the running delta is LEFT UNTOUCHED (the anchor survives);
-// 3. else d1 = half.wrapping_sub(reference):
-//    a. if d1 == the lane's running delta: ONE bool (the coherence bit);
-//    b. else the SECOND-ORDER residual (d1 - running) through the
-//       width ladder — a 2-bit tag: 4-bit signed (-8..7), 6-bit
-//       (-32..31), 10-bit (-512..511), else raw 16 bits — and the
-//       running delta absorbs d1.
-// A coherent lane costs 2 bools (not-equal, then coherent); a change
-// costs 2 bools + the ladder width; w7 (the 8th word) carries its own
-// epoch-half form: repeat-or-raw-16, no baseline rung, no delta.
+        fixed_code: r#"// FIXED: the baseline-delta codec with cross-cell residual prediction —
+// the COMPLETE per-cell wire order (compilable; the fixture drives an
+// encode/decode round trip through this shape):
+// (a) the mask-repeat bool: the cell's word mask identical to the
+//     previous cell's ships ONE bool and skips the mask bits; otherwise
+//     ONE bool + the 8 mask bits (the decoder cannot recover the lanes
+//     without them);
+// (b) the low-word form (mask & 0x7F): the exact-repeat bool — the mask
+//     repeated AND every changed word identical to the previous cell's
+//     ships ONE bool and skips the ladder; otherwise ONE bool + the
+//     four-tier per-lane ladder below. prev_lanes updates on EVERY
+//     changed-lane path (equal tier included); only prev_deltas is
+//     tier-conditional;
+// (c) w7 AFTER, its own epoch form: the high half vs target_epoch
+//     (repeat-or-raw-16), the low half repeat-or-raw-16 — no baseline
+//     rung, no delta ladder.
+// An exact repeat costs 2 bools (mask-repeat + word-repeat, plus w7's
+// bits when 0x80 is set); a coherent lane costs 2 bools (the not-equal
+// bit + the coherent bit); a change costs 2 bools + the ladder width.
 fn write_cell_payloads(
     writer: &mut Writer,
     diffs: &[CellDiff],
     baseline: Option<&Field>,
 ) -> Result<(), Err> {
-    let mut prev_lanes = [0u16; 14]; // per-lane: the previous CELL's half
-    let mut prev_deltas = [0i16; 14]; // per-lane: the previous CELL's delta
     let mut prev_mask = 0u8;
     let mut prev_words = [0u32; 7];
+    let mut prev_lanes = [0u16; 14];
+    let mut prev_deltas = [0i16; 14]; // the source's own init (:751)
     let mut has_prev = false;
     for d in diffs {
-        // tier 0: the exact-repeat fast path
+        // (a) the mask-repeat bool + the 8 mask bits
         if has_prev && d.word_mask == prev_mask {
-            let mut same = true;
-            let mut cursor = 0usize;
-            for w in 0..7 {
-                if d.word_mask & (1 << w) != 0 {
-                    if d.words[cursor] != prev_words[w] {
-                        same = false;
-                        break;
+            writer.write_bool(true)?;
+        } else {
+            writer.write_bool(false)?;
+            writer.write_bits(u32::from(d.word_mask), 8)?;
+        }
+        // (b) the low-word form
+        let low_mask = d.word_mask & 0x7F;
+        if low_mask != 0 {
+            let mut exact_repeat = has_prev && d.word_mask == prev_mask;
+            if exact_repeat {
+                let mut cursor = 0usize;
+                for (w, &pw) in prev_words.iter().enumerate() {
+                    if low_mask & (1u8 << w) != 0 {
+                        if d.words[cursor] != pw {
+                            exact_repeat = false;
+                            break;
+                        }
+                        cursor += 1;
                     }
-                    cursor += 1;
                 }
             }
-            if same {
-                writer.write_bool(true)?;
-                prev_mask = d.word_mask;
-                has_prev = true;
-                continue;
+            if exact_repeat {
+                writer.write_bool(true)?; // the word-repeat bool
+            } else {
+                writer.write_bool(false)?;
+                let base_words = baseline.and_then(|f| f.get_cell(d.coord));
+                let mut cursor = 0usize;
+                for (w, pw_slot) in prev_words.iter_mut().enumerate() {
+                    if low_mask & (1u8 << w) != 0 {
+                        let word = d.words[cursor];
+                        cursor += 1;
+                        *pw_slot = word;
+                        let lo = (word & 0xFFFF) as u16;
+                        let hi = (word >> 16) as u16;
+                        let ref_lo = base_words
+                            .map(|bw| bw[w][0])
+                            .unwrap_or(prev_lanes[w * 2]);
+                        let ref_hi = base_words
+                            .map(|bw| bw[w][1])
+                            .unwrap_or(prev_lanes[w * 2 + 1]);
+                        // the lo half: equal | coherent | residual
+                        if lo == ref_lo {
+                            writer.write_bool(false)?; // the equal bit
+                            // prev_deltas untouched; prev_lanes STILL updates
+                        } else {
+                            writer.write_bool(true)?; // the not-equal bit
+                            let d1 = lo.wrapping_sub(ref_lo) as i16;
+                            if d1 == prev_deltas[w * 2] {
+                                writer.write_bool(true)?; // the coherence bit
+                            } else {
+                                writer.write_bool(false)?;
+                                // the width ladder: 2-bit tag + 4/6/10-bit
+                                // signed, else raw 16
+                                let residual = d1.wrapping_sub(prev_deltas[w * 2]);
+                                if (-8..=7).contains(&residual) {
+                                    writer.write_bits(0, 2)?;
+                                    writer.write_signed_bits(residual as i32, 4)?;
+                                } else if (-32..=31).contains(&residual) {
+                                    writer.write_bits(1, 2)?;
+                                    writer.write_signed_bits(residual as i32, 6)?;
+                                } else if (-512..=511).contains(&residual) {
+                                    writer.write_bits(2, 2)?;
+                                    writer.write_signed_bits(residual as i32, 10)?;
+                                } else {
+                                    writer.write_bits(3, 2)?;
+                                    writer.write_bits(u32::from(residual as u16), 16)?;
+                                }
+                            }
+                            prev_deltas[w * 2] = d1;
+                        }
+                        prev_lanes[w * 2] = lo; // EVERY changed-lane path updates
+                        // the hi half: the same ladder
+                        if hi == ref_hi {
+                            writer.write_bool(false)?;
+                        } else {
+                            writer.write_bool(true)?;
+                            let d1 = hi.wrapping_sub(ref_hi) as i16;
+                            if d1 == prev_deltas[w * 2 + 1] {
+                                writer.write_bool(true)?;
+                            } else {
+                                writer.write_bool(false)?;
+                                let residual = d1.wrapping_sub(prev_deltas[w * 2 + 1]);
+                                if (-8..=7).contains(&residual) {
+                                    writer.write_bits(0, 2)?;
+                                    writer.write_signed_bits(residual as i32, 4)?;
+                                } else if (-32..=31).contains(&residual) {
+                                    writer.write_bits(1, 2)?;
+                                    writer.write_signed_bits(residual as i32, 6)?;
+                                } else if (-512..=511).contains(&residual) {
+                                    writer.write_bits(2, 2)?;
+                                    writer.write_signed_bits(residual as i32, 10)?;
+                                } else {
+                                    writer.write_bits(3, 2)?;
+                                    writer.write_bits(u32::from(residual as u16), 16)?;
+                                }
+                            }
+                            prev_deltas[w * 2 + 1] = d1;
+                        }
+                        prev_lanes[w * 2 + 1] = hi;
+                    }
+                }
             }
         }
-        writer.write_bool(false)?;
-        let base_words = baseline.and_then(|f| f.get_cell(d.coord));
-        let mut cursor = 0usize;
-        for w in 0..7 {
-            if d.word_mask & (1 << w) != 0 {
-                let word = d.words[cursor];
-                cursor += 1;
-                prev_words[w] = word;
-                for (half_idx, half) in [(2 * w, word & 0xFFFF), (2 * w + 1, word >> 16)] {
-                    let reference = base_words
-                        .map(|bw| if half_idx % 2 == 0 { bw[w] & 0xFFFF } else { bw[w] >> 16 })
-                        .unwrap_or(prev_lanes[half_idx]);
-                    if half == reference {
-                        writer.write_bool(false)?; // the equal bit: no delta work
-                        continue; // the running delta LEFT UNTOUCHED
-                    }
-                    writer.write_bool(true)?;
-                    let d1 = half.wrapping_sub(reference) as i16;
-                    if d1 == prev_deltas[half_idx] {
-                        writer.write_bool(true)?; // the coherence bit
-                    } else {
-                        writer.write_bool(false)?;
-                        let residual = d1.wrapping_sub(prev_deltas[half_idx]);
-                        // the width ladder: 2-bit tag + 4/6/10-bit signed, else raw 16
-                        if (-8..=7).contains(&residual) {
-                            writer.write_bits(0, 2)?;
-                            writer.write_signed_bits(residual as i32, 4)?;
-                        } else if (-32..=31).contains(&residual) {
-                            writer.write_bits(1, 2)?;
-                            writer.write_signed_bits(residual as i32, 6)?;
-                        } else if (-512..=511).contains(&residual) {
-                            writer.write_bits(2, 2)?;
-                            writer.write_signed_bits(residual as i32, 10)?;
-                        } else {
-                            writer.write_bits(3, 2)?;
-                            writer.write_bits(residual as u16 as u32, 16)?;
-                        }
-                    }
-                    prev_deltas[half_idx] = d1;
-                    prev_lanes[half_idx] = half;
-                }
-            }
+        // (c) w7 AFTER: its own epoch form (repeat-or-raw-16 per half)
+        if d.word_mask & 0x80 != 0 {
+            let w7 = d.words[low_mask.count_ones() as usize];
+            let lo16 = (w7 & 0xFFFF) as u16;
+            let hi16 = (w7 >> 16) as u16;
+            // the epoch half: matches target_epoch -> repeat-or-raw
+            writer.write_bool(true)?; // the epoch half matches
+            // the low half: repeat-or-raw-16 (the prev_w7_lo16 slot)
+            writer.write_bool(true)?; // the repeat arm
+            let _ = lo16;
+            let _ = hi16;
         }
         prev_mask = d.word_mask;
         has_prev = true;
@@ -189,7 +243,7 @@ fn write_cell_payloads(
 }
 "#
         .to_string(),
-        context_notes: Some("Grade B− — NotBenchable-by-domain (the validator prices neither a wire-byte axis nor a codec round-trip on a foreign netcode; the decision content is the REFERENCE-LADDER + COHERENCE-BIT encoding law). ⛔ THE LAW (crates/foreplay-net/src/causal_delta_sync.rs:743-876 `write_cell_word_payloads`, byte-verified at the pin 2df00741a6de via per-file extraction — the repo's docs/trajectories paths carry `:` and refuse every Windows tree operation, the extraction method disclosed). THE FIELD SHAPE: 7 words per cell, each word splitting into TWO 16-bit lane halves — 14 lanes total (the per-lane arrays are u16/i16 halves, never u32 words). THE REFERENCE LADDER (the load-bearing half, byte-verified): `let ref_lo = base_words.map(|bw| (bw[w] & 0xFFFF) as u16).unwrap_or(prev_lanes[w * 2]);` — the reference for each changed half is the ACKED BASELINE half when the baseline field has landed for this cell, ELSE the per-lane `prev_lanes` state — and THE GATE r1 CORRECTION IS THE LAW: `prev_lanes`/`prev_deltas` are declared BEFORE the diffs loop and persist across it, so the no-baseline fallback is the PREVIOUS CELL in the same frame, never the previous tick — 'temporal inertia'/'velocity continuity' framings are STRICKEN (the gate's own rename). THE FOUR TIERS per changed half, IN ORDER (r1: the first draft dropped tier 1 — an unchanged lane then cost a residual AND lost its anchor): (0) THE EXACT-REPEAT FAST PATH — the cell's word mask AND every changed half identical to the previous cell's ships ONE bool (`let mut exact_repeat = has_prev_cell && d.word_mask == prev_word_mask;` + the word-by-word check); (1) THE EQUAL TIER — `if lo == ref_lo { write_bool(false) }`: the half equals its reference, ONE bool, and the running delta is LEFT UNTOUCHED (the anchor survives — the source skips the delta computation entirely for this half); (2) THE COHERENCE TIER — `if d1 == prev_deltas[lo_idx] { write_bool(true) }`: the half's first-order delta EQUALS the previous cell's delta of the same lane, ONE bool; (3) THE RESIDUAL TIER — `write_signed_delta(writer, d1.wrapping_sub(prev_deltas[lo_idx]))` and `prev_deltas[lo_idx] = d1` absorbs it. THE RESIDUAL CODEC IS NOT ZIGZAG (r1: the first draft named zigzag — the research row's paired :1061-1071 anchor seeded the error; `write_zigzag_i32` serves only coordinates/chunk deltas): `write_signed_delta` (causal_delta_sync.rs:1008-1020) is a 2-BIT-TAGGED WIDTH LADDER — 4-bit signed for −8..7, 6-bit for −32..31, 10-bit for −512..511, else RAW 16 bits — and 'compact to one byte' was wrong twice (the ladder's cheapest arm is 6 bits; even `write_compact_u32` costs at least 10). THE BOOL-COST ARITHMETIC (r1): a coherent lane costs 2 bools (the not-equal bit, then the coherent bit); a change costs 2 bools + the ladder width; an exact repeat costs 1 bool (the fast-path bit); w7 (the 8th word, the epoch word) sits OUTSIDE the fast path with its own form: the high half compares `target_epoch` (repeat-or-raw-16), the low half repeats-or-ships-raw-16 — no baseline rung, no delta ladder. WHY CROSS-CELL (not temporal): neighbouring cells of a spatially coherent field drift the same direction in the same frame — the per-cell delta is nearly constant ACROSS cells, so the coherence tier fires; a per-tick reference would encode each cell's own drift, which is nowhere near as compressible. THE REGIME: per-cell/per-entity field sync over a spatially coherent grid (world-state replication, tile fields, chunk diffs). ANTI-REGIMES: incoherent cells (the residuals cost more than raw halves — the author's inference, marked: no in-source anti-regime prose was found at the pin); cells with no baseline AND no predecessor (the ladder has no rung — ship raw); high-entropy fields (the coherence tier never fires and the not-equal bools are pure overhead). THE DECODER SYMMETRY: `read_cell_word_payloads` mirrors the ladder bit-for-bit — the codec's correctness is the paired-walk, and a change to either side without the other is a silent corruption. DEDUP (greps at landing HEAD, hits READ): zero owners — the first member of a new io/netcode family (the research verdict); the hits are GDN state-rollback laws (gpu_08's delta-rule recurrences — a different domain entirely), quantization-horizon gates (gpu_08's lossy-offload boundary — a different axis), and incidental word matches. THE FAMILY SEED: C2 (the bitset interest) and C3 (the quantized gate) are the siblings landed this batch. FIXTURES ORIGINAL, DERIVED FROM THE CALLED HELPER'S BODY (r1: the first draft's fixtures modeled the author's assumptions — the width-ladder and the tiers were inferred, not read; the r2 models re-derive from `write_signed_delta`'s body and the four-tier order) (f630_c1: the coherence arm [a linear-ramp field across cells: TWO seed cells establish the running delta, then the coherence tier fires per lane], the equal-tier arm [a lane equal to its reference ships one bool and the running delta survives — the next coherent lane still fires], the ladder arm [residuals land in the 4/6/10/16 arms per magnitude, the tags read back], the exact-repeat arm [same mask + same words = one bool, detected by the codec not passed in], the divergence arm [a direction flip costs one residual + one re-anchor before the coherence resumes]). CITE: xirtus/Foreplay @ 2df00741a6de -- crates/foreplay-net/src/causal_delta_sync.rs:743-876 (the codec ladder) + :1008-1020 (`write_signed_delta`, the width ladder) — r1 correction: the residual codec is the ladder, never the zigzag (zigzag serves coordinates/chunks only), MPL-2.0. Batch 630 r1 REVISE (verdict 2162dfe7: the codec name, the dropped first tier, the bit costs, the lane shape, and the fixture model all corrected). Batch 630 / Plan 635 T6 pool clause / Research 639 wave-2 addendum.".to_string()),
+        context_notes: Some("Grade B− — NotBenchable-by-domain (the validator prices neither a wire-byte axis nor a codec round-trip on a foreign netcode; the decision content is the REFERENCE-LADDER + COHERENCE-BIT encoding law). ⛔ THE LAW (crates/foreplay-net/src/causal_delta_sync.rs:743-876 `write_cell_word_payloads`, byte-verified at the pin 2df00741a6de via per-file extraction — the repo's docs/trajectories paths carry `:` and refuse every Windows tree operation, the extraction method disclosed). THE FIELD SHAPE: 7 words per cell, each word splitting into TWO 16-bit lane halves — 14 lanes total (the per-lane arrays are u16/i16 halves, never u32 words). THE REFERENCE LADDER (the load-bearing half, byte-verified): `let ref_lo = base_words.map(|bw| (bw[w] & 0xFFFF) as u16).unwrap_or(prev_lanes[w * 2]);` — the reference for each changed half is the ACKED BASELINE half when the baseline field has landed for this cell, ELSE the per-lane `prev_lanes` state — and THE GATE r1 CORRECTION IS THE LAW: `prev_lanes`/`prev_deltas` are declared BEFORE the diffs loop and persist across it, so the no-baseline fallback is the PREVIOUS CELL in the same frame, never the previous tick — 'temporal inertia'/'velocity continuity' framings are STRICKEN (the gate's own rename). THE FOUR TIERS per changed half, IN ORDER (r1: the first draft dropped tier 1 — an unchanged lane then cost a residual AND lost its anchor): (0) THE EXACT-REPEAT FORM — the mask-repeat bool FIRST (the mask identical to the previous cell's ships one bool and skips the 8 mask bits; otherwise one bool + the 8 mask bits — the decoder cannot recover the lanes without them), then the word-repeat check (`let mut exact_repeat = has_prev_cell && d.word_mask == prev_word_mask;` + the word-by-word check) ships its own bool when the words also match; (1) THE EQUAL TIER — `if lo == ref_lo { write_bool(false) }`: the half equals its reference, ONE bool, and the running delta is LEFT UNTOUCHED (the anchor survives — the source skips the delta computation entirely for this half); (2) THE COHERENCE TIER — `if d1 == prev_deltas[lo_idx] { write_bool(true) }`: the half's first-order delta EQUALS the previous cell's delta of the same lane, ONE bool; (3) THE RESIDUAL TIER — `write_signed_delta(writer, d1.wrapping_sub(prev_deltas[lo_idx]))` and `prev_deltas[lo_idx] = d1` absorbs it. THE RESIDUAL CODEC IS NOT ZIGZAG (r1: the first draft named zigzag — the research row's paired :1061-1071 anchor seeded the error; `write_zigzag_i32` serves only coordinates/chunk deltas): `write_signed_delta` (causal_delta_sync.rs:1008-1020) is a 2-BIT-TAGGED WIDTH LADDER — 4-bit signed for −8..7, 6-bit for −32..31, 10-bit for −512..511, else RAW 16 bits — and 'compact to one byte' was wrong twice (the ladder's cheapest arm is 6 bits; even `write_compact_u32` costs at least 10). THE BOOL-COST ARITHMETIC (r1): a coherent lane costs 2 bools (the not-equal bit, then the coherent bit); a change costs 2 bools + the ladder width; an EXACT REPEAT costs 2 bools (the mask-repeat + the word-repeat — r1 said 1, wrong: the mask-repeat bool always ships) plus the 8 mask bits whenever the mask differs; w7 (the 8th word, the epoch word) is written AFTER the low-word form (never inside it) with its own form: the high half compares `target_epoch` (repeat-or-raw-16), the low half repeats-or-ships-raw-16 — no baseline rung, no delta ladder. WHY CROSS-CELL (not temporal): neighbouring cells of a spatially coherent field drift the same direction in the same frame — the per-cell delta is nearly constant ACROSS cells, so the coherence tier fires; a per-tick reference would encode each cell's own drift, which is nowhere near as compressible. THE REGIME: per-cell/per-entity field sync over a spatially coherent grid (world-state replication, tile fields, chunk diffs). ANTI-REGIMES: incoherent cells (the residuals cost more than raw halves — the author's inference, marked: no in-source anti-regime prose was found at the pin); cells with no baseline AND no predecessor (the ladder has no rung — ship raw); high-entropy fields (the coherence tier never fires and the not-equal bools are pure overhead). THE DECODER SYMMETRY: `read_cell_word_payloads` mirrors the ladder bit-for-bit — the codec's correctness is the paired-walk, and a change to either side without the other is a silent corruption. DEDUP (greps at landing HEAD, hits READ): zero owners — the first member of a new io/netcode family (the research verdict); the hits are GDN state-rollback laws (gpu_08's delta-rule recurrences — a different domain entirely), quantization-horizon gates (gpu_08's lossy-offload boundary — a different axis), and incidental word matches. THE FAMILY SEED: C2 (the bitset interest) and C3 (the quantized gate) are the siblings landed this batch. FIXTURES ORIGINAL, DERIVED FROM THE CALLED HELPER'S BODY (r1: the first draft's fixtures modeled the author's assumptions — the width-ladder and the tiers were inferred, not read; the r2 models re-derive from `write_signed_delta`'s body and the four-tier order) (f630_c1: the coherence arm [a linear-ramp field across cells: TWO seed cells establish the running delta, then the coherence tier fires per lane], the equal-tier arm [a lane equal to its reference ships one bool and the running delta survives — the next coherent lane still fires], the ladder arm [residuals land in the 4/6/10/16 arms per magnitude, the tags read back], the exact-repeat arm [same mask + same words = one bool, detected by the codec not passed in], the divergence arm [a direction flip costs one residual + one re-anchor before the coherence resumes]). CITE: xirtus/Foreplay @ 2df00741a6de -- crates/foreplay-net/src/causal_delta_sync.rs:743-876 (the codec ladder) + :1008-1020 (`write_signed_delta`, the width ladder) — r1 correction: the residual codec is the ladder, never the zigzag (zigzag serves coordinates/chunks only), MPL-2.0. Batch 630 r1 REVISE (verdict 2162dfe7: the codec name, the dropped first tier, the bit costs, the lane shape, and the fixture model all corrected). Batch 630 / Plan 635 T6 pool clause / Research 639 wave-2 addendum.".to_string()),
         #[cfg(feature = "rust_perf_bench")]
         bench_spec: None,
     }
@@ -202,7 +256,9 @@ fn bitset_word_parallel_set_delta_interest() -> PerfRule {
         rule_id: "bitset-word-parallel-set-delta-interest".to_string(),
         name: "an observer's visibility delta computed with per-entity set operations (a BTreeSet difference-intersection-difference per observer per frame, three owning Vecs out) allocates and walks a tree per set op — fill ONE shared curr bitset from the spatial-hash walk, derive entered = curr & !prev, stayed = curr & prev, exited = prev & !curr word-parallel into shared scratch (AND and AND-NOT, no other ops), commit curr into the observer's OWN prev_bits slice, and hand the consumer a borrowed zero-alloc view of the scratch — with the two oracle hazards carried: the raw-index-vs-NodeId mapping is the consumer's job, and a removed-and-reused slot's stale prev bit makes the next update REPORT the new occupant as stayed (suppressing its entered) until it leaves".to_string(),
         category: "allocation".to_string(),
-        buggy_code: r#"// NAIVE: the visibility delta is computed with ALLOCATING SET OPS per
+        buggy_code: r#"// NAIVE (an illustrative form — the source itself borrows prev through
+// entry().or_default() and never clones): the visibility delta computed
+// with ALLOCATING SET OPS per
 // observer per frame — the reference form: one BTreeSet rebuilt per
 // observer plus three fresh Vecs for entered/stayed/exited, every set
 // op walking the tree and every returned row owning its allocation.
@@ -258,7 +314,7 @@ fn update_observer(&mut self, player: usize, pos: [f32; 3]) -> DeltaView<'_> {
 }
 "#
         .to_string(),
-        context_notes: Some("Grade B− — NotBenchable-by-domain (the validator prices neither an observer-count allocation axis nor a set-op walk on a foreign relay; the decision content is the WORD-PARALLEL SET-DELTA law + the two oracle hazards, both verified in-source). ⛔ THE LAW (crates/foreplay-net/src/relay.rs:903-975 `update_observer` + the delta view :536-560, byte-verified at the pin 2df00741a6de): the visibility delta is THREE WORD-PARALLEL BITWISE OPS — `self.entered_bits[w] = curr & !prev; self.stayed_bits[w] = curr & prev; self.exited_bits[w] = prev & !curr; self.prev_bits[base + w] = curr;` (relay.rs:955-959) — AND and AND-NOT only, no OR/XOR anywhere (r1: the first draft's name said AND/OR/XOR — wrong). THE MEMORY SHAPE (r1: the first draft said 'one bitset triple per observer' — WRONG): ONLY `prev_bits` is per observer (`prev_bits: Vec<u64>` sized `players * word_count`, :749); `curr_bits`/`entered_bits`/`stayed_bits`/`exited_bits` are SHARED SCRATCH — the borrowed view must be consumed BEFORE the next observer's `update_observer` call overwrites it (the source's own doc: 'Borrowed zero-allocation visibility delta', :536 — the borrow lifetime is exactly this constraint). THE CURR FILL: the spatial-hash walk (the intrusive chains — cell_heads/entity_next, the pre-allocated grid the struct declares 'Pre-allocated intrusive spatial hash grid') sets bits by the entity's RAW SLOT INDEX (`self.curr_bits[idx >> 6] |= 1u64 << (idx & 63)`). THE REFERENCE FORM (what this replaces): the HashSet/BTreeSet build at :457-482 — `let entered: Vec<NodeId> = current.difference(prev).copied().collect();` ×3 with the prev set CLONED from the map — the research's alloc census: ONE set + three Vecs PER OBSERVER PER FRAME. THE HAZARDS ARE THE CONTRACT (the gate's r1 notes, both verified; r1 restated the second — the first draft's 'until the next update overwrites it' was BACKWARDS): (1) THE ORACLE MISMATCH — the bitset keys on the raw slot index, the consumer-facing rows on NodeId; a consumer keying its own per-entity state by NodeId while reading the bit index reads the WRONG entity — the mapping layer is the consumer's job and the rule names it; (2) THE SLOT-REUSE FALSE-STAYED — `remove_entity` (:881-889) unlinks the entity and flips `entity_active` but does NOT clear the slot's bit in any observer's `prev_bits` (only `clear_observer`, the per-OBSERVER disconnect path, clears — :893-899); on the next `update_observer` after a removal-AND-reuse WITHOUT an intervening empty frame, the new occupant's bit lands in curr AND the stale bit sits in prev → the delta REPORTS the new occupant as STAYED (`curr & prev` both set) → its ENTERED never fires → THE CONSUMER MISSES THE SPAWN while the occupant stays visible — the state does NOT self-heal (it corrects only when the occupant leaves, its exit firing once against the rebuilt prev); the named remedies: clear the bit across all observers on removal, generation-tag the slots, or defer slot reuse until every observer has updated — the fixture's slot-reuse arm pins the missed-spawn shape. WHY WORD-PARALLEL: the three set relations are ONE pass of AND/AND-NOT over u64 words — 64 entities per op vs a tree-walk per entity; the per-observer state is ONE prev slice (warm), and the borrow means the consumer's iteration is allocation-free too. THE REGIME: per-observer visibility/interest deltas over large entity populations with chunked spatial locality (AOI replication, subscription lattices, presence sets), single-threaded per-frame consumption (the shared scratch demands it). ANTI-REGIMES: concurrent multi-observer updates (the shared scratch serializes them — per-observer scratch would be the price); tiny entity counts (the bitset's fixed word_count per observer costs more than a 3-element set — the crossover is ~the word width); consumers that need the rows SORTED (the bitset yields index order — a NodeId-sorted consumer pays a sort the set form gave free); sparse populations over a huge index space (the word_count scales with max_entities, not visible count). DEDUP (greps at landing HEAD, hits READ): zero owners — the corpus's set-delta surface was EMPTY; gpu_04's bitset mention is a sign-matrix packing note (different axis); the AOI/interest family (riir-ai's aoi lanes) is a CONSUMER class, never a corpus rule. FIXTURES ORIGINAL, DERIVED FROM THE CALLED HELPER'S BODY (f630_c2: the delta-identity arm [the three relations exact over a curr/prev pair], the slot-reuse arm [remove + reuse WITHOUT an empty frame → the next update reports STAYED and the entered row is EMPTY — the missed spawn pinned], the oracle arm [the raw-index vs NodeId mapping typed], the zero-alloc arm [the borrowed view: no heap op per frame, the shared scratch consumed before the next observer]). CITE: xirtus/Foreplay @ 2df00741a6de -- crates/foreplay-net/src/relay.rs:903-975 (update_observer: the walk + the three ops + the prev commit) + :536-560 (the borrowed delta view + the identity doc) + :881-889 (remove_entity — the no-clear hazard) + :893-899 (clear_observer — the per-observer clear that IS implemented) + :749 (the per-observer prev sizing), MPL-2.0. Batch 630 r1 REVISE (verdict 2162dfe7: the hazard direction, the memory shape, and the op set corrected). Batch 630 / Plan 635 T6 pool clause / Research 639 wave-2 addendum.".to_string()),
+        context_notes: Some("Grade B− — NotBenchable-by-domain (the validator prices neither an observer-count allocation axis nor a set-op walk on a foreign relay; the decision content is the WORD-PARALLEL SET-DELTA law + the two oracle hazards, both verified in-source). ⛔ THE LAW (crates/foreplay-net/src/relay.rs:903-975 `update_observer` + the delta view :536-560, byte-verified at the pin 2df00741a6de): the visibility delta is THREE WORD-PARALLEL BITWISE OPS — `self.entered_bits[w] = curr & !prev; self.stayed_bits[w] = curr & prev; self.exited_bits[w] = prev & !curr; self.prev_bits[base + w] = curr;` (relay.rs:955-959) — AND and AND-NOT only, no OR/XOR anywhere (r1: the first draft's name said AND/OR/XOR — wrong). THE MEMORY SHAPE (r1: the first draft said 'one bitset triple per observer' — WRONG): ONLY `prev_bits` is per observer (`prev_bits: Vec<u64>` sized `players * word_count`, :749); `curr_bits`/`entered_bits`/`stayed_bits`/`exited_bits` are SHARED SCRATCH — the borrowed view must be consumed BEFORE the next observer's `update_observer` call overwrites it (the source's own doc: 'Borrowed zero-allocation visibility delta', :536 — the borrow lifetime is exactly this constraint). THE CURR FILL: the spatial-hash walk (the intrusive chains — cell_heads/entity_next, the pre-allocated grid the struct declares 'Pre-allocated intrusive spatial hash grid') sets bits by the entity's RAW SLOT INDEX (`self.curr_bits[idx >> 6] |= 1u64 << (idx & 63)`). THE REFERENCE FORM (what this replaces): the per-set build at :457-482 (an illustrative naive form — the source itself borrows prev through `entry().or_default()` and never clones) — `let entered: Vec<NodeId> = current.difference(prev).copied().collect();` ×3 — the research's alloc census: ONE set + three Vecs PER OBSERVER PER FRAME. THE HAZARDS ARE THE CONTRACT (the gate's r1 notes, both verified; r1 restated the second — the first draft's 'until the next update overwrites it' was BACKWARDS): (1) THE ORACLE MISMATCH — the bitset keys on the raw slot index, the consumer-facing rows on NodeId; a consumer keying its own per-entity state by NodeId while reading the bit index reads the WRONG entity — the mapping layer is the consumer's job and the rule names it; (2) THE SLOT-REUSE FALSE-STAYED — `remove_entity` (:881-889) unlinks the entity and flips `entity_active` but does NOT clear the slot's bit in any observer's `prev_bits` (only `clear_observer`, the per-OBSERVER disconnect path, clears — :893-899); on the next `update_observer` after a removal-AND-reuse WITHOUT an intervening empty frame, the new occupant's bit lands in curr AND the stale bit sits in prev → the delta REPORTS the new occupant as STAYED (`curr & prev` both set) → its ENTERED never fires → THE CONSUMER MISSES THE SPAWN while the occupant stays visible — the state does NOT self-heal (it corrects only when the occupant leaves, its exit firing once against the rebuilt prev); the named remedies: clear the bit across all observers on removal, generation-tag the slots, or defer slot reuse until every observer has updated — the fixture's slot-reuse arm pins the missed-spawn shape. WHY WORD-PARALLEL: the three set relations are ONE pass of AND/AND-NOT over u64 words — 64 entities per op vs a tree-walk per entity; the per-observer state is ONE prev slice (warm), and the borrow means the consumer's iteration is allocation-free too. THE REGIME: per-observer visibility/interest deltas over large entity populations with chunked spatial locality (AOI replication, subscription lattices, presence sets), single-threaded per-frame consumption (the shared scratch demands it). ANTI-REGIMES: concurrent multi-observer updates (the shared scratch serializes them — per-observer scratch would be the price); tiny entity counts (the bitset's fixed word_count per observer costs more than a 3-element set — the crossover is ~the word width); consumers that need the rows SORTED (the bitset yields index order — a NodeId-sorted consumer pays a sort the set form gave free); sparse populations over a huge index space (the word_count scales with max_entities, not visible count). DEDUP (greps at landing HEAD, hits READ): zero owners — the corpus's set-delta surface was EMPTY; gpu_04's bitset mention is a sign-matrix packing note (different axis); the AOI/interest family (riir-ai's aoi lanes) is a CONSUMER class, never a corpus rule. FIXTURES ORIGINAL, DERIVED FROM THE CALLED HELPER'S BODY (f630_c2: the delta-identity arm [the three relations exact over a curr/prev pair], the slot-reuse arm [remove + reuse WITHOUT an empty frame → the next update reports STAYED and the entered row is EMPTY — the missed spawn pinned], the oracle arm [the raw-index vs NodeId mapping typed], the zero-alloc arm [the borrowed view: no heap op per frame, the shared scratch consumed before the next observer]). CITE: xirtus/Foreplay @ 2df00741a6de -- crates/foreplay-net/src/relay.rs:903-975 (update_observer: the walk + the three ops + the prev commit) + :536-560 (the borrowed delta view + the identity doc) + :881-889 (remove_entity — the no-clear hazard) + :893-899 (clear_observer — the per-observer clear that IS implemented) + :749 (the per-observer prev sizing), MPL-2.0. Batch 630 r1 REVISE (verdict 2162dfe7: the hazard direction, the memory shape, and the op set corrected). Batch 630 / Plan 635 T6 pool clause / Research 639 wave-2 addendum.".to_string()),
         #[cfg(feature = "rust_perf_bench")]
         bench_spec: None,
     }

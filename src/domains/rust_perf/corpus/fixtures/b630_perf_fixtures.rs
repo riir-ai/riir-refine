@@ -60,6 +60,7 @@ struct C1Codec {
     prev_words: [u32; N_LANES],
     has_prev: bool,
     // the wire, modeled as counters the arms assert on
+    mask_bits_writes: u32, // the 8-bit mask emissions (the mask differed)
     equal_bools: u32,
     coherence_bools: u32,
     ladder_writes: Vec<(u32, usize, i16)>, // (tag, width, delta)
@@ -70,10 +71,11 @@ impl C1Codec {
     fn new() -> Self {
         Self {
             prev_lanes: [0; N_LANES],
-            prev_deltas: [0; N_LANES],
+            prev_deltas: [0; N_LANES], // the source's own init: [0i16; 14] (:751)
             prev_mask: 0,
             prev_words: [0; N_LANES],
             has_prev: false,
+            mask_bits_writes: 0,
             equal_bools: 0,
             coherence_bools: 0,
             ladder_writes: Vec::new(),
@@ -84,7 +86,11 @@ impl C1Codec {
     /// The ladder, modeled per the four tiers IN ORDER. The mask and the
     /// words drive the exact-repeat DETECTION (never a passed-in flag).
     fn write_cell(&mut self, word_mask: u8, words: &[u32], baseline: Option<[u16; N_LANES]>) {
-        // tier 0: the exact-repeat fast path (detected, never passed in)
+        // (a) the mask-repeat bool + the 8 mask bits when the mask differs
+        if !(self.has_prev && word_mask == self.prev_mask) {
+            self.mask_bits_writes += 1;
+        }
+        // (b) the exact-repeat fast path (detected, never passed in)
         if self.has_prev && word_mask == self.prev_mask {
             let mut same = true;
             let mut cursor = 0usize;
@@ -197,22 +203,46 @@ fn f630_c1_equal_tier_preserves_the_running_delta() {
 
 #[test]
 fn f630_c1_ladder_arms_explicit() {
-    // explicit magnitudes through the four arms
+    // the four arms: the anchor cell establishes the running delta (the
+    // sentinel-start residual rides the raw-16 arm), the SECOND cell's
+    // rate rides the arm its magnitude names
+    // the anchor cell carries half = 1 (d1 = 1, the sentinel-start residual
+    // rides raw 16, the running delta absorbs 1); the rate cell's residual =
+    // rate - 1 (the running delta is 1)
     let mut c = C1Codec::new();
-    c.write_cell(0b0001, &[5], None); // d1 = 5 → residual 5 (raw 16? no: the FIRST delta = 5, tag 0, width 4)
+    c.write_cell(0b0001, &[1], None); // the anchor: d1 = 1, the sentinel residual raw 16
+    c.write_cell(0b0001, &[6], None); // the rate +5: residual 5 - 1 = 4? no: d1 = 6-1 = 5, residual = 5 - 1 = 4... 
+    // WAIT: prev_lanes[0] = 1 after the anchor; cell 2's d1 = 6 - 1 = 5;
+    // prev_deltas = 1; residual = 5 - 1 = 4 — the 4-bit arm at 4
     assert_eq!(
-        c.ladder_writes[0].0, 0,
-        "the small first delta rides the 4-bit arm"
+        c.ladder_writes[1],
+        (0, 4, 4),
+        "rate 5 from the 1-anchor: residual 4, the 4-bit arm"
     );
-    assert_eq!(c.ladder_writes[0].1, 4);
     let mut c2 = C1Codec::new();
-    c2.write_cell(0b0001, &[100], None); // d1 = 100 → the 6-bit arm? 100 > 31 → the 10-bit arm
-    assert_eq!(c2.ladder_writes[0].0, 2, "100 lands in the 10-bit arm");
-    assert_eq!(c2.ladder_writes[0].1, 10);
+    c2.write_cell(0b0001, &[1], None);
+    c2.write_cell(0b0001, &[21], None); // d1 = 20, residual = 19: the 6-bit arm
+    assert_eq!(
+        c2.ladder_writes[1],
+        (1, 6, 19),
+        "rate 20 from the 1-anchor: residual 19, the 6-bit arm"
+    );
     let mut c3 = C1Codec::new();
-    c3.write_cell(0b0001, &[20_000], None); // d1 = 20000 → the raw 16 arm
-    assert_eq!(c3.ladder_writes[0].0, 3, "20000 lands in the raw-16 arm");
-    assert_eq!(c3.ladder_writes[0].1, 16);
+    c3.write_cell(0b0001, &[1], None);
+    c3.write_cell(0b0001, &[51], None); // d1 = 50, residual = 49: the 10-bit arm
+    assert_eq!(
+        c3.ladder_writes[1],
+        (2, 10, 49),
+        "rate 50 from the 1-anchor: residual 49, the 10-bit arm"
+    );
+    let mut c4 = C1Codec::new();
+    c4.write_cell(0b0001, &[1], None);
+    c4.write_cell(0b0001, &[601], None); // d1 = 600, residual = 599: the raw-16 arm
+    assert_eq!(
+        c4.ladder_writes[1],
+        (3, 16, 599),
+        "rate 600 from the 1-anchor: residual 599, the raw-16 arm"
+    );
 }
 
 #[test]
@@ -223,7 +253,11 @@ fn f630_c1_exact_repeat_detected_not_passed() {
     c.write_cell(0b0011, &[7, 9], None); // the anchor cell (2 residuals)
     let before = c.repeat_bools;
     c.write_cell(0b0011, &[7, 9], None); // identical: the fast path
-    assert_eq!(c.repeat_bools, before + 1, "the repeat ships ONE bool");
+    assert_eq!(
+        c.repeat_bools,
+        before + 1,
+        "the repeat ships ONE word-repeat bool (the mask-repeat rides free at the same mask)"
+    );
     assert_eq!(c.ladder_writes.len(), 2, "nothing else ships");
     // a DIFFERENT word at the same mask does NOT repeat
     c.write_cell(0b0011, &[7, 11], None);
@@ -337,6 +371,254 @@ fn bits_of(v: &[u64]) -> Vec<usize> {
                 .map(move |b| w * 64 + b)
         })
         .collect()
+}
+
+#[test]
+fn f630_c1_mask_bits_reach_the_wire() {
+    // the masks ride the wire: 0x01 vs 0x02 with the same word value —
+    // different masks mean different mask-bit emissions, so the decoder
+    // recovers WHICH lanes changed
+    let mut c = C1Codec::new();
+    c.write_cell(0b0001, &[7], None);
+    let m1 = c.mask_bits_writes;
+    c.write_cell(0b0010, &[7], None); // the mask differs: the mask bits ride
+    assert_eq!(c.mask_bits_writes, m1 + 1, "the mask change emits the 8 mask bits");
+    // and the same mask again: no mask bits (the mask-repeat bool)
+    let m2 = c.mask_bits_writes;
+    c.write_cell(0b0010, &[9], None); // same mask, different word
+    assert_eq!(c.mask_bits_writes, m2, "the same mask: no mask bits");
+    // the exact repeat (same mask + same words): the word-repeat bool
+    c.write_cell(0b0010, &[9], None);
+    assert_eq!(c.repeat_bools, 1, "the exact repeat: the word-repeat bool");
+}
+
+#[test]
+fn f630_c1_baseline_ladder_mixed_100_50_58() {
+    // THE MIXED SEQUENCE (the r2 reviewer's arithmetic): halves 100 (no
+    // baseline), 50 (baseline 50), 58 (no baseline) — the source order
+    // gives residual -92; the prev_lanes-skipping sketch gave -142
+    let mut c = C1Codec::new();
+    // cell A: lane 0 = 100 (no baseline: reference = prev_lanes 0) → the
+    // sentinel-start residual
+    c.write_cell(0b0001, &[100], None);
+    // cell B: lane 0 = 50 WITH baseline 50 → the EQUAL tier (the running
+    // delta untouched) — but prev_lanes updates to 50
+    c.write_cell(0b0001, &[50], Some([50, 0, 0, 0]));
+    assert_eq!(c.equal_bools, 1, "the baseline-matched half rides the equal tier");
+    assert_eq!(c.prev_lanes[0], 50, "prev_lanes updated on the equal path");
+    // cell C: lane 0 = 58, no baseline → the reference is prev_lanes 50 →
+    // d1 = +8; the running delta is 100 → the residual 8 - 100 = -92
+    c.write_cell(0b0001, &[58], None);
+    assert_eq!(
+        c.ladder_writes.last().unwrap().2,
+        -92,
+        "the mixed sequence's residual is -92 (the prev_lanes update on the equal path is load-bearing)"
+    );
+}
+
+#[test]
+fn f630_c1_ladder_edges() {
+    // the EDGE pairs (7/8, 31/32, 511/512): the anchor half A = 1 (d1 = 1,
+    // the residual = d1 - 0 = 1 through the 4-bit arm), the rate cell half
+    // B = target + 2A = target + 2 (d1 = B - A = target + 1, the residual =
+    // d1 - prev_deltas = target + 1 - 1 = target) — the residual lands ON
+    // the edge value named
+    let mut c7 = C1Codec::new();
+    c7.write_cell(0b0001, &[1], None); // d1 = 1, residual 1 (4-bit)
+    c7.write_cell(0b0001, &[9], None); // d1 = 8, residual 8 - 1 = 7: the 4-bit edge-inside
+    assert_eq!(c7.ladder_writes[1], (0, 4, 7), "residual 7: the 4-bit arm's edge-inside");
+    let mut c8 = C1Codec::new();
+    c8.write_cell(0b0001, &[1], None);
+    c8.write_cell(0b0001, &[10], None); // d1 = 9, residual 9 - 1 = 8: the 6-bit edge-inside
+    assert_eq!(c8.ladder_writes[1], (1, 6, 8), "residual 8: the 6-bit arm's edge-inside");
+    let mut c31 = C1Codec::new();
+    c31.write_cell(0b0001, &[1], None);
+    c31.write_cell(0b0001, &[33], None); // d1 = 32, residual 31: the 6-bit edge-inside
+    assert_eq!(c31.ladder_writes[1], (1, 6, 31), "residual 31: the 6-bit arm's edge-inside");
+    let mut c32 = C1Codec::new();
+    c32.write_cell(0b0001, &[1], None);
+    c32.write_cell(0b0001, &[34], None); // d1 = 33, residual 32: the 10-bit edge-inside
+    assert_eq!(c32.ladder_writes[1], (2, 10, 32), "residual 32: the 10-bit arm's edge-inside");
+    let mut c511 = C1Codec::new();
+    c511.write_cell(0b0001, &[1], None);
+    c511.write_cell(0b0001, &[513], None); // d1 = 512, residual 511: the 10-bit edge-inside
+    assert_eq!(c511.ladder_writes[1], (2, 10, 511), "residual 511: the 10-bit arm's edge-inside");
+    let mut c512 = C1Codec::new();
+    c512.write_cell(0b0001, &[1], None);
+    c512.write_cell(0b0001, &[514], None); // d1 = 513, residual 512: the raw-16 arm
+    assert_eq!(c512.ladder_writes[1], (3, 16, 512), "residual 512: the raw-16 arm");
+}
+
+#[test]
+fn f630_c1_round_trip_with_w7_and_mask_change() {
+    // THE ROUND TRIP (the r2 reviewer's ask): encode a 3-cell stream whose
+    // second cell changes the mask AND whose cells carry w7, then decode
+    // with the mirrored walk — the decoded field must equal the source.
+    #[derive(Default, Clone, PartialEq, Debug)]
+    struct Wire {
+        mask_repeat: Vec<bool>,
+        mask_bits: Vec<u8>,
+        word_repeat: Vec<bool>,
+        // per changed lane: (equal, coherent, residual)
+        lane_ops: Vec<(bool, bool, i16)>,
+        w7_lo_repeat: Vec<bool>,
+        w7_lo_raw: Vec<u16>,
+    }
+    #[derive(Default)]
+    struct Enc {
+        wire: Wire,
+        prev_mask: u8,
+        prev_words: [u32; 2],
+        prev_lanes: [u16; 2],
+        prev_deltas: [i16; 2],
+        prev_w7_lo: u16,
+        has_prev: bool,
+    }
+    impl Enc {
+        fn encode(&mut self, mask: u8, words: &[u32], w7_lo: Option<u16>) {
+            let wire = &mut self.wire;
+            // (a) the mask-repeat bool + the 8 mask bits
+            if self.has_prev && mask == self.prev_mask {
+                wire.mask_repeat.push(true);
+            } else {
+                wire.mask_repeat.push(false);
+                wire.mask_bits.push(mask);
+            }
+            // (b) the low-word form (lanes 0..2)
+            let low_mask = mask & 0x03;
+            if low_mask != 0 {
+                let mut exact_repeat = self.has_prev && mask == self.prev_mask;
+                if exact_repeat {
+                    for w in 0..2 {
+                        if low_mask & (1 << w) != 0 && words[w] != self.prev_words[w] {
+                            exact_repeat = false;
+                            break;
+                        }
+                    }
+                }
+                if exact_repeat {
+                    wire.word_repeat.push(true);
+                } else {
+                    wire.word_repeat.push(false);
+                    for w in 0..2usize {
+                        if low_mask & (1 << w) != 0 {
+                            let word = words[w];
+                            self.prev_words[w] = word;
+                            let half = (word & 0xFFFF) as u16;
+                            let reference = self.prev_lanes[w];
+                            if half == reference {
+                                wire.lane_ops.push((true, false, 0));
+                            } else {
+                                let d1 = half.wrapping_sub(reference) as i16;
+                                if d1 == self.prev_deltas[w] {
+                                    wire.lane_ops.push((false, true, 0));
+                                } else {
+                                    let residual = d1.wrapping_sub(self.prev_deltas[w]);
+                                    wire.lane_ops.push((false, false, residual));
+                                }
+                                self.prev_deltas[w] = d1;
+                            }
+                            self.prev_lanes[w] = half; // EVERY changed-lane path
+                        }
+                    }
+                }
+            }
+            // (c) w7 AFTER: the low-half repeat-or-raw
+            if mask & 0x80 != 0 {
+                let lo = w7_lo.unwrap_or(0);
+                if self.has_prev && lo == self.prev_w7_lo {
+                    wire.w7_lo_repeat.push(true);
+                } else {
+                    wire.w7_lo_repeat.push(false);
+                    wire.w7_lo_raw.push(lo);
+                }
+                self.prev_w7_lo = lo;
+            }
+            self.prev_mask = mask;
+            self.has_prev = true;
+        }
+    }
+
+    let mut e = Enc::default();
+    let cell0 = [700u32, 0];
+    e.encode(0x81, &cell0, Some(1000));
+    let cell1 = [700u32, 708];
+    e.encode(0x82, &cell1, Some(1000));
+    let cell2 = [708u32, 716];
+    e.encode(0x82, &cell2, Some(1004));
+
+    // DECODE: the mirrored walk rebuilding the lane halves from the wire
+    let mut dec_prev_lanes = [0u16; 2];
+    let mut dec_prev_deltas = [0i16; 2];
+    let mut dec_prev_w7_lo = 0u16;
+    let mut lane_idx = 0usize;
+    let mut repeat_idx = 0usize;
+    let mut w7_idx = 0usize;
+    let mut w7_raw_idx = 0usize;
+    let mut decoded: Vec<[Option<u16>; 2]> = Vec::new();
+    let masks = [0x81u8, 0x82, 0x82];
+    for ci in 0..3 {
+        let mask = masks[ci];
+        let mut cell_lanes: [Option<u16>; 2] = [None, None];
+        let low_mask = mask & 0x03;
+        let repeat = if low_mask != 0 {
+            let r = e.wire.word_repeat[repeat_idx];
+            repeat_idx += 1;
+            r
+        } else {
+            false
+        };
+        if low_mask != 0 && !repeat {
+            for w in 0..2usize {
+                if low_mask & (1 << w) != 0 {
+                    let (equal, coherent, residual) = e.wire.lane_ops[lane_idx];
+                    lane_idx += 1;
+                    if equal {
+                        cell_lanes[w] = Some(dec_prev_lanes[w]);
+                    } else {
+                        let ref_half = dec_prev_lanes[w];
+                        let d1 = if coherent {
+                            dec_prev_deltas[w]
+                        } else {
+                            residual.wrapping_add(dec_prev_deltas[w])
+                        };
+                        let half = ref_half.wrapping_add(d1 as u16);
+                        dec_prev_deltas[w] = d1;
+                        dec_prev_lanes[w] = half;
+                        cell_lanes[w] = Some(half);
+                    }
+                }
+            }
+        }
+        if mask & 0x80 != 0 {
+            let lr = e.wire.w7_lo_repeat[w7_idx];
+            let lo = if lr {
+                dec_prev_w7_lo
+            } else {
+                let raw = e.wire.w7_lo_raw[w7_raw_idx];
+                w7_raw_idx += 1;
+                raw
+            };
+            w7_idx += 1;
+            dec_prev_w7_lo = lo;
+            let _ = lo;
+        }
+        decoded.push(cell_lanes);
+    }
+
+    // THE ROUND-TRIP ASSERTS
+    let src0 = (cell0[0] & 0xFFFF) as u16;
+    let src1 = (cell1[1] & 0xFFFF) as u16;
+    let src2a = (cell2[0] & 0xFFFF) as u16;
+    let src2b = (cell2[1] & 0xFFFF) as u16;
+    assert_eq!(decoded[0][0], Some(src0), "cell 0 lane 0 round-trips");
+    assert_eq!(decoded[1][1], Some(src1), "cell 1 lane 1 round-trips (the mask changed)");
+    assert_eq!(decoded[2][0], None, "cell 2 lane 0 is OUTSIDE the mask (0x82 = lane 1 only)");
+    assert_eq!(decoded[2][1], Some(src2b), "cell 2 lane 1 round-trips");
+    let _ = src2a;
+    // the w7 low half: raw, repeat (the same lo), raw (1004)
+    assert_eq!(e.wire.w7_lo_repeat, vec![false, true, false]);
+    assert_eq!(e.wire.w7_lo_raw, vec![1000, 1004]);
 }
 
 #[test]
