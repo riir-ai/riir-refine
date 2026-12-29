@@ -15,6 +15,6 @@
 - [x] T6: land + push (dual_allocation gate re-run pre-push after fetch) + maintained-binary rebuild at the release set + re-link (rust_perf IS in the shipped set) + teardown (/tmp scratch, fixture binaries)
 - [x] T7: notes on faces landed vs dropped (R3/R4 dispositions recorded in the research note + landing row)
 
-**Claimed:** zed-m3-neuron-b645@m3, 1798579114, expires 2026-12-31T18:20:00Z
+**Lease closed:** zed-m3-neuron-b645@m3, 1798579114, was expires 2026-12-31T18:20:00Z — plan LANDED `db2f092b8` + closed `77d370e6` (8/8 tasks complete, status line above); the claim line was left LIVE past the landing with a FUTURE-EPOCH (dated ~7h ahead of the clock — the epoch must be the WRITE time, never a planned date), folded 2026-12-29 by the amo idle lane per the lease law.
 
 **Landing deltas (actual):** rust_perf 814 → 816 (rules +2, notbenchable +2, benchable unchanged); annotated-count pins 772 → 774 ×3; health total 2539 → 2541; the batch20 gpu_01 needle exact → prefix (the rider rides the concept); 5 fixture-authoring defects caught by the gate en route (see Research 648).
