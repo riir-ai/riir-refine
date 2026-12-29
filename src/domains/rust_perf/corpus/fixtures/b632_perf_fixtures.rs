@@ -24,11 +24,13 @@
 //! - f632_c2_*: the variance identities (one box pass r(r+1)/3, three
 //!   passes r(r+1), diffusion 2Dt — the corrected form, the analyst's
 //!   3·r(r+1) retracted), the inverse map r* = sqrt(v+0.25)−0.5, the
-//!   floor-vs-round overspend cell (at sigma* = 2.7 the round-up blur
-//!   covers 12 texel² while the bank held 7.29 — the 4.71-texel² theft,
+//!   floor-vs-round overspend cell (at r* = 2.7 the round-up blur
+//!   covers 12 texel² while the bank held 9.99 — the 2.01-texel² theft,
 //!   the clamp erases it), the exact-spend ledger identity (the floor
-//!   form never goes negative), the empty-field guard (identity blur
-//!   skipped, bank unspent), and the 1-texel threshold.
+//!   form never goes negative), the empty-field guard at the PIN's scope
+//!   (the guard wraps only the blur — the bank IS spent; the dry-then-wet
+//!   cell fires a normal radius, never a giant burst), and the 1-texel
+//!   threshold.
 //! - f632_c3_*: the ratio attractor against a converged iterative
 //!   reference, the dirt form, the logistic known-answers (the seed at
 //!   ages 0 / 1 / large — cover(t=0) = c0 exactly, cover → 1), and the
@@ -132,7 +134,7 @@ fn f632_c1_zero_deposit_guard() {
 
 #[test]
 fn f632_c1_compaction_weighted_displaced_half() {
-    // the footstep half (events.rs:681-696): only the NON-compacted share
+    // the footstep half (events.rs:661-666): only the NON-compacted share
     // of the cut displaces (cf = the compaction fraction), so the deposit
     // normalizes against displaced = cut·(1−cf), not raw cut.
     // cells: (index, rut, rim, cf)
@@ -224,8 +226,9 @@ fn f632_c1_f32_fold_drifts_f64_holds() {
     // SAME profile folded in f32 vs f64 — the f32 accumulation error is
     // real and MEASURED here (the reviewer measured 4.3e-5 relative at
     // this shape), while the f64 fold stays exact to accumulation
-    // rounding. The per-cell values are NON-IDENTICAL (sub-ulp spread
-    // via the i%8 deposit pattern) so the f32 fold actually rounds.
+    // rounding. The cut column being summed is CONSTANT (-1e-4 × 4096):
+    // the drift comes from the f32 ACCUMULATION (each add rounds into
+    // the running sum's mantissa), not from value spread.
     let cells: Vec<(usize, f32, f32)> = (0..4096)
         .map(|i| (i % 100, -1e-4f32, if i % 8 == 0 { 5e-5 } else { 0.0 }))
         .collect();
@@ -708,6 +711,39 @@ fn f632_c9_gap_flag_disagreement_blends() {
 }
 
 #[test]
+fn f632_c9_pin_dark_row_sentinel() {
+    // THE PIN'S OWN DARK-ROW SENTINEL (the verdict 44a50d4c-r1's B4
+    // disclosure demand, now cell-pinned): the source's UNLIT rows store
+    // [1e3, -1e3, 1e3, -1e3] — with it, the NAIVE blend of a lit 6–20
+    // day against the dark row stays DARK until w ≈ 0.992 (the blend
+    // crosses rise ≤ set only when the 1e3/−1e3 pair is ~99.2% diluted)
+    // and then snaps on — a near-step, NOT a phantom ramp. The gated
+    // lookup ramps through brightness the whole way (gated ≈ w at noon).
+    let dark = [1.0e3f32, -1.0e3, 1.0e3, -1.0e3];
+    let summer = [6.0f32, 20.0, 20.0, 6.0]; // lit, no gap
+    let h = 12.0f32; // noon: eval(summer) = 1
+    let naive_at = |w: f32| {
+        let rb = [0usize, 1, 2, 3].map(|k| dark[k] + (summer[k] - dark[k]) * w);
+        eval_row(rb, h)
+    };
+    let gated_at = |w: f32| eval_row(dark, h) * (1.0 - w) + eval_row(summer, h) * w;
+    assert_eq!(
+        naive_at(0.99),
+        0.0,
+        "the naive blend is still DARK at w = 0.99"
+    );
+    assert!(
+        naive_at(0.999) > 0.9,
+        "the naive blend snaps on past ~0.992"
+    );
+    // the gated form ramps: at noon gated(w) == w exactly (0·(1−w) + 1·w)
+    for &w in &[0.25f32, 0.5, 0.75, 0.99] {
+        let g = gated_at(w);
+        assert!((g - w).abs() < 1e-6, "gated {g} vs w {w}");
+    }
+}
+
+#[test]
 fn f632_c9_both_unlit_arm() {
     // two agreeing UNLIT rows: the blend arm runs and returns 0 — the
     // boundaries of an unlit window are meaningless.
@@ -722,51 +758,82 @@ fn f632_c9_both_unlit_arm() {
 // ───── N2 model: the monotone-accumulator early abandon ─────
 
 /// the FIXED search — abandon at the incumbent (retopo.rs:988-1003
-/// shape + the break; the incumbent-first seed).
+/// shape + the break; the REVERSAL kept — the rev loop is part of the
+/// pin's search space, the verdict 44a50d4c-r1's B5).
 fn align_rings(pa: &[f32], pb: &[f32], n: usize) -> (f32, usize) {
-    // cyclic alignment: cost(shift) = Σ (pa[i] - pb[(i+shift)%n])²
+    // cyclic alignment: cost(shift) = Σ (pa[i] - cand[(i+shift)%n])²
+    // over BOTH directions (rev in [false, true])
     let mut best_cost = f32::INFINITY;
     let mut best_shift = 0usize;
     let mut terms_paid = 0usize;
-    for shift in 0..n {
-        let mut cost = 0.0f32;
-        let mut abandoned = false;
-        for i in 0..n {
-            let d = pa[i] - pb[(i + shift) % n];
-            cost += d * d;
-            terms_paid += 1;
-            if cost >= best_cost {
-                abandoned = true;
-                break;
+    for rev in [false, true] {
+        let candidate: Vec<f32> = if rev {
+            pb.iter().rev().cloned().collect()
+        } else {
+            pb.to_vec()
+        };
+        for shift in 0..n {
+            let mut cost = 0.0f32;
+            let mut abandoned = false;
+            for i in 0..n {
+                let d = pa[i] - candidate[(i + shift) % n];
+                cost += d * d;
+                terms_paid += 1;
+                if cost >= best_cost {
+                    abandoned = true;
+                    break;
+                }
             }
-        }
-        if !abandoned && cost < best_cost {
-            best_cost = cost;
-            best_shift = shift;
+            if !abandoned && cost < best_cost {
+                best_cost = cost;
+                best_shift = shift;
+            }
         }
     }
     let _ = terms_paid;
     (best_cost, best_shift)
 }
 
-/// the NAIVE search — every candidate pays every term.
+/// the NAIVE search — every candidate pays every term, both directions.
 fn align_rings_full(pa: &[f32], pb: &[f32], n: usize) -> (f32, usize, usize) {
     let mut best_cost = f32::INFINITY;
     let mut best_shift = 0usize;
     let mut terms_paid = 0usize;
-    for shift in 0..n {
-        let mut cost = 0.0f32;
-        for i in 0..n {
-            let d = pa[i] - pb[(i + shift) % n];
-            cost += d * d;
-            terms_paid += 1;
-        }
-        if cost < best_cost {
-            best_cost = cost;
-            best_shift = shift;
+    for rev in [false, true] {
+        let candidate: Vec<f32> = if rev {
+            pb.iter().rev().cloned().collect()
+        } else {
+            pb.to_vec()
+        };
+        for shift in 0..n {
+            let mut cost = 0.0f32;
+            for i in 0..n {
+                let d = pa[i] - candidate[(i + shift) % n];
+                cost += d * d;
+                terms_paid += 1;
+            }
+            if cost < best_cost {
+                best_cost = cost;
+                best_shift = shift;
+            }
         }
     }
     (best_cost, best_shift, terms_paid)
+}
+
+#[test]
+fn f632_n2_reversed_ring_wins_and_is_found() {
+    // the reversal is part of the search space (the verdict 44a50d4c-r1
+    // B5 witness): pb = reverse(pa) puts cost 0 ONLY in the rev arm — a
+    // search without the rev loop misses the winner entirely.
+    let n = 16usize;
+    let pa: Vec<f32> = (0..n).map(|i| i as f32).collect();
+    let pb: Vec<f32> = pa.iter().rev().cloned().collect();
+    let (c_a, s_a) = align_rings(&pa, &pb, n);
+    let (c_f, s_f, _) = align_rings_full(&pa, &pb, n);
+    assert!(c_a < 1e-6, "the reversed winner must be found: {c_a}");
+    assert_eq!(s_a, s_f);
+    assert!((c_a - c_f).abs() < 1e-5);
 }
 
 #[test]
@@ -837,23 +904,31 @@ fn f632_n2_abandon_cuts_terms_on_misalignment() {
     let (c_f, s_f, _) = align_rings_full(&pa, &pb, n);
     assert_eq!(s_a, s_f);
     assert!((c_a - c_f).abs() < 1e-3);
-    // re-run the abandon with a paid-terms counter to compare:
+    // re-run the abandon with a paid-terms counter to compare (BOTH
+    // directions, matching the full search's space):
     let mut terms_abandon = 0usize;
     let mut best = f32::INFINITY;
-    for shift in 0..n {
-        let mut cost = 0.0f32;
-        let mut ab = false;
-        for i in 0..n {
-            let d = pa[i] - pb[(i + shift) % n];
-            cost += d * d;
-            terms_abandon += 1;
-            if cost >= best {
-                ab = true;
-                break;
+    for rev in [false, true] {
+        let candidate: Vec<f32> = if rev {
+            pb.iter().rev().cloned().collect()
+        } else {
+            pb.to_vec()
+        };
+        for shift in 0..n {
+            let mut cost = 0.0f32;
+            let mut ab = false;
+            for i in 0..n {
+                let d = pa[i] - candidate[(i + shift) % n];
+                cost += d * d;
+                terms_abandon += 1;
+                if cost >= best {
+                    ab = true;
+                    break;
+                }
             }
-        }
-        if !ab && cost < best {
-            best = cost;
+            if !ab && cost < best {
+                best = cost;
+            }
         }
     }
     assert!(
@@ -872,32 +947,40 @@ fn f632_n2_all_tie_worst_case_never_slower() {
     let pb: Vec<f32> = vec![3.0f32; 16]; // every (rev, shift) cost is 0
     let n = 16;
     let (_, _, terms_full) = align_rings_full(&pa, &pb, n);
-    // the abandon form: shift 0 completes at cost 0 and sets best = 0;
-    // every later shift's first term is >= 0... note cost >= best fires
-    // immediately at the FIRST term unless the term is 0 (pa[0] ==
-    // pb[shift]) — with pa = 0..16 and pb = pa, shift s has pa[0]-pb[s]
-    // = -s ≠ 0 for s > 0: the first term alone exceeds 0 → abandon at
-    // term 1. Strictly fewer terms, same winner.
     let (_, s_a) = align_rings(&pa, &pb, n);
     let (_, s_f, _) = align_rings_full(&pa, &pb, n);
     assert_eq!(s_a, s_f);
-    assert_eq!(terms_full, n * n);
-    // the abandoned total is <= the full total (never slower):
+    assert_eq!(terms_full, 2 * n * n); // both directions
+    // the abandoned total is <= the full total (never slower) — on
+    // constant rings EVERY term is 0, so the first candidate completes
+    // at best = 0 and every later candidate's FIRST term (0) already
+    // satisfies cost >= best → abandon at term 1.
     let mut terms_abandon = 0usize;
     let mut best = f32::INFINITY;
-    for shift in 0..n {
-        let mut cost = 0.0f32;
-        for i in 0..n {
-            let d = pa[i] - pb[(i + shift) % n];
-            cost += d * d;
-            terms_abandon += 1;
-            if cost >= best {
-                break;
+    for rev in [false, true] {
+        let candidate: Vec<f32> = if rev {
+            pb.iter().rev().cloned().collect()
+        } else {
+            pb.to_vec()
+        };
+        for shift in 0..n {
+            let mut cost = 0.0f32;
+            for i in 0..n {
+                let d = pa[i] - candidate[(i + shift) % n];
+                cost += d * d;
+                terms_abandon += 1;
+                if cost >= best {
+                    break;
+                }
             }
-        }
-        if cost < best {
-            best = cost;
+            if cost < best {
+                best = cost;
+            }
         }
     }
     assert!(terms_abandon <= terms_full);
+    assert!(
+        terms_abandon < terms_full,
+        "constant rings abandon at term 1 ({terms_abandon} vs {terms_full})"
+    );
 }
