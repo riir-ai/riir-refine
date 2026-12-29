@@ -4,28 +4,36 @@
 //! (`foreplay-net` MPL-2.0; extracted per-file via `git show <pin>:<path>` —
 //! the repo's docs/trajectories paths carry `:` and refuse Windows tree ops).
 //! ORIGINAL MODELS ONLY (the transcription law — the source is never pasted).
+//! r1 LESSON CARRIED: every model is derived FROM THE CALLED HELPER'S BODY
+//! (`write_signed_delta`'s width ladder, `quantize_to_u32`'s clamp), never
+//! from the cited function's name.
 //!
 //! Compiled AND executed BEFORE entry:
 //! `rustc --edition 2021 --test b630_perf_fixtures.rs` (debug AND
 //! `-C opt-level=3`), zero deps, zero warnings.
 //!
-//! Arms:
+//! Arms (r1 REVISE — verdict `2162dfe7`):
 //! - f630_c1 (baseline-delta-cross-cell-residual-prediction): the COHERENCE
-//!   arm (a linear-ramp field across cells: the coherence bit fires, the
-//!   residual never grows), the DIVERGENCE arm (a direction flip costs one
-//!   residual and re-anchors), the BASELINE arm (the ACKed baseline replaces
-//!   the previous-cell reference when present), the EXACT-REPEAT arm (same
-//!   mask + same words = one bool), the ZIGZAG arm (small signed residuals
-//!   compact; the decode mirrors the encode).
+//!   arm (TWO seed cells establish the running delta, then the coherence
+//!   tier fires per lane), the EQUAL-TIER arm (a lane equal to its reference
+//!   ships one bool and the running delta SURVIVES), the LADDER arm
+//!   (residuals land in the 4/6/10/16 arms per magnitude, the tags read
+//!   back — the model re-derives write_signed_delta's body), the
+//!   EXACT-REPEAT arm (same mask + same words = one bool, DETECTED by the
+//!   codec, never passed in), the DIVERGENCE arm (a direction flip costs
+//!   one residual + one re-anchor before the coherence resumes).
 //! - f630_c2 (bitset-word-parallel-set-delta-interest): the DELTA-IDENTITY
-//!   arm (the three relations exact over random curr/prev), the SLOT-REUSE
-//!   arm (remove without clearing → 'stayed' — the hazard pinned), the
-//!   ORACLE arm (raw-index vs NodeId mapping typed), the ZERO-ALLOC arm.
+//!   arm, the SLOT-REUSE arm (remove + reuse WITHOUT an empty frame → the
+//!   next update REPORTS stayed and entered is EMPTY — the missed spawn),
+//!   the ORACLE arm (raw-index vs NodeId mapping typed), the ZERO-ALLOC
+//!   arm (the shared scratch consumed before the next observer).
 //! - f630_c3 (quantized-grid-change-gate): the GRID arm (inside any epsilon
-//!   but straddling a code boundary → fires), the BUCKET arm (outside the
-//!   epsilon but inside one bucket → holds), the REFUSE arm (both sides
-//!   non-finite → no-change), the MIXED arm (one side refusing → a change),
-//!   the AXIS arm (per-axis grids gate independently).
+//!   but straddling a code MIDPOINT → fires), the BUCKET arm (outside the
+//!   epsilon but inside one bucket → holds), the SATURATION arm (out-of-range
+//!   CLAMPS to the end codes — 1.0 vs 5.0 is no-change, −5 vs 9 IS a change),
+//!   the REFUSE arm (both sides non-finite → no-change), the MIXED arm (one
+//!   side non-finite → a change), the AXIS arm (per-axis grids gate
+//!   independently, the straddle on a true midpoint).
 
 // ─────────────────────────────────────────────────────────────
 // f630_c1 — the baseline-delta codec
@@ -33,14 +41,28 @@
 
 const N_LANES: usize = 4;
 
+fn tag_width_of(delta: i16) -> (u32, usize) {
+    if (-8..=7).contains(&delta) {
+        (0, 4)
+    } else if (-32..=31).contains(&delta) {
+        (1, 6)
+    } else if (-512..=511).contains(&delta) {
+        (2, 10)
+    } else {
+        (3, 16)
+    }
+}
+
 struct C1Codec {
-    prev_lanes: [u32; N_LANES],
-    prev_deltas: [i32; N_LANES],
+    prev_lanes: [u16; N_LANES],
+    prev_deltas: [i16; N_LANES],
+    prev_mask: u8,
+    prev_words: [u32; N_LANES],
     has_prev: bool,
     // the wire, modeled as counters the arms assert on
-    coherence_bits: u32,
-    residuals: Vec<i32>,
-    raw_words: u32,
+    equal_bools: u32,
+    coherence_bools: u32,
+    ladder_writes: Vec<(u32, usize, i16)>, // (tag, width, delta)
     repeat_bools: u32,
 }
 
@@ -49,201 +71,210 @@ impl C1Codec {
         Self {
             prev_lanes: [0; N_LANES],
             prev_deltas: [0; N_LANES],
+            prev_mask: 0,
+            prev_words: [0; N_LANES],
             has_prev: false,
-            coherence_bits: 0,
-            residuals: Vec::new(),
-            raw_words: 0,
+            equal_bools: 0,
+            coherence_bools: 0,
+            ladder_writes: Vec::new(),
             repeat_bools: 0,
         }
     }
 
-    /// The ladder, modeled: reference = baseline else previous-cell lane;
-    /// the coherence bit; else the second-order residual.
-    fn write_cell(
-        &mut self,
-        words: [Option<u32>; N_LANES],
-        baseline: Option<[u32; N_LANES]>,
-        same_as_prev: bool,
-    ) {
-        if same_as_prev && self.has_prev {
-            // the exact-repeat fast path: one bool
-            self.repeat_bools += 1;
-            return;
-        }
-        for (lane, word) in words.iter().enumerate() {
-            if let Some(word) = word {
-                let reference = baseline.map(|bw| bw[lane]).unwrap_or(self.prev_lanes[lane]);
-                let d1 = word.wrapping_sub(reference) as i32;
-                if d1 == self.prev_deltas[lane] {
-                    self.coherence_bits += 1; // the coherence bit
-                } else {
-                    self.residuals.push(d1.wrapping_sub(self.prev_deltas[lane]));
-                    self.prev_deltas[lane] = d1;
-                    self.raw_words += 1;
+    /// The ladder, modeled per the four tiers IN ORDER. The mask and the
+    /// words drive the exact-repeat DETECTION (never a passed-in flag).
+    fn write_cell(&mut self, word_mask: u8, words: &[u32], baseline: Option<[u16; N_LANES]>) {
+        // tier 0: the exact-repeat fast path (detected, never passed in)
+        if self.has_prev && word_mask == self.prev_mask {
+            let mut same = true;
+            let mut cursor = 0usize;
+            for w in 0..N_LANES {
+                if word_mask & (1 << w) != 0 {
+                    if words[cursor] != self.prev_words[w] {
+                        same = false;
+                        break;
+                    }
+                    cursor += 1;
                 }
-                self.prev_lanes[lane] = *word;
+            }
+            if same {
+                self.repeat_bools += 1;
+                return;
             }
         }
+        let mut cursor = 0usize;
+        for w in 0..N_LANES {
+            if word_mask & (1 << w) != 0 {
+                let word = words[cursor];
+                cursor += 1;
+                self.prev_words[w] = word;
+                let half = (word & 0xFFFF) as u16; // the low lane half only (modeled)
+                let reference = baseline.map(|bw| bw[w]).unwrap_or(self.prev_lanes[w]);
+                if half == reference {
+                    // tier 1: the equal bit, the running delta LEFT UNTOUCHED
+                    self.equal_bools += 1;
+                } else {
+                    let d1 = half.wrapping_sub(reference) as i16;
+                    if d1 == self.prev_deltas[w] {
+                        // tier 2: the coherence bit
+                        self.coherence_bools += 1;
+                    } else {
+                        // tier 3: the second-order residual through the ladder
+                        let residual = d1.wrapping_sub(self.prev_deltas[w]);
+                        let (tag, width) = tag_width_of(residual);
+                        self.ladder_writes.push((tag, width, residual));
+                    }
+                    self.prev_deltas[w] = d1;
+                }
+                self.prev_lanes[w] = half;
+            }
+        }
+        self.prev_mask = word_mask;
         self.has_prev = true;
     }
 }
 
 #[test]
-fn f630_c1_coherent_ramp_coherence_bits_fire() {
-    // a linear-ramp field: each cell's word grows by the same +8 per cell —
-    // the first cell costs one residual, every later cell costs ONE BIT
+fn f630_c1_coherent_ramp_coherence_tier_fires() {
+    // a linear-ramp field: each cell's half grows by the same +8. TWO cells
+    // establish the running delta (each costs one residual through the
+    // ladder), every later cell costs ONE coherence bool
     let mut c = C1Codec::new();
     let mut word = 1000_u32;
-    c.write_cell([Some(word), None, None, None], None, false); // cell 0: residual 1000
+    c.write_cell(0b0001, &[word], None); // cell 0: residual (1000 → raw 16 arm)
     word = word.wrapping_add(8);
-    c.write_cell([Some(word), None, None, None], None, false); // cell 1: residual 8
+    c.write_cell(0b0001, &[word], None); // cell 1: residual 8 (the 4-bit arm)
     assert_eq!(
-        c.residuals.len(),
+        c.ladder_writes.len(),
         2,
         "two cells establish the running delta"
     );
     for _ in 0..20 {
         word = word.wrapping_add(8);
-        c.write_cell([Some(word), None, None, None], None, false);
+        c.write_cell(0b0001, &[word], None);
     }
     assert_eq!(
-        c.residuals.len(),
+        c.ladder_writes.len(),
         2,
-        "the coherent ramp cells never ship another residual"
+        "the coherent ramp never ships another residual"
     );
     assert!(
-        c.coherence_bits >= 20,
-        "the coherence bit fired for every ramp cell after the second"
+        c.coherence_bools >= 20,
+        "the coherence tier fired per ramp cell"
     );
 }
 
 #[test]
-fn f630_c1_divergence_costs_one_residual_and_reanchors() {
-    // a direction flip: the coherence bit misses ONCE (one residual), then
-    // the running delta re-anchors and the coherence resumes
+fn f630_c1_equal_tier_preserves_the_running_delta() {
+    // a lane equal to its reference ships ONE bool and the running delta is
+    // LEFT UNTOUCHED — the next coherent lane still fires the coherence tier
+    let mut c = C1Codec::new();
+    let mut word = 100_u32;
+    c.write_cell(0b0001, &[word], None); // residual (d1 = 100)
+    word = word.wrapping_add(8);
+    c.write_cell(0b0001, &[word], None); // residual (d1 = 8), the delta absorbs
+    // the next cell CHANGES LANE 1 (the mask widens) while lane 0's half
+    // equals its reference — the mask differs so the exact-repeat fast path
+    // does not fire, and lane 0 rides the EQUAL tier
+    c.write_cell(0b0011, &[word, 55], None);
+    assert_eq!(
+        c.equal_bools, 1,
+        "the equal tier fired for the unchanged lane"
+    );
+    assert_eq!(c.coherence_bools, 0, "no coherence bit for the equal tier");
+    assert_eq!(
+        c.prev_deltas[0], 8,
+        "the running delta SURVIVED the equal tier"
+    );
+    // the ramp resumes: the coherence tier fires (the delta is still 8)
+    word = word.wrapping_add(8);
+    c.write_cell(0b0001, &[word], None);
+    assert_eq!(
+        c.coherence_bools, 1,
+        "the anchor survived: the coherence fires"
+    );
+}
+
+#[test]
+fn f630_c1_ladder_arms_explicit() {
+    // explicit magnitudes through the four arms
+    let mut c = C1Codec::new();
+    c.write_cell(0b0001, &[5], None); // d1 = 5 → residual 5 (raw 16? no: the FIRST delta = 5, tag 0, width 4)
+    assert_eq!(
+        c.ladder_writes[0].0, 0,
+        "the small first delta rides the 4-bit arm"
+    );
+    assert_eq!(c.ladder_writes[0].1, 4);
+    let mut c2 = C1Codec::new();
+    c2.write_cell(0b0001, &[100], None); // d1 = 100 → the 6-bit arm? 100 > 31 → the 10-bit arm
+    assert_eq!(c2.ladder_writes[0].0, 2, "100 lands in the 10-bit arm");
+    assert_eq!(c2.ladder_writes[0].1, 10);
+    let mut c3 = C1Codec::new();
+    c3.write_cell(0b0001, &[20_000], None); // d1 = 20000 → the raw 16 arm
+    assert_eq!(c3.ladder_writes[0].0, 3, "20000 lands in the raw-16 arm");
+    assert_eq!(c3.ladder_writes[0].1, 16);
+}
+
+#[test]
+fn f630_c1_exact_repeat_detected_not_passed() {
+    // the exact-repeat fast path is DETECTED by the codec from the mask +
+    // the words (never passed in): the same mask + the same words = one bool
+    let mut c = C1Codec::new();
+    c.write_cell(0b0011, &[7, 9], None); // the anchor cell (2 residuals)
+    let before = c.repeat_bools;
+    c.write_cell(0b0011, &[7, 9], None); // identical: the fast path
+    assert_eq!(c.repeat_bools, before + 1, "the repeat ships ONE bool");
+    assert_eq!(c.ladder_writes.len(), 2, "nothing else ships");
+    // a DIFFERENT word at the same mask does NOT repeat
+    c.write_cell(0b0011, &[7, 11], None);
+    assert_eq!(c.repeat_bools, before + 1, "no repeat for the changed word");
+    assert!(
+        c.ladder_writes.len() > 2,
+        "the changed word shipped a residual"
+    );
+}
+
+#[test]
+fn f630_c1_divergence_costs_one_residual_plus_reanchor() {
+    // a direction flip: the flip costs ONE residual, the shifted reference
+    // costs ONE re-anchor residual, then the coherence resumes at the new rate
     let mut c = C1Codec::new();
     let mut word = 500_u32;
-    c.write_cell([Some(word), None, None, None], None, false);
+    c.write_cell(0b0001, &[word], None);
     word = word.wrapping_add(4);
-    c.write_cell([Some(word), None, None, None], None, false); // the delta establishes
-    let after_first = c.residuals.len(); // = 2
+    c.write_cell(0b0001, &[word], None); // the delta establishes (residuals: 2)
+    let after_seed = c.ladder_writes.len();
     for _ in 0..5 {
-        word = word.wrapping_add(4); // coherent ramp
-        c.write_cell([Some(word), None, None, None], None, false);
+        word = word.wrapping_add(4);
+        c.write_cell(0b0001, &[word], None);
     }
-    assert_eq!(c.residuals.len(), after_first, "the ramp is bit-only");
+    assert_eq!(c.ladder_writes.len(), after_seed, "the ramp is bit-only");
     word = word.wrapping_sub(40); // the direction flips hard
-    c.write_cell([Some(word), None, None, None], None, false);
+    c.write_cell(0b0001, &[word], None);
     assert_eq!(
-        c.residuals.len(),
-        after_first + 1,
+        c.ladder_writes.len(),
+        after_seed + 1,
         "the flip costs ONE residual"
     );
     assert!(
-        c.residuals.last().unwrap() < &0,
+        c.ladder_writes.last().unwrap().2 < 0,
         "the flip's residual is signed-negative"
     );
-    // the reference SHIFTED: the first continued-ramp cell pays one more
-    // residual (its d1 re-establishes against the absorbed flip delta),
-    // then the +4 rate is coherent again
     word = word.wrapping_add(4);
-    c.write_cell([Some(word), None, None, None], None, false);
+    c.write_cell(0b0001, &[word], None);
     assert_eq!(
-        c.residuals.len(),
-        after_first + 2,
-        "the shifted reference costs one re-anchor residual"
+        c.ladder_writes.len(),
+        after_seed + 2,
+        "the shifted reference costs one re-anchor"
     );
     for _ in 0..3 {
         word = word.wrapping_add(4);
-        c.write_cell([Some(word), None, None, None], None, false);
+        c.write_cell(0b0001, &[word], None);
     }
     assert_eq!(
-        c.residuals.len(),
-        after_first + 2,
-        "the coherence resumes at the new rate: no further residuals"
-    );
-}
-
-#[test]
-fn f630_c1_baseline_replaces_the_previous_cell_reference() {
-    // with an ACKED baseline present, the reference is the BASELINE word —
-    // not the previous cell's lane state: the deltas are measured from the
-    // baseline and the coherence bit keys on delta-of-delta from there
-    let mut c = C1Codec::new();
-    c.write_cell([Some(100), None, None, None], None, false); // d1 = 100 vs lane 0
-    c.write_cell([Some(108), None, None, None], None, false); // d1 = 8: residual, delta absorbs
-    // prev_lanes[0] = 108, prev_deltas[0] = 8
-    assert_eq!(c.prev_lanes[0], 108);
-    // a baseline arrives for the next cell: word 110 vs baseline 104 ->
-    // d1 = +6 regardless of the previous cell's lane (110); the running
-    // delta was 8, so the residual is 6 - 8 = -2
-    c.write_cell([Some(110), None, None, None], Some([104, 0, 0, 0]), false);
-    assert_eq!(
-        c.residuals.last().unwrap(),
-        &-2,
-        "the reference is the BASELINE (104)"
-    );
-    // the next cell, no baseline: word 118 vs the PREVIOUS CELL (110) ->
-    // d1 = +8, the running delta is +6 (from the baseline cell) -> one
-    // residual of +2, and the +8 absorbs — the ladder resumes on the
-    // previous-cell rung with the delta re-established
-    c.write_cell([Some(118), None, None, None], None, false);
-    assert_eq!(
-        c.residuals.last().unwrap(),
-        &2,
-        "the previous-cell rung resumes: one re-anchor residual"
-    );
-    // the next cell at the same +8 rate: coherent
-    c.write_cell([Some(126), None, None, None], None, false);
-    assert_eq!(c.coherence_bits, 1, "the +8 rate is coherent again");
-}
-
-#[test]
-fn f630_c1_exact_repeat_is_one_bool() {
-    let mut c = C1Codec::new();
-    c.write_cell([Some(7), Some(9), None, None], None, false);
-    let before = (
-        c.repeat_bools,
-        c.raw_words,
-        c.coherence_bits,
-        c.residuals.len(),
-    );
-    c.write_cell([Some(7), Some(9), None, None], None, true); // same mask + same words
-    assert_eq!(c.repeat_bools, before.0 + 1, "the repeat ships ONE bool");
-    assert_eq!(
-        (c.raw_words, c.coherence_bits, c.residuals.len()),
-        (before.1, before.2, before.3)
-    );
-}
-
-#[test]
-fn f630_c1_zigzag_compacts_and_decodes() {
-    // the zigzag codec: sign to bit 0; small |v| → small u32; the decode
-    // mirrors the encode exactly (the paired-walk law)
-    let zz = |v: i32| ((v << 1) ^ (v >> 31)) as u32;
-    let unzz = |z: u32| ((z >> 1) as i32) ^ (-((z & 1) as i32));
-    for v in [
-        0i32,
-        1,
-        -1,
-        2,
-        -2,
-        127,
-        -127,
-        4096,
-        -4096,
-        i32::MAX / 2,
-        -(i32::MAX / 2),
-    ] {
-        assert_eq!(unzz(zz(v)), v, "the decode mirrors the encode for {v}");
-    }
-    assert!(
-        zz(0) == 0 && zz(1) == 2 && zz(-1) == 1,
-        "small |v| compacts to a small code"
-    );
-    assert!(
-        zz(-1) == 1 && zz(1) == 2,
-        "the sign bit rides bit 0 (-1 -> 1, 1 -> 2)"
+        c.ladder_writes.len(),
+        after_seed + 2,
+        "the coherence resumes at the new rate"
     );
 }
 
@@ -253,10 +284,12 @@ fn f630_c1_zigzag_compacts_and_decodes() {
 
 struct Interest {
     word_count: usize,
+    // SHARED SCRATCH (r1: only prev is per observer)
     curr: Vec<u64>,
     entered: Vec<u64>,
     stayed: Vec<u64>,
     exited: Vec<u64>,
+    // PER OBSERVER (modeled as one observer's slice here)
     prev: Vec<u64>,
 }
 
@@ -277,7 +310,7 @@ impl Interest {
         self.curr[idx >> 6] |= 1u64 << (idx & 63);
     }
 
-    /// the three word-parallel ops + the prev commit
+    /// the three word-parallel ops (AND and AND-NOT only) + the prev commit
     fn update(&mut self) {
         for w in 0..self.word_count {
             let curr = self.curr[w];
@@ -287,6 +320,11 @@ impl Interest {
             self.exited[w] = prev & !curr;
             self.prev[w] = curr;
         }
+    }
+
+    /// the removal path: does NOT clear the slot's prev bit (the source's law)
+    fn remove_entity_no_clear(&mut self, _idx: usize) {
+        // unlink + entity_active = false — prev_bits untouched
     }
 }
 
@@ -303,15 +341,15 @@ fn bits_of(v: &[u64]) -> Vec<usize> {
 
 #[test]
 fn f630_c2_delta_identity_exact() {
-    // the three relations exact over a random-ish curr/prev
+    // the three relations exact over a curr/prev pair (AND and AND-NOT only)
     let mut i = Interest::new(200);
     for idx in [3, 17, 64, 199] {
         i.mark(idx); // curr: 3 stays, 17/64/199 enter; 65/130 are NOT in curr
     }
     // seed prev with a different set
     i.prev[0] |= 1 << 3; // 3: stays
-    i.prev[1] |= 1 << 1; // 65: exits
-    i.prev[2] |= 1 << 2; // 130: exits
+    i.prev[1] |= 1 << 1; // 65: exits (not in curr)
+    i.prev[2] |= 1 << 2; // 130: exits (not in curr)
     i.update();
     let entered = bits_of(&i.entered);
     let stayed = bits_of(&i.stayed);
@@ -322,38 +360,37 @@ fn f630_c2_delta_identity_exact() {
 }
 
 #[test]
-fn f630_c2_slot_reuse_reads_stayed_the_hazard_pinned() {
-    // THE HAZARD: remove_entity does not clear the slot's prev bit — a
-    // freed-and-reused index reads 'stayed' for observers that saw the
-    // old occupant
+fn f630_c2_slot_reuse_reports_stayed_misses_entered() {
+    // THE HAZARD (r1 restated): remove + reuse WITHOUT an intervening empty
+    // frame — the next update REPORTS the new occupant as STAYED (curr & prev
+    // both set) and its ENTERED never fires: the consumer MISSES THE SPAWN.
+    // The state does not self-heal until the occupant leaves.
     let mut i = Interest::new(128);
-    i.mark(10); // entity 10 visible
-    i.update(); // prev now carries bit 10
-    // the entity at slot 10 is removed (no prev clear — the source's law)
-    i.curr = vec![0; i.word_count]; // it is gone from curr...
-    i.update(); // ...so it reads EXITED (correct for the removal frame)
-    assert!(
-        bits_of(&i.exited).contains(&10),
-        "the removal surfaces as exited"
-    );
-    // the slot is REUSED by a new entity; the new entity is visible
     i.mark(10);
-    i.update(); // prev still carries bit 10 from two frames ago? No — the
-    // last update committed curr (0) into prev, so the reuse reads ENTERED.
-    // THE TRUE HAZARD SHAPE: the reuse WITHOUT an intervening empty frame —
-    // the removed entity's prev bit survives when the observer's update
-    // does not run between removal and reuse
-    let mut j = Interest::new(128);
-    j.mark(10);
-    j.update(); // prev: bit 10
-    // the entity is removed AND the slot reused immediately; the new
-    // occupant is visible; the observer's next update runs
-    j.curr = vec![0; j.word_count];
-    j.mark(10); // the new occupant
-    j.update();
+    i.update(); // prev: bit 10 (the old occupant)
+    i.remove_entity_no_clear(10); // removed: prev untouched (the source's law)
+    i.mark(10); // the slot REUSED by a new occupant, visible immediately
+    i.update();
+    let stayed = bits_of(&i.stayed);
+    let entered = bits_of(&i.entered);
     assert!(
-        bits_of(&j.stayed).contains(&10),
-        "the reused slot reads STAYED — the new occupant inherits the old occupant's prev bit (the hazard)"
+        stayed.contains(&10),
+        "the new occupant REPORTS as stayed (the stale prev bit)"
+    );
+    assert!(
+        !entered.contains(&10),
+        "the new occupant's entered NEVER fires — the spawn is missed"
+    );
+    // the non-self-healing half: while the occupant stays visible, every
+    // further update keeps reporting stayed (never entered)
+    for _ in 0..3 {
+        i.curr.iter_mut().for_each(|w| *w = 0);
+        i.mark(10);
+        i.update();
+    }
+    assert!(
+        bits_of(&i.stayed).contains(&10) && !bits_of(&i.entered).contains(&10),
+        "the missed-spawn state persists while the occupant stays visible"
     );
 }
 
@@ -381,33 +418,37 @@ fn f630_c2_oracle_mapping_is_the_consumers_job() {
 }
 
 #[test]
-fn f630_c2_zero_alloc_per_frame() {
-    // the modeled shape allocates NOTHING per frame: the vectors are
-    // pre-allocated at construction and reused in place — the pointers
-    // captured before the loop are the SAME allocations after it
+fn f630_c2_shared_scratch_consumed_before_next_observer() {
+    // the memory shape (r1): only prev is per observer — curr/entered/stayed/
+    // exited are SHARED SCRATCH, so the view must be consumed before the next
+    // observer's update overwrites it. The arm pins: observer B's update
+    // clobbers the scratch observer A is reading.
     let mut i = Interest::new(64);
-    let (c_ptr, e_ptr, s_ptr, x_ptr, p_ptr) = (
-        i.curr.as_ptr(),
-        i.entered.as_ptr(),
-        i.stayed.as_ptr(),
-        i.exited.as_ptr(),
-        i.prev.as_ptr(),
+    i.mark(5);
+    i.update(); // observer A: the view now holds entered = {5}
+    let a_entered = bits_of(&i.entered); // consumed BEFORE B's update
+    assert_eq!(a_entered, vec![5]);
+    // observer B (modeled as the same scratch, a different visible set)
+    i.curr.iter_mut().for_each(|w| *w = 0);
+    i.mark(9);
+    i.update(); // B's update overwrites the shared scratch
+    let after_b = bits_of(&i.entered);
+    assert_eq!(
+        after_b,
+        vec![9],
+        "B's update clobbered A's scratch — consume first"
     );
-    for _ in 0..100 {
+    // the zero-alloc half: the buffers are the same allocations across frames
+    let ptrs = (i.curr.as_ptr(), i.entered.as_ptr(), i.prev.as_ptr());
+    for _ in 0..50 {
         i.curr.iter_mut().for_each(|w| *w = 0);
         i.mark(5);
         i.update();
     }
     assert_eq!(
-        (c_ptr, e_ptr, s_ptr, x_ptr, p_ptr),
-        (
-            i.curr.as_ptr(),
-            i.entered.as_ptr(),
-            i.stayed.as_ptr(),
-            i.exited.as_ptr(),
-            i.prev.as_ptr()
-        ),
-        "no reallocation across 100 frames — the buffers are the same allocations"
+        ptrs,
+        (i.curr.as_ptr(), i.entered.as_ptr(), i.prev.as_ptr()),
+        "no reallocation across 50 frames"
     );
 }
 
@@ -415,15 +456,18 @@ fn f630_c2_zero_alloc_per_frame() {
 // f630_c3 — the quantized-grid change gate
 // ─────────────────────────────────────────────────────────────
 
-/// the wire quantizer: f64 → u32 code on the [min, max] grid at `bits`
-/// width (None = not representable — out of range or non-finite)
+/// THE CALLED HELPER'S BODY, re-derived: `quantize_to_u32`
+/// (godot_multiplayer.rs:1232-1242) — non-finite refuses; OUT-OF-RANGE
+/// CLAMPS (the ratio clamps to [0,1]); the code = round(t * max_q).
 fn quantize(v: f64, min: f64, max: f64, bits: u32) -> Option<u32> {
-    if !v.is_finite() || v < min || v > max {
-        return None;
+    if !v.is_finite() {
+        return None; // the ONLY refusal (non-finite)
     }
-    let steps = (1u64 << bits) - 1;
-    let t = (v - min) / (max - min);
-    Some((t * steps as f64).round() as u32)
+    let max_q = (1u64 << bits) - 1;
+    let lo = min;
+    let hi = max.max(lo + 1e-6);
+    let t = ((v - lo) / (hi - lo)).clamp(0.0, 1.0); // out-of-range CLAMPS
+    Some((t * max_q as f64).round() as u32)
 }
 
 /// the gate: compare IN THE WIRE'S DOMAIN
@@ -435,17 +479,17 @@ fn gate_equal(quant: (f64, f64, u32), a: Option<f64>, b: Option<f64>) -> bool {
 
 #[test]
 fn f630_c3_grid_straddle_fires_despite_small_epsilon() {
-    // a delta INSIDE any sane f64 epsilon but straddling a quantize code
-    // boundary: the gate FIRES (the client would visibly move)
-    let q = (0.0_f64, 1.0_f64, 8_u32); // 255 steps: code width ~0.0039
+    // a delta INSIDE any sane f64 epsilon but straddling a quantize ROUNDING
+    // MIDPOINT: the gate FIRES (the client would visibly move)
+    let q = (0.0_f64, 1.0_f64, 8_u32); // 255 steps
     // the rounding midpoint between codes 100 and 101: t = 100.5/255
     let boundary = 100.5_f64 / 255.0;
-    let a = boundary - 1e-9; // inside any sane epsilon of b
+    let a = boundary - 1e-9;
     let b = boundary + 1e-9;
     assert!((a - b).abs() < 1e-6, "the pair is inside a tiny epsilon");
     assert!(
         !gate_equal(q, Some(a), Some(b)),
-        "the pair straddles a code boundary: the gate fires — the wire WILL move"
+        "the pair straddles a code midpoint: the gate fires — the wire WILL move"
     );
 }
 
@@ -455,7 +499,7 @@ fn f630_c3_bucket_holds_despite_large_epsilon() {
     // HOLDS (the decoder cannot distinguish the codes)
     let q = (0.0_f64, 1.0_f64, 8_u32);
     let a = 0.50_f64;
-    let b = 0.50_f64 + 0.002; // ~half a code width — outside a 1e-4 epsilon
+    let b = 0.50_f64 + 0.002; // ~half a code width — outside a 1e-3 epsilon
     assert!((a - b).abs() > 1e-3, "the pair is outside a 1e-3 epsilon");
     assert!(
         gate_equal(q, Some(a), Some(b)),
@@ -464,34 +508,49 @@ fn f630_c3_bucket_holds_despite_large_epsilon() {
 }
 
 #[test]
-fn f630_c3_both_refusing_reads_no_change() {
-    // BOTH sides non-finite (or out of range): .ok() → None on both —
-    // None == None is true: the gate reads NO-CHANGE (a garbage pair
-    // never spawns an update storm)
+fn f630_c3_saturation_out_of_range_clamps() {
+    // THE SATURATION LAW (r1): out-of-range values CLAMP to the end codes
+    // (the ratio clamps to [0,1]) — they do NOT refuse. 1.0 vs 5.0 on a
+    // [0,1] 8-bit grid: 255 == 255, no change. −5 vs 9: 0 vs 255, a change.
     let q = (0.0_f64, 1.0_f64, 8_u32);
-    assert!(
-        gate_equal(q, Some(f64::NAN), Some(f64::NAN)),
-        "two refusing sides read as no-change"
+    assert_eq!(quantize(1.0, q.0, q.1, q.2), Some(255));
+    assert_eq!(
+        quantize(5.0, q.0, q.1, q.2),
+        Some(255),
+        "5.0 clamps to the top code"
     );
     assert!(
-        gate_equal(q, Some(-5.0), Some(-9.0)),
-        "two out-of-range sides read as no-change"
+        gate_equal(q, Some(1.0), Some(5.0)),
+        "two clamped-to-top values: no change"
+    );
+    assert_eq!(
+        quantize(-5.0, q.0, q.1, q.2),
+        Some(0),
+        "−5 clamps to the bottom code"
+    );
+    assert_eq!(quantize(9.0, q.0, q.1, q.2), Some(255));
+    assert!(
+        !gate_equal(q, Some(-5.0), Some(9.0)),
+        "bottom-clamped vs top-clamped IS a change"
     );
 }
 
 #[test]
-fn f630_c3_one_refusing_side_is_a_change() {
-    // one side representable, the other not: the codes differ (Some vs
-    // None) — the gate reads a CHANGE
+fn f630_c3_both_refusing_reads_no_change() {
+    // BOTH sides non-finite: .ok() → None on both — None == None is true:
+    // the gate reads NO-CHANGE (a garbage pair never spawns an update storm)
     let q = (0.0_f64, 1.0_f64, 8_u32);
-    assert!(
-        !gate_equal(q, Some(0.5), Some(f64::NAN)),
-        "Some vs None is a change"
-    );
-    assert!(
-        !gate_equal(q, Some(0.5), Some(5.0)),
-        "in-range vs out-of-range is a change"
-    );
+    assert!(gate_equal(q, Some(f64::NAN), Some(f64::NAN)));
+    assert!(gate_equal(q, Some(f64::INFINITY), Some(f64::NEG_INFINITY)));
+}
+
+#[test]
+fn f630_c3_one_refusing_side_is_a_change() {
+    // one side non-finite (refuses), the other representable: the codes
+    // differ (None vs Some) — the gate reads a CHANGE
+    let q = (0.0_f64, 1.0_f64, 8_u32);
+    assert!(!gate_equal(q, Some(0.5), Some(f64::NAN)));
+    assert!(!gate_equal(q, Some(f64::NAN), Some(0.5)));
 }
 
 #[test]
@@ -499,14 +558,14 @@ fn f630_c3_per_axis_grids_gate_independently() {
     // the Vec3 form: each axis its own grid, the gate is per-axis ALL —
     // one axis straddling fires the whole property
     let qa = (0.0_f64, 1.0_f64, 4_u32); // 15 steps: code width ~0.0667
-    let qb = (0.0_f64, 100.0_f64, 4_u32); // a different axis grid: 25-wide buckets
+    let qb = (0.0_f64, 100.0_f64, 4_u32); // a different axis grid: ~6.67-wide buckets
     // axis 0 straddles its rounding midpoint (t = 8.5/15); axis 1 is static
     let boundary = 8.5_f64 / 15.0;
     let a2 = [boundary - 1e-6, 50.0];
     let b2 = [boundary + 1e-6, 50.0];
     let axis0_fired = !gate_equal(qa, Some(a2[0]), Some(b2[0]));
     let axis1_held = gate_equal(qb, Some(a2[1]), Some(b2[1]));
-    assert!(axis0_fired, "axis 0 straddles a code boundary: fires");
+    assert!(axis0_fired, "axis 0 straddles a code midpoint: fires");
     assert!(axis1_held, "axis 1 is static: holds");
     // the property's gate is per-axis ALL: one axis firing fires the property
     let property_fired =
@@ -515,10 +574,11 @@ fn f630_c3_per_axis_grids_gate_independently() {
         property_fired,
         "one axis straddling fires the whole property"
     );
-    // and a LARGE delta inside ITS bucket does NOT fire that axis
-    let held = gate_equal(qb, Some(50.0), Some(54.0)); // 4.0 inside one 25-wide bucket
+    // and a LARGE delta inside ITS bucket does NOT fire that axis (4.0 is
+    // inside one ~6.67-wide bucket; 50 sits off the tie)
+    let held = gate_equal(qb, Some(50.1), Some(54.0));
     assert!(
         held,
-        "the coarse axis's in-bucket delta holds - even at 4.0"
+        "the coarse axis's in-bucket delta holds — even at ~3.9"
     );
 }
