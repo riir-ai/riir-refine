@@ -9,7 +9,12 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 803 entries across 16 categories as of Batch 630 (Plan 635 T6 pool clause /
+//! 805 entries across 16 categories as of Batch 631 (Plan 635 T6 pool clause /
+//! Research 639 wave-2, `entries_222`): the staged pair — the gait spring's
+//! phase-budgeted substeps (`foreplay-fauna`) + the AVBD residual-shrink-
+//! gated penalty escalation (`foreplay-physics`), both NotBenchable-by-
+//! domain. Prior 803 entries across 16 categories as of Batch 630 (Plan 635
+//! T6 pool clause /
 //! Research 639 wave-2, `entries_221`): the foreplay-net io/netcode family
 //! seed - the baseline-delta codec, the bitset set-delta interest, the
 //! quantized change gate, all NotBenchable-by-domain. Prior 800 entries as
@@ -1391,6 +1396,7 @@ mod entries_219;
 mod entries_22;
 mod entries_220;
 mod entries_221;
+mod entries_222;
 mod entries_23;
 mod entries_24;
 mod entries_25;
@@ -1830,6 +1836,10 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     // foreplay-net io/netcode family seed - the baseline-delta codec,
     // the bitset set-delta interest, the quantized change gate.
     entries.extend(entries_221::entries());
+    // Batch 631 (Plan 635 T6 pool clause / Research 639 wave-2): the staged
+    // pair — the gait spring's phase-budgeted substeps + the AVBD
+    // residual-shrink-gated penalty escalation.
+    entries.extend(entries_222::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
