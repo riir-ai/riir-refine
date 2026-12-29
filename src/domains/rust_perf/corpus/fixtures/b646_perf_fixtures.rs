@@ -8,7 +8,7 @@
 //! r2 corrections (verdict `4b8ef0b6` round 2): the calibrated bound
 //! keeps q in log units and applies ONE exp() (the source's own test
 //! case pinned: window max 100 + fifty residuals of ln 1.5 → bound
-//! 150); a4 pins the release value (1210); the reserved room binds the
+//! 150); a4 pins the release value (1650); the reserved room binds the
 //! LOW-PRIORITY budget while local work waits (a charge that fits the
 //! capacity still waits when the reserve is held); plain failures are
 //! census-only (only successes + OOM enter the window); a zeroed-
@@ -91,10 +91,11 @@ impl Ledger {
         } else {
             let s = self.pooled_sigma(window);
             // The log-ratio warm-up. SIMPLIFICATION vs the source: t
-            // here is always the Normal 1.645 — the source carries a
-            // per-df Student-t table (least conservative when data is
-            // scarcest; at n=1 the source's df-4 t reads ~4.5×, the
-            // stand-in 1.645×·s); the disclosure is the exemplar's.
+            // here is always the Normal 1.645 — the EXEMPLAR is the
+            // weak side (the source carries a per-df Student-t table,
+            // MORE conservative when data is scarcest: at n=1 the
+            // source's df-4 t reads ~4.5× against this stand-in's
+            // 1.645×·s). The disclosure rides the exemplar.
             mean + NORMAL_QUANTILE * s * (1.0 + 1.0 / n as f64).sqrt() - log_max
         };
         let bound = (window_max as f64 * q.exp()).ceil() as u64;
@@ -195,7 +196,7 @@ impl Gate {
             return false;
         };
         let usable = if local_waiting {
-            capacity - reserved
+            capacity.saturating_sub(reserved)
         } else {
             capacity
         };
@@ -221,8 +222,10 @@ fn observed_exceedance(residuals: &[f64]) -> f64 {
     above as f64 / n as f64
 }
 
-/// A zeroed-quantile mutation of the bound — the r2 review ran this by
-/// hand; the standing arms must FAIL under it (the mutation check).
+/// A SEPARATE zeroed-quantile stand-in beside the shipped `bound()` —
+/// not a mutation of the shipped code itself; the arms' PINNED values
+/// (150 / 1650) are what detect any drift, this stand-in just
+/// demonstrates the collapsed shape the r2 review hand-ran.
 struct MutatedLedger(Ledger);
 
 impl MutatedLedger {
@@ -355,7 +358,7 @@ fn f646_a3_warmup_bound_shrinks_with_samples() {
 
 /// f646_a4 — the WARM-UP-CAP arm: first samples charge ≤ the previous
 /// rule's and never < the window max; the cap RELEASES to the
-/// CALIBRATED VALUE once the kind calibrates (pinned: 1210, not the
+/// CALIBRATED VALUE once the kind calibrates (pinned: 1650, not the
 /// floor); the zeroed-quantile mutation FAILS the release pin.
 #[test]
 fn f646_a4_warmup_cap_and_release() {

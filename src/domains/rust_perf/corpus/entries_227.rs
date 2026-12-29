@@ -111,9 +111,10 @@ impl AdmissionGate {
 // (c) below the residual floor (50 scores) the bound is the Student-t
 //     warm-up: `mean + t·s·sqrt(1 + 1/n) − log_max` where s is the
 //     pooled spread (prior df NU0 blended with the window's own
-//     variance) and t the prior-df quantile (the Normal beyond the
-//     table) — the bound SHRINKS toward the window max as samples
-//     arrive, it is never a constant multiple;
+//     variance) and t the spread quantile — THIS exemplar always uses
+//     the Normal 1.645 (the weak side; the source carries the per-df
+//     Student-t table) — the bound SHRINKS toward the window max as
+//     samples arrive, it is never a constant multiple;
 // (d) ONLY cleanly-admitted runs calibrate — "Failed, OOM and wrapper
 //     readings still contribute to safety counts and worst cases, but
 //     never to clean accuracy samples": a failed/wrapped run joins the
@@ -244,13 +245,19 @@ impl Ledger {
             .windows
             .entry(key.to_string())
             .or_insert_with(|| Window { peaks: Vec::new() });
-        if outcome == "oom_killed" && !wrapped {
-            // The OOM floor: the window rises, the calibration does not.
+        if outcome == "oom_killed" {
+            // The OOM floor: the window rises (the source appends the
+            // peak at its doubled-peak floor — the doubling left to the
+            // caller here), the calibration does not. A wrapped OOM
+            // keeps its window floor the same way (the source keeps
+            // wrapped OOM peaks in its windows too).
             w.peaks.push(peak);
             return;
         }
-        if outcome != "success" || wrapped {
-            return; // a plain failure or a wrapper run: census only
+        if wrapped || outcome != "success" {
+            // A wrapper run or a plain failure: census only, no
+            // window write, no calibration.
+            return;
         }
         self.census_clean += 1;
         w.peaks.push(peak);
@@ -314,7 +321,7 @@ impl Gate {
         };
         // While local normal work waits, the reserved room binds the
         // low-priority budget: the request must fit WITHOUT it.
-        let usable = if local_waiting { capacity - reserved } else { capacity };
+        let usable = if local_waiting { capacity.saturating_sub(reserved) } else { capacity };
         if charge + in_use <= usable {
             return true;
         }
