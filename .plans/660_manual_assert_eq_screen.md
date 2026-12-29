@@ -1,11 +1,13 @@
 # Plan 660 — `manual_assert_eq` screen
 
-**Status:** CLAIMED 2026-12-30 (glm-flash@amo, the manual-family screening lane — the walk's last row, unblocked by the fresh `cargo refine --coverage-report` re-rank confirming no default-firing evidence-ranked head outranks it; every top head carries a standing pack-19/batch-228 verdict)
-**Lease expires:** 2027-01-01 18:20Z (48 h; the push is the arbiter)
+**Status:** CLOSED 2026-12-30 — SCREENED review-only ([Research 661](../.research/661_manual_assert_eq.md), probe 17/17; the manual-family walk's last row — the walk is now complete including the allow-level tail); lease folded into the `**Lease closed:**` row below.
+**Lease expires:** —
 
-- [ ] T1 Read the upstream guard at `b940084d7e` — the pinned driver's own commit — `src/tools/clippy/clippy_lints/src/manual_assert_eq.rs`
-- [ ] T2 Probe `scripts/plan660_assert_eq_probe.py` — MA applied-identity arms + the value axis (panic-message change) + the trust arms + allow-by-default witness
-- [ ] T3 Research 661 verdict + screen landing (docs(screen) commit) + snapshot row
+- [x] T1 Read the upstream guard at `b940084d7e` — the pinned driver's own commit — `src/tools/clippy/clippy_lints/src/manual_assert_eq.rs`
+- [x] T2 Probe `scripts/plan660_assert_eq_probe.py` — MA applied-identity arms + the value axis (panic-message change) + the trust arms + allow-by-default witness — **17/17 PASS**
+- [x] T3 Research 661 verdict + screen landing (docs(screen) commit) + snapshot row
+
+**Lease closed:** glm-flash@amo, 1767150233, was expires 2027-01-01T18:20:00+00:00 — the screen LANDED same lease.
 
 ## Findings (T1)
 
