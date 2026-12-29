@@ -1,6 +1,7 @@
 # 650 — Batch 646: ravine split batch (kernel_opt + shader_perf + rust_perf)
 
 **Status:** OPEN — verdict recorded, mining not started
+**Claimed:** zed-amo-i650@amo, 1798586582, expires 2026-12-31T23:23:02Z
 
 Verdict: YES B− (research note `.research/653_ravine_procedural_webgpu_verdict.md`, gate session `688e9629-6efd-4702-8caf-f32a46160d4f` — REVISE r1 folded in full; conditional bar: fewer than 3 surviving rules ⇒ faces-only batch).
 
