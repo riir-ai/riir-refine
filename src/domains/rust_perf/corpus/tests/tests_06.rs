@@ -9578,7 +9578,7 @@ fn batch632_rules_present_and_parse() {
     );
     assert!(
         notes.contains("lower-bound-precheck-understates-never-fabricates"),
-        "the entries_90 governor must be cited"
+        "the entries_88:295 governor must be cited"
     );
     assert!(
         n2.fixed_code.contains("cost >= best_cost"),

@@ -205,7 +205,7 @@ fn f632_c1_incremental_form_destroys_the_profile_shape() {
     let fixed_support = dz2.iter().filter(|&&v| v > 1e-6).count();
     assert_eq!(naive_support, 1, "one giant deposit cell");
     assert_eq!(fixed_support, 3, "the profile spreads across all deposits");
-    // NAIVE-B (relabeled per the verdict 44a50d4c-r1's B3: it is NOT a
+    // NAIVE-B (relabeled per the verdict fbaba251-r1's B3: it is NOT a
     // conservation defect — its scale comes from the INPUT arrays, not
     // a mutated field, and its output is bit-identical to the fix on a
     // mixed profile; its only cost is the extra whole-field write
@@ -222,7 +222,7 @@ fn f632_c1_incremental_form_destroys_the_profile_shape() {
 
 #[test]
 fn f632_c1_f32_fold_drifts_f64_holds() {
-    // the precision half (the verdict 44a50d4c-r1's measured cell): the
+    // the precision half (the verdict fbaba251-r1's measured cell): the
     // SAME profile folded in f32 vs f64 — the f32 accumulation error is
     // real and MEASURED here (the reviewer measured 4.3e-5 relative at
     // this shape), while the f64 fold stays exact to accumulation
@@ -282,7 +282,7 @@ impl Wicking {
         let sigma2 = 2.0 * diff_h * self.wick_t / (texel * texel);
         let r = ((0.25 + sigma2).sqrt() - 0.5).floor() as usize;
         if r >= 1 {
-            // the PIN's own scope (the verdict 44a50d4c-r1's B1): the
+            // the PIN's own scope (the verdict fbaba251-r1's B1): the
             // guard wraps ONLY the blur — the ledger's spend sits
             // outside it (dry time is spent even when there is nothing
             // to diffuse)
@@ -429,7 +429,7 @@ fn f632_c2_round_clamp_hides_theft() {
 
 #[test]
 fn f632_c2_empty_field_guard_pin_scope() {
-    // the PIN's own scope (the verdict 44a50d4c-r1's B1): the guard
+    // the PIN's own scope (the verdict fbaba251-r1's B1): the guard
     // wraps ONLY the blur — the ledger's spend sits outside it, so an
     // identically-zero field skips the blur but STILL SPENDS the bank
     // (diffusion is still happening, there is just nothing to diffuse).
@@ -712,7 +712,7 @@ fn f632_c9_gap_flag_disagreement_blends() {
 
 #[test]
 fn f632_c9_pin_dark_row_sentinel() {
-    // THE PIN'S OWN DARK-ROW SENTINEL (the verdict 44a50d4c-r1's B4
+    // THE PIN'S OWN DARK-ROW SENTINEL (the verdict fbaba251-r1's B4
     // disclosure demand, now cell-pinned): the source's UNLIT rows store
     // [1e3, -1e3, 1e3, -1e3] — with it, the NAIVE blend of a lit 6–20
     // day against the dark row stays DARK until w ≈ 0.992 (the blend
@@ -726,7 +726,9 @@ fn f632_c9_pin_dark_row_sentinel() {
         let rb = [0usize, 1, 2, 3].map(|k| dark[k] + (summer[k] - dark[k]) * w);
         eval_row(rb, h)
     };
-    let gated_at = |w: f32| eval_row(dark, h) * (1.0 - w) + eval_row(summer, h) * w;
+    // drive the SHIPPED gate (the optional reviewer item: the inline
+    // blend cannot catch a broken lookup_gated — the real fn can)
+    let gated_at = |w: f32| lookup_gated(dark, summer, w, h);
     assert_eq!(
         naive_at(0.99),
         0.0,
@@ -759,7 +761,7 @@ fn f632_c9_both_unlit_arm() {
 
 /// the FIXED search — abandon at the incumbent (retopo.rs:988-1003
 /// shape + the break; the REVERSAL kept — the rev loop is part of the
-/// pin's search space, the verdict 44a50d4c-r1's B5).
+/// pin's search space, the verdict fbaba251-r1's B5).
 fn align_rings(pa: &[f32], pb: &[f32], n: usize) -> (f32, usize) {
     // cyclic alignment: cost(shift) = Σ (pa[i] - cand[(i+shift)%n])²
     // over BOTH directions (rev in [false, true])
@@ -823,7 +825,7 @@ fn align_rings_full(pa: &[f32], pb: &[f32], n: usize) -> (f32, usize, usize) {
 
 #[test]
 fn f632_n2_reversed_ring_wins_and_is_found() {
-    // the reversal is part of the search space (the verdict 44a50d4c-r1
+    // the reversal is part of the search space (the verdict fbaba251-r1
     // B5 witness): pb = reverse(pa) puts cost 0 ONLY in the rev arm — a
     // search without the rev loop misses the winner entirely.
     let n = 16usize;
