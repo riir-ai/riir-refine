@@ -77,7 +77,7 @@ MapSynth R5 (quantile-init k-means, fit.rs:75-77) · MapSynth R6 (fit-vs-paint h
 
 | candidate | anchor | status after wave-2 |
 |---|---|---|
-| C1 baseline-delta with cross-cell residual prediction (RENAMED; "temporal inertia" stricken — prev_deltas = previous CELL in-frame) | causal_delta_sync.rs:743-876, :1061-1071 | POOL, B− benchable-shaped; cell axis = coherent vs shuffled deltas; first io/netcode family member |
+| C1 baseline-delta with cross-cell residual prediction (RENAMED; "temporal inertia" stricken — prev_deltas = previous CELL in-frame) | causal_delta_sync.rs:743-876, :1008-1020 (the width ladder) | POOL, B− benchable-shaped; cell axis = coherent vs shuffled deltas; first io/netcode family member |
 | C2 bitset set-delta interest | relay.rs:685-975 | POOL, suggestion-only, **NO CONSUMER IDENTIFIED** (aoi_fanout_curator = due-table delivery gate, NOT a consumer); hazards: NodeId-vs-raw-index oracle mismatch, remove_entity leaves stale prev_bits (freed-reused index reads "stayed") — fixture needs the slot-reuse arm |
 | C3 quantized-domain change gating | godot_multiplayer.rs:1323-1347 | POOL, C+ suggestion (verified) |
 | C4 ghost-mirror + authority-epoch handoff | shard_handoff.rs:379-517 | LANE INTEL (topology superseded by golden rules R0/R13) |

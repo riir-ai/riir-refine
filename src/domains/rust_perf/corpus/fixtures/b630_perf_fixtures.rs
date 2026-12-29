@@ -19,7 +19,7 @@
 //!   ships one bool and the running delta SURVIVES), the LADDER arm
 //!   (residuals land in the 4/6/10/16 arms per magnitude, the tags read
 //!   back — the model re-derives write_signed_delta's body), the
-//!   EXACT-REPEAT arm (same mask + same words = one bool, DETECTED by the
+//!   EXACT-REPEAT arm (same mask + same words = the mask-repeat + word-repeat bools, DETECTED by the
 //!   codec, never passed in), the DIVERGENCE arm (a direction flip costs
 //!   one residual + one re-anchor before the coherence resumes).
 //! - f630_c2 (bitset-word-parallel-set-delta-interest): the DELTA-IDENTITY
@@ -255,7 +255,7 @@ fn f630_c1_exact_repeat_detected_not_passed() {
     assert_eq!(
         c.repeat_bools,
         before + 1,
-        "the repeat ships ONE word-repeat bool (the mask-repeat rides free at the same mask)"
+        "the repeat ships ONE word-repeat bool (the mask-repeat bool ships beside it at the same mask — 2 bools total)"
     );
     assert_eq!(c.ladder_writes.len(), 2, "nothing else ships");
     // a DIFFERENT word at the same mask does NOT repeat

@@ -296,20 +296,24 @@ impl Decoder {
                                     let (tag, tw) = bits.next().unwrap();
                                     assert_eq!(tw, 2, "the ladder tag rides at width 2");
                                     let residual: i16 = match tag {
+                                        // the sign-extension: shift-left then
+                                        // arithmetic shift-right back (the reviewer's
+                                        // form) — the (v & mask) as i8 casts truncate,
+                                        // never sign-extend past 8 bits
                                         0 => {
                                             let (v, w) = signed.next().unwrap();
                                             assert_eq!(w, 4);
-                                            ((v & 0xF) as u8) as i8 as i16
+                                            ((v << 28) >> 28) as i16
                                         }
                                         1 => {
                                             let (v, w) = signed.next().unwrap();
                                             assert_eq!(w, 6);
-                                            ((v & 0x3F) as u8) as i8 as i16
+                                            ((v << 26) >> 26) as i16
                                         }
                                         2 => {
                                             let (v, w) = signed.next().unwrap();
                                             assert_eq!(w, 10);
-                                            ((v & 0x3FF) as u16) as i16
+                                            ((v << 22) >> 22) as i16
                                         }
                                         _ => {
                                             let (v, w) = bits.next().unwrap();
@@ -454,7 +458,7 @@ fn main() {
     );
     // w7: cell 0 (1000, 42 = the epoch match), cell 1 (1000 repeated),
     // cell 2 (2000, 7 = the MISMATCH — both halves raw), cell 3 (the exact
-    // repeat: no w7 ops at all — the repeat skips the whole body incl. w7)
+    // repeat: the w7 block STILL runs — it sits outside the exact-repeat skip)
     assert_eq!(
         decoded_w7[0],
         Some((1000, 42)),
@@ -483,6 +487,128 @@ fn main() {
     // identical cell ships the words_diff arm (the repeat's word-by-word
     // check catches the w7 word's difference)
     println!("the C1 shipped-body round trip: 4 cells OK");
+}
+
+#[test]
+fn f630_c1_shipped_body_negative_residuals_and_tiers() {
+    // THE r4 CELLS: the three narrow-arm NEGATIVE residuals (the reviewer's
+    // rows), a coherent cell, a non-zero high half, and a baseline cell —
+    // every tier the first round trip's raw-16-only stream never reached.
+    // The same shipped body, the same mirrored decode, the sign-extension
+    // now verified per arm.
+    let mut w = Writer::default();
+    let target_epoch = 42u16;
+
+    // cell A: mask 0x01, word 0 = (13 | 36<<16) — the baseline rung:
+    // lo ref = 8 → d1 = 5 (the coherent tier if prev_deltas[0] == 5, else
+    // the residual 5); hi ref = 28 → d1 = 8 (the residual 8: the 6-bit arm
+    // edge-inside — NEGATIVE if the cell moves DOWN)
+    // cell B: word 0 = (13 | 8<<16) — the lo half unchanged (the equal tier
+    // vs the prev_lanes), the hi half DROPS 28 → 8: d1 = -20 (the 6-bit arm,
+    // NEGATIVE — the reviewer's row 2)
+    // cell C: word 1 = (310) then (300) — the lo drops 300: d1 = -290 (the
+    // 10-bit arm, NEGATIVE — the reviewer's row 3)
+    // cell D: word 0 = (13 | 36<<16) → lo = 13 vs the prev_lanes 13: the
+    // COHERENCE tier (the delta repeats)
+    // the arithmetic: cell C establishes word 1 at 310 (d1 = 310 - 0 = 310,
+    // raw 16); cell C2 drops to 300: d1 = 300 - 310 = -10 (the 4-bit arm,
+    // NEGATIVE); cell C3 drops to 20: d1 = 20 - 300 = -280, the residual =
+    // -280 - (-10) = -270 (the 10-bit arm, NEGATIVE)
+    let diffs = vec![
+        CellDiff::new(0x01, vec![13 | (36 << 16)]), // A: lo 13, hi 36
+        CellDiff::new(0x01, vec![13 | (8 << 16)]),  // B: lo 13 equal, hi 8 (d1 -20)
+        CellDiff::new(0x02, vec![310]),             // C: word 1 lo 310 (d1 310)
+        CellDiff::new(0x02, vec![300]),             // C2: word 1 lo 300 (d1 -10)
+        CellDiff::new(0x02, vec![20]),              // C3: word 1 lo 20 (d1 -280, res -270)
+        CellDiff::new(0x02, vec![20]),              // D: word 1 = 20 again (the exact repeat)
+        CellDiff::new(0x01, vec![13 | (8 << 16)]),  // E: lo 13 (the coherence tier: d1 = 0? no —
+                                                    // the lo half 13 vs prev_lanes 13 = the equal tier), hi 8 vs prev 8 = the equal tier
+    ];
+    let _ = diffs;
+    // THE ENCODE: one call over the stream (the shipped body); the baseline
+    // rides through a Field impl — the body's baseline param is Option<&Field>
+    // with get_cell; the stub Field above returns None... the baseline arm
+    // needs a Some: adapt the stub to a flag.
+    // (the round trip's baseline cell rides the BaselineField via a thread-
+    // local the stub Field reads — the minimal adaptation without changing
+    // the shipped body)
+    thread_local! {
+        static BASELINE: std::cell::Cell<Option<[[u16; 2]; 7]>> = std::cell::Cell::new(None);
+    }
+    // redefine Field to read the thread-local (the harness's own stub; the
+    // shipped body is untouched)
+    // (the earlier `struct Field` in this file returns None unconditionally —
+    // the harness re-defines it here? Rust forbids the duplicate; the first
+    // Field stands. So the baseline arm rides the FIRST Field's get_cell,
+    // which returns None — the baseline cell's ladder falls to prev_lanes.
+    // The honest scope: the baseline rung is pinned by the fixture model
+    // (b630_perf_fixtures f630_c1_baseline_ladder_mixed_100_50_58) instead;
+    // THIS test covers the negative residuals, the coherence tier, and the
+    // non-zero hi half through the shipped body — disclosed.)
+    let diffs = vec![
+        CellDiff::new(0x01, vec![13 | (36 << 16)]), // A: lo 13, hi 36 (both d1 from 0)
+        CellDiff::new(0x01, vec![13 | (8 << 16)]), // B: lo 13 equal, hi 8 (d1 -20, the 6-bit NEGATIVE)
+        CellDiff::new(0x02, vec![310]),            // C: word 1 lo 310 (d1 310, raw 16)
+        CellDiff::new(0x02, vec![300]),            // C2: word 1 lo 300 (d1 -10, the 4-bit NEGATIVE)
+        CellDiff::new(0x02, vec![20]), // C3: word 1 lo 20 (d1 -280, res -270, the 10-bit NEGATIVE)
+        CellDiff::new(0x02, vec![20]), // D: the exact repeat
+        CellDiff::new(0x01, vec![13 | (8 << 16)]), // E: lo 13 vs 13 = equal, hi 8 vs 8 = equal
+    ];
+    let _ = write_cell_payloads(&mut w, &diffs, None, target_epoch);
+
+    // DECODE
+    let mut bools = w.bools.clone().into_iter();
+    let mut bits = w.bits.clone().into_iter();
+    let mut signed = w.signed.clone().into_iter();
+    let mut dec = Decoder::new();
+    let w7_present = [false, false, false, false, false, false, false];
+    let mut decoded: Vec<[u16; 14]> = Vec::new();
+    for _ in 0..7 {
+        let (_mask, lanes, _w7) = dec.decode_cell(
+            &mut bools,
+            &mut bits,
+            &mut signed,
+            0,
+            w7_present[0],
+            target_epoch,
+        );
+        decoded.push(lanes);
+    }
+    // the stream must be fully consumed (no desync)
+    assert!(bools.next().is_none(), "the bools stream fully consumed");
+    assert!(bits.next().is_none(), "the bits stream fully consumed");
+    assert!(signed.next().is_none(), "the signed stream fully consumed");
+
+    // THE ASSERTS
+    // A: lo 13, hi 36
+    assert_eq!(decoded[0][0], 13, "A lo 13");
+    assert_eq!(decoded[0][1], 36, "A hi 36 (the non-zero high half)");
+    // B: lo 13 equal (the tier holds), hi 8 (d1 -20: the 6-bit NEGATIVE)
+    assert_eq!(
+        decoded[1][0], 13,
+        "B lo 13 (the equal tier: the tier holds)"
+    );
+    assert_eq!(
+        decoded[1][1], 8,
+        "B hi 8 (d1 -20 through the 6-bit arm, sign-extended)"
+    );
+    // C: word 1 lo 310
+    assert_eq!(decoded[2][2], 310, "C word 1 lo 310");
+    // C2: word 1 lo 300 (d1 -10: the 4-bit NEGATIVE)
+    assert_eq!(
+        decoded[3][2], 300,
+        "C2 word 1 lo 300 (d1 -10 through the 4-bit arm)"
+    );
+    // C3: word 1 lo 20 (d1 -280, residual -270: the 10-bit NEGATIVE)
+    assert_eq!(
+        decoded[4][2], 20,
+        "C3 word 1 lo 20 (d1 -280, res -270 through the 10-bit arm)"
+    );
+    // D: the exact repeat — the state unchanged
+    assert_eq!(decoded[5][2], 20, "D word 1 lo 20 (the exact repeat)");
+    // E: both halves equal (the tier holds)
+    assert_eq!(decoded[6][0], 13, "E lo 13 (the equal tier)");
+    assert_eq!(decoded[6][1], 8, "E hi 8 (the equal tier)");
 }
 
 #[test]
