@@ -9,7 +9,7 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 816 entries across 16 categories as of Batch 645 (Plan 645 / Research 647,
+//! 816 entries across 16 categories as of Batch 645 (Plan 645 / Research 648,
 //! `entries_226`): the Neuron.ttf transcription — `swar-guard-digit-lane-
 //! packed-signed-dot` (arithmetic, the batch lead) + `lookup-row-
 //! reachability-proof-before-omission` (complexity), both suggestion-tier

@@ -1,5 +1,5 @@
 //! Batch 645 `rust_perf` fixture preflight — the Neuron.ttf transcription
-//! (Plan 645 / Research 647). Source: github.com/M4cs/Neuron.ttf @
+//! (Plan 645 / Research 648). Source: github.com/M4cs/Neuron.ttf @
 //! `9c62539005715d89318de704e0ead87c6b5a9ad0` (UNLICENSED — decision-content
 //! transcription, ORIGINAL Rust models, the source is never pasted).
 //! Mechanism read at the pin: `diffusion/engine/parts.mjs` `lower()` +
