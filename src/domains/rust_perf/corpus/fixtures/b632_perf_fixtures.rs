@@ -15,12 +15,12 @@
 //! - f632_c1_*: the capture-fold-normalize-commit order, the conserved
 //!   identity on a mixed cut/deposit profile (sum-zero in f64), the
 //!   zero-deposit guard (scale 0, no division), the compaction-weighted
-//!   displaced half (only the non-compacted share displaces), both naive
-//!   arms' non-closing balances (the incremental form depends on
-//!   iteration order; the two-sweep form re-measures a mutated field),
-//!   and the f64 fold's precision band (an f32 fold drifts into the
-//!   scale's rounding on a 4096-cell profile, the f64 fold stays exact
-//!   to the store's rounding).
+//!   displaced half (only the non-compacted share displaces), the
+//!   naive-A spike-shape defect (naive B is bit-identical to the fix —
+//!   the verdict r1's B3 relabel: same balance, an extra write sweep),
+//!   and the f64 fold's precision band (the f32 fold's MEASURED drift
+//!   asserted — the reviewer's 4.3e-5 cell — the f64 fold exact to
+//!   accumulation rounding).
 //! - f632_c2_*: the variance identities (one box pass r(r+1)/3, three
 //!   passes r(r+1), diffusion 2Dt — the corrected form, the analyst's
 //!   3·r(r+1) retracted), the inverse map r* = sqrt(v+0.25)−0.5, the
@@ -203,52 +203,58 @@ fn f632_c1_incremental_form_destroys_the_profile_shape() {
     let fixed_support = dz2.iter().filter(|&&v| v > 1e-6).count();
     assert_eq!(naive_support, 1, "one giant deposit cell");
     assert_eq!(fixed_support, 3, "the profile spreads across all deposits");
-    // NAIVE-B: two sweeps over a mutated field — the balance itself is
-    // order-clean here, but the DEPOSIT scale used the f32-converted
-    // totals through a second pass; the real defect at scale is the f32
-    // fold, covered next.
+    // NAIVE-B (relabeled per the verdict 44a50d4c-r1's B3: it is NOT a
+    // conservation defect — its scale comes from the INPUT arrays, not
+    // a mutated field, and its output is bit-identical to the fix on a
+    // mixed profile; its only cost is the extra whole-field write
+    // sweep). Assert that honesty: identical output.
     let mut dz3 = vec![0.0f32; 16];
     commit_two_sweep(&mut dz3, &cells);
-    let total3: f64 = dz3.iter().map(|&v| v as f64).sum();
-    assert!(
-        total3.abs() < 1e-4,
-        "two-sweep closes at small n ({total3})"
+    let mut dz4 = vec![0.0f32; 16];
+    commit_profile(&mut dz4, &cells);
+    assert_eq!(
+        dz3, dz4,
+        "naive B is bit-identical to the fix (not a defect)"
     );
 }
 
 #[test]
 fn f632_c1_f32_fold_drifts_f64_holds() {
-    // the precision half: a 4096-cell profile of equal cuts. An f32
-    // accumulator of 4096 identical -0.25 additions reads -1024.0 in
-    // exact arithmetic; the drift shows when the values are NOT
-    // identical — here we use the exact-identity direction: the f64 fold
-    // of the same profile the f32 fold rounds differently when the
-    // per-cell values carry sub-ulp spread. Simpler honest pin: 4096
-    // cells each -0.0001 in f32 sum exactly only in f64.
+    // the precision half (the verdict 44a50d4c-r1's measured cell): the
+    // SAME profile folded in f32 vs f64 — the f32 accumulation error is
+    // real and MEASURED here (the reviewer measured 4.3e-5 relative at
+    // this shape), while the f64 fold stays exact to accumulation
+    // rounding. The per-cell values are NON-IDENTICAL (sub-ulp spread
+    // via the i%8 deposit pattern) so the f32 fold actually rounds.
     let cells: Vec<(usize, f32, f32)> = (0..4096)
         .map(|i| (i % 100, -1e-4f32, if i % 8 == 0 { 5e-5 } else { 0.0 }))
         .collect();
-    // the f32 fold of the cut column:
+    // the f32 fold of the cut column (sequential, the naive form):
     let f32_cut: f32 = cells.iter().map(|c| c.1).sum();
     // the f64 fold, narrowed:
     let f64_cut: f64 = cells.iter().map(|c| c.1 as f64).sum();
     // the honest exact reference is the f32 REPRESENTATION of -1e-4
-    // (an f32 literal is not the decimal exactly — the reference is the
-    // f32 value widened, which is what the f64 fold sums):
+    // widened (what the f64 fold sums):
     let exact_cut: f64 = (-1e-4f32) as f64 * 4096.0;
-    // the f32 fold's relative error vs exact:
     let err32 = ((f32_cut as f64 - exact_cut) / exact_cut).abs();
     let err64 = ((f64_cut - exact_cut) / exact_cut).abs();
     assert!(
         err64 < 1e-9,
         "the f64 fold must be exact to accumulation rounding ({err64})"
     );
-    // NOTE (honest disclosure): -1e-4 x 4096 IS exactly representable in
-    // f32 accumulation (each partial is a clean power-of-2-scaled value),
-    // so this arm pins the f64 exactness direction, NOT a measured f32
-    // failure. The f32 drift claim in the rule notes is the ORDER-OF-
-    // MAGNITUDE argument (2^32 precision headroom), not this cell.
-    let _ = err32; // recorded, not asserted — see the note
+    // THE MEASURED DRIFT ASSERTED (the verdict r1's correction — the
+    // first draft recorded it and never asserted it): the f32 fold's
+    // relative error is real at this shape; the band below catches the
+    // class (an f64 fold reads ~1e-16) while tolerating platform
+    // variance.
+    assert!(
+        err32 > 1e-7,
+        "the f32 fold's drift must be measurable ({err32})"
+    );
+    assert!(
+        err32 < 1e-3,
+        "the drift is bounded, not a blow-up ({err32})"
+    );
 }
 
 // ───── C2 model: the banked-time accumulator, derived from the body ─────
@@ -273,14 +279,16 @@ impl Wicking {
         let sigma2 = 2.0 * diff_h * self.wick_t / (texel * texel);
         let r = ((0.25 + sigma2).sqrt() - 0.5).floor() as usize;
         if r >= 1 {
-            // the empty-field guard: an identity blur is skipped, the
-            // bank is NOT spent
+            // the PIN's own scope (the verdict 44a50d4c-r1's B1): the
+            // guard wraps ONLY the blur — the ledger's spend sits
+            // outside it (dry time is spent even when there is nothing
+            // to diffuse)
             if moist.iter().any(|&m| m > 0.0) {
                 blur(r);
-                let used = (r * (r + 1)) as f32 * texel * texel / (2.0 * diff_h.max(1e-12));
-                self.wick_t -= used;
                 self.blurs_fired += 1;
             }
+            let used = (r * (r + 1)) as f32 * texel * texel / (2.0 * diff_h.max(1e-12));
+            self.wick_t -= used;
         }
     }
 }
@@ -417,21 +425,56 @@ fn f632_c2_round_clamp_hides_theft() {
 }
 
 #[test]
-fn f632_c2_empty_field_guard() {
-    // an identically-zero field: the blur is the identity, the bank
-    // must NOT be spent.
+fn f632_c2_empty_field_guard_pin_scope() {
+    // the PIN's own scope (the verdict 44a50d4c-r1's B1): the guard
+    // wraps ONLY the blur — the ledger's spend sits outside it, so an
+    // identically-zero field skips the blur but STILL SPENDS the bank
+    // (diffusion is still happening, there is just nothing to diffuse).
+    // The first draft's fixture asserted the wrong direction (bank NOT
+    // spent) and its shipped code moved the spend inside the guard —
+    // which banks a 100 s dry stretch and then fires a radius-19 blur
+    // on the first wet tick.
     let diff_h = 2.0f32;
     let texel = 1.0f32;
     let mut w = Wicking {
-        wick_t: 10.0, // over the 1-unit threshold already
+        wick_t: 0.0,
         blurs_fired: 0,
     };
     let empty = vec![0.0f32; 16];
-    w.tick(1.0, diff_h, texel, &empty, &mut |_| {
-        panic!("no blur on an empty field")
-    });
-    assert!((w.wick_t - 11.0).abs() < 1e-6, "the bank keeps accruing");
+    for _ in 0..100 {
+        w.tick(1.0, diff_h, texel, &empty, &mut |_| {
+            panic!("no blur on an empty field")
+        });
+    }
+    // 100 s of dry time fully spent (the bank holds only the fractional
+    // remainder), zero blurs fired
+    assert!(
+        w.wick_t < 1.0,
+        "dry time must be spent, not banked: {}",
+        w.wick_t
+    );
     assert_eq!(w.blurs_fired, 0);
+}
+
+#[test]
+fn f632_c2_dry_then_wet_no_giant_burst() {
+    // the dry-then-wet cell (the verdict r1's B1): after the dry
+    // stretch the first wet tick fires a NORMAL radius, never a giant
+    // one — the spend-inside-the-guard form would fire radius 19 here.
+    let diff_h = 2.0f32;
+    let texel = 1.0f32;
+    let mut w = Wicking {
+        wick_t: 0.0,
+        blurs_fired: 0,
+    };
+    let empty = vec![0.0f32; 16];
+    for _ in 0..100 {
+        w.tick(1.0, diff_h, texel, &empty, &mut |_| unreachable!());
+    }
+    let wet = vec![0.5f32; 16];
+    let mut max_r = 0usize;
+    w.tick(1.0, diff_h, texel, &wet, &mut |r| max_r = r.max(max_r));
+    assert!(max_r <= 3, "no giant blur after a dry stretch: r={max_r}");
 }
 
 #[test]
@@ -821,12 +864,12 @@ fn f632_n2_abandon_cuts_terms_on_misalignment() {
 
 #[test]
 fn f632_n2_all_tie_worst_case_never_slower() {
-    // the degenerate posture: every candidate identical (all ties) — the
-    // abandon pays at most the full search's terms (strict-greater
-    // comparison keeps evaluating; the break needs cost >= best and a
-    // tie candidate's partials reach best only at the last term).
-    let pa: Vec<f32> = (0..16).map(|i| i as f32).collect();
-    let pb: Vec<f32> = pa.clone(); // shift 0 cost 0, all other shifts equal
+    // the degenerate posture (the verdict r1's correction): CONSTANT
+    // rings — every candidate ties at cost 0, the true all-tie shape
+    // (the first draft's arithmetic rings have distinct shift costs, no
+    // ties). The abandon pays at most the full search's terms.
+    let pa: Vec<f32> = vec![3.0f32; 16];
+    let pb: Vec<f32> = vec![3.0f32; 16]; // every (rev, shift) cost is 0
     let n = 16;
     let (_, _, terms_full) = align_rings_full(&pa, &pb, n);
     // the abandon form: shift 0 completes at cost 0 and sets best = 0;

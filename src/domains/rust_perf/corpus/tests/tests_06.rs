@@ -9558,7 +9558,7 @@ fn batch632_rules_present_and_parse() {
     );
     assert!(
         c9.fixed_code
-            .contains("eval(r0, h) * (1.0 - w) + eval(r1, h) * w"),
+            .contains("eval_row(r0, h) * (1.0 - w) + eval_row(r1, h) * w"),
         "the evaluated-values blend is the shipped mismatch arm"
     );
     assert!(
@@ -9591,22 +9591,28 @@ fn batch632_rules_present_and_parse() {
 }
 
 /// Batch 632 — the SHIPPED `fixed_code` strings themselves compile AND
-/// their embedded models RUN (the B628 lesson: the fixtures are separate
-/// copies; defects can live only in the shipped strings, which a parse
-/// check cannot catch). Writes each rule's `fixed_code` to a pid-scoped
-/// temp file, `rustc --edition 2021 --test` it, run it.
+/// their embedded tests RUN AND PASS A NONZERO COUNT (the B628 lesson:
+/// the fixtures are separate copies; defects can live only in the
+/// shipped strings, which a parse check cannot catch; the verdict
+/// 44a50d4c-r1's B7 lesson: a `--test` binary with zero embedded tests
+/// reports `0 passed` and exits 0 — the green-zero law, so the passed
+/// count is asserted per rule, never just the exit code). Writes each
+/// rule's `fixed_code` to a pid-scoped temp file, `rustc --edition 2021
+/// --test` it, run it, parse the `N passed` line, assert N >= 1.
 #[test]
 fn batch632_shipped_fixed_code_compiles_and_runs() {
     let corpus = build_perf_seed_corpus();
-    let ids = [
-        "stamp-profile-first-volume-normalization",
-        "banked-time-spends-covered-units-only",
-        "closed-form-balance-attractor-evaluated-once",
-        "shape-agreement-gates-row-interpolation",
-        "monotone-accumulator-early-abandon-at-incumbent",
+    // the per-rule minimum embedded-test counts (the B7 law: the count
+    // is pinned so a test-stripped string cannot pass silently)
+    let min_passed = [
+        ("stamp-profile-first-volume-normalization", 3),
+        ("banked-time-spends-covered-units-only", 3),
+        ("closed-form-balance-attractor-evaluated-once", 2),
+        ("shape-agreement-gates-row-interpolation", 2),
+        ("monotone-accumulator-early-abandon-at-incumbent", 3),
     ];
     let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".to_string());
-    for id in ids {
+    for (id, min_p) in min_passed {
         let rule = corpus
             .entries
             .iter()
@@ -9633,10 +9639,30 @@ fn batch632_shipped_fixed_code_compiles_and_runs() {
             String::from_utf8_lossy(&compile.stderr)
         );
         let run = std::process::Command::new(&bin).output().expect("run bin");
+        let stdout = String::from_utf8_lossy(&run.stdout);
         assert!(
             run.status.success(),
-            "shipped fixed_code tests of '{id}' fail:\n{}",
+            "shipped fixed_code tests of '{id}' fail:\n{}{}",
+            stdout,
             String::from_utf8_lossy(&run.stderr)
+        );
+        // the B7 green-zero guard: parse the libtest summary line and
+        // assert the passed count meets the rule's pin — `0 passed` at
+        // exit 0 is the defect class, never a pass
+        let passed = stdout
+            .lines()
+            .find_map(|l| {
+                let rest = l.trim().strip_prefix("test result: ")?;
+                // the line reads "ok. 3 passed; 0 failed; ..." — the
+                // status word precedes the count
+                let after_status = rest.split_once(". ")?.1;
+                let n = after_status.split(" passed").next()?;
+                n.trim().parse::<usize>().ok()
+            })
+            .unwrap_or_else(|| panic!("'{id}' shipped tests printed no summary line:\n{stdout}"));
+        assert!(
+            passed >= min_p,
+            "'{id}' shipped tests ran only {passed} (< {min_p}) — the green-zero class"
         );
         let _ = std::fs::remove_file(&src);
         let _ = std::fs::remove_file(&bin);
