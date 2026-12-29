@@ -461,6 +461,7 @@ mod entries_20;
 mod entries_21;
 mod entries_22;
 mod entries_23;
+mod entries_24;
 
 #[cfg(test)]
 mod tests;
@@ -497,5 +498,8 @@ fn entries() -> Vec<SecRule> {
     entries.extend(entries_22::entries());
     // Batch 623 (Plan 616 / Research 620): the permalloy sec half.
     entries.extend(entries_23::entries());
+    // Batch 646 (Plan 652): the mr-boxington pool row — the shared-cache
+    // descriptor digest law (digest proves match, never secrecy).
+    entries.extend(entries_24::entries());
     entries
 }

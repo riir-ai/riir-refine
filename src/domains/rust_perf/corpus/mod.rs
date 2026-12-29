@@ -1408,6 +1408,7 @@ mod entries_223;
 mod entries_224;
 mod entries_225;
 mod entries_226;
+mod entries_227;
 mod entries_23;
 mod entries_24;
 mod entries_25;
@@ -1859,6 +1860,10 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     entries.extend(entries_224::entries());
     entries.extend(entries_225::entries());
     entries.extend(entries_226::entries());
+    // Batch 646 (Plan 652): the mr-boxington pool row — the admission
+    // threshold calibrated by causal replay (the finite-sample conformal
+    // rank + the Student-t warm-up + the idle-only oversize escape).
+    entries.extend(entries_227::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
