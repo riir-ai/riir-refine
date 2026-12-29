@@ -1,0 +1,200 @@
+{"exit_code": 0, "lints": {"needless_borrows_for_generic_args": 1, "needless_doctest_main": 1, "needless_return": 1}, "name": "powershell_script-1.1.0", "stderr_tail": "", "verdict": "ok", "wall_s": 6.3, "warnings": 3}
+{"exit_code": 0, "lints": {}, "name": "strong_hash_derive-0.1.0", "stderr_tail": "", "verdict": "ok", "wall_s": 7.5, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "pingora-timeout-0.9.1", "stderr_tail": "", "verdict": "ok", "wall_s": 9.0, "warnings": 0}
+{"exit_code": 0, "lints": {"explicit_auto_deref": 2, "manual_non_exhaustive": 1, "new_ret_no_self": 1, "question_mark": 2}, "name": "slog-async-2.8.0", "stderr_tail": "", "verdict": "ok", "wall_s": 9.1, "warnings": 6}
+{"exit_code": 0, "lints": {}, "name": "pprof-0.15.0", "stderr_tail": "", "verdict": "ok", "wall_s": 9.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "apache-avro-derive-0.23.0", "stderr_tail": "", "verdict": "ok", "wall_s": 9.8, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "rc4-0.2.0", "stderr_tail": "", "verdict": "ok", "wall_s": 9.8, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "utf8-decode-2.0.0", "stderr_tail": "", "verdict": "ok", "wall_s": 8.3, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "rama-macros-0.5.0", "stderr_tail": "", "verdict": "ok", "wall_s": 11.9, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "mem_dbg-0.4.4", "stderr_tail": "", "verdict": "ok", "wall_s": 11.2, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "gix-url-0.41.0", "stderr_tail": "", "verdict": "ok", "wall_s": 3.8, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "tree-sitter-regex-0.25.0", "stderr_tail": "", "verdict": "ok", "wall_s": 4.2, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "match-lookup-0.1.3", "stderr_tail": "", "verdict": "ok", "wall_s": 2.5, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "parquet-variant-json-60.3.0", "stderr_tail": "", "verdict": "ok", "wall_s": 12.0, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "aws-smithy-mocks-0.3.0", "stderr_tail": "", "verdict": "ok", "wall_s": 13.4, "warnings": 0}
+{"exit_code": 101, "lints": {"seek_from_current": 1}, "name": "rev_buf_reader-0.3.0", "stderr_tail": "error: could not compile `rev_buf_reader` (lib) due to 1 previous error; 1 warning emitted\n", "verdict": "compile_error", "wall_s": 9.8, "warnings": 1}
+{"exit_code": 0, "lints": {}, "name": "bevy_utils-0.20.1", "stderr_tail": "", "verdict": "ok", "wall_s": 10.9, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "zcash_note_encryption-0.5.1", "stderr_tail": "", "verdict": "ok", "wall_s": 10.2, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "rama-utils-0.5.0", "stderr_tail": "", "verdict": "ok", "wall_s": 13.8, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "trustfall-rustdoc-adapter-61.0.6", "stderr_tail": "", "verdict": "ok", "wall_s": 17.0, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "mysql-28.0.4", "stderr_tail": "", "verdict": "ok", "wall_s": 18.3, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "solana-message-6.0.0", "stderr_tail": "", "verdict": "ok", "wall_s": 13.4, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "rama-error-0.5.0", "stderr_tail": "", "verdict": "ok", "wall_s": 11.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "hyper-native-tls-0.3.0", "stderr_tail": "", "verdict": "ok", "wall_s": 16.1, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "hex-display-0.4.0", "stderr_tail": "", "verdict": "ok", "wall_s": 0.9, "warnings": 0}
+{"exit_code": 0, "lints": {"useless_borrows_in_formatting": 2}, "name": "i18n-embed-0.16.0", "stderr_tail": "", "verdict": "ok", "wall_s": 12.5, "warnings": 2}
+{"exit_code": 0, "lints": {"indexing_slicing": 15, "unnecessary_map_or": 1, "unwrap_used": 16}, "name": "rphonetic-4.0.5", "stderr_tail": "", "verdict": "ok", "wall_s": 5.9, "warnings": 32}
+{"exit_code": 0, "lints": {"legacy_numeric_constants": 10, "wrong_self_convention": 10}, "name": "checked_int_cast-1.0.0", "stderr_tail": "", "verdict": "ok", "wall_s": 0.2, "warnings": 20}
+{"exit_code": 0, "lints": {}, "name": "swayipc-types-2.0.3", "stderr_tail": "", "verdict": "ok", "wall_s": 6.6, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "noodles-core-0.21.0", "stderr_tail": "", "verdict": "ok", "wall_s": 0.4, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "retry-policies-0.5.2", "stderr_tail": "", "verdict": "ok", "wall_s": 1.1, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "devtools-core-0.4.2", "stderr_tail": "", "verdict": "ok", "wall_s": 17.4, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "tor-general-addr-0.49.0", "stderr_tail": "", "verdict": "ok", "wall_s": 3.1, "warnings": 0}
+{"exit_code": 0, "lints": {"uninlined_format_args": 7}, "name": "escargot-1.0.1", "stderr_tail": "", "verdict": "ok", "wall_s": 6.9, "warnings": 7}
+{"exit_code": 0, "lints": {"len_without_is_empty": 1, "ptr_eq": 1}, "name": "codemap-0.1.3", "stderr_tail": "", "verdict": "ok", "wall_s": 3.1, "warnings": 2}
+{"exit_code": 0, "lints": {}, "name": "ab_glyph-0.2.33", "stderr_tail": "", "verdict": "ok", "wall_s": 0.9, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "okapi-0.7.0", "stderr_tail": "", "verdict": "ok", "wall_s": 4.1, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "bevy_material-0.20.1", "stderr_tail": "", "verdict": "ok", "wall_s": 26.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "xkeysym-0.2.1", "stderr_tail": "", "verdict": "ok", "wall_s": 13.9, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "oxc-miette-derive-3.0.1", "stderr_tail": "", "verdict": "ok", "wall_s": 10.3, "warnings": 0}
+{"exit_code": 0, "lints": {"needless_borrows_for_generic_args": 1, "redundant_closure": 1, "redundant_static_lifetimes": 3}, "name": "temp_testdir-0.2.3", "stderr_tail": "", "verdict": "ok", "wall_s": 3.4, "warnings": 5}
+{"exit_code": 0, "lints": {}, "name": "platform-info-2.2.1", "stderr_tail": "", "verdict": "ok", "wall_s": 3.0, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "bevy_material_macros-0.20.1", "stderr_tail": "", "verdict": "ok", "wall_s": 8.4, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "cairo-sys-rs-0.22.9", "stderr_tail": "", "verdict": "ok", "wall_s": 6.2, "warnings": 0}
+{"exit_code": 0, "lints": {"result_large_err": 74}, "name": "scylla-1.10.0", "stderr_tail": "", "verdict": "ok", "wall_s": 17.5, "warnings": 74}
+{"exit_code": 0, "lints": {}, "name": "rama-core-0.5.0", "stderr_tail": "", "verdict": "ok", "wall_s": 15.6, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "uu_mv-0.13.0", "stderr_tail": "", "verdict": "ok", "wall_s": 9.0, "warnings": 0}
+{"exit_code": 0, "lints": {"extra_unused_lifetimes": 1}, "name": "enumset-1.1.15", "stderr_tail": "", "verdict": "ok", "wall_s": 8.9, "warnings": 1}
+{"exit_code": 0, "lints": {}, "name": "delegate-display-3.0.1", "stderr_tail": "", "verdict": "ok", "wall_s": 11.7, "warnings": 0}
+{"exit_code": 0, "lints": {"enum_variant_names": 193, "needless_borrow": 1, "needless_question_mark": 2, "unnecessary_cast": 4}, "name": "spirv_cross-0.23.1", "stderr_tail": "", "verdict": "ok", "wall_s": 11.4, "warnings": 200}
+{"exit_code": 0, "lints": {}, "name": "tokio-vsock-0.7.3", "stderr_tail": "", "verdict": "ok", "wall_s": 5.0, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "json-event-parser-0.3.0", "stderr_tail": "", "verdict": "ok", "wall_s": 7.5, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "twofish-0.8.0", "stderr_tail": "", "verdict": "ok", "wall_s": 7.5, "warnings": 0}
+{"exit_code": 0, "lints": {"redundant_guards": 2}, "name": "axum-auth-0.8.1", "stderr_tail": "", "verdict": "ok", "wall_s": 9.0, "warnings": 2}
+{"exit_code": 0, "lints": {}, "name": "libcrux-sha2-0.0.11", "stderr_tail": "", "verdict": "ok", "wall_s": 8.7, "warnings": 0}
+{"exit_code": 0, "lints": {"deprecated_cfg_attr": 3, "derivable_impls": 1, "doc_lazy_continuation": 1, "empty_line_after_doc_comments": 1, "expect_fun_call": 4, "filter_next": 2, "into_iter_on_ref": 1, "iter_overeager_cloned": 1, "manual_map": 1, "manual_range_contains": 5, "manual_repeat_n": 1, "manual_strip": 2, "map_flatten": 1, "match_like_matches_macro": 16, "match_ref_pats": 3, "match_single_binding": 2, "needless_borrow": 22, "needless_borrowed_reference": 35, "needless_borrows_for_generic_args": 161, "needless_lifetimes": 2, "needless_return": 1, "redundant_closure": 2, "redundant_field_names": 1, "redundant_static_lifetimes": 6, "single_char_add_str": 2, "toplevel_ref_arg": 4, "unit_arg": 1, "unnecessary_cast": 1, "useless_borrows_in_formatting": 6, "useless_conversion": 4, "useless_format": 25, "wrong_self_convention": 2}, "name": "protobuf-codegen-3.7.2", "stderr_tail": "", "verdict": "ok", "wall_s": 11.0, "warnings": 320}
+{"exit_code": 0, "lints": {}, "name": "parquet-variant-compute-60.3.0", "stderr_tail": "", "verdict": "ok", "wall_s": 15.8, "warnings": 0}
+{"exit_code": 0, "lints": {"manual_map": 1, "tabs_in_doc_comments": 8}, "name": "environmental-1.1.4", "stderr_tail": "", "verdict": "ok", "wall_s": 12.3, "warnings": 9}
+{"exit_code": 0, "lints": {}, "name": "parse-display-0.11.0", "stderr_tail": "", "verdict": "ok", "wall_s": 18.0, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "async_executors-0.9.0", "stderr_tail": "", "verdict": "ok", "wall_s": 19.2, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "bonsai-sdk-1.4.3", "stderr_tail": "", "verdict": "ok", "wall_s": 21.5, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "biscuit-parser-0.3.0", "stderr_tail": "", "verdict": "ok", "wall_s": 3.7, "warnings": 0}
+{"exit_code": 0, "lints": {"io_other_error": 2, "needless_borrow": 1}, "name": "devd-rs-0.3.6", "stderr_tail": "", "verdict": "ok", "wall_s": 2.1, "warnings": 3}
+{"exit_code": 0, "lints": {}, "name": "parse-display-derive-0.11.0", "stderr_tail": "", "verdict": "ok", "wall_s": 6.5, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "hegeltest-0.54.10", "stderr_tail": "", "verdict": "ok", "wall_s": 21.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "wgsl-parse-0.6.0", "stderr_tail": "", "verdict": "ok", "wall_s": 21.4, "warnings": 0}
+{"exit_code": 0, "lints": {"legacy_numeric_constants": 1, "missing_safety_doc": 6, "ptr_offset_with_cast": 1, "redundant_field_names": 6}, "name": "mapr-0.8.0", "stderr_tail": "", "verdict": "ok", "wall_s": 10.5, "warnings": 14}
+{"exit_code": 0, "lints": {}, "name": "tauri-plugin-devtools-2.2.3", "stderr_tail": "", "verdict": "ok", "wall_s": 22.1, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "solana-tls-utils-4.5.2", "stderr_tail": "error: rustc 1.99.0 is not supported by the following package:\n  solana-tls-utils@4.5.2 requires rustc 1.99.1\n\n", "verdict": "compile_error", "wall_s": 10.9, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "gix-traverse-0.65.0", "stderr_tail": "error: could not compile `gix-hash` (lib) due to 16 previous errors\n", "verdict": "compile_error", "wall_s": 13.6, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "solana-serde-varint-3.0.1", "stderr_tail": "", "verdict": "ok", "wall_s": 5.0, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "dropshot_endpoint-0.18.0", "stderr_tail": "", "verdict": "ok", "wall_s": 12.1, "warnings": 0}
+{"exit_code": 0, "lints": {"iter_overeager_cloned": 1, "legacy_numeric_constants": 2, "too_many_arguments": 1}, "name": "chalk-engine-0.104.0", "stderr_tail": "", "verdict": "ok", "wall_s": 14.3, "warnings": 4}
+{"exit_code": 0, "lints": {}, "name": "dropshot-0.18.0", "stderr_tail": "", "verdict": "ok", "wall_s": 28.5, "warnings": 0}
+{"exit_code": 0, "lints": {"redundant_field_names": 11}, "name": "kube-derive-5.3.0", "stderr_tail": "", "verdict": "ok", "wall_s": 18.2, "warnings": 11}
+{"exit_code": 0, "lints": {}, "name": "tauri-plugin-notification-2.8.1", "stderr_tail": "", "verdict": "ok", "wall_s": 33.4, "warnings": 0}
+{"exit_code": 0, "lints": {"chunks_exact_to_as_chunks": 1, "io_other_error": 5, "question_mark": 1}, "name": "xcursor-0.3.12", "stderr_tail": "", "verdict": "ok", "wall_s": 8.5, "warnings": 7}
+{"exit_code": 0, "lints": {"legacy_numeric_constants": 4, "manual_range_contains": 2, "partialeq_to_none": 1, "redundant_slicing": 1, "result_unit_err": 2}, "name": "punycode-0.4.1", "stderr_tail": "", "verdict": "ok", "wall_s": 5.1, "warnings": 10}
+{"exit_code": 0, "lints": {}, "name": "re_capabilities-0.47.0", "stderr_tail": "", "verdict": "ok", "wall_s": 19.0, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "scylla-macros-1.10.0", "stderr_tail": "", "verdict": "ok", "wall_s": 12.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "icu_casemap_data-2.4.0", "stderr_tail": "", "verdict": "ok", "wall_s": 1.3, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "rama-net-0.5.0", "stderr_tail": "", "verdict": "ok", "wall_s": 28.8, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "io-pim-discovery-0.15.0", "stderr_tail": "", "verdict": "ok", "wall_s": 10.5, "warnings": 0}
+{"exit_code": 101, "lints": {"redundant_pattern_matching": 1}, "name": "clippy-0.0.302", "stderr_tail": "fully: `/tmp/b094wave5/tgt-4/debug/build/clippy-7558bbce4fd04ffc/build-script-build` (exit status: 1)\n  --- stderr\n  \n  error: Clippy is no longer available via crates.io\n\n  help: please run `rustup component add clippy-preview` instead\n  \n", "verdict": "compile_error", "wall_s": 14.3, "warnings": 1}
+{"exit_code": 0, "lints": {}, "name": "clang-format-0.3.0", "stderr_tail": "", "verdict": "ok", "wall_s": 2.5, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "enumset_derive-0.15.1", "stderr_tail": "", "verdict": "ok", "wall_s": 2.8, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "display_json-0.2.1", "stderr_tail": "", "verdict": "ok", "wall_s": 3.5, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "tachys-0.2.19", "stderr_tail": "", "verdict": "ok", "wall_s": 13.9, "warnings": 0}
+{"exit_code": 0, "lints": {"needless_lifetimes": 2}, "name": "insta-cmd-0.7.0", "stderr_tail": "", "verdict": "ok", "wall_s": 5.8, "warnings": 2}
+{"exit_code": 101, "lints": {}, "name": "gix-revwalk-0.39.0", "stderr_tail": "error: could not compile `gix-hash` (lib) due to 16 previous errors\n", "verdict": "compile_error", "wall_s": 2.0, "warnings": 0}
+{"exit_code": 0, "lints": {"useless_transmute": 6}, "name": "crc64fast-1.1.0", "stderr_tail": "", "verdict": "ok", "wall_s": 2.1, "warnings": 6}
+{"exit_code": 0, "lints": {"clone_on_copy": 1}, "name": "pallet-babe-52.0.0", "stderr_tail": "", "verdict": "ok", "wall_s": 37.6, "warnings": 1}
+{"exit_code": 0, "lints": {}, "name": "ws_stream_tungstenite-0.16.1", "stderr_tail": "", "verdict": "ok", "wall_s": 7.9, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "cairo-rs-0.22.11", "stderr_tail": "", "verdict": "ok", "wall_s": 23.7, "warnings": 0}
+{"exit_code": 0, "lints": {"clone_on_copy": 2, "question_mark": 3, "some_filter": 1, "useless_borrows_in_formatting": 11}, "name": "biscuit-auth-7.1.0", "stderr_tail": "", "verdict": "ok", "wall_s": 19.1, "warnings": 17}
+{"exit_code": 101, "lints": {}, "name": "malachite-0.15.0", "stderr_tail": "stc 1.100.0\n  malachite-float@0.15.0 requires rustc 1.100.0\n  malachite-nz@0.15.0 requires rustc 1.100.0\n  malachite-nz@0.15.0 requires rustc 1.100.0\n  malachite-nz@0.15.0 requires rustc 1.100.0\n  malachite-q@0.15.0 requires rustc 1.100.0\n\n", "verdict": "compile_error", "wall_s": 11.2, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "wesl-macros-0.6.0", "stderr_tail": "", "verdict": "ok", "wall_s": 11.8, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "reth-zstd-compressors-0.9.0", "stderr_tail": "error: rustc 1.99.0 is not supported by the following package:\n  reth-zstd-compressors@0.9.0 requires rustc 1.100\n\n", "verdict": "compile_error", "wall_s": 1.3, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "gstreamer-audio-sys-0.25.4", "stderr_tail": "_PATH environment variable must contain its parent directory.\n  PKG_CONFIG_PATH contains the following:\n      - \n\n  HINT: you may need to install a package such as gstreamer-audio-1.0, gstreamer-audio-1.0-dev or gstreamer-audio-1.0-devel.\n\n", "verdict": "compile_error", "wall_s": 4.1, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "nalgebra-macros-0.3.0", "stderr_tail": "error: could not compile `nalgebra-macros` (lib) due to 1 previous error\n", "verdict": "compile_error", "wall_s": 11.1, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "ironrdp-svc-0.11.0", "stderr_tail": "", "verdict": "ok", "wall_s": 18.8, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "scylla-cql-3.0.0", "stderr_tail": "", "verdict": "ok", "wall_s": 9.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "lingua-croatian-language-model-1.3.0", "stderr_tail": "", "verdict": "ok", "wall_s": 6.2, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "pango-sys-0.22.11", "stderr_tail": "", "verdict": "ok", "wall_s": 10.7, "warnings": 0}
+{"exit_code": 101, "lints": {"doc_lazy_continuation": 6, "empty_line_after_outer_attr": 2, "just_underscores_and_digits": 3, "missing_safety_doc": 6, "needless_borrow": 1, "new_without_default": 1, "non_canonical_clone_impl": 1, "suspicious_arithmetic_impl": 1}, "name": "alga-0.9.3", "stderr_tail": "error: could not compile `alga` (lib) due to 2 previous errors; 29 warnings emitted\n", "verdict": "compile_error", "wall_s": 10.4, "warnings": 21}
+{"exit_code": 0, "lints": {}, "name": "rama-http-types-0.5.0", "stderr_tail": "", "verdict": "ok", "wall_s": 25.0, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "pipewire-sys-0.10.1", "stderr_tail": " environment variable is not set.\n\n  HINT: if you have installed the library, try setting PKG_CONFIG_PATH to the directory containing `libpipewire-0.3.pc`.\n  )\n  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n", "verdict": "compile_error", "wall_s": 9.9, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "circuit_encodings-0.153.12", "stderr_tail": "error: could not compile `boojum` (lib) due to 87 previous errors\n", "verdict": "compile_error", "wall_s": 19.8, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "solana-sdk-ids-3.1.0", "stderr_tail": "", "verdict": "ok", "wall_s": 18.2, "warnings": 0}
+{"exit_code": 0, "lints": {"collapsible_if": 2, "non_canonical_partial_ord_impl": 1}, "name": "pomelo-impl-0.2.3", "stderr_tail": "", "verdict": "ok", "wall_s": 12.5, "warnings": 3}
+{"exit_code": 101, "lints": {}, "name": "gix-revision-0.53.0", "stderr_tail": "error: could not compile `gix-hash` (lib) due to 16 previous errors\n", "verdict": "compile_error", "wall_s": 21.1, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "tree-sitter-loader-0.27.3", "stderr_tail": "", "verdict": "ok", "wall_s": 22.1, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "gix-commitgraph-0.43.0", "stderr_tail": "error: could not compile `gix-hash` (lib) due to 16 previous errors\n", "verdict": "compile_error", "wall_s": 5.3, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "racer-2.2.2", "stderr_tail": "error: could not compile `racer` (lib) due to 7 previous errors\n", "verdict": "compile_error", "wall_s": 19.5, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "cosmwasm-std-3.0.12", "stderr_tail": "", "verdict": "ok", "wall_s": 26.6, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "ic-cdk-timers-1.0.1", "stderr_tail": "", "verdict": "ok", "wall_s": 12.7, "warnings": 0}
+{"exit_code": 0, "lints": {"derivable_impls": 1, "manual_find": 1, "needless_borrow": 1, "needless_lifetimes": 1, "useless_borrows_in_formatting": 1}, "name": "paris-1.5.15", "stderr_tail": "", "verdict": "ok", "wall_s": 11.1, "warnings": 5}
+{"exit_code": 0, "lints": {}, "name": "gix-quote-0.10.2", "stderr_tail": "", "verdict": "ok", "wall_s": 12.2, "warnings": 0}
+{"exit_code": 0, "lints": {"manual_div_ceil": 1, "manual_strip": 1}, "name": "der-oid-macro-0.5.0", "stderr_tail": "", "verdict": "ok", "wall_s": 14.4, "warnings": 2}
+{"exit_code": 0, "lints": {}, "name": "codspeed-criterion-compat-walltime-6.2.0", "stderr_tail": "", "verdict": "ok", "wall_s": 10.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "tracing-actix-web-0.7.26", "stderr_tail": "", "verdict": "ok", "wall_s": 19.0, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "win_uds-0.2.4", "stderr_tail": "", "verdict": "ok", "wall_s": 11.1, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "gix-discover-0.58.0", "stderr_tail": "error: could not compile `gix-hash` (lib) due to 16 previous errors\n", "verdict": "compile_error", "wall_s": 11.4, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "divan-0.1.21", "stderr_tail": "", "verdict": "ok", "wall_s": 12.6, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "any_spawner-0.3.0", "stderr_tail": "", "verdict": "ok", "wall_s": 17.1, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "tree-sitter-language-0.1.9", "stderr_tail": "", "verdict": "ok", "wall_s": 0.9, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "pdf-writer-0.16.0", "stderr_tail": "", "verdict": "ok", "wall_s": 2.9, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "crypto-glue-0.2.3", "stderr_tail": "", "verdict": "ok", "wall_s": 12.9, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "libmdns-0.10.1", "stderr_tail": "", "verdict": "ok", "wall_s": 5.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "rama-tcp-0.5.0", "stderr_tail": "", "verdict": "ok", "wall_s": 14.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "cf-rustracing-1.4.1", "stderr_tail": "", "verdict": "ok", "wall_s": 4.8, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "hegeltest-macros-0.54.10", "stderr_tail": "", "verdict": "ok", "wall_s": 1.9, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "syntex-0.58.1", "stderr_tail": "error: no matching package named `syntex_errors` found\nlocation searched: /private/tmp/b094wave5/extract/syntex-0.58.1/syntex_errors\nrequired by package `syntex v0.58.1 (/private/tmp/b094wave5/extract/syntex-0.58.1/syntex-0.58.1)`\n", "verdict": "compile_error", "wall_s": 0.1, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "rama-http-0.5.0", "stderr_tail": "", "verdict": "ok", "wall_s": 38.5, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "gix-refspec-0.48.0", "stderr_tail": "error: could not compile `gix-hash` (lib) due to 16 previous errors\n", "verdict": "compile_error", "wall_s": 2.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "openblas-build-0.10.16", "stderr_tail": "", "verdict": "ok", "wall_s": 31.9, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "libp2p-dcutr-0.15.0", "stderr_tail": "", "verdict": "ok", "wall_s": 21.0, "warnings": 0}
+{"exit_code": 0, "lints": {"assign_op_pattern": 8, "collapsible_if": 10, "doc_lazy_continuation": 8, "legacy_numeric_constants": 2, "len_without_is_empty": 1, "len_zero": 3, "manual_slice_size_calculation": 18, "manual_strip": 4, "missing_safety_doc": 6, "needless_borrow": 4, "needless_range_loop": 11, "new_without_default": 3, "ptr_offset_with_cast": 17, "redundant_static_lifetimes": 1, "unnecessary_cast": 4, "write_literal": 1}, "name": "yaxpeax-arch-0.3.4", "stderr_tail": "", "verdict": "ok", "wall_s": 5.4, "warnings": 101}
+{"exit_code": 0, "lints": {}, "name": "wesl-0.6.0", "stderr_tail": "", "verdict": "ok", "wall_s": 18.0, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "gix-pack-0.78.0", "stderr_tail": "error: could not compile `gix-hash` (lib) due to 16 previous errors\n", "verdict": "compile_error", "wall_s": 2.8, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "rust-librocksdb-sys-0.50.0+11.14.0", "stderr_tail": "", "verdict": "ok", "wall_s": 68.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "pomelo-0.2.3", "stderr_tail": "", "verdict": "ok", "wall_s": 60.1, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "spirv-0.4.0+sdk-1.4.341.0", "stderr_tail": "", "verdict": "ok", "wall_s": 42.5, "warnings": 0}
+{"exit_code": 0, "lints": {"identity_op": 1}, "name": "core-video-sys-0.1.4", "stderr_tail": "", "verdict": "ok", "wall_s": 34.2, "warnings": 1}
+{"exit_code": 0, "lints": {}, "name": "shapefile-0.9.0", "stderr_tail": "", "verdict": "ok", "wall_s": 11.4, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "bluez-generated-0.4.0", "stderr_tail": "", "verdict": "ok", "wall_s": 14.2, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "gix-diff-0.71.0", "stderr_tail": "error: could not compile `gix-hash` (lib) due to 16 previous errors\n", "verdict": "compile_error", "wall_s": 12.0, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "hcl-rs-0.20.4", "stderr_tail": "", "verdict": "ok", "wall_s": 17.4, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "bevy_reflect-0.20.1", "stderr_tail": "", "verdict": "ok", "wall_s": 6.0, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "linkify-0.12.0", "stderr_tail": "", "verdict": "ok", "wall_s": 0.4, "warnings": 0}
+{"exit_code": 0, "lints": {"manual_range_contains": 1}, "name": "case-1.0.0", "stderr_tail": "", "verdict": "ok", "wall_s": 0.1, "warnings": 1}
+{"exit_code": 0, "lints": {"legacy_numeric_constants": 1, "type_complexity": 1}, "name": "fontdb-0.24.0", "stderr_tail": "", "verdict": "ok", "wall_s": 1.6, "warnings": 2}
+{"exit_code": 0, "lints": {}, "name": "lingua-slovene-language-model-1.3.0", "stderr_tail": "", "verdict": "ok", "wall_s": 4.6, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "openxr-0.23.0", "stderr_tail": "", "verdict": "ok", "wall_s": 4.2, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "aligned-0.4.3", "stderr_tail": "error: could not compile `aligned` (lib) due to 1 previous error\n", "verdict": "compile_error", "wall_s": 0.6, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "swc_ecma_transforms_typescript-59.0.0", "stderr_tail": "", "verdict": "ok", "wall_s": 24.2, "warnings": 0}
+{"exit_code": 0, "lints": {"double_must_use": 8}, "name": "passkey-authenticator-0.6.1", "stderr_tail": "", "verdict": "ok", "wall_s": 16.6, "warnings": 8}
+{"exit_code": 0, "lints": {}, "name": "const-crc32-nostd-1.3.1", "stderr_tail": "", "verdict": "ok", "wall_s": 12.5, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "solana-tpu-client-next-4.5.2", "stderr_tail": "a-transaction-status-client-types@4.5.2 requires rustc 1.99.1\n  solana-version@4.5.2 requires rustc 1.99.1\n  solana-version@4.5.2 requires rustc 1.99.1\n  solana-version@4.5.2 requires rustc 1.99.1\n  solana-vote@4.5.2 requires rustc 1.99.1\n\n", "verdict": "compile_error", "wall_s": 17.0, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "gix-odb-0.88.0", "stderr_tail": "error: could not compile `gix-hash` (lib) due to 16 previous errors\n", "verdict": "compile_error", "wall_s": 7.0, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "gccjit-9.1.0", "stderr_tail": "", "verdict": "ok", "wall_s": 6.4, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "bevy_reflect_derive-0.20.1", "stderr_tail": "", "verdict": "ok", "wall_s": 19.4, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "serde_json5-0.2.1", "stderr_tail": "", "verdict": "ok", "wall_s": 5.4, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "winsafe-0.0.29", "stderr_tail": "", "verdict": "ok", "wall_s": 0.1, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "ra_ap_hir_def-0.0.374", "stderr_tail": "", "verdict": "ok", "wall_s": 19.9, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "rama-http-headers-0.5.0", "stderr_tail": "", "verdict": "ok", "wall_s": 26.1, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "deltalake-derive-1.0.0", "stderr_tail": "", "verdict": "ok", "wall_s": 8.3, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "mem_dbg-derive-0.3.4", "stderr_tail": "", "verdict": "ok", "wall_s": 7.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "async-openai-0.43.0", "stderr_tail": "", "verdict": "ok", "wall_s": 12.5, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "gdk-pixbuf-sys-0.22.9", "stderr_tail": "", "verdict": "ok", "wall_s": 6.5, "warnings": 0}
+{"exit_code": 101, "lints": {}, "name": "gstreamer-audio-0.25.4", "stderr_tail": "_PATH environment variable must contain its parent directory.\n  PKG_CONFIG_PATH contains the following:\n      - \n\n  HINT: you may need to install a package such as gstreamer-audio-1.0, gstreamer-audio-1.0-dev or gstreamer-audio-1.0-devel.\n\n", "verdict": "compile_error", "wall_s": 7.8, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "cf-rustracing-jaeger-1.3.0", "stderr_tail": "", "verdict": "ok", "wall_s": 9.9, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "authenticode-0.7.0", "stderr_tail": "", "verdict": "ok", "wall_s": 6.9, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "ra_ap_hir_expand-0.0.374", "stderr_tail": "", "verdict": "ok", "wall_s": 10.0, "warnings": 0}
+{"exit_code": 0, "lints": {"manual_strip": 1, "map_clone": 4, "needless_borrow": 21, "redundant_field_names": 26, "useless_borrows_in_formatting": 1, "useless_format": 6}, "name": "gl_generator-0.14.0", "stderr_tail": "", "verdict": "ok", "wall_s": 7.7, "warnings": 59}
+{"exit_code": 101, "lints": {}, "name": "magic-0.17.0", "stderr_tail": "irectory containing `libmagic.pc`.\n\n  cargo:warning=vcpkg failed: Could not find Vcpkg tree: No vcpkg installation found. Set the VCPKG_ROOT environment variable or run 'vcpkg integrate install'\n\n  --- stderr\n  could not link to `libmagic`\n", "verdict": "compile_error", "wall_s": 8.4, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "extism-convert-macros-1.42.0", "stderr_tail": "", "verdict": "ok", "wall_s": 8.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "ra_ap_vfs-notify-0.0.374", "stderr_tail": "", "verdict": "ok", "wall_s": 9.5, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "gccjit_sys-5.1.0", "stderr_tail": "", "verdict": "ok", "wall_s": 0.5, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "biscuit-quote-0.4.0", "stderr_tail": "", "verdict": "ok", "wall_s": 8.7, "warnings": 0}
+{"exit_code": 0, "lints": {"needless_late_init": 1}, "name": "ark-serialize-derive-0.6.0", "stderr_tail": "", "verdict": "ok", "wall_s": 1.5, "warnings": 1}
+{"exit_code": 0, "lints": {}, "name": "minus-6.0.0", "stderr_tail": "", "verdict": "ok", "wall_s": 5.6, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "openssh-keys-0.6.5", "stderr_tail": "", "verdict": "ok", "wall_s": 2.5, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "passkey-client-0.6.1", "stderr_tail": "", "verdict": "ok", "wall_s": 9.7, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "tauri-plugin-process-2.4.0", "stderr_tail": "", "verdict": "ok", "wall_s": 11.3, "warnings": 0}
+{"exit_code": 0, "lints": {"clone_on_copy": 1, "needless_borrowed_reference": 1, "needless_range_loop": 1, "tabs_in_doc_comments": 3}, "name": "trie-root-0.19.0", "stderr_tail": "", "verdict": "ok", "wall_s": 4.4, "warnings": 6}
+{"exit_code": 0, "lints": {}, "name": "symbol_table-0.5.0", "stderr_tail": "", "verdict": "ok", "wall_s": 3.6, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "molecule-0.9.2", "stderr_tail": "", "verdict": "ok", "wall_s": 0.6, "warnings": 0}
+{"exit_code": 0, "lints": {"default_constructed_unit_structs": 1, "needless_borrow": 1, "non_canonical_clone_impl": 1, "result_unit_err": 6, "unnecessary_cast": 1, "unnecessary_lazy_evaluations": 4}, "name": "bounded-collections-0.3.3", "stderr_tail": "", "verdict": "ok", "wall_s": 0.4, "warnings": 14}
+{"exit_code": 0, "lints": {}, "name": "gix-0.91.0", "stderr_tail": "", "verdict": "ok", "wall_s": 12.2, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "xterm-color-1.0.2", "stderr_tail": "", "verdict": "ok", "wall_s": 4.9, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "ic-certification-4.0.2", "stderr_tail": "", "verdict": "ok", "wall_s": 6.4, "warnings": 0}
+{"exit_code": 0, "lints": {"collapsible_if": 1, "large_enum_variant": 1, "single_range_in_vec_init": 1}, "name": "hi-doc-0.4.4", "stderr_tail": "", "verdict": "ok", "wall_s": 6.4, "warnings": 3}
+{"exit_code": 0, "lints": {"collapsible_if": 4}, "name": "wry-0.58.2", "stderr_tail": "", "verdict": "ok", "wall_s": 5.8, "warnings": 4}
+{"exit_code": 0, "lints": {"derivable_impls": 1}, "name": "again-0.1.2", "stderr_tail": "", "verdict": "ok", "wall_s": 7.0, "warnings": 1}
+{"exit_code": 0, "lints": {"question_mark": 186}, "name": "aws-sdk-ec2-1.293.0", "stderr_tail": "", "verdict": "ok", "wall_s": 71.7, "warnings": 186}
+{"exit_code": 101, "lints": {}, "name": "magic-sys-0.4.3", "stderr_tail": "irectory containing `libmagic.pc`.\n\n  cargo:warning=vcpkg failed: Could not find Vcpkg tree: No vcpkg installation found. Set the VCPKG_ROOT environment variable or run 'vcpkg integrate install'\n\n  --- stderr\n  could not link to `libmagic`\n", "verdict": "compile_error", "wall_s": 62.4, "warnings": 0}
+{"exit_code": 0, "lints": {"derivable_impls": 5, "doc_lazy_continuation": 7, "doc_overindented_list_items": 2, "empty_docs": 67, "from_over_into": 2, "missing_safety_doc": 151, "non_canonical_clone_impl": 1, "nonstandard_macro_braces": 1, "result_large_err": 1, "too_many_arguments": 5}, "name": "gfx-hal-0.9.0", "stderr_tail": "", "verdict": "ok", "wall_s": 63.2, "warnings": 242}
+{"exit_code": 0, "lints": {}, "name": "pango-0.22.9", "stderr_tail": "", "verdict": "ok", "wall_s": 56.6, "warnings": 0}
+{"exit_code": 0, "lints": {}, "name": "vm-memory-0.18.0", "stderr_tail": "", "verdict": "ok", "wall_s": 45.2, "warnings": 0}

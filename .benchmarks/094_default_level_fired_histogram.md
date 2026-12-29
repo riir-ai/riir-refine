@@ -287,17 +287,73 @@ no missing, no extra.
 uncovered lints now carry evidence (+19 — MORE than wave 3's +16; the
 diminishing-returns estimate was beaten). Post-merge mining-grade head
 (count/spread): `needless_borrow` **150/39** (was 92/30 — but now
-corpus-covered by Batch 151, so it left the UNCOVERED head),
-`redundant_field_names` **70/14** (was 58/9 — the wave-3 fresh row now
-solidly multi-crate), `missing_safety_doc` 186/6, `manual_range_contains`
-126/7, `legacy_numeric_constants` 73/19, `needless_return` 66/24,
-`useless_conversion` 69/18. Wave 4's fresh multi-crate head entries:
-**`io_other_error` 57/8** (style/warn — the biggest new row), `unit_arg`
-46/2, `wrong_self_convention` 19/6, `redundant_static_lifetimes` 33/6,
-`double_ended_iterator_last` 17 (perf group), `match_ref_pats` 17.
-New-to-histogram but single-crate (anecdotes per the concentration law,
-recorded not staged): `absolute_paths` 30/1 (restriction — a crate-config
-artifact), `obfuscated_if_else` 10/1, `upper_case_acronyms` 8/1.
+**Coverage-report flip: 129 of 442 → 104 of 395** (the denominator moved — the 0.1.99 driver's own default-firing uncovered population shrank as the corpus and the driver evolved; the comparable axis is the EVIDENCE count: 92 → 104 evidence-carrying uncovered default-firing lints, +12) — the wave-5 numbers live in the §Extend wave-5 block below; this line stays the wave-4 record.
+
+## Extend executed — wave 5 (2026-12-30, plan 661 — the stale-flag refresh at the pinned 0.1.99 driver)
+
+The [RE-RANK row](../.distill/001_mining_queue_snapshot.md) (2026-12-30) stale-flagged BOTH evidence
+histograms ("counts RANK, they do not measure today") and named this refresh:
+Bench 061 was captured at cargo 1.97 (2026-08-30), Bench 094 at clippy 0.1.98
+(2026-09-17), while the pinned driver is 0.1.99 (`b940084d7e`). Wave 5 is the
+0.1.99 re-capture — same Extend protocol, one page deeper per stratum (pages
+15/35/55/80/100 — page 100 the API's last), same filters, `--base-manifest
+094_t04`, the tracked driver at `RUSTUP_TOOLCHAIN=1.99.0`.
+
+**Pre-flight:** the known-dirty control re-ran first (akin-0.4.0, cold target,
+the tracked driver's own tally form → **5 warnings at 0.1.99 vs the 3
+recorded at 0.1.98** — `empty_line_after_doc_comments`, `question_mark`,
+`let_and_return` carried + **`manual_inspect` and `some_filter` are NEW-FOR-
+THIS-CRATE at 0.1.99**; the +2 delta is the drift this wave measures, disclosed
+not patched). The wave-4 lesson applied: the reconstruction diff ran BEFORE
+the merge (498 candidates fetched, 40 dedup-skipped vs t04, **200 sampled =
+200 file rows, 200 unique, cross-wave overlap 0**, meta pages [15,35,55,80,100]).
+
+**Wave-5 standalone: 200 unique crates (174 ok / 26 compile_error / 0
+timeout), 1,397 warnings, 85 distinct lints.** Sample wall 7.4 min at 6
+workers (m3, AC, load ~4/16).
+
+**Dataset: `.benchmarks/data/094_t05/manifest.json` = waves 1+2+3+4+5
+merged** (population 2,492 candidates / **980 sampled / 837 compiled-clean** /
+142 compile_error / 1 timeout / **3,799 warnings / 202 distinct lints**;
+`dataset_blake3 eb3595c33cd1842dd9646d26396da38b6f48d1792cc37e4e32607a7f5a71e2db`).
+Wave-1 verdicts carried byte-identical; merge math exact (crate sets disjoint
+— overlap 0 verified from the file side). Loader repointed (`heal.rs` REL →
+`094_t05`; the corpus_coverage doc block same commit).
+
+**The 0.1.98→0.1.99 drift rows (the reason this wave exists):**
+- `enum_variant_names` **196/4** and `question_mark` **202/9** are the new
+  top heads — both were minor rows at 0.1.98 (the t04 histogram carried them
+  at 22/2 and 42/6); the 0.1.99 gate re-armed both across the sample
+  (enum_variant_names' spread 2→4, question_mark 6→9).
+- `needless_borrow` **201/46** (was 150/39) — still the widest-spread row;
+  `needless_borrows_for_generic_args` **183/9** (was 20/6) — the pair's TWO
+  DISTINCT keys both live at 0.1.99 (the re-rank's key-drift claim REFUTED:
+  the corpus's `needless_borrow` rule keys the live emission — probe receipt
+  in plan 661).
+- `result_large_err` **75/2** and `empty_docs` **70/3** join the head (both
+  near-zero at 0.1.98); `manual_slice_size_calculation` 18 (corpus-covered —
+  the plan 620-family rule now carries default-eco evidence), `map_flatten`,
+  `ptr_eq`, `nonstandard_macro_braces`, `new_ret_no_self`,
+  `redundant_slicing`, `indexing_slicing`, `iter_overeager_cloned`,
+  `deprecated_cfg_attr`, `double_must_use`, `needless_doctest_main` are the
+  fresh 0.1.99 rows (16 lints fresh vs t04, ZERO dropped — monotone).
+- `missing_safety_doc` 349/9 (was 186/6) — still the absolute top, still
+  doc-authoring (the standing skip).
+
+**Coverage-report flip: 92 → 104 of 395** default-firing uncovered lints now
+carry evidence (+12; the fresh 0.1.99 rows land in the join immediately —
+`manual_slice_size_calculation` 18, `map_flatten`, `ptr_eq`,
+`nonstandard_macro_braces`, `new_ret_no_self`, `redundant_slicing` now
+evidence-carrying). Post-merge head (count/spread): `missing_safety_doc`
+349/9 (skip standing), `enum_variant_names` 196/4, `question_mark` 202/9,
+`needless_borrows_for_generic_args` 183/9 (type-blind standing),
+`result_large_err` 75/2, `empty_docs` 70/3, `result_unit_err` 36
+(architectural standing), `useless_borrows_in_formatting` 33 (INERT standing),
+`len_zero` 23/13 (DUPLICATE standing). **ZERO dual-evidence rows still** (the
+Bench-061 half is the local histogram over this stack's own repos — its
+refresh is a separate lane; the 0.1.99 refresh here covers the default-eco
+half only). The pack-19 standing verdicts survive the refresh unchanged in
+direction (the heads' identities moved, their adjudications did not).
 
 ### The wave-4 pre-launch incident — the cross-wave base-dedup was dead code
 
