@@ -1,6 +1,6 @@
 # Plan 643 — Clippy derivable_impls
 
-**Status:** Closed 29 December 2026 ICT. [Research 646](../.research/646_derivable_impls.md)
+**Status:** Closed 29 December 2026 ICT. [Research 647](../.research/647_derivable_impls.md)
 amends the standing B185/B228 "structural DEFER" verdict: the suggestion is
 a fully MachineApplicable 2–3-part edit whose applied-compiles are
 behavior-identical on every firing shape probed (struct, enum with correct
@@ -10,7 +10,7 @@ unknown ctor, cfg-gated impl, doc-commented impl) is pre-gated SILENT by
 the lint's own firing set; the fixer regime expresses multi-part edits
 natively (`Vec<SourceEdit>`; landed precedents `ptr_offset_with_cast` +
 `format_collect`). AUTHORABLE (FIXABLE tier) — staged as a pack lead
-behind the known-default-expression gate (Research 646 §authoring design).
+behind the known-default-expression gate (Research 647 §authoring design).
 **Lease closed:** glm-flash@amo, 1798548638, was expires 2026-12-31T12:50:38Z (claim `9929d75f`).
 
 - [x] Dump the 0.1.99 diagnostic (group, applicability class, suggestion
@@ -40,7 +40,7 @@ behind the known-default-expression gate (Research 646 §authoring design).
       `non_canonical_clone_impl`) before any verdict change. Zero
       derivable_impls/default_trait_access rows; the family rules present
       are different lints.
-- [x] Record the decision in the research note (646) and the mining queue
+- [x] Record the decision in the research note (647) and the mining queue
       snapshot screening row; update the verification guide only if a NEW
       finding class appears. No new verifier finding class (the
       orphan-attribute class was disproved; doc suppression is upstream's
