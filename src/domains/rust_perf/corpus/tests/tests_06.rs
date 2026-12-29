@@ -8912,6 +8912,18 @@ fn batch625_rules_present_and_parse() {
 #[cfg(feature = "rust_perf_bench")]
 #[test]
 #[ignore = "slow: validator cargo builds + the 100k in-process cells"]
+// the GOAT cell IS the payload: three pre-registered arms + the footprint
+// sweep in one fn; the ns/f32-texel/index arithmetic is bounded by
+// construction (n <= 4096, events <= ~100k) and the a/b/s/e + tx/ty names
+// are the span math's own (issue 315)
+#[allow(
+    clippy::too_many_lines,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_possible_wrap,
+    clippy::many_single_char_names
+)]
 fn batch625_pareto_benches() {
     let corpus = build_perf_seed_corpus();
     let validator = crate::domains::rust_perf::bench::PerfBenchValidator::new();
@@ -9017,6 +9029,7 @@ fn batch625_pareto_benches() {
     //    (the apply is shared setup, never the priced work).
     {
         const TILE: usize = 32;
+        const PAIRS: usize = 11;
         struct G {
             n: usize,
             tiles: usize,
@@ -9073,9 +9086,7 @@ fn batch625_pareto_benches() {
                 if track {
                     self.mark(x0, y0, x1, y1);
                 } else {
-                    for d in self.dirty.iter_mut() {
-                        *d = true;
-                    }
+                    self.dirty.fill(true);
                 }
             }
             fn bake_texel(&self, x: usize, y: usize) -> (f32, f32) {
@@ -9129,8 +9140,8 @@ fn batch625_pareto_benches() {
                 let n = self.n;
                 let mut spans: Vec<Vec<(usize, usize)>> = vec![Vec::new(); self.tiles];
                 for r in &rects {
-                    for ty in r.1 / TILE..(r.1 + r.3).div_ceil(TILE) {
-                        spans[ty].push((r.0, r.0 + r.2));
+                    for span in &mut spans[r.1 / TILE..(r.1 + r.3).div_ceil(TILE)] {
+                        span.push((r.0, r.0 + r.2));
                     }
                 }
                 out.clear();
@@ -9143,9 +9154,7 @@ fn batch625_pareto_benches() {
                         }
                     }
                 }
-                for d in self.dirty.iter_mut() {
-                    *d = false;
-                }
+                self.dirty.fill(false);
                 out.len()
             }
             fn bake_full(&mut self, out: &mut Vec<u8>) -> usize {
@@ -9158,9 +9167,7 @@ fn batch625_pareto_benches() {
                         out.push((normal * 0.5 * 255.0 + 0.5) as u8);
                     }
                 }
-                for d in self.dirty.iter_mut() {
-                    *d = false;
-                }
+                self.dirty.fill(false);
                 out.len()
             }
         }
@@ -9168,7 +9175,7 @@ fn batch625_pareto_benches() {
         // one generator fn so the probe and the timed arms replay
         // byte-identical events
         fn gen_events(frac_tag: u64, count: usize, n: usize) -> Vec<(i64, i64)> {
-            let mut sm = 0xF007_625u64
+            let mut sm = 0x0F00_7625u64
                 .wrapping_add(frac_tag)
                 .wrapping_add(count as u64 * 7919);
             let mut next = move || {
@@ -9237,11 +9244,6 @@ fn batch625_pareto_benches() {
                 evs = gen_events((frac * 1000.0) as u64, events, n);
             }
             let frac_measured = measured_frac(&evs, n, tiles);
-            // interleaved A/B pairs: each pair re-applies the SAME
-            // events to both arms' pristine state, then prices the
-            // BAKE leg only (the apply is shared setup, never the
-            // priced work)
-            const PAIRS: usize = 11;
             let mut ratios = Vec::with_capacity(PAIRS);
             for pair in 0..PAIRS {
                 let mut g_inc = G::pristine(n);
