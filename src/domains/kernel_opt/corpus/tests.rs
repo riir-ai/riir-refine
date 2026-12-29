@@ -1192,7 +1192,8 @@ fn batch20_cuda_dp4a_lut_trit_concepts_covered() {
     // B: dp4a-int8-hardware-dot-product (riir-gpu gemv_ternary_cuda_raw.rs)
     assert!(concepts.contains(&"replace scalar 4-element int8 dot product with NVIDIA __dp4a — one PTX instruction (dp4a.s32.s8.s32) computes a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]+c for 4 int8 lanes. Distinct from cmma matrix tile op (Batch 16) — this is a scalar 4-lane SIMD dot, CUDA-only, requires int8 operands"));
     // B: threadgroup-subset-sum-lut-keyed-by-activation (riir-gpu gemv_ternary_cubecl.rs LUT path)
-    assert!(concepts.contains(&"precompute a 16-entry subset-sum table per 4-element activation group in threadgroup memory (keyed by activation subset, containing no weight/scale/zero-point), then each 4-weight signed dot collapses to 2 table reads + 1 subtract — one build serves every output row because the table depends on nothing that varies down the rows"));
+    // the concept carries an appended RIDER (Batch 645 CPU-scalar instance) — prefix match
+    assert!(concepts.iter().any(|c| c.starts_with("precompute a 16-entry subset-sum table per 4-element activation group in threadgroup memory (keyed by activation subset, containing no weight/scale/zero-point), then each 4-weight signed dot collapses to 2 table reads + 1 subtract — one build serves every output row because the table depends on nothing that varies down the rows")));
     // N: base-3-trit-packing-5-per-byte (riir-gpu gemv_ternary_cubecl.rs trit path)
     assert!(concepts.contains(&"pack 5 ternary values per byte using base-3 mixed-radix encoding (byte % 3 decode) — 17.6% denser than 2-bit codes (1.75 vs 2.125 bits/weight), regime-dependent: wins on bandwidth-bound Metal (div/mod cheap), loses 2.1x on CUDA scalar ALU (div/mod expensive, incompatible with __dp4a int8 path)"));
 }
@@ -19042,7 +19043,7 @@ fn batch249_slice3_rust_perf_riders() {
     let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
     assert_eq!(
         corpus.entries.len(),
-        814, // Plan 641 adds three annotated renderer review rules.
+        816, // Batch 645 adds the two Neuron.ttf transcription rules (entries_226).
         "unexpected rust_perf corpus size while checking the three riders"
     );
     let riders: [(&str, &[&str]); 3] = [

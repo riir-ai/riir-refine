@@ -9859,3 +9859,104 @@ fn renderer_examples_are_retrievable_but_never_automatic_edits() {
         assert!(hits.iter().any(|hit| hit.rule_id == id), "{id}: {hits:?}");
     }
 }
+
+#[test]
+fn batch645_shipped_fixed_code_compiles_and_runs() {
+    let corpus = build_perf_seed_corpus();
+    // the per-rule minimum embedded-test counts (the B7 law: the count
+    // is pinned so a test-stripped string cannot pass silently)
+    let min_passed = [
+        ("swar-guard-digit-lane-packed-signed-dot", 2),
+        ("lookup-row-reachability-proof-before-omission", 2),
+    ];
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".to_string());
+    for (id, min_p) in min_passed {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-645 rule '{id}' missing"));
+        let stem = id.replace('-', "_");
+        let src =
+            std::env::temp_dir().join(format!("b645_shipped_{stem}_{}.rs", std::process::id()));
+        let bin =
+            std::env::temp_dir().join(format!("b645_shipped_{stem}_{}_bin", std::process::id()));
+        std::fs::write(&src, &rule.fixed_code).unwrap_or_else(|e| panic!("write {src:?}: {e}"));
+        let compile = std::process::Command::new(&rustc)
+            .args(["--edition", "2021", "--test"])
+            .arg("-C")
+            .arg("debug-assertions=on")
+            .arg("-o")
+            .arg(&bin)
+            .arg(&src)
+            .output()
+            .expect("spawn rustc");
+        assert!(
+            compile.status.success(),
+            "shipped fixed_code of '{id}' does not compile:\n{}",
+            String::from_utf8_lossy(&compile.stderr)
+        );
+        let run = std::process::Command::new(&bin)
+            .output()
+            .expect("run shipped");
+        assert!(
+            run.status.success(),
+            "shipped fixed_code of '{id}' failed at runtime:\n{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        let passed = String::from_utf8_lossy(&run.stdout);
+        let count = passed
+            .lines()
+            .filter_map(|l| {
+                let l = l.trim();
+                l.strip_prefix("test result: ok.")?
+                    .split(';')
+                    .next()
+                    .unwrap()
+                    .trim()
+                    .split(' ')
+                    .next()
+                    .unwrap()
+                    .parse::<usize>()
+                    .ok()
+            })
+            .sum::<usize>();
+        assert!(
+            count >= min_p,
+            "shipped fixed_code of '{id}' passed {count} < {min_p} embedded tests: {passed}"
+        );
+        let _ = std::fs::remove_file(&src);
+        let _ = std::fs::remove_file(&bin);
+    }
+}
+
+#[test]
+fn batch645_rules_retrievable() {
+    let corpus = build_perf_seed_corpus();
+    let index = crate::draft::RuleIndex::build(
+        corpus
+            .entries
+            .iter()
+            .map(|r| (r.rule_id.clone(), r.buggy_code.clone()))
+            .collect(),
+    )
+    .unwrap();
+    for (id, query) in [
+        (
+            "swar-guard-digit-lane-packed-signed-dot",
+            "let mut acc = 0i64; for (d, &w) in weights.iter().enumerate() { acc += (w as i64) << (12 * (d % 4)); }",
+        ),
+        (
+            "lookup-row-reachability-proof-before-omission",
+            "rows.iter().enumerate().filter(|(i, _)| hot.contains(i)).map(|(_, r)| r.clone()).collect()",
+        ),
+    ] {
+        let rule = corpus.entries.iter().find(|r| r.rule_id == id).unwrap();
+        for code in [&rule.buggy_code, &rule.fixed_code] {
+            syn::parse_file(code).unwrap();
+            assert!(crate::domains::rust_perf::proposers::propose_fix(id, code).is_none());
+        }
+        let hits = index.suggest(query, 5);
+        assert!(hits.iter().any(|hit| hit.rule_id == id), "{id}: {hits:?}");
+    }
+}

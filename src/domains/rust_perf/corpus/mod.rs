@@ -9,7 +9,14 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 805 entries across 16 categories as of Batch 631 (Plan 635 T6 pool clause /
+//! 816 entries across 16 categories as of Batch 645 (Plan 645 / Research 647,
+//! `entries_226`): the Neuron.ttf transcription — `swar-guard-digit-lane-
+//! packed-signed-dot` (arithmetic, the batch lead) + `lookup-row-
+//! reachability-proof-before-omission` (complexity), both suggestion-tier
+//! `bench_spec None`, + 2 count-neutral faces (`entries_gpu_01` CPU-scalar
+//! subset-sum instance + `entries_208` tabulation-side twin). The source is
+//! UNLICENSED @ `9c625390` — decision-content transcription only.
+//! Prior 805 entries across 16 categories as of Batch 631 (Plan 635 T6 pool clause /
 //! Research 639 wave-2, `entries_222`): the staged pair — the gait spring's
 //! phase-budgeted substeps (`foreplay-fauna`) + the AVBD residual-shrink-
 //! gated penalty escalation (`foreplay-physics`), both NotBenchable-by-
@@ -1400,6 +1407,7 @@ mod entries_222;
 mod entries_223;
 mod entries_224;
 mod entries_225;
+mod entries_226;
 mod entries_23;
 mod entries_24;
 mod entries_25;
@@ -1850,6 +1858,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     // remainder rust_perf half — the polymour endpoint-bucket chain lookup.
     entries.extend(entries_224::entries());
     entries.extend(entries_225::entries());
+    entries.extend(entries_226::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
