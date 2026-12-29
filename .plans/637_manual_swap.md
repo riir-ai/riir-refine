@@ -5,3 +5,4 @@
 - [x] Check existing coverage and pinned upstream fixtures.
 - [x] Replay suggested edits on Copy locals, scoped std and an indexer with inherent swap.
 - [x] Record automatic rewrite eligibility in research and the queue.
+- [x] Record the independent m3 no-op shadow control alongside the amo replay (`1945e705`).

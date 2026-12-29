@@ -20,6 +20,13 @@ byte-identical output here. Clippy limited indexed method suggestions to
 slices, arrays, Vec and VecDeque. The forced call demonstrates why extending
 that matcher to arbitrary indexers is unsafe. It is a separate control.
 
+The independent m3 replay used a function-local `mod std` with a no-op
+`mem::swap` on the same compiler and edition. Its three MachineApplicable
+edits preserved the plain locals and array. The shadowed pair stayed
+`(1, 2)` instead of becoming `(2, 1)`. Absolute qualification restored
+all three results. The two different wrong pairs reflect the different
+local functions. See m3 report `01a2bf8e-6a6b-7913-ad8d-4629d40aa267`.
+
 No existing manual_swap rule was found in the corpus or queue at
 `f63290b3`. Leave the proposer and corpus unchanged. A narrower candidate
 would need proven standard-library resolution and distinct plain mutable
