@@ -1,3 +1,5 @@
+> **SCREENED 2026-12-29** — [Plan 639](../.plans/639_manual_assert.md), claim `117366c5`. [Research 643](../.research/643_manual_assert.md) keeps `manual_assert` review-only. The generated macro call suppressed a panic under local shadowing. No rule added.
+
 > **SCREENED 2026-12-29** — [Plan 637](../.plans/637_manual_swap.md), claim `8be874db`. [Research 641](../.research/641_manual_swap.md) keeps `manual_swap` review-only. Scoped std lost a value. Clippy skipped the custom indexer. No rule added.
 
 > **SCREENED 2026-12-29** — [Plan 636](../.plans/636_manual_take.md), claim `809aaa699`. [Research 640](../.research/640_manual_take.md) keeps `manual_take` review-only. Local path shadowing changed the result and preserved a flag that should have cleared.

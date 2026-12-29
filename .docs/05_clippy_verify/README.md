@@ -1,5 +1,7 @@
 # 05 — clippy_verify (Phase 3 lint resolution)
 
+[Research 643](../../.research/643_manual_assert.md) keeps `manual_assert` review-only. A scoped macro silently suppressed the panic in a compiled replacement.
+
 [Research 641](../../.research/641_manual_swap.md) keeps `manual_swap` review-only. A local `std::mem::swap` compiled and changed the pair. Clippy skipped the custom indexer.
 
 [Research 640](../../.research/640_manual_take.md) shows that a relative `std::mem::take` path can change both the result and the flag. Keep unrestricted `manual_take` review-only.
