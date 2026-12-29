@@ -1399,6 +1399,7 @@ mod entries_221;
 mod entries_222;
 mod entries_223;
 mod entries_224;
+mod entries_225;
 mod entries_23;
 mod entries_24;
 mod entries_25;
@@ -1848,6 +1849,7 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     // Batch 633 (Plan 635 T6 pool clause / Research 639 wave-2): the pool
     // remainder rust_perf half — the polymour endpoint-bucket chain lookup.
     entries.extend(entries_224::entries());
+    entries.extend(entries_225::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());

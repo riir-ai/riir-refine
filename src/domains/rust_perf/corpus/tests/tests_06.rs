@@ -9732,7 +9732,12 @@ fn batch633_shipped_fixed_code_compiles_and_runs() {
         let _ = std::fs::remove_file(&src);
         let _ = std::fs::remove_file(&bin);
     }
+}
 
+#[cfg(feature = "kernel_opt")]
+#[test]
+fn batch633_kernel_shipped_fixed_code_compiles_and_runs() {
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".to_string());
     // the batch-633 KERNEL rules (the verdict r1's N4): the same
     // shipped-code gate over the KernelRule opt_pattern strings — each
     // compiles standalone (the G1 cascade posture) and its embedded
@@ -9797,5 +9802,60 @@ fn batch633_shipped_fixed_code_compiles_and_runs() {
         );
         let _ = std::fs::remove_file(&src);
         let _ = std::fs::remove_file(&bin);
+    }
+}
+
+// Compile and execute exactly the examples shipped as fixed_code.
+mod render_instances {
+    include!("../fixtures/render_instances.rs");
+}
+mod render_light {
+    include!("../fixtures/render_light.rs");
+}
+mod bloom_passes {
+    include!("../fixtures/bloom_passes.rs");
+}
+
+#[test]
+fn renderer_examples_are_retrievable_but_never_automatic_edits() {
+    let corpus = build_perf_seed_corpus();
+    let index = crate::draft::RuleIndex::build(
+        corpus
+            .entries
+            .iter()
+            .map(|r| (r.rule_id.clone(), r.buggy_code.clone()))
+            .collect(),
+    )
+    .unwrap();
+    for (id, query) in [
+        (
+            "render-instance-staging-reuse",
+            "let instances: Vec<Instance> = gp.out.iter().map(|i| Instance::from(i)).collect();",
+        ),
+        (
+            "render-light-grid-staging",
+            "let mut light = Vec::new(); let grid = gi.light_grid(); light.extend_from_slice(&grid[..n * n]);",
+        ),
+        (
+            "bloom-mip-pass-budget",
+            r#"for (i, m) in t.mips.iter().enumerate() {
+                full(encoder, "blur h", &self.blur_pl, &t.blur_bg[2*i], &[&m.2]);
+                full(encoder, "blur v", &self.blur_pl, &t.blur_bg[2*i+1], &[&m.3]);
+            }"#,
+        ),
+    ] {
+        let rule = corpus.entries.iter().find(|r| r.rule_id == id).unwrap();
+        assert!(
+            rule.context_notes
+                .as_deref()
+                .unwrap()
+                .starts_with("Review only.")
+        );
+        for code in [&rule.buggy_code, &rule.fixed_code] {
+            syn::parse_file(code).unwrap();
+            assert!(crate::domains::rust_perf::proposers::propose_fix(id, code).is_none());
+        }
+        let hits = index.suggest(query, 3);
+        assert!(hits.iter().any(|hit| hit.rule_id == id), "{id}: {hits:?}");
     }
 }
