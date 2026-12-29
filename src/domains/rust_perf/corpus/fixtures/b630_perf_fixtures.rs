@@ -382,7 +382,11 @@ fn f630_c1_mask_bits_reach_the_wire() {
     c.write_cell(0b0001, &[7], None);
     let m1 = c.mask_bits_writes;
     c.write_cell(0b0010, &[7], None); // the mask differs: the mask bits ride
-    assert_eq!(c.mask_bits_writes, m1 + 1, "the mask change emits the 8 mask bits");
+    assert_eq!(
+        c.mask_bits_writes,
+        m1 + 1,
+        "the mask change emits the 8 mask bits"
+    );
     // and the same mask again: no mask bits (the mask-repeat bool)
     let m2 = c.mask_bits_writes;
     c.write_cell(0b0010, &[9], None); // same mask, different word
@@ -404,7 +408,10 @@ fn f630_c1_baseline_ladder_mixed_100_50_58() {
     // cell B: lane 0 = 50 WITH baseline 50 → the EQUAL tier (the running
     // delta untouched) — but prev_lanes updates to 50
     c.write_cell(0b0001, &[50], Some([50, 0, 0, 0]));
-    assert_eq!(c.equal_bools, 1, "the baseline-matched half rides the equal tier");
+    assert_eq!(
+        c.equal_bools, 1,
+        "the baseline-matched half rides the equal tier"
+    );
     assert_eq!(c.prev_lanes[0], 50, "prev_lanes updated on the equal path");
     // cell C: lane 0 = 58, no baseline → the reference is prev_lanes 50 →
     // d1 = +8; the running delta is 100 → the residual 8 - 100 = -92
@@ -426,27 +433,51 @@ fn f630_c1_ladder_edges() {
     let mut c7 = C1Codec::new();
     c7.write_cell(0b0001, &[1], None); // d1 = 1, residual 1 (4-bit)
     c7.write_cell(0b0001, &[9], None); // d1 = 8, residual 8 - 1 = 7: the 4-bit edge-inside
-    assert_eq!(c7.ladder_writes[1], (0, 4, 7), "residual 7: the 4-bit arm's edge-inside");
+    assert_eq!(
+        c7.ladder_writes[1],
+        (0, 4, 7),
+        "residual 7: the 4-bit arm's edge-inside"
+    );
     let mut c8 = C1Codec::new();
     c8.write_cell(0b0001, &[1], None);
     c8.write_cell(0b0001, &[10], None); // d1 = 9, residual 9 - 1 = 8: the 6-bit edge-inside
-    assert_eq!(c8.ladder_writes[1], (1, 6, 8), "residual 8: the 6-bit arm's edge-inside");
+    assert_eq!(
+        c8.ladder_writes[1],
+        (1, 6, 8),
+        "residual 8: the 6-bit arm's edge-inside"
+    );
     let mut c31 = C1Codec::new();
     c31.write_cell(0b0001, &[1], None);
     c31.write_cell(0b0001, &[33], None); // d1 = 32, residual 31: the 6-bit edge-inside
-    assert_eq!(c31.ladder_writes[1], (1, 6, 31), "residual 31: the 6-bit arm's edge-inside");
+    assert_eq!(
+        c31.ladder_writes[1],
+        (1, 6, 31),
+        "residual 31: the 6-bit arm's edge-inside"
+    );
     let mut c32 = C1Codec::new();
     c32.write_cell(0b0001, &[1], None);
     c32.write_cell(0b0001, &[34], None); // d1 = 33, residual 32: the 10-bit edge-inside
-    assert_eq!(c32.ladder_writes[1], (2, 10, 32), "residual 32: the 10-bit arm's edge-inside");
+    assert_eq!(
+        c32.ladder_writes[1],
+        (2, 10, 32),
+        "residual 32: the 10-bit arm's edge-inside"
+    );
     let mut c511 = C1Codec::new();
     c511.write_cell(0b0001, &[1], None);
     c511.write_cell(0b0001, &[513], None); // d1 = 512, residual 511: the 10-bit edge-inside
-    assert_eq!(c511.ladder_writes[1], (2, 10, 511), "residual 511: the 10-bit arm's edge-inside");
+    assert_eq!(
+        c511.ladder_writes[1],
+        (2, 10, 511),
+        "residual 511: the 10-bit arm's edge-inside"
+    );
     let mut c512 = C1Codec::new();
     c512.write_cell(0b0001, &[1], None);
     c512.write_cell(0b0001, &[514], None); // d1 = 513, residual 512: the raw-16 arm
-    assert_eq!(c512.ladder_writes[1], (3, 16, 512), "residual 512: the raw-16 arm");
+    assert_eq!(
+        c512.ladder_writes[1],
+        (3, 16, 512),
+        "residual 512: the raw-16 arm"
+    );
 }
 
 #[test]
@@ -612,8 +643,15 @@ fn f630_c1_round_trip_with_w7_and_mask_change() {
     let src2a = (cell2[0] & 0xFFFF) as u16;
     let src2b = (cell2[1] & 0xFFFF) as u16;
     assert_eq!(decoded[0][0], Some(src0), "cell 0 lane 0 round-trips");
-    assert_eq!(decoded[1][1], Some(src1), "cell 1 lane 1 round-trips (the mask changed)");
-    assert_eq!(decoded[2][0], None, "cell 2 lane 0 is OUTSIDE the mask (0x82 = lane 1 only)");
+    assert_eq!(
+        decoded[1][1],
+        Some(src1),
+        "cell 1 lane 1 round-trips (the mask changed)"
+    );
+    assert_eq!(
+        decoded[2][0], None,
+        "cell 2 lane 0 is OUTSIDE the mask (0x82 = lane 1 only)"
+    );
     assert_eq!(decoded[2][1], Some(src2b), "cell 2 lane 1 round-trips");
     let _ = src2a;
     // the w7 low half: raw, repeat (the same lo), raw (1004)
