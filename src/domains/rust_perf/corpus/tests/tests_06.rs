@@ -9668,3 +9668,132 @@ fn batch632_shipped_fixed_code_compiles_and_runs() {
         let _ = std::fs::remove_file(&bin);
     }
 }
+
+/// Batch 633 — the same shipped-code gate as Batch 632 (the B628/B632
+/// lesson): the pool remainder's `fixed_code` strings compile standalone
+/// AND their embedded tests RUN AND PASS A NONZERO COUNT (the B7
+/// green-zero law — a `--test` binary with zero embedded tests reports
+/// `0 passed` and exits 0, so the passed count is asserted per rule).
+#[test]
+#[allow(clippy::too_many_lines)] // the gate matrix, not logic (the batch-632 gate precedent)
+fn batch633_shipped_fixed_code_compiles_and_runs() {
+    let corpus = build_perf_seed_corpus();
+    let min_passed = [("endpoint-bucket-chain-lookup", 7)];
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".to_string());
+    for (id, min_p) in min_passed {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-633 rule '{id}' missing"));
+        let stem = id.replace('-', "_");
+        let src =
+            std::env::temp_dir().join(format!("b633_shipped_{stem}_{}.rs", std::process::id()));
+        let bin =
+            std::env::temp_dir().join(format!("b633_shipped_{stem}_{}_bin", std::process::id()));
+        std::fs::write(&src, &rule.fixed_code).unwrap_or_else(|e| panic!("write {src:?}: {e}"));
+        let compile = std::process::Command::new(&rustc)
+            .args(["--edition", "2021", "--test"])
+            .arg("-C")
+            .arg("debug-assertions=on")
+            .arg("-o")
+            .arg(&bin)
+            .arg(&src)
+            .output()
+            .expect("spawn rustc");
+        assert!(
+            compile.status.success(),
+            "shipped fixed_code of '{id}' does not compile:\n{}",
+            String::from_utf8_lossy(&compile.stderr)
+        );
+        let run = std::process::Command::new(&bin).output().expect("run bin");
+        let stdout = String::from_utf8_lossy(&run.stdout);
+        assert!(
+            run.status.success(),
+            "shipped fixed_code tests of '{id}' fail:\n{}{}",
+            stdout,
+            String::from_utf8_lossy(&run.stderr)
+        );
+        let passed = stdout
+            .lines()
+            .find_map(|l| {
+                let rest = l.trim().strip_prefix("test result: ")?;
+                let after_status = rest.split_once(". ")?.1;
+                let n = after_status.split(" passed").next()?;
+                n.trim().parse::<usize>().ok()
+            })
+            .unwrap_or_else(|| panic!("'{id}' shipped tests printed no summary line:\n{stdout}"));
+        assert!(
+            passed >= min_p,
+            "'{id}' shipped tests ran only {passed} (< {min_p}) — the green-zero class"
+        );
+        let _ = std::fs::remove_file(&src);
+        let _ = std::fs::remove_file(&bin);
+    }
+
+    // the batch-633 KERNEL rules (the verdict r1's N4): the same
+    // shipped-code gate over the KernelRule opt_pattern strings — each
+    // compiles standalone (the G1 cascade posture) and its embedded
+    // tests run with a nonzero passed count.
+    let kernel_corpus = crate::domains::kernel_opt::corpus::build_kernel_seed_corpus();
+    let kernel_min_passed = [
+        ("cluster-anchored-scatter-tile-fits-fallback", 6),
+        ("staged-batch-gather-per-cell-consume", 5),
+    ];
+    for (id, min_p) in kernel_min_passed {
+        let rule = kernel_corpus
+            .entries
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-633 kernel rule '{id}' missing"));
+        let stem = id.replace('-', "_");
+        let src = std::env::temp_dir().join(format!("b633_kship_{stem}_{}.rs", std::process::id()));
+        let bin =
+            std::env::temp_dir().join(format!("b633_kship_{stem}_{}_bin", std::process::id()));
+        std::fs::write(&src, &rule.opt_pattern).unwrap_or_else(|e| panic!("write {src:?}: {e}"));
+        let compile = std::process::Command::new(&rustc)
+            .args(["--edition", "2021", "--test"])
+            .arg("-C")
+            .arg("debug-assertions=on")
+            .arg("-o")
+            .arg(&bin)
+            .arg(&src)
+            .output()
+            .expect("spawn rustc");
+        assert!(
+            compile.status.success(),
+            "shipped opt_pattern of '{id}' does not compile:
+{}",
+            String::from_utf8_lossy(&compile.stderr)
+        );
+        let run = std::process::Command::new(&bin).output().expect("run bin");
+        let stdout = String::from_utf8_lossy(&run.stdout);
+        assert!(
+            run.status.success(),
+            "shipped opt_pattern tests of '{id}' fail:
+{}{}",
+            stdout,
+            String::from_utf8_lossy(&run.stderr)
+        );
+        let passed = stdout
+            .lines()
+            .find_map(|l| {
+                let rest = l.trim().strip_prefix("test result: ")?;
+                let after_status = rest.split_once(". ")?.1;
+                let n = after_status.split(" passed").next()?;
+                n.trim().parse::<usize>().ok()
+            })
+            .unwrap_or_else(|| {
+                panic!(
+                    "'{id}' shipped tests printed no summary line:
+{stdout}"
+                )
+            });
+        assert!(
+            passed >= min_p,
+            "'{id}' shipped tests ran only {passed} (< {min_p}) — the green-zero class"
+        );
+        let _ = std::fs::remove_file(&src);
+        let _ = std::fs::remove_file(&bin);
+    }
+}

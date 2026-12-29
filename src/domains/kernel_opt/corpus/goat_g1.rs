@@ -188,8 +188,10 @@ pub fn expected_corpus_files() -> Vec<String> {
     // instance; disclosed at the Batch-626 landing). 230 joins AT LANDING
     // (the refract delta batch — the discipline restored). Batch 627
     // (Plan 635 T3 / Research 639): entries_gpu_231 joins AT LANDING —
-    // the discipline holding.
-    for n in 1..=231 {
+    // the discipline holding. Batch 633 (Plan 635 T6 pool clause /
+    // Research 639 wave-2): entries_gpu_232 joins AT LANDING — the
+    // discipline holding.
+    for n in 1..=232 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -607,6 +609,9 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         entries_gpu_229,
         entries_gpu_230,
         entries_gpu_231,
+        // Batch 633 (Plan 635 T6 pool clause / Research 639 wave-2): 232
+        // joins AT LANDING — the discipline holding.
+        entries_gpu_232,
         entries_gpu_217,
         entries_gpu_37,
         entries_gpu_36,
@@ -1533,7 +1538,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 232); // Numbered modules plus popcorn (231 numbered + popcorn; entries_gpu_231 at Batch 627 — Plan 635 T3 / Research 639, the xirtus tranche-B kernel half — joins AT LANDING, the discipline holding).
+        assert_eq!(names.len(), 233); // Numbered modules plus popcorn (232 numbered + popcorn; entries_gpu_232 at Batch 633 — Plan 635 T6 pool clause / Research 639 wave-2, the xirtus pool remainder kernel half — joins AT LANDING, the discipline holding).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));
