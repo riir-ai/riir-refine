@@ -110,6 +110,15 @@ versions returned `Some(7)`, but changing a borrowed `find_map` into
 an owning `map` dropped the unconsumed element early. Test destructor
 timing as well as dispatch when changing iterator ownership.
 
+The [integer ceil-division probe](../../.research/645_manual_div_ceil.md)
+adds a method-existence check to this list: the suggested method may be
+unstable for part of the lint's firing set (`i64::div_ceil` at the 1.99
+toolchain), so the MachineApplicable edit does not even compile there.
+Ceiling-division rewrites also change answers for negative dividends
+(truncation vs ceil) and wrap the manual intermediate where the suggested
+method succeeds — the overflow identity only holds below the type's
+maximum.
+
 ## See also
 
 - [`../04_pruner/honesty_contract.md`](../04_pruner/honesty_contract.md) —
