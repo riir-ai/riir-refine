@@ -9456,3 +9456,189 @@ fn batch628_shipped_fixed_code_compiles_and_runs() {
         let _ = std::fs::remove_file(&bin);
     }
 }
+
+/// Batch 632 — the wave-2 POOL tranche 4 (Plan 635 T6 pool clause /
+/// Research 639 wave-2): the `MapSynth` material-fitting family + the
+/// `polymour` retopo search. Five NotBenchable-by-domain rules.
+#[allow(clippy::too_many_lines)] // the count-pin web is data, not logic
+#[test]
+fn batch632_rules_present_and_parse() {
+    let corpus = build_perf_seed_corpus();
+    for (id, cat) in [
+        ("stamp-profile-first-volume-normalization", "complexity"),
+        ("banked-time-spends-covered-units-only", "complexity"),
+        ("closed-form-balance-attractor-evaluated-once", "complexity"),
+        ("shape-agreement-gates-row-interpolation", "complexity"),
+        (
+            "monotone-accumulator-early-abandon-at-incumbent",
+            "complexity",
+        ),
+    ] {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-632 rule '{id}' missing"));
+        assert_eq!(rule.category, cat, "batch-632 {id} category");
+        syn::parse_file(&rule.buggy_code).expect("original pattern");
+        syn::parse_file(&rule.fixed_code).expect("suggestion");
+        #[cfg(feature = "rust_perf_bench")]
+        assert!(rule.bench_spec.is_none(), "{id} is NotBenchable-by-domain");
+    }
+    // the C1 law pins: the actual degenerate guard is the pin's own
+    // `if b > 0.0` — NOT the ledger's phantom '1e-4·cut' gate (the
+    // input-vs-pin divergence recorded in the notes)
+    let c1 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "stamp-profile-first-volume-normalization")
+        .expect("the C1 rule");
+    let notes = c1.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("if b > 0.0"),
+        "the C1 notes must name the actual degenerate guard"
+    );
+    assert!(
+        notes.contains("1e-4·cut"),
+        "the input-vs-pin divergence must be recorded"
+    );
+    assert!(
+        c1.fixed_code.contains("if b > 0.0"),
+        "the shipped guard is the pin's own"
+    );
+    // the C2 law pins: the corrected variance form (the analyst's
+    // 3·r(r+1) retracted) + the floor trigger + the kin cite
+    let c2 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "banked-time-spends-covered-units-only")
+        .expect("the C2 rule");
+    let notes = c2.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("proportional-drop-accumulator-fractional-carry"),
+        "the entries_130 kin must be cited"
+    );
+    assert!(
+        notes.contains("3·r(r+1)"),
+        "the corrected variance form must be recorded (the retraction)"
+    );
+    assert!(
+        c2.fixed_code.contains(".floor()"),
+        "the shipped trigger floors"
+    );
+    assert!(
+        !c2.fixed_code.contains(".max(0.0)"),
+        "the clamped ledger must stay gone from the shipped code"
+    );
+    // the C3 law pins: the source's own sentence names the law
+    let c3 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "closed-form-balance-attractor-evaluated-once")
+        .expect("the C3 rule");
+    let notes = c3.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("wetting / (wetting + drying)"),
+        "the source's own steady-state sentence must be cited"
+    );
+    assert!(
+        c3.fixed_code.contains("1.0 / (1.0 + (1.0 / c0 - 1.0)"),
+        "the logistic closed form is the shipped shape"
+    );
+    // the C9 law pins: the evaluated-values blend + the both-unlit arm
+    let c9 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "shape-agreement-gates-row-interpolation")
+        .expect("the C9 rule");
+    let notes = c9.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("the wave's best find"),
+        "the ledger's finding rank must be carried"
+    );
+    assert!(
+        c9.fixed_code
+            .contains("eval(r0, h) * (1.0 - w) + eval(r1, h) * w"),
+        "the evaluated-values blend is the shipped mismatch arm"
+    );
+    assert!(
+        c9.fixed_code.contains("same && r0[0] <= r0[1]"),
+        "the both-unlit arm is in the shipped gate"
+    );
+    // the N2 law pins: the bound-death conditions + the two kin cites
+    let n2 = corpus
+        .entries
+        .iter()
+        .find(|r| r.rule_id == "monotone-accumulator-early-abandon-at-incumbent")
+        .expect("the N2 rule");
+    let notes = n2.context_notes.as_deref().unwrap_or_default();
+    assert!(
+        notes.contains("existential-witness-early-exit-scan"),
+        "the entries_81 kin must be adjudicated"
+    );
+    assert!(
+        notes.contains("lower-bound-precheck-understates-never-fabricates"),
+        "the entries_90 governor must be cited"
+    );
+    assert!(
+        n2.fixed_code.contains("cost >= best_cost"),
+        "the abandon fires at the incumbent"
+    );
+    assert!(
+        notes.contains("GPL-3.0-only"),
+        "the transcription-only posture is carried"
+    );
+}
+
+/// Batch 632 — the SHIPPED `fixed_code` strings themselves compile AND
+/// their embedded models RUN (the B628 lesson: the fixtures are separate
+/// copies; defects can live only in the shipped strings, which a parse
+/// check cannot catch). Writes each rule's `fixed_code` to a pid-scoped
+/// temp file, `rustc --edition 2021 --test` it, run it.
+#[test]
+fn batch632_shipped_fixed_code_compiles_and_runs() {
+    let corpus = build_perf_seed_corpus();
+    let ids = [
+        "stamp-profile-first-volume-normalization",
+        "banked-time-spends-covered-units-only",
+        "closed-form-balance-attractor-evaluated-once",
+        "shape-agreement-gates-row-interpolation",
+        "monotone-accumulator-early-abandon-at-incumbent",
+    ];
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".to_string());
+    for id in ids {
+        let rule = corpus
+            .entries
+            .iter()
+            .find(|r| r.rule_id == id)
+            .unwrap_or_else(|| panic!("batch-632 rule '{id}' missing"));
+        let stem = id.replace('-', "_");
+        let src =
+            std::env::temp_dir().join(format!("b632_shipped_{stem}_{}.rs", std::process::id()));
+        let bin =
+            std::env::temp_dir().join(format!("b632_shipped_{stem}_{}_bin", std::process::id()));
+        std::fs::write(&src, &rule.fixed_code).unwrap_or_else(|e| panic!("write {src:?}: {e}"));
+        let compile = std::process::Command::new(&rustc)
+            .args(["--edition", "2021", "--test"])
+            .arg("-C")
+            .arg("debug-assertions=on")
+            .arg("-o")
+            .arg(&bin)
+            .arg(&src)
+            .output()
+            .expect("spawn rustc");
+        assert!(
+            compile.status.success(),
+            "shipped fixed_code of '{id}' does not compile:\n{}",
+            String::from_utf8_lossy(&compile.stderr)
+        );
+        let run = std::process::Command::new(&bin).output().expect("run bin");
+        assert!(
+            run.status.success(),
+            "shipped fixed_code tests of '{id}' fail:\n{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        let _ = std::fs::remove_file(&src);
+        let _ = std::fs::remove_file(&bin);
+    }
+}

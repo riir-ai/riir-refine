@@ -1397,6 +1397,7 @@ mod entries_22;
 mod entries_220;
 mod entries_221;
 mod entries_222;
+mod entries_223;
 mod entries_23;
 mod entries_24;
 mod entries_25;
@@ -1840,6 +1841,9 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     // pair — the gait spring's phase-budgeted substeps + the AVBD
     // residual-shrink-gated penalty escalation.
     entries.extend(entries_222::entries());
+    // Batch 632 (Plan 635 T6 pool clause / Research 639 wave-2): the
+    // MapSynth material-fitting family + the polymour retopo search.
+    entries.extend(entries_223::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
