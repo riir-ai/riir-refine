@@ -187,3 +187,9 @@ a successful build can lose appended text or change a suffix check.
 records source capacity changes and the mutable-reference control.
 
 [Plan 586](../../.plans/586_clippy_clone_assignment.md) keeps assigning_clones and manual_memcpy review-only. [Research 592](../../.research/592_clippy_clone_assignment.md) shows capacity and partial-write differences.
+
+[Plan 644](../../.plans/644_batch634_derivable_impls.md) lands `derivable_impls`
+as a --fix rule. [Research 647](../../.research/647_derivable_impls.md) measured
+the fix as derive-equality over a narrow recognized expression set, with
+attributes above the impl refusing (the delete span starts at the `impl`
+keyword upstream, so the attribute would orphan onto the next item).

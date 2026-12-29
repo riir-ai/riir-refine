@@ -99,6 +99,10 @@ pub const LINT_GROUPS: &[(&str, &str)] = &[
     ("collapsible_match", "style"),
     ("comparison_to_empty", "style"),
     ("deref_addrof", "complexity"),
+    // Batch 634 (plan 644): the staged pack lead — probed warn-by-default
+    // COMPLEXITY at the pinned 1.99.0 driver (the -W help groups section
+    // seats it in complexity; the plan643 probe's no-flags arm fired).
+    ("derivable_impls", "complexity"),
     ("doc_lazy_continuation", "style"),
     ("doc_markdown", "pedantic"),
     ("doc_overindented_list_items", "style"),

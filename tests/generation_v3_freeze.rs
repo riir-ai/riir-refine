@@ -157,6 +157,18 @@ fn freeze_and_measure_generation_v3() {
         panic!("FROZEN_LABELS_V3 drifted from the fresh oracle on: {drift:?} — re-freeze");
     }
 
+    // The under-resolved census (the Batch-634 diagnostic): a spec whose
+    // heal left a vocabulary lint unresolved is the M4/misregression lead
+    // — printed per id so the next triage does not re-derive it.
+    for (_id, k, _want, before, resolved) in &labeled_specs {
+        if resolved < before {
+            println!(
+                "UNDER-RESOLVED spec {} k={} resolved {}/{}",
+                _id, k, resolved, before
+            );
+        }
+    }
+
     // ── Pass 3: the per-k solve-rate table + the stratification gate ────
     let mut agg: std::collections::BTreeMap<usize, (usize, usize)> =
         std::collections::BTreeMap::new();

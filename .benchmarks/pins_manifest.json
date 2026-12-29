@@ -1,7 +1,7 @@
 {
   "ane_rules": 41,
   "clippy_lints": {
-    "rules": 124
+    "rules": 125
   },
   "dist_rules": 10,
   "docker_rules": 31,

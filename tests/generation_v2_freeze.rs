@@ -139,6 +139,14 @@ fn freeze_and_measure_generation_v2() {
         fresh_exclusions.len(),
         excluded.len()
     );
+    for (_id, k, _want, _healed, before, resolved) in &labeled_specs {
+        if resolved < before {
+            println!(
+                "UNDER-RESOLVED spec {} k={} resolved {}/{}",
+                _id, k, resolved, before
+            );
+        }
+    }
     println!("\nper-k solve rates (resolved vocabulary lints / before):");
     let mut rates: Vec<(usize, f64)> = Vec::new();
     for (k, (resolved, before)) in &agg {

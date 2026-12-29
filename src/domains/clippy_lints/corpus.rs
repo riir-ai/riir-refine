@@ -1475,6 +1475,26 @@ pub fn build_seed_corpus() -> Corpus<ClippyLintDomain> {
             buggy_code: "fn take(x: &[i32]) -> i32 { x.iter().sum() }\nfn probe() -> i32 { take(&vec![1, 2, 3]) }".to_string(),
             fixed_code: "fn take(x: &[i32]) -> i32 { x.iter().sum() }\nfn probe() -> i32 { take(&[1, 2, 3]) }".to_string(),
         },
+        // ── Batch 634 (2026-12-29, plan 644 — the staged pack-lead
+        // conversion from the screening lane, Research 647; the coverage
+        // report's evidence-ranked uncovered head row, the B185/B228
+        // "structural DEFER" verdict AMENDED by the committed probe —
+        // scripts/plan643_derivable_impls_probe.py VERDICT PASS 11/11 at
+        // the pinned 1.99.0 driver). The first THREE-PART emitter in the
+        // corpus (delete impl + derive insert + the enum `#[default]`
+        // insert; the POWC/format_collect multi-part precedents were
+        // two-part). FIXABLE by DERIVE EQUALITY — every admitted field
+        // initializer is construction-identical to what derive emits; the
+        // one real divergence class (attributes above the impl orphan onto
+        // the next item upstream — a cfg orphan changes compilation on
+        // 32-bit-pointer targets) is pre-gated by the attribute-above
+        // refusal. Complexity group, warn-by-default.
+        ClippyFixEntry {
+            lint_name: "derivable_impls".to_string(),
+            lint_group: "complexity".to_string(),
+            buggy_code: "struct Conf {\n    name: String,\n    retries: u32,\n    verbose: bool,\n}\n\nimpl Default for Conf {\n    fn default() -> Self {\n        Self { name: String::new(), retries: 0, verbose: false }\n    }\n}".to_string(),
+            fixed_code: "#[derive(Default)]\nstruct Conf {\n    name: String,\n    retries: u32,\n    verbose: bool,\n}".to_string(),
+        },
     ])
 }
 
@@ -1639,6 +1659,10 @@ mod tests {
         // `manual_abs_diff` = 124. plan 329 P1: MANIFEST-DERIVED — a red
         // means the corpus moved without `scripts/pins_manifest.py
         // --write`; land the manifest diff WITH the corpus change.
+        // Batch 634 (2026-12-29, plan 644 — the staged pack-lead
+        // conversion from the screening lane, Research 647) added
+        // `derivable_impls` (the three-part derive-equality emitter; the
+        // probe plan643 11/11 at the pinned driver).
         assert_eq!(
             corpus.entries.len(),
             crate::pins_manifest::count("clippy_lints", "rules")

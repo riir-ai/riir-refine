@@ -143,3 +143,27 @@ run it ALONE, the box default toolchain answers a `/tmp` cwd and is a
 DIFFERENT driver). See also
 [`Default` derive reference](https://doc.rust-lang.org/std/default/trait.Default.html#deriving)
 and the `#[default]` enum-variant attribute (stabilized 1.62).
+
+## LANDED (Batch 634, 2026-12-29)
+
+The staged pack lead converted in the same session family: corpus row +
+proposer + FIXABLE row landed (plan 644). Deltas against this note's design,
+all landed honestly:
+
+- The emitter walks the file's item scopes AND top-level `mod` bodies with
+  SAME-SCOPE type lookup — the score-bench ladder's `mod gen_N` wrap is the
+  load-bearing posture, and the v1 top-level-only scope made the wrapped
+  fixture unhealable (the freeze e2e's M4 measurement read 0/1 resolved on
+  the k=1 atom, the UNDER-RESOLVED print's finding). Fn-body impls still
+  refuse v1.
+- The recognized-set literal check splits the token into a leading
+  zero-digit number part and a letter-headed suffix (`u32`, `f64`);
+  `Default::default()` arrives as an EXPR CALL (not a path) and joins
+  `String::new()`/`Vec::new()` in the zero-arg ctor-call arm.
+- Freeze tables v2+gen3 regenerated in the same batch (the atom's sorted
+  insert reshuffled every stride window); both lanes re-verified 0-drift /
+  0-newly-excluded after the splice; v2 M4 PASS 100.0% at every k
+  (83/83, 24/24, 24/24, 16/16). The two composites joining
+  `deref_addrof+derivable_impls` landed EXCLUDED (the pre-existing
+  `let_and_return` co-fire on the deref_addrof fixture — the i273 bad-atom
+  family, not this rule's interference).

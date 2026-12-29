@@ -112,6 +112,7 @@
 //! `len_without_is_empty` | inherent impl with a public `len(&self) -> <int>` and no `is_empty` on the type → INSERT `pub fn is_empty(&self) -> bool { self.len() == 0 }` before the impl's closing brace — the additive-insertion precedent; traits refuse v1 (Batch 175) |
 //! `cast_abs_to_unsigned` | `x.abs() as uN` → `x.unsigned_abs()` on a signature-proven signed-int param — whole-expr replacement iff the unsigned twin width equals the cast target, else the cast survives (narrow/wide); release-identical + debug-strictly-better (the lint's own "can panic" motivation) (Batch 175) |
 //! `ptr_offset_with_cast` | `p.offset(i as isize)` → `p.add(i)` (+ `wrapping_offset` → `wrapping_add`) — receiver proven a raw pointer by the fn head (`*const/*mut` param) or an `as_ptr`/`as_mut_ptr`-initialized local (never-rebound, never-assigned); operand a `usize` param (upstream's own firing precondition, probe-measured) (Batch 184) |
+//! `derivable_impls` | manual `impl Default` with a provably derive-equal body → delete the impl + `#[derive(Default)]` (+ the enum `#[default]` on the variant the body returns) — every admitted field initializer is construction-identical to derive's output; attributes/comments above the impl refuse (the cfg-orphan class, probe-measured), generic impls + non-default bodies + unknown ctors refuse (upstream-silent parity) (Batch 634) |
 //! `needless_borrowed_reference` | `let &ref y = e;` → `let ref y = e;` — the leading `&` deleted (upstream's own one-span `MachineApplicable`); LET-bindings only (the match shape co-fires `match_ref_pats`, which owns it); exactly `&ref IDENT`, non-mut, no subpat, no let-else (Batch 184) |
 //! `multiple_bound_locations` | `<T: Default>` + `where T: Default` → the duplicated bound consolidated into ONE location — subset-driven (inline ⊆ where deletes the inline segment; where ⊆ inline deletes the predicate/whole clause); fn-only surface = upstream parity (trait impls/structs probe-silent); disjoint sets refuse — the merge case, the documented v1 divergence (Batch 185) |
 //! `excessive_precision` | `2.141592653589793238462643f32` → `2.1415927f32` — suffix-pinned shortest-round-trip rewrite, bit-identity proven in-proposer (Batch 164) |
@@ -161,7 +162,7 @@
 //!
 //! Each proposer handles ONE lint. Adding a new lint = adding a new proposer
 //! module + a row in `collect_rule_edits`'s match (and, when detection is
-//! structural, a row in [`FIXABLE_LINTS`]). 120 lints ship today (10 seed +
+//! structural, a row in [`FIXABLE_LINTS`]). 121 lints ship today (10 seed +
 //! 31 from the Issue 016 expansion and the post-mining P7 verify-tier row + the
 //! Batch 89/90/91 rows + the P10 post-mining intake pair + the P11 fold rule +
 //! the P12 nursery receiver rule + the P13 chain-root extension (same lint,
@@ -218,6 +219,7 @@ pub mod collapsible_match;
 pub mod comparison_to_empty;
 mod const_context;
 pub mod deref_addrof;
+pub mod derivable_impls;
 pub mod doc_lazy_continuation;
 pub mod doc_markdown;
 pub mod doc_sections;
@@ -1059,6 +1061,28 @@ pub const FIXABLE_LINTS: &[&str] = &[
     // warn-by-default at the installed 1.99 driver (probe: mute-complexity
     // silences, mute-style does not).
     "manual_abs_diff",
+    // ── Batch 634 (plan 644, the staged pack-lead conversion — Research
+    // 647, the coverage head; probe plan643 11/11 at the pinned 1.99.0
+    // driver) — the manual `impl Default` whose body is provably
+    // derive-equal → delete the impl + `#[derive(Default)]` on the type
+    // (+ the enum `#[default]` on the variant the body returns). FIXABLE
+    // by DERIVE EQUALITY: every admitted field initializer is
+    // construction-identical to what derive emits (the recognized set:
+    // `0` / zero-mantissa float / `false` / `None` / `""` /
+    // `String::new()` / `Vec::new()` / any ≥2-segment zero-arg path
+    // ending `::default`), and the probe's applied forms compiled and
+    // printed byte-identical output for every firing shape. THE ONE REAL
+    // DIVERGENCE is pre-gated: attributes above the impl (probe f7/f9 —
+    // upstream fires and its delete span starts at `impl`, so the attr
+    // ORPHANS onto the next item; a cfg orphan changes compilation on
+    // 32-bit-pointer targets) refuse here, as do plain comments in the
+    // gap, generic impls (the bound-delta class), non-default bodies and
+    // unknown constructors (both upstream-silent parity), and enum
+    // variants with fields (v1 scope). The delete covers the impl span +
+    // one trailing newline; the derive insert rides the type's span start
+    // as a NEW attr line. COMPLEXITY group, warn-by-default at the
+    // installed 1.99 driver.
+    "derivable_impls",
 ];
 
 /// One-line semantic-shift annotations for the fixable lints whose rewrite
@@ -1459,6 +1483,9 @@ fn dispatch_rule_edits(
         "manual_is_multiple_of" => manual_is_multiple_of::collect_edits(source, file),
         // ── Batch 619 (plan 610 — the manual_abs_diff mining lane) ──
         "manual_abs_diff" => manual_abs_diff::collect_edits(source, file),
+        // ── Batch 634 (plan 644 — the staged pack-lead conversion, the
+        // coverage head row from Research 647) ──
+        "derivable_impls" => derivable_impls::collect_edits(source, file),
         // ── Batch 89 (fired-histogram expansion) ──
         "use_self" => use_self::collect_edits(source, file),
         "suboptimal_flops" => suboptimal_flops::collect_edits(source, file),
@@ -1763,6 +1790,10 @@ mod tests {
         // + 3 (collapsible_match + map_or_identity + unnecessary_min_or_max
         // — the rca real-world specimens + the P116 riir-infer residual;
         // FIXABLE 90→93).
+        // Batch 634 (2026-12-29, plan 644 — the derivable_impls staged
+        // pack lead, Research 647; probe plan643 11/11 at the pinned
+        // driver): + 1 (FIXABLE 93→94 — the derive-equality rewrite, the
+        // multi-part emitter class).
     }
 
     /// Every proposer lint round-trips through the shared dispatch (fires on
@@ -2409,6 +2440,12 @@ impl S {
                 "manual_abs_diff",
                 "fn gap(a: u8, b: u8) -> u8 { if a > b { a - b } else { b - a } }",
                 "a.abs_diff(b)",
+            ),
+            // ── Batch 634 (plan 644 — the derivable_impls staged pack lead) ──
+            (
+                "derivable_impls",
+                "struct Conf {\n    name: String,\n    retries: u32,\n    verbose: bool,\n}\n\nimpl Default for Conf {\n    fn default() -> Self {\n        Self { name: String::new(), retries: 0, verbose: false }\n    }\n}",
+                "#[derive(Default)]",
             ),
         ];
         let pruner = crate::pruner::RustAnalyzerPruner::new();
