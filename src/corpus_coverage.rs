@@ -54,10 +54,12 @@
 //! was captured under:
 //!
 //! 1. **local** — the Bench 061 fired histogram
-//!    (`.benchmarks/data/049_t01/manifest.json`), captured with
+//!    (`.benchmarks/data/662_t01/manifest.json`), captured with
 //!    pedantic+nursery ENABLED over already-swept sibling repos, so its hot
 //!    rows are opt-in lints and it is structurally blind to the
-//!    default-firing debt.
+//!    default-firing debt. (Refreshed 2026-12-30 at the pinned 0.1.99
+//!    driver per plan 662 — plan 049's `049_t01` capture was cargo 1.97,
+//!    2026-08-30.)
 //! 2. **default-eco** — the Bench 094 default-level fired histogram
 //!    (`.benchmarks/data/094_t05/manifest.json`, waves 1+2+3+4+5 merged: 837
 //!    compiled-clean crates): plain `cargo clippy` (no `-W` flags) over a

@@ -14523,7 +14523,7 @@ fn load_fired_histogram(
     Vec<(String, u32)>,
     Option<riir_refine::corpus_coverage::HistogramProvenance>,
 ) {
-    const REL: &str = ".benchmarks/data/049_t01/manifest.json";
+    const REL: &str = ".benchmarks/data/662_t01/manifest.json";
     let Ok(bytes) = std::fs::read(root.join(REL)) else {
         return (Vec::new(), None);
     };
