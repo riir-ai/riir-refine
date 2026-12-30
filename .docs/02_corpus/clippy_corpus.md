@@ -193,3 +193,11 @@ as a --fix rule. [Research 647](../../.research/647_derivable_impls.md) measured
 the fix as derive-equality over a narrow recognized expression set, with
 attributes above the impl refusing (the delete span starts at the `impl`
 keyword upstream, so the attribute would orphan onto the next item).
+
+## Copy types with manual Clone implementations
+
+[Plan 667](../../.plans/667_non_canonical_clone_screen.md) replays body and
+call-site edits independently. Both preserve copied values in the fixture,
+but either edit on the instrumented type skips a counter increment. Keep
+`non_canonical_clone_impl` review-only. A MachineApplicable `clone_on_copy`
+diagnostic alone does not justify widening the existing receiver checks.
