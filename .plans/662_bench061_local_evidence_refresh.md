@@ -96,6 +96,23 @@ never on a busy rig. amo keeps adjudication only.
   compile; the reuse mechanism is UNVERIFIED, R4's total wall-clock makes
   the class measurable, and the replay claim is not relied on. P1 lands
   only when all six repos meet the pass arm.
+
+  Round 2 (same session, REVISE): three required edits adopted — the
+  stderr re-run keeps BOTH streams (with --message-format=json the rustc
+  errors ride stdout: `| grep '"level":"error"'` → 662_r4_diag/
+  clippy_errors_<r>.jsonl, stderr → clippy_stderr_<r>.log, both OUTSIDE
+  the mirror so teardown cannot delete them); the landing verdict is
+  decided ONCE after the loop (INVALID if any fail, else HOLD if any hold,
+  else PASS — a later HOLD can no longer overwrite an INVALID); plus the
+  non-blocking set — re-run scope narrowed to exactly the failed/held
+  repos (wrapper emits the failing names), a REPO-SET-MISMATCH arm
+  asserting source_repos == the six names, the seven siblings FETCHED
+  before their behind-count is measured, per-worktree
+  `git status --porcelain Cargo.lock` after the capture (tracked-lock
+  rewrites caught), and per-attempt preserve names
+  (662_t01_prev_<UTC-timestamp>) so repeat attempts never nest. Reviewer
+  waived a further round once these are in; queued on that basis.
+  R1/R2/R3 partial datasets preserved under 662_t01_* / 662_t01_prev_*.
 - [ ] P2 — the local fired histogram at 0.1.99: per-repo + merged tables,
   BLAKE3 dataset pin, side-by-side vs the 2026-08-30 capture (drift rows:
   new heads, dropped heads, moved counts — the same drift discipline wave 5
