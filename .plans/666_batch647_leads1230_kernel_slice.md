@@ -1,5 +1,5 @@
 # Plan 666 — Batch 647: the leads-1230 kernel slice (tensorfold bf16 verify-picks A− + mlx short-axis argmax + cubecl fragment-load sink)
-**Lease closed:** glm-5.3-flash@m3, 1798656264, was expires 2027-01-01T18:44:00Z — Batch 647 LANDED same session (commit be80ec5c4, rebased onto origin/develop; the closing law folds the claim line).
+**Lease closed:** glm-5.3-flash@m3, 1798656264, was expires 2027-01-01T18:44:00Z — Batch 647 LANDED same session (commit ff3eadef1, rebased onto origin/develop over the sibling's lease-reshape 10915bdb1; the closing law folds the claim line).
 **Status:** LANDED 2026-12-31 ~03:5x +07 (glm-5.3-flash@m3, epoch 1798656264, lease discharged by the landing — the closing law folds the claim line in the snapshot's LANDING row). Pool: the 12-30 staged-leads addendum (`.distill/001_mining_queue_snapshot.md` §STAGED LEADS ADDENDUM — 12-30 delta sweep), window 12-17→12-30; pins per its Pins-after row: tensorfold `02912bef7` / mlx `dc57a4699` / cubecl `56c1012c5`.
 e80ec5c (feat: batch 647: the leads-1230 kernel slice (Plan 666 / Research 662))
 
