@@ -45,7 +45,7 @@ never on a busy rig. amo keeps adjudication only.
   anyway. R2 binds HEADs via detached worktrees at origin/develop (bmo's
   katgpt-rs/riir-ai/riir-train carry sibling dirt; in-place ff unavailable),
   self-removed in the job epilogue.
-- [ ] P1 — the capture on bmo: the six repos, one at a time, `--shared`,
+- [x] P1 — the capture on bmo: the six repos, one at a time, `--shared`,
   resume-safe partial JSONL per repo (crash = re-run the one repo), est 4h;
   the T0.1 exclusions carried (hard-error files excluded wholesale,
   primary-span attribution unchanged).
@@ -113,6 +113,21 @@ never on a busy rig. amo keeps adjudication only.
   (662_t01_prev_<UTC-timestamp>) so repeat attempts never nest. Reviewer
   waived a further round once these are in; queued on that basis.
   R1/R2/R3 partial datasets preserved under 662_t01_* / 662_t01_prev_*.
+
+  R4b LANDED (job 01a2c454-fea8, exit 0 = landing-rule PASS): all six
+  repos exit_ok ∧ events>0 — katgpt-rs 50730, riir-ai 53008, riir-train
+  18087, riir-chain 3936, riir-neuron-db 3791, riir-dapps 1655 events;
+  dataset 662_t01/ = 7339 rows / 3485 labeled / BLAKE3
+  a91f32d822724573f3e082391c7162c1bb890a5490f9c2420cf9adfc15995c21;
+  preflight rc=0 ×6 (the 13-repo mirror closure resolves). Disclosure
+  rows: riir-ai's TRACKED Cargo.lock was rewritten in its worktree
+  (resolution drift vs origin/develop's committed lock; worktree torn
+  down, live tree untouched); copied locks (ndb, dapps) digest-identical
+  before/after. R4 first attempt failed exit 3 on a script bug (the DIAG
+  dir was never mkdir'd — the preflight redirect aborted before cargo
+  ran); fixed in one line, re-queued as R4b. Capture wall=253s for all
+  six — cold-compile-inconsistent, reuse mechanism still unverified
+  (measured, not relied on).
 - [ ] P2 — the local fired histogram at 0.1.99: per-repo + merged tables,
   BLAKE3 dataset pin, side-by-side vs the 2026-08-30 capture (drift rows:
   new heads, dropped heads, moved counts — the same drift discipline wave 5
