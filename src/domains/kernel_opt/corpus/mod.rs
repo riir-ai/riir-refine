@@ -2042,6 +2042,7 @@ mod entries_gpu_23;
 mod entries_gpu_230;
 mod entries_gpu_231;
 mod entries_gpu_232;
+mod entries_gpu_233;
 mod entries_gpu_24;
 mod entries_gpu_25;
 mod entries_gpu_26;
@@ -2345,6 +2346,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     // remainder kernel half — the cluster-anchored scatter tile + the
     // staged batch gather.
     entries.extend(entries_gpu_232::entries());
+    entries.extend(entries_gpu_233::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -2473,6 +2475,12 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         // NotBenchable-by-domain (streamed-prefill wall clock), fixture =
         // move-count amortization G1.
         &[
+            // Batch 647 +1 (Plan 666 / Research 662, the leads-1230 kernel
+            // slice): the fragment-load sink — each multi-reader fragment load
+            // moves down its block to its first product under the
+            // alias/effects/barrier guards, unrolled-walk gated (cubecl
+            // 56c1012c5 #2639).
+            "matrix-load-sink-to-first-product",
             // Batch 633 +1 (Plan 635 T6 pool clause / Research 639 wave-2, the
             // pool remainder): the workgroup scatter tile — the median anchor
             // + fits-tile admission + the one drain (neptune flip.rs).
@@ -3017,6 +3025,11 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::Compute,
         "B: compute",
         &[
+            // Batch 647 +1 (Plan 666 / Research 662, the leads-1230 kernel
+            // slice): the float-word integer order key — key the raw bf16
+            // word, compare keys, read the winner back from the key
+            // (tensorfold 3164fa7c8).
+            "integer-word-total-order-argmax-key",
             // Batch 615 +1 (Plan 590 / Research 596).
             "quota-selection-histogram-cap-from-vote-pigeonhole",
             // Batch 598 (Plan 592 / Research 598):
@@ -4296,6 +4309,10 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::Parallelism,
         "E: parallelism",
         &[
+            // Batch 647 +1 (Plan 666 / Research 662, the leads-1230 kernel
+            // slice): the short-axis arg-reduce admission — one thread per
+            // output, sequential K, no cross-lane stages (mlx 5112022c4).
+            "short-axis-argreduce-one-thread-per-output",
             // Batch 627 +1 (Plan 635 T3 / Research 639, the xirtus tranche-B
             // kernel half): the graph-colour wave schedule — one colour per
             // dispatch wave ascending, race-free with no locks, the plan CSR

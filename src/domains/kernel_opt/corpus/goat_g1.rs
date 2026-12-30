@@ -190,8 +190,10 @@ pub fn expected_corpus_files() -> Vec<String> {
     // (Plan 635 T3 / Research 639): entries_gpu_231 joins AT LANDING —
     // the discipline holding. Batch 633 (Plan 635 T6 pool clause /
     // Research 639 wave-2): entries_gpu_232 joins AT LANDING — the
+    // discipline holding. Batch 647 (Plan 666 / Research 662, the
+    // leads-1230 kernel slice): entries_gpu_233 joins AT LANDING — the
     // discipline holding.
-    for n in 1..=232 {
+    for n in 1..=233 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -610,8 +612,11 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         entries_gpu_230,
         entries_gpu_231,
         // Batch 633 (Plan 635 T6 pool clause / Research 639 wave-2): 232
-        // joins AT LANDING — the discipline holding.
+        // joins AT LANDING — the discipline holding. Batch 647 (Plan 666 /
+        // Research 662, the leads-1230 kernel slice): 233 joins AT LANDING
+        // — the discipline holding.
         entries_gpu_232,
+        entries_gpu_233,
         entries_gpu_217,
         entries_gpu_37,
         entries_gpu_36,
@@ -1538,7 +1543,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 233); // Numbered modules plus popcorn (232 numbered + popcorn; entries_gpu_232 at Batch 633 — Plan 635 T6 pool clause / Research 639 wave-2, the xirtus pool remainder kernel half — joins AT LANDING, the discipline holding).
+        assert_eq!(names.len(), 234); // Numbered modules plus popcorn (233 numbered + popcorn; entries_gpu_233 at Batch 647 — Plan 666 / Research 662, the leads-1230 kernel slice; prior entries_gpu_232 at Batch 633 — Plan 635 T6 pool clause / Research 639 wave-2, the xirtus pool remainder kernel half — joins AT LANDING, the discipline holding).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));
