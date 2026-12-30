@@ -1,3 +1,4 @@
+> **CLAIM 2026-12-30** [Plan 664](../.plans/664_sliced_string_as_bytes.md) screens `sliced_string_as_bytes` from 094_t05 against Clippy 0.1.99 b940084d7e. codex-6e3286864397@amo.
 > **SCREENED 2026-12-30** [Plan 663](../.plans/663_format_borrow_rescreen.md), claim `ee326b8c`. Formatting borrows fire on 0.1.99. Keep review-only after a repeated pointer argument failed E0277.
 > **CLAIM 2026-12-30** — [Plan 663](../.plans/663_format_borrow_rescreen.md) rechecks `useless_borrows_in_formatting` against the pinned driver and the 33 Bench 094 hits. zed-1b61e3a3@m3.
 
