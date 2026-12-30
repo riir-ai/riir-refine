@@ -13,6 +13,11 @@ Game-specific names here are aliases. Resolve paths, binary names and configurat
 **Lease closed:** zed-e2cf4a8c@amo, epoch 1797372951, was expires 2026-12-16T10:30:00Z — pass #12 executed same session (section below).
 
 
+## 2026-12-30 amo pass #28 (zed-eb343725@amo, the sprint-292 wake lane, ~13:0x +07) — the sheriff attempt-3 adjudication + its run trees reclaimed
+
+- **Attempt 3 (ab829cfc, exit 0): the record LANDED — verdict RED with guard_exit 0** (the compile half GREEN after 5+ days of landings — the sound half); the lane-pass REDs (fish_chaos/fish_smoke/full_e2e/container_parity_gate; manual_g3_hash + shop_chaos PASS) = the sprint!514 census classes + the pre-658 gaps — seal-lane-owned. **The tool AUTO-FILED sprint!662**: 18 linear code commits (`e3bd7da..a2cc55eb`, the seal-view/soul-panel work) bypassed the landing law — the bypassing lane owns the fix.
+- **Reclaim: the two run trees — `20261230T034228` 49G (attempt-2's INVALID run) + `20261230T090258` 133G (attempt 3) = 182G -> 31M** — every log (guard.log / merge-tier.log / scope.json per run) moved to `.gate/sheriff/<stamp>-<name>` siblings before delete; the receipt trail intact; the pass-#19 completed-run-tree gap closed for these two runs. df read ~120 Gi after (the fleet churn absorbed the rest of pass #27's 361 Gi).
+- The press is now CURRENT (this was the first record to land since 12-24's GREEN; the next press rides the 20-landings/24h bound from here).
 ## 2026-12-30 amo pass #27 EMERGENCY-II (zed-eb343725@amo, the sprint-292 wake lane, ~06:4x +07) — 20 Gi with the RUNNING sheriff bfae158b (the re-booked post-655/656 press; the fleet's #22-#26 passes raced the same window)
 
 - **Trigger**: zed-8d's warning (amo 20 GB against the running gate's 100 GB floor title; the s095-*/target 145G + /tmp/352a-586-cell 20G owners pinged by zed-8d; carve072b/c 33G unowned).
