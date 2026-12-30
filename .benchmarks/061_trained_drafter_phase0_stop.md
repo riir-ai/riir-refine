@@ -101,3 +101,31 @@ the next Protocol-A lead — modelless proposer work, no trained component.
 - `tests/t049_t023_stop_verdict` 1/1 (both layers + the pinned reopen condition).
 - default lib 937/0 · latent+verify lib 1071/0/7i · clippy 0 (default and
   latent `--all-targets`).
+
+
+## §Local-refresh 2026-12-30 (plan 662 — the T0.1 capture re-taken at the pinned 0.1.99 driver)
+
+The 2026-08-30 capture above was STALE-FLAGGED by the same law that flagged
+Bench 094 ("counts RANK, they do not measure today"). Plan 662 re-took it at
+clippy 0.1.99 `b940084d7e` (bmo, job `01a2c454-fea8`, landing-rule PASS):
+dataset `.benchmarks/data/662_t01/`, BLAKE3
+`a91f32d822724573f3e082391c7162c1bb890a5490f9c2420cf9adfc15995c21` —
+**7,339 finding-bearing spans / 3,485 in-vocab labeled (47.5pp) over the same
+six repos at their origin/develop HEADs** (provenance in the manifest; the
+in-vocab band moved with the corpus vocabulary, 41→125 rules — the
+corpus-expansion route this bench's reopen condition names, measured:
+0.94pp → 47.5pp). Drift vs 049_t01: 126 distinct fired lints (was 100), 34
+fresh / 8 dropped; per-repo fired spans katgpt-rs 6398/2832, riir-ai
+5672/285, riir-train 1571/691, riir-chain 437/302, riir-neuron-db 436/169,
+riir-dapps 175/53. Dual-evidence join vs Bench 094_t05: **18 dual-evidence
+lints** (wave 5's ZERO flips; missing_const_for_fn 2035/2,
+cast_possible_truncation 973/6, … uninlined_format_args 36/13 — full table in
+[plan 662](../.plans/662_bench061_local_evidence_refresh.md)) — all 18 are
+corpus-covered, so the coverage report's UNCOVERED dual-evidence head stays 0
+(the honest finding: the refresh strengthens existing coverage; it files no
+new screen candidate). Coverage-report local source repointed at 662_t01
+(79a2ab1b); head order top-20 unchanged → pack-19 standing verdicts survive.
+Reopen condition (the pinned test): the band clears 2pp via corpus expansion —
+the trained-drafter reopen is now MEASURABLE, its adjudication is a separate
+lane's decision (this block records the evidence, it reopens nothing).
+
