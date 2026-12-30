@@ -90,3 +90,8 @@ changed 28 to 12 by skipping a trait implementation of `len`.
 [Research 631](../../.research/631_manual_ok_or.md) shows how an inherent
 `ok_or` on a wrapper can turn a missing value into a success. Keep
 `manual_ok_or` under review until both method targets are known.
+
+[Plan 664](../../.plans/664_sliced_string_as_bytes.md) replayed the
+`sliced_string_as_bytes` edit. Slicing bytes first accepts offsets inside
+a UTF-8 character where slicing the string panics. Keep this edit under
+review unless the caller establishes character boundaries.
