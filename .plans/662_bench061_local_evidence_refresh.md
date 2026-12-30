@@ -23,7 +23,7 @@ Zero GPU. Plain `cargo clippy` over the six workspace repos — hours of CPU,
 zero wall-clock sensitivity (a census) → bmo `--shared`, never a timing bar,
 never on a busy rig. amo keeps adjudication only.
 
-- [ ] P0 — pre-flight: `cargo clippy --version` reads the pinned 0.1.99
+- [x] P0 — pre-flight: `cargo clippy --version` reads the pinned 0.1.99
   `b940084d7e` ON BMO IN THE PIN DIR (run the gate from `~/git/riir-refine`,
   never from `~` — the 2026-12-30 first attempt read bmo's DEFAULT toolchain
   1.98.1 → clippy 0.1.98 and tripped the gate exit 3, job
@@ -33,10 +33,29 @@ never on a busy rig. amo keeps adjudication only.
   original instrument re-read (`examples/t01_real_repo_label.rs` — reuse
   VERBATIM, never a second capture script; the plan-494 corpus-expansion
   lane consumed this dataset shape).
+
+  R2 corrections from the 01a2c436 retry log (2026-12-30): the ≥300
+  finding-bearing bar is a PER-INVOCATION dataset bar — the first script
+  ran one repo per invocation, so each panicked below the bar (chain 239,
+  neuron-db 260, dapps 136), wrote NOTHING (spans/manifest are written
+  after the bar check), and the runner's exit 0 was the epilogue `ls`, not
+  the capture. The scans run `cargo clippy` with cwd = the scanned repo, so
+  each repo's own pin governs — all six pin 1.99.0 at origin/develop
+  (verified 2026-12-30), and R2 pins `T01_TOOLCHAIN=1.99.0` explicitly
+  anyway. R2 binds HEADs via detached worktrees at origin/develop (bmo's
+  katgpt-rs/riir-ai/riir-train carry sibling dirt; in-place ff unavailable),
+  self-removed in the job epilogue.
 - [ ] P1 — the capture on bmo: the six repos, one at a time, `--shared`,
   resume-safe partial JSONL per repo (crash = re-run the one repo), est 4h;
   the T0.1 exclusions carried (hard-error files excluded wholesale,
   primary-span attribution unchanged).
+
+  R2 job (`c662_capture_r2.sh`): ONE invocation, `T01_REPOS` = the six
+  worktrees in plan order, `T01_OUT_DIR` = `.benchmarks/data/662_t01`,
+  instrument commit pinned (68d933d3). The instrument is all-or-nothing
+  (write follows the full loop + bar check) — per-repo partial JSONL is
+  unimplementable verbatim, so a crash = re-run the capture (~5h,
+  worktree-bound → deterministic re-runs).
 - [ ] P2 — the local fired histogram at 0.1.99: per-repo + merged tables,
   BLAKE3 dataset pin, side-by-side vs the 2026-08-30 capture (drift rows:
   new heads, dropped heads, moved counts — the same drift discipline wave 5
