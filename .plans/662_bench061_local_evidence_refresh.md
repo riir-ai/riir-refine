@@ -56,6 +56,18 @@ never on a busy rig. amo keeps adjudication only.
   (write follows the full loop + bar check) — per-repo partial JSONL is
   unimplementable verbatim, so a crash = re-run the capture (~5h,
   worktree-bound → deterministic re-runs).
+
+  R2 outcome (job 01a2c441, rc=0): dataset truncated to katgpt-rs — the
+  instrument's early-break (`labeled_count >= T01_TARGET_LABELED`, default
+  330) fired after repo 1 because the corpus vocabulary GREW since the
+  August capture (049_t01 manifest: 2128 rows, labeled 20, all six repos
+  walked; R2: katgpt-rs alone = 1518 labeled). R2 dataset preserved at
+  `662_t01_r2_trunc_katgptrs_only/`. R3 = same job with
+  `T01_TARGET_LABELED=100000` (documented env knob, instrument untouched)
+  so the loop walks all six; the ≥300 assert still binds. P2 drift axis:
+  use the FIRED histogram (vocabulary-stable) for vs-August deltas —
+  labeled counts moved with the vocabulary, not lint frequency; disclose
+  both.
 - [ ] P2 — the local fired histogram at 0.1.99: per-repo + merged tables,
   BLAKE3 dataset pin, side-by-side vs the 2026-08-30 capture (drift rows:
   new heads, dropped heads, moved counts — the same drift discipline wave 5
