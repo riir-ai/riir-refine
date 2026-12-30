@@ -3438,7 +3438,7 @@ struct Handle;
                  ANTI-REGIME: Rust-native Result boundaries (Result already carries the arms). \
                  {ANNOTATION}. Sources: {ANE_CG} (src/ir/compiler_exception.rs:22-28; \
                  src/ir/error.rs:6-9; src/apple_neural_engine/ane_client.rs with_error; \
-                 src/apple_neural_engine/availability.rs)."
+                 src/apple_neural_engine/availability.rs). FACE (Batch 622, Plan 614 / Research 618 — the                  process-once LATCH instance beside the B445 negative-cache face above, count-neutral, HKV                  HorizonKV @ 29b30469 MIT, verified at the pin): `_NOFILE_BUMPED` (l4_archive.py:32 +                  :34-45; qwen4_hkv.py:45 `_ensure_nofile`) gates the RLIMIT_NOFILE bump on a module-global                  bool set TRUE even on the FAILURE path — the probe runs at most once per process, later                  calls return immediately, and the failure is MEMOIZED exactly like the OnceLock probe                  above (the difference is the medium: a static bool vs OnceLock carrying the typed                  result); the swallow-on-failure arm is the F2 face this batch lands on the sec                  probe-unknown-tri-state host. The family kin: vrooom's probe-memo (gpu_148) and                  entries_127's per-thread shadow — the same amortize-the-side-effect-once law at process                  grain. Compose, never merge."
             )),
         },
         // ── T0b RAISER — the graph-identity admission gate ────────────────

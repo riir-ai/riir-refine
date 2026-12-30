@@ -19043,7 +19043,7 @@ fn batch249_slice3_rust_perf_riders() {
     let corpus = crate::domains::rust_perf::corpus::build_perf_seed_corpus();
     assert_eq!(
         corpus.entries.len(),
-        817, // Batch 646 adds the mr-boxington admission-calibration rule (entries_227); Batch 645 before it (entries_226).
+        818, // Batch 622 adds the HKV membership-cut rule (entries_228); prior Batch 646 adds the mr-boxington admission-calibration rule (entries_227); Batch 645 before it (entries_226).
         "unexpected rust_perf corpus size while checking the three riders"
     );
     let riders: [(&str, &[&str]); 3] = [

@@ -9,7 +9,17 @@
 //! 038) or that are NotBenchable-with-a-metric-mismatch (Issue 014), `None` for
 //!      unconditional wins + honestly `NotBenchable` rules.
 //!
-//! 816 entries across 16 categories as of Batch 645 (Plan 645 / Research 648,
+//! 818 entries across 16 categories as of Batch 622 (Plan 614 / Research
+//! 618, `entries_228`): the HKV (`HorizonKV`) transcription — ONE rule,
+//! `cross-tier-membership-cut-one-owner-per-position` (caching,
+//! correctness-bearing, suggestion-tier `bench_spec None`), the T1
+//! failing-then-passing gate fixture GO'd it; the face roster lands
+//! count-neutral on their owners (`entries_37`, sec `entries_03`, `gpu_158`,
+//! `gpu_121`, the ane capability-probe rule, `gpu_34`, `gpu_159`, `entries_129`,
+//! `entries_101`); R3/R4/F7 DROPPED drop-lean (recorded in the plan).
+//! Prior 817 entries across 16 categories as of Batch 646 (Plan 652,
+//! `entries_227`): the mr-boxington admission-calibration rule.
+//! Prior 816 entries across 16 categories as of Batch 645 (Plan 645 / Research 648,
 //! `entries_226`): the Neuron.ttf transcription — `swar-guard-digit-lane-
 //! packed-signed-dot` (arithmetic, the batch lead) + `lookup-row-
 //! reachability-proof-before-omission` (complexity), both suggestion-tier
@@ -1409,6 +1419,7 @@ mod entries_224;
 mod entries_225;
 mod entries_226;
 mod entries_227;
+mod entries_228;
 mod entries_23;
 mod entries_24;
 mod entries_25;
@@ -1864,6 +1875,11 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     // threshold calibrated by causal replay (the finite-sample conformal
     // rank + the Student-t warm-up + the idle-only oversize escape).
     entries.extend(entries_227::entries());
+    // Batch 622 (Plan 614): the HKV transcription — the spill membership
+    // cut (one owner per position across cache tiers), the T1 gate's
+    // failing-then-passing fixture GO'd it; faces on their owners,
+    // count-neutral.
+    entries.extend(entries_228::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());
