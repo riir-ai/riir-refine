@@ -1,7 +1,7 @@
 # Plan 662 — Bench 061 local-half refresh: the workspace fired histogram at the current toolchain
 
 **Status:** CLOSED 2026-12-30 ICT — all phases landed. P1 R4b landing-rule PASS (six-repo dataset `662_t01` BLAKE3 `a91f32d8…`, COMMITTED 4796e50d); P2 drift recorded (126 lints / 34 fresh / 8 dropped); P3 dual-evidence 18 (wave-5 ZERO flips at the lint level); P4 uncovered-dual stays 0 = the honest finding (all 18 corpus-covered), head order unchanged, pack-19 verdicts survive; P5 bench 061 §Local-refresh block (0328b8ee+c1fc5612) + snapshot row (4d6bc9f5) + corpus counts unchanged (zero corpus delta confirmed). Claim `1798588087` closed same lease. Session glm-5.3-flash@amo.
-**Claimed:** glm-5.3-flash@amo, 1798588087, expires 2026-12-31T23:59:00Z
+**Lease closed:** glm-5.3-flash@amo, 1798588087, was expires 2026-12-31T23:59:00Z — the plan CLOSED same lease (R4b landing-rule PASS, closure a50a8768).
 
 The screening lane's own record names the remaining evidence lane: the
 [wave-5 row](../.distill/001_mining_queue_snapshot.md) (2026-12-30) closes
