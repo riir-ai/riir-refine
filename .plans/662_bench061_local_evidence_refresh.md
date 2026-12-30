@@ -1,6 +1,6 @@
 # Plan 662 — Bench 061 local-half refresh: the workspace fired histogram at the current toolchain
 
-**Status:** OPEN — claimed by glm-5.3-flash@amo; heavy capture ROUTED to bmo (the quiet runner; `agent-mail rig run bmo --shared`); adjudication on amo after the capture returns.
+**Status:** OPEN — claimed by glm-5.3-flash@amo; P1 LANDED (R4b, landing-rule PASS, six-repo dataset a91f32d8); P2/P3/P4 done (dual-evidence 18 at the lint level, uncovered-dual 0 = honest finding, head order unchanged); P5 (bench doc block + close) open, this session.
 **Claimed:** glm-5.3-flash@amo, 1798588087, expires 2026-12-31T23:59:00Z
 
 The screening lane's own record names the remaining evidence lane: the
@@ -128,15 +128,15 @@ never on a busy rig. amo keeps adjudication only.
   ran); fixed in one line, re-queued as R4b. Capture wall=253s for all
   six — cold-compile-inconsistent, reuse mechanism still unverified
   (measured, not relied on).
-- [ ] P2 — the local fired histogram at 0.1.99: per-repo + merged tables,
+- [x] P2 — the local fired histogram at 0.1.99: per-repo + merged tables,
   BLAKE3 dataset pin, side-by-side vs the 2026-08-30 capture (drift rows:
   new heads, dropped heads, moved counts — the same drift discipline wave 5
   used; toolchain-attributed deltas disclosed, never patched).
-- [ ] P3 — the DUAL-EVIDENCE join: inner-join the local histogram against
+- [x] P3 — the DUAL-EVIDENCE join: inner-join the local histogram against
   `094_t05`'s default-eco histogram; count the dual-evidence rows (the wave-5
   row's ZERO should flip > 0 — if it stays 0, that is the honest finding and
   the re-rank's intake signal stays default-eco-ranked).
-- [ ] P4 — coverage-report re-read at the joined evidence: the
+- [x] P4 — coverage-report re-read at the joined evidence: the
   evidence-carrying uncovered default-firing head set re-ranked
   (dual-evidence rows first); the top-20 standing pack-19 adjudications
   re-checked against the new ordering (survive unchanged in direction =
@@ -146,6 +146,52 @@ never on a busy rig. amo keeps adjudication only.
   cites), plan close, snapshot row, corpus counts unchanged (zero corpus
   delta expected — this is an evidence lane; a corpus change would need its
   own batch plan per Protocol A).
+
+  P2 results (2026-12-30): merged fired histogram 126 distinct lints
+  (August: 100); 34 fresh, 8 dropped. Per-repo fired-span counts new/old:
+  katgpt-rs 6398/2832, riir-ai 5672/285, riir-train 1571/691, riir-chain
+  437/302, riir-neuron-db 436/169, riir-dapps 175/53 — riir-ai's 20× is
+  the repo that grew most (HEAD 84b1dc6d→7d39edeb). Top drift rows:
+  cast_precision_loss 2386/463, must_use_candidate 2114/1011,
+  missing_const_for_fn 2035/723, suboptimal_flops 1172/206,
+  cast_possible_truncation 973/195. Fresh head classes include
+  assert_is_empty (207), large_stack_frames, significant_drop_in_
+  scrutinee, mut_mut, uninhabited_references; dropped classes
+  explicit_counter_loop, len_zero, needless_range_loop — the 2026-08
+  sweep surface (those spans healed since). Deltas disclosed, never
+  patched.
+
+  P3 result: 18 dual-evidence lints (fire BOTH in-context at 0.1.99 AND
+  default-eco at 0.1.99) — missing_const_for_fn 2035/2,
+  cast_possible_truncation 973/6, cast_sign_loss 302/3, too_many_lines
+  283/3, missing_panics_doc 240/4, missing_errors_doc 222/1, use_self
+  204/4, return_self_not_must_use 114/1, ignored_unit_patterns 58/2,
+  elidable_lifetime_names 44/3, trivially_copy_pass_by_ref 43/1,
+  significant_drop_tightening 40/1, uninlined_format_args 36/13,
+  map_unwrap_or 30/1, unused_self 29/1, redundant_else 28/2,
+  unnecessary_wraps 5/1, significant_drop_in_scrutinee 2/1 (local/eco).
+  The wave-5 ZERO flips to 18 — at the LINT level.
+
+  P4 result (coverage-report repointed at 662_t01, commit 79a2ab1b; lib
+  4545/0, clippy clean): the report's dual-evidence head over the
+  UNCOVERED set stays 0 — the honest finding the plan named. All 18 dual
+  lints are corpus-covered (missing_panics_doc, missing_errors_doc,
+  use_self, uninlined_format_args, map_unwrap_or keyed; the rest
+  pattern-mentioned or name-covered) — NOT screen candidates. The
+  dual-evidence class strengthens existing corpus coverage; it creates no
+  new staging rows. Head order top-20 UNCHANGED → pack-19 standing
+  verdicts survive unchanged in direction (no flipped head). Local-
+  evidence rows over uncovered: 19→19 (cloned_instead_of_copied,
+  manual_midpoint, redundant_clone, redundant_pub_crate in;
+  elidable_lifetime_names, too_long_first_doc_paragraph,
+  unnecessary_literal_bound, wildcard_imports out — top-30 membership
+  shift, disclosed). The coverage flip is unchanged (92→104 was wave 5's).
+  Provenance: the report prints the local capture as cargo 1.99.0 with
+  the conservative ⚠ (the manifest has no clippy_version field — the
+  instrument stayed verbatim); the measured driver for every scan is
+  recorded in the R4b log (pin-dir + forced gates both printed clippy
+  0.1.99 b940084d7e) — the ⚠ is refuted for THIS dataset by that receipt.
+
 
 Discipline: the claim row rides this plan (pushed before any capture); bmo
 job posts start/end mails; any verdict-relevant surprise (a repo fails to
