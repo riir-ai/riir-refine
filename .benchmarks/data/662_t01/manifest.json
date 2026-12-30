@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-12-30T00:28:26Z",
+  "generator": "riir-refine examples/t01_real_repo_label",
+  "cargo_version": "cargo 1.99.0 (5f94df478 2026-08-27)",
+  "plan": "049_trained_drafter_phased_rollout.md T0.1",
+  "label_policy": "fired ∩ clippy-corpus vocabulary; prefer fixable (FIXABLE_LINTS ∪ VERIFY_LINTS), alphabetical within tier; None = in-context span whose fired lints are all outside the vocabulary",
+  "labeling": "in-context: `cargo clippy --workspace --all-targets --message-format=json -- -W clippy::all -W clippy::pedantic -W clippy::nursery` per repo; primary-span (file, line) attributed to the containing AstChunker span; files with hard errors excluded wholesale",
+  "vocabulary_size": 125,
+  "row_count": 7339,
+  "target_labeled": 100000,
+  "dataset_blake3": "a91f32d822724573f3e082391c7162c1bb890a5490f9c2420cf9adfc15995c21",
+  "source_repos": [
+    {
+      "name": "katgpt-rs",
+      "path": "/tmp/c662m/katgpt-rs",
+      "commit": "d1b22417a1db3b728c5dbe0e8e42ed293095f9c1",
+      "clippy_exit_ok": true,
+      "lint_events": 50730,
+      "error_files": 0
+    },
+    {
+      "name": "riir-ai",
+      "path": "/tmp/c662m/riir-ai",
+      "commit": "7d39edeb603ab1c08071e53941d0c48266d89db5",
+      "clippy_exit_ok": true,
+      "lint_events": 53008,
+      "error_files": 0
+    },
+    {
+      "name": "riir-train",
+      "path": "/tmp/c662m/riir-train",
+      "commit": "10f5a918f6439a75bf81057e55bfa45c669bc1aa",
+      "clippy_exit_ok": true,
+      "lint_events": 18087,
+      "error_files": 0
+    },
+    {
+      "name": "riir-chain",
+      "path": "/tmp/c662m/riir-chain",
+      "commit": "e6164f31b7c06f7d8f67e0825fc533d7b3f1cedf",
+      "clippy_exit_ok": true,
+      "lint_events": 3936,
+      "error_files": 0
+    },
+    {
+      "name": "riir-neuron-db",
+      "path": "/tmp/c662m/riir-neuron-db",
+      "commit": "0119d7df496ae6146bb96cf6f28d24f93c05562d",
+      "clippy_exit_ok": true,
+      "lint_events": 3791,
+      "error_files": 0
+    },
+    {
+      "name": "riir-dapps",
+      "path": "/tmp/c662m/riir-dapps",
+      "commit": "92fec43deca3027a2f1a279218d9d61626b4a0fc",
+      "clippy_exit_ok": true,
+      "lint_events": 1655,
+      "error_files": 0
+    }
+  ],
+  "label_histogram": {
+    "assert_is_empty": 207,
+    "cast_lossless": 472,
+    "doc_markdown": 732,
+    "format_collect": 22,
+    "items_after_statements": 114,
+    "manual_let_else": 9,
+    "map_unwrap_or": 24,
+    "match_bool": 15,
+    "match_same_arms": 54,
+    "missing_errors_doc": 165,
+    "missing_panics_doc": 152,
+    "needless_pass_by_ref_mut": 10,
+    "needless_raw_string_hashes": 4,
+    "range_plus_one": 3,
+    "redundant_closure_for_method_calls": 242,
+    "semicolon_if_nothing_returned": 38,
+    "single_char_pattern": 2,
+    "single_match_else": 11,
+    "string_lit_as_bytes": 1,
+    "suboptimal_flops": 858,
+    "uninlined_format_args": 18,
+    "unreadable_literal": 137,
+    "use_self": 176,
+    "used_underscore_binding": 19
+  },
+  "fired_histogram_top": [
+    [
+      "cast_precision_loss",
+      2386
+    ],
+    [
+      "must_use_candidate",
+      2114
+    ],
+    [
+      "missing_const_for_fn",
+      2035
+    ],
+    [
+      "suboptimal_flops",
+      1172
+    ],
+    [
+      "cast_possible_truncation",
+      973
+    ],
+    [
+      "doc_markdown",
+      784
+    ],
+    [
+      "cast_lossless",
+      478
+    ],
+    [
+      "redundant_closure_for_method_calls",
+      315
+    ],
+    [
+      "cast_sign_loss",
+      302
+    ],
+    [
+      "too_many_lines",
+      283
+    ],
+    [
+      "unreadable_literal",
+      256
+    ],
+    [
+      "missing_panics_doc",
+      240
+    ],
+    [
+      "explicit_iter_loop",
+      235
+    ],
+    [
+      "missing_errors_doc",
+      222
+    ],
+    [
+      "assert_is_empty",
+      207
+    ],
+    [
+      "similar_names",
+      205
+    ],
+    [
+      "use_self",
+      204
+    ],
+    [
+      "option_if_let_else",
+      145
+    ],
+    [
+      "cast_possible_wrap",
+      142
+    ],
+    [
+      "items_after_statements",
+      136
+    ],
+    [
+      "return_self_not_must_use",
+      114
+    ],
+    [
+      "many_single_char_names",
+      98
+    ],
+    [
+      "redundant_clone",
+      93
+    ],
+    [
+      "match_same_arms",
+      69
+    ],
+    [
+      "float_cmp",
+      68
+    ],
+    [
+      "ignored_unit_patterns",
+      58
+    ],
+    [
+      "cloned_instead_of_copied",
+      57
+    ],
+    [
+      "redundant_pub_crate",
+      57
+    ],
+    [
+      "inline_always",
+      53
+    ],
+    [
+      "manual_midpoint",
+      53
+    ]
+  ],
+  "counts": {
+    "files_walked": 9247,
+    "files_read_failed": 0,
+    "files_with_errors": 0,
+    "spans_chunked": 92330,
+    "span_size_filtered": 24671,
+    "pool_size": 67659,
+    "rows_with_findings": 7339,
+    "in_vocab_labeled": 3485,
+    "in_vocab_multi": 692,
+    "events_total": 131207,
+    "events_matched_to_spans": 46237
+  },
+  "notes": [
+    "Labels come from the repos' REAL cargo environment (default features, their own target dirs): a span's label is the finding production healing would see.",
+    "cargo may REPLAY cached diagnostics for unchanged files — those carry the last build's lint config; for sweep-era surfaces that config equals this scan's, so replays are correct-or-undercounting labels, never fabricated ones.",
+    "Retrieval still sees the ISOLATED span text (production shape): the healer is handed a span, not the crate."
+  ]
+}
