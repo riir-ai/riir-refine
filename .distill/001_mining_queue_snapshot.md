@@ -1,3 +1,4 @@
+> **SCREENED 2026-12-30** [Plan 665](../.plans/665_ref_arg_expect_screen.md), claim `c3a8df9f`. Review-only. No edit for `toplevel_ref_arg`. The `expect_fun_call` edit skipped a side effect.
 > **SCREENED 2026-12-30** [Plan 664](../.plans/664_sliced_string_as_bytes.md), claim `6e28109e`. Keep `sliced_string_as_bytes` review-only. Six interior offsets changed panic behavior on 0.1.99.
 > **SCREENED 2026-12-30** [Plan 663](../.plans/663_format_borrow_rescreen.md), claim `ee326b8c`. Formatting borrows fire on 0.1.99. Keep review-only after a repeated pointer argument failed E0277.
 > **CLAIM 2026-12-30** — [Plan 663](../.plans/663_format_borrow_rescreen.md) rechecks `useless_borrows_in_formatting` against the pinned driver and the 33 Bench 094 hits. zed-1b61e3a3@m3.
