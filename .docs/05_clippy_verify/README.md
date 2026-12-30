@@ -1,5 +1,7 @@
 # 05 — clippy_verify (Phase 3 lint resolution)
 
+[Plan 663](../../.plans/663_format_borrow_rescreen.md) keeps `useless_borrows_in_formatting` review-only. Removing a borrow can invalidate a repeated pointer argument. The [probe](../../scripts/plan663_format_borrow_probe.py) compiles the actual suggestions.
+
 [Research 643](../../.research/643_manual_assert.md) keeps `manual_assert` review-only. A scoped macro silently suppressed the panic in a compiled replacement.
 
 [Research 641](../../.research/641_manual_swap.md) keeps `manual_swap` review-only. A local `std::mem::swap` compiled and changed the pair. Clippy skipped the custom indexer.

@@ -348,7 +348,7 @@ evidence-carrying). Post-merge head (count/spread): `missing_safety_doc`
 349/9 (skip standing), `enum_variant_names` 196/4, `question_mark` 202/9,
 `needless_borrows_for_generic_args` 183/9 (type-blind standing),
 `result_large_err` 75/2, `empty_docs` 70/3, `result_unit_err` 36
-(architectural standing), `useless_borrows_in_formatting` 33 (INERT standing),
+(architectural standing), `useless_borrows_in_formatting` 33 (review-only, [Plan 663](../.plans/663_format_borrow_rescreen.md) reproduced a MachineApplicable edit that fails E0277 on 0.1.99),
 `len_zero` 23/13 (DUPLICATE standing). **ZERO dual-evidence rows still** (the
 Bench-061 half is the local histogram over this stack's own repos — its
 refresh is a separate lane; the 0.1.99 refresh here covers the default-eco
