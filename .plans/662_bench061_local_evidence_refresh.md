@@ -68,6 +68,34 @@ never on a busy rig. amo keeps adjudication only.
   use the FIRED histogram (vocabulary-stable) for vs-August deltas —
   labeled counts moved with the vocabulary, not lint frequency; disclose
   both.
+
+  R3 incident + verdict (2026-12-30): all six walked, but FOUR repos
+  returned `exit_ok=false` / 0 events (ai, train, neuron-db, dapps) — the
+  worktree mirror root lacked the cargo graphs' sibling closure. Reproduced
+  on bmo: a fresh neuron-db worktree fails `cargo metadata` naming
+  `../riir-auth` (workspace member neuron-db-cli). The closure is 13 repos
+  (the six + riir-auth, riir-grams, riir-infer, riir-kat, riir-ledger,
+  riir-llm, riir-shader; the second-order walk adds nothing). Delegated
+  verdict session `1d3cc45e` REVISE r1, adopted as written (the reviewer
+  waived further rounds on adoption). R4 = the fleet mirror pattern
+  (gate_mirror.py's design) — six detached worktrees at origin/develop +
+  seven SYMLINKS to the live clones (links removed `rm <link>`, never -r,
+  before any recursive delete); lock-copy into scanned worktrees whose
+  Cargo.lock is untracked (ndb + dapps measured) with a digest recorded
+  before/after (cargo may rewrite it); sibling provenance rows (HEAD,
+  dirty, behind) for the seven; PREFLIGHT = full `cargo metadata` (not
+  --no-deps) per scanned repo at 1.99.0, stderr kept, abort on failure;
+  LANDING RULE — pass = exit_ok ∧ events>0; invalid = (¬exit_ok ∧
+  error_files=0) ∨ events=0 → exit 4; hold = ¬exit_ok ∧ error_files>0 →
+  exit 5, stop for a verdict naming the errors + the unlinted crate count;
+  the wrapper re-runs each failed repo's exact clippy command with stderr
+  logged before teardown, and exits nonzero when the landing rule fails.
+  Comparability correction (c): WITHDRAWN as written — fresh worktrees have
+  cold targets and bmo has no shared CARGO_TARGET_DIR / sccache, yet R2/R3
+  scan wall-clock (~45-80s for a big workspace) is inconsistent with a cold
+  compile; the reuse mechanism is UNVERIFIED, R4's total wall-clock makes
+  the class measurable, and the replay claim is not relied on. P1 lands
+  only when all six repos meet the pass arm.
 - [ ] P2 — the local fired histogram at 0.1.99: per-repo + merged tables,
   BLAKE3 dataset pin, side-by-side vs the 2026-08-30 capture (drift rows:
   new heads, dropped heads, moved counts — the same drift discipline wave 5
