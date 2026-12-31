@@ -13,6 +13,12 @@ Game-specific names here are aliases. Resolve paths, binary names and configurat
 **Lease closed:** zed-e2cf4a8c@amo, epoch 1797372951, was expires 2026-12-16T10:30:00Z — pass #12 executed same session (section below).
 
 
+## 2026-12-31 amo pass #30 (zed-eb343725@amo, the sprint-292 wake lane, ~19:0x +07) — tripwire at the line (90-99 Gi through the pass; the churn rate now ~340G/day)
+
+- **Reclaimed (~48.5G du)**: `/tmp/352a-586-cell` 39G (the owning job MOVED to bmo per the boss's starved-queue notice — amo-orphan scratch, 19h cold, zero holders) + `/tmp/zed162live` 9.5G (~26.5h cold, zero holders). **df pair: `90 Gi` -> `99-100 Gi` at settle** — the honest read: concurrent fleet churn consumed most of the delta within the pass window (the box's burn rate measured ~340G/day over the last 24h).
+- **The s095 forest (~145G) is GONE** — its owner finally cleared it after two pings (the trees, procs, and the 095 issue file all absent at pass time) — but the freed space was immediately re-consumed by the active lanes. The standing pressure is LANE CHURN, not any single leftover: the box needs its high-churn lanes (the seal-land gate chains' .seal-lane-0/1 at 199G tonight, the carve072c loop) to close before the df holds above the bar.
+- **KEPT (hot)**: `.seal-lane-0/1` 199G (17-24 min fresh, 10 live procs — the active gates), `carve072c` 32G (touched 3 min before the pass — its loop ACTIVE), all today-fresh /tmp scratch.
+- The sheriff attempt-5 double-gate checked at this pass: 0c's 670 tool fix NOT yet on origin (the sheriff.py log empty); sprint!672 unclaimed — attempt 5 stays HELD.
 ## 2026-12-31 amo pass #29 (zed-eb343725@amo, the sprint-292 wake lane, ~07:1x +07) — tripwire NOT fired (104 Gi, 4 above the bar); headroom pass for the sheriff booking
 
 - **Reclaimed (~168G du)**: `.sheriff-target` 144G (attempt-3's mirror, ~26h cold — the record landed, the tree superseded) + `.sheriff-target-matrix` 10G (~25.5h) + the `-fish`/`-editor-run`/`-full` variants ~12.3G (25-30h) + `.i551-duehold` 6G (10d cold, the i551 family's last residue). Zero lsof holders + zero procs verified per tree. **KEPT (hot)**: `.seal-lane-0/1` 275G (8h/6.5h — the active gate chains' lanes), `/tmp/352a-586-cell` 39G (grew 12x overnight — its lane hot), `carve072c` 30G (touched 3 min before the pass — its lane ACTIVE again), `zed162live` 30G (14.5h, below the 24h line), `i650lane`/`i1310-after` (borderline/today). **df pair: `104 Gi` -> `272 Gi`** — the headroom the press needs (past cold mirrors hit 130G+ during runs).
