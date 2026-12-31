@@ -1,6 +1,6 @@
 # 616 — permalloy mining batch (0xbyt4/permalloy)
 
-**Status:** STAGED — CLAIMED for authoring (Batch 623). Distill verdict recorded (`.research/620_permalloy_distill.md`, gate session `8e28c8d0-6c2b-410e-960e-9e6d1add4619` r1 REVISE folded per the reviewer's fold-condition).
+**Status:** LANDED — Batch 623 (2026-12-27, commit 6cbe1c64). Distill verdict recorded (`.research/620_permalloy_distill.md`, gate session `8e28c8d0-6c2b-410e-960e-9e6d1add4619` r1 REVISE folded per the reviewer's fold-condition); lease closed zed-11827867@amo at landing (see body).
 **Lease closed:** zed-11827867@amo, 1798340472 (claim folded at landing 2026-12-27 — Batch 623 LANDED: 7 rules + 22 faces + 3 fixture files 19/19 debug AND -O + G1 full PASS 389/0 store 1295 rows + retrieval floors green + clippy 3 postures clean + pins_manifest re-written (kernel 1295 / perf 789 / sec 182); the batch amendments: R4 adjudicated narrow-rule, R6/R8 rules, R7 + R9 + R10 faces/notes, T7 verified (the amendment landed in the verdict unit, gates pass), T9 cleanup = .raw/permalloy removed at landing
 
 Source: https://github.com/0xbyt4/permalloy @ `1f271380469ae04d461389d03a1b9ee9104951c8` (MIT; fork of mote `e1a6e36` — the origin table in research 620 governs what is fresh vs inherited). Clone `.raw/permalloy` KEPT for this batch; rm at landing.

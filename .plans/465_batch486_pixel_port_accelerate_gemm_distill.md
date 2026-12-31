@@ -1,6 +1,6 @@
 # Plan 465 — Batch 486: Pixel-port measured-GOAT distill (Accelerate GEMM rule + 2 faces)
 
-**Status:** STAGED 2026-12-11 — claimed (Batch 486, T0); Research 497.
+**Status:** LANDED — Batch 486 (2026-12-11, Plan 465 / Research 497). Lease closed katgpt-rs-64@amo (see body); checkboxes settled dead by 75f1e572.
 
 
 > **CHECKBOX FOLD 2026-12-12 (zed-f7fe10d0@amo, the hygiene lane): the open boxes below are DEAD bookkeeping — LANDED as Batch 486 (2026-12-11, Plan 465 / Research 497 — the apple-matrix rule + the anti-regimes + fixtures b486) — ladder discharged. Folded per the landed-plan hygiene class; the boxes stay as the original authoring record, never re-ticked (the landing commit is the arbiter, not checkbox state). Session: zed-f7fe10d0@amo, epoch 1797110284.**
