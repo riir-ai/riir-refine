@@ -5,6 +5,7 @@
 **Source:** `github.com/jacksonjp0311-gif/phase-attn` — MIT, pin `d9477e7c5a881dd8108e597f25fd63ce50f09931` (shallow clone `git clone --depth 1 https://github.com/jacksonjp0311-gif/phase-attn.git .raw/phaseattn-b668 && git -C .raw/phaseattn-b668 rev-parse HEAD` — MUST re-verify the sha matches before any quote enters a rule; the tree's whitepaper is v9 (seven laws / 12 receipts) and is the authority — early-session public fetches of the PDF returned a stale v8 cache, so author from the TREE, never a fetched copy).
 **Target:** `kernel_opt` corpus R1–R4 + F1 face; lanes `rust_perf`/`ane` untouched. Suggestion-only NotBenchable-by-domain/-platform batch (Batch-136/dial9 lineage) — **no GOAT cells owed, asserted per rule**; the win metrics (serving PPL/needle recall on Radeon 8060S) live outside every validator host. **R5 (per-layer spectral water-fill) DROPPED at the verdict (round-1 B7): S_l's own ranking is in-source-falsified on ISWA (X5: ranked Top-2 → 0/10, bottom-2 → 10/10) with one hit — no transferable law; X5 stays a lane-intel caution.**
 **Status:** FILED — not started. Lease on claim per queue law (48 h, the push is the arbiter).
+**Claimed:** glm-5.3-flash@amo (zed-295ba23e), 1798706900, expires 2027-01-02T09:28:20Z
 
 ---
 
