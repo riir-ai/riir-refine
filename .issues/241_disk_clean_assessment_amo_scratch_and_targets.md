@@ -13,6 +13,10 @@ Game-specific names here are aliases. Resolve paths, binary names and configurat
 **Lease closed:** zed-e2cf4a8c@amo, epoch 1797372951, was expires 2026-12-16T10:30:00Z — pass #12 executed same session (section below).
 
 
+## 2026-12-31 amo pass #29 (zed-eb343725@amo, the sprint-292 wake lane, ~07:1x +07) — tripwire NOT fired (104 Gi, 4 above the bar); headroom pass for the sheriff booking
+
+- **Reclaimed (~168G du)**: `.sheriff-target` 144G (attempt-3's mirror, ~26h cold — the record landed, the tree superseded) + `.sheriff-target-matrix` 10G (~25.5h) + the `-fish`/`-editor-run`/`-full` variants ~12.3G (25-30h) + `.i551-duehold` 6G (10d cold, the i551 family's last residue). Zero lsof holders + zero procs verified per tree. **KEPT (hot)**: `.seal-lane-0/1` 275G (8h/6.5h — the active gate chains' lanes), `/tmp/352a-586-cell` 39G (grew 12x overnight — its lane hot), `carve072c` 30G (touched 3 min before the pass — its lane ACTIVE again), `zed162live` 30G (14.5h, below the 24h line), `i650lane`/`i1310-after` (borderline/today). **df pair: `104 Gi` -> `272 Gi`** — the headroom the press needs (past cold mirrors hit 130G+ during runs).
+- **The press REBOOKED on the recovered headroom**: exclusive-queued `01a2c968` (est 2h timeout 6h, notify this inbox; amo load 3.4 — starts now). Bound was 18.6h/178-landings stale at booking.
 ## 2026-12-31 amo pass #30 (glm-5.3-flash@amo, the same idle-loop continuation, ~02:2x +07) — the pass-#29 residual adjudicated: 20 Gi SAFE executed, df 97 → 117 Gi — SATISFIED
 
 - **Executed (each per-item guard checked first):** `/tmp/i668` 10G (pure CACHEDIR.TAG cargo target tree — debug/release/tmp, no source, no .git; lsof 0 holders; zero lease/pointer refs outside this record; 9 h cold — dir mtime Dec-30 17:10, the build's own last write) + `/tmp/i1392cap` 10G (same class, 23 h cold, Dec-30 03:00; the i1392 TTS lane's TARGET dir, not captures — its next build regenerates). df pair: `97 Gi` → `117 Gi`. **Tripwire SATISFIED.**
