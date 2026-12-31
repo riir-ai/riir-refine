@@ -387,6 +387,11 @@ pub(super) fn entries() -> Vec<KernelRule> {
             ref_shape: "// naive: each new optimization forks the WHOLE loop body; the forks drift\npub fn forward_saved(&mut self, tok: u32, saved: &mut Saved) -> &[f32] {\n    for l in 0..self.n_layers {\n        self.saved_layer_body_v1(l, saved); // 150-line body, pasted\n    }\n    self.head()\n}\npub fn forward_saved_hidden(&mut self, tok: u32, saved: &mut Saved) -> &[f32] {\n    for l in 0..self.n_layers {\n        self.saved_layer_body_v1_copy(l, saved); // stale fork: misses the v2 fix\n    } // + silently selects a DIFFERENT kernel variant than its sibling\n    self.head()\n}".to_string(),
             opt_pattern: "// optimized: entry points multiply, loop bodies are SHARED per axis —\n// the variant axis owns only the sync strategy\n/// Sync: 3 (was 7). Bit-identical to [forward_token].\npub fn forward_token_batched(&mut self, tok: u32) -> &[f32] {\n    for l in 0..self.n_layers { self.forward_layer_gpu_batched(l); } // ONE body\n    self.head()\n}\n/// Sync: 2 (was 3). Parity < 1e-5 (GEMM vs GEMV fp non-associativity).\npub fn forward_token_batched_v2(&mut self, tok: u32) -> &[f32] {\n    for l in 0..self.n_layers { self.forward_layer_gpu_batched_v2(l); } // ONE body\n    self.head()\n}\n// saved entry points compose the SAME layer bodies + a save adapter —\n// kernel-variant selection can never diverge between siblings".to_string(),
         },
+        // WebGPU transfer case (Seal Tactics 053, riir-retro 8eb990c):
+        // bind a consumer-shaped light texture after its producer in the same
+        // encoder. Reuse the binding across fresh solves, never assume a reused
+        // allocation means valid history. See fixtures/resident_composite.rs
+        // and split-decay-outputs-eliminate-readback for the layout condition.
         // ── pipeline-layer-boundary-device-handle — the Handle IS the pipeline currency (D) ──
         // Source: riir-gpu kimi_k3_gpu_forward.rs L937 (the boundary signature:
         // fn forward_layer_gpu_resident(&mut self, hidden_handle: Handle,
