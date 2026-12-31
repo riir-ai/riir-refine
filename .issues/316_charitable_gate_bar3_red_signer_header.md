@@ -1,5 +1,7 @@
 # Issue 316: `charitable_gate.sh` bar 3 is red on `develop`
-**Status:** OPEN, unclaimed. Filed 2026-12-31 while closing riir-dapps issue 181; not caused by it (the gate fails the same way at `d039f0d3^` and at `d039f0d3`).
+**Status:** IN PROGRESS. Filed 2026-12-31 while closing riir-dapps issue 181; not caused by it (the gate fails the same way at `d039f0d3^` and at `d039f0d3`).
+
+**Claimed:** katgpt-rs-d2-7c6b@amo, 1798688359, expires 2027-01-02T02:39:19Z
 
 The charitable build (`latent_retrieval,rust_perf,clippy_lints,points,net-mainnet`) fails two rows:
 
