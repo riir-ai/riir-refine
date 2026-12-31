@@ -4,6 +4,15 @@ The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
 
+Issue 317 (`01dad067`) narrowed the [boolean assertion proposer](../../src/domains/clippy_lints/proposers/bool_assert_comparison.rs).
+An indexed result can compare equal to a boolean while lacking `Not`. In
+serde_json 1.0.154, rewriting `assert_eq!(report["pass"], false)` to
+`assert!(!report["pass"])` fails with E0600. The proposer now leaves indexed
+operands intact, including through parentheses and in mirrored or debug
+assertions. This conservative rule also skips indexing a boolean slice.
+A comparison such as `scores[0] > 0` still yields a boolean and remains eligible.
+The corpus seed and its expected output are unchanged.
+
 [Plan 633](../../.plans/633_manual_instant_elapsed.md) keeps `manual_instant_elapsed`
 advisory. Replacing `Instant::now() - sample()` with `sample().elapsed()` includes
 time spent inside the call after sampling. [Research 637](../../.research/637_manual_instant_elapsed.md)
