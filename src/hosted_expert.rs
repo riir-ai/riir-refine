@@ -106,8 +106,8 @@ pub struct HostedExpertL4 {
     /// data at the R6 wiring; until then an explicit construction arg โ€”
     /// never hardcoded).
     model: String,
-    /// Pre-formatted `Bearer <token>`; empty = no auth header expected
-    /// by the endpoint (loopback experts). Held once, never logged.
+    /// The bare token (the leaf adds the `Bearer ` scheme); empty = no auth
+    /// expected by the endpoint (loopback experts). Held once, never logged.
     bearer: String,
     /// The USD daily-cap ledger (shared file with the CF leg โ€” one
     /// accumulator per UTC day across every LLM consumer).
@@ -191,6 +191,12 @@ impl SteerGuidance {
     }
 }
 
+/// The token as `riir_llm::Leg::bearer` wants it: trimmed and WITHOUT the
+/// `Bearer ` scheme, which the leaf adds. Unset or blank = empty.
+fn bare_token(raw: Option<&str>) -> String {
+    raw.map_or_else(String::new, |t| t.trim().to_string())
+}
+
 impl HostedExpertL4 {
     /// Build from the R1 manifest row's pieces. `endpoint` is the
     /// OpenAI-compatible base (the leaf appends the route); `model` is
@@ -200,10 +206,7 @@ impl HostedExpertL4 {
     /// building a transport is inert; only `generate_fix` egresses.
     #[must_use]
     pub fn new(endpoint: String, model: String, spend: crate::llm_spend::SpendLedger) -> Self {
-        let bearer = match std::env::var(TOKEN_ENV) {
-            Ok(t) if !t.trim().is_empty() => format!("Bearer {}", t.trim()),
-            _ => String::new(),
-        };
+        let bearer = bare_token(std::env::var(TOKEN_ENV).ok().as_deref());
         Self {
             agent: riir_llm::transport::agent(),
             endpoint,
@@ -722,6 +725,23 @@ mod tests {
             rx.try_recv().is_err(),
             "NO connection may arrive when egress is Unset"
         );
+    }
+
+    #[test]
+    fn the_wire_carries_the_bearer_scheme_exactly_once() {
+        let (endpoint, rx) = fake_expert(OK_BODY);
+        let mut e = priced_expert(endpoint, 1.0);
+        e.bearer = bare_token(Some(" tok-1 \n"));
+        e.generate_redraft_checked_with("task", None, 64, EgressConsent::Allowed)
+            .expect("the fake expert answers");
+        let sent = String::from_utf8(rx.recv().expect("one request")).expect("utf-8 request");
+        let auth: Vec<&str> = sent
+            .lines()
+            .filter(|l| l.to_ascii_lowercase().starts_with("authorization:"))
+            .collect();
+        assert_eq!(auth, ["Authorization: Bearer tok-1"]);
+        assert_eq!(bare_token(None), "");
+        assert_eq!(bare_token(Some("  ")), "");
     }
 
     // ── (§6) deadline expiry => decline, nothing sent ──────────────────

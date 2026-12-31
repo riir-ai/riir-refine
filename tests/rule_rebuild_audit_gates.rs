@@ -633,3 +633,30 @@ fn shape_free_columns_subset_exact_and_parse_leg() {
     assert!(!refused_score.alpha_sf);
     assert!(!refused_score.alpha_sf_exact);
 }
+
+/// A writer whose every reply is the same error text.
+struct ErrWriter(&'static str);
+
+impl RebuildWriter for ErrWriter {
+    fn redraft(&mut self, _req: &RedraftRequest) -> Result<String, String> {
+        Err(self.0.to_string())
+    }
+    fn label(&self) -> String {
+        String::from("err")
+    }
+}
+
+#[test]
+fn unanswered_calls_withhold_the_bars_but_writer_refusals_do_not() {
+    let oracle = FakeOracle::plain(Box::new(|_, _| true));
+    let render = |note| {
+        run_audit(&mut ErrWriter(note), &oracle, Vec::new())
+            .expect("audit runs")
+            .render()
+    };
+    let outage = render("declined: hosted expert wire: HTTP 403");
+    assert!(outage.contains("BARS WITHHELD — 60 call(s)"), "{outage}");
+    assert!(!outage.contains("KILL BAR"), "{outage}");
+    let refusal = render("declined: [declined-by-writer] task refusal — no");
+    assert!(refusal.contains("KILL BAR FIRED"), "{refusal}");
+}

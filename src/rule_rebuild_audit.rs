@@ -1501,6 +1501,9 @@ struct DomainStats {
     ctrl_fence: usize,
     desc_declined: usize,
     ctrl_declined: usize,
+    /// Calls that never got an answer (either arm); a writer's own refusal
+    /// is an answer and stays out.
+    undelivered: usize,
 }
 
 impl DomainStats {
@@ -1541,6 +1544,7 @@ impl DomainStats {
         self.ctrl_fence += other.ctrl_fence;
         self.desc_declined += other.desc_declined;
         self.ctrl_declined += other.ctrl_declined;
+        self.undelivered += other.undelivered;
     }
 }
 
@@ -1706,6 +1710,13 @@ impl AuditReport {
                 &mut entry.ctrl_fence,
                 &mut entry.ctrl_declined,
             );
+            entry.undelivered += [r.desc.as_ref(), r.ctrl.as_ref()]
+                .into_iter()
+                .flatten()
+                .filter(|s| {
+                    s.note.starts_with("declined:") && !s.note.contains("[declined-by-writer]")
+                })
+                .count();
         }
     }
 
@@ -1851,8 +1862,17 @@ impl AuditReport {
             overall.desc_vacuous, overall.ctrl_vacuous
         );
         Self::render_shape_free(out, &overall);
-        // The pre-registered bars.
+        // The pre-registered bars. An unanswered call scores NO MATCH, which
+        // says nothing about the descriptions.
         match delta {
+            Some(_) if overall.undelivered > 0 => {
+                let _ = writeln!(
+                    out,
+                    "BARS WITHHELD — {} call(s) got no answer; neither bar can be read from \
+                     this run.",
+                    overall.undelivered
+                );
+            }
             Some(d) if d < 10.0 => {
                 let _ = writeln!(
                     out,
