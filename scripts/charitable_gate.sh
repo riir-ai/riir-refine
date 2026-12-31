@@ -40,9 +40,10 @@
 #       build resolves ZERO private deps — riir-kat re-enters only through
 #       points' identity chain, which is exactly the tier this bar blesses.
 #       Bar 3's machinery tokens stay zero: the linker strips the unused
-#       vendored soft_gate/mining_consent bodies (uses are kat-gated).
+#       vendored soft_gate bodies (uses are kat-gated).
 #   (3) binary strings scan — hard-zero classes (X-Kat- headers, KAT host
-#       literals, /mining/ wire, soft-gate/burn/meter machinery tokens) plus
+#       literals, /mining/ wire, soft-gate/burn/meter machinery tokens;
+#       two exact tokens the points sync needs are pinned by count) plus
 #       two disclosed classes:
 #         R1  help/reference/refusal text carrying kat_service|kat_transport
 #             (the --help-all maintenance listings + typed-refusal texts —
@@ -98,8 +99,8 @@ VERSION_EXEMPT='^release set: STALE|^rebuild: cargo build|^features: '
 VERSION_EXEMPT_CAP=3
 # Bar-3 hard-zero classes: transport wire · KAT-era machinery · mining path ·
 # DEVNET hosts. Token-shaped (never a bare `kat`) so the
-# katgpt-core dep tree cannot false-positive. Zero hits expected — any hit
-# fails with no exemption path.
+# katgpt-core dep tree cannot false-positive. Zero hits expected beyond
+# HARD_DISCLOSED below — any other hit fails.
 # HOST-CLASS SPLIT (2026-11-04, the net-mainnet release pin): MAINNET hosts
 # (mainnet.riir.ai / tuna.riir.ai / riir.ai + gen-1 aliases) moved OUT of
 # hard-zero — the pin's own allowed-set + refusal diagnostics legitimately
@@ -109,6 +110,26 @@ VERSION_EXEMPT_CAP=3
 # shipped binary carries no dialable devnet host at the byte level
 # (compile-to-nothing, riir-kat kat_service_urls).
 SYMBOL_HARD='X-Kat-|devnet\.riir\.ai|devnet\.gist\.rs|devnet\.ai\.gist\.rs|/mining/|soft_gate|kat_burn|burn_ack|burn_client|mining_consent|kat_meter|kat_charge|kat_recovery|kat_admin|tuna_admin|KAT_SERVICE|KAT_TRANSPORT'
+# Hard-class tokens the points posture's own `sync` verb needs (issue 316,
+# bc557079), pinned as `<exact token> <count>`. Only the token itself is
+# excused: the rest of its line is still scanned, a different count fails.
+#   X-Kat-Signer-Pubkey  the untrusted signer hint on the points POST /sync
+#   mining_consent.json  the legacy opt-out record that sync reads BEFORE it
+#                        builds a payload. ⛔ Compiling it out would send for
+#                        a machine that opted out.
+HARD_DISCLOSED='X-Kat-Signer-Pubkey 1
+mining_consent.json 1'
+# hard_residue <strings-file> — hard-class lines left once the disclosed
+# tokens are cut out (each cut becomes a line break, so it cannot join text).
+# The list goes in on ONE line: macOS awk dies on a newline inside -v.
+hard_residue() {
+    awk -v toks="$(printf '%s' "$HARD_DISCLOSED" | tr '\n' ' ')" '
+        BEGIN { m = split(toks, f, " "); for (i = 1; i <= m; i += 2) t[++n] = f[i] }
+        { line = $0
+          for (i = 1; i <= n; i++) while ((at = index(line, t[i])) > 0)
+              line = substr(line, 1, at - 1) "\n" substr(line, at + length(t[i]))
+          print line }' "$1" | grep -E "$SYMBOL_HARD" || true
+}
 # MAINNET hosts — disclosed + capped (the net-pin allowed-set diagnostics;
 # every occurrence is the pin naming what it allows or the honest refusal
 # text). The class growing past the cap is a loud FAIL.
@@ -123,7 +144,6 @@ R1_PATTERN='kat_service|kat_transport'
 R1_CAP=40
 # R2 — RIIR_REFINE_KAT_* env-name strings, pinned BY NAME with reasons:
 #   RIIR_REFINE_KAT_ACCOUNT_DIR  local config/account path const (no network)
-#   RIIR_REFINE_KAT_CRANK_TOKEN  doc fragment from the crank/mine reference
 #   RIIR_REFINE_KAT_KEY          the account-key PATH override the join/login
 #                                substrate reads (kat_account login_default_in;
 #                                a local file path, never a network dial)
@@ -141,7 +161,6 @@ R1_CAP=40
 # The census extracts EVERY RIIR_REFINE_KAT_* name in the binary; a name
 # outside this pin fails even when its carrying line looks inert.
 R2_PINS='RIIR_REFINE_KAT_ACCOUNT_DIR
-RIIR_REFINE_KAT_CRANK_TOKEN
 RIIR_REFINE_KAT_KEY
 RIIR_REFINE_KAT_LEASE_DIR'
 
@@ -286,13 +305,30 @@ fi
 # ── bar 3: binary strings scan ───────────────────────────────────────────────
 note "== bar 3: binary strings scan"
 strings "$BIN" >"$work/strings.txt"
-# Hard-zero classes first — no exemption path.
-hard_hits=$(grep -E "$SYMBOL_HARD" "$work/strings.txt" || true)
+# The excision must not blind the class: a disclosed token passes, its
+# neighbours on the same line and near-miss names do not.
+printf '%s\n' 'aX-Kat-Signer-Pubkeysync: ok' 'mining_consent.json' >"$work/canary_ok.txt"
+printf '%s\n' 'X-Kat-Signer-PubkeyX-Kat-Totp' 'mining_consent.jsonkat_burn' 'X-Kat-Signer' 'mining_consent_push' >"$work/canary_bad.txt"
+if [ -n "$(hard_residue "$work/canary_ok.txt")" ] || [ "$(hard_residue "$work/canary_bad.txt" | wc -l | tr -d ' ')" != 4 ]; then
+    bar_fail "hard-zero canary: the disclosed-token excision is wrong"
+fi
+# Hard-zero classes first — only the exact disclosed tokens are excused.
+hard_hits=$(hard_residue "$work/strings.txt")
+while read -r token want; do
+    got=$(grep -o -F "$token" "$work/strings.txt" | wc -l | tr -d ' ')
+    if [ "$got" = "$want" ]; then
+        note "  ok: disclosed points-sync token $token x$got"
+    else
+        bar_fail "disclosed token $token: found $got, pinned $want — re-adjudicate (issue 316)"
+    fi
+done <<DISCLOSED
+$HARD_DISCLOSED
+DISCLOSED
 if [ -n "$hard_hits" ]; then
     bar_fail "hard-zero class strings in the binary (wire/host/machinery/devnet hosts):"
     printf '%s\n' "$hard_hits" | sort -u | sed 's/^/       /' | sed -n '1,12p'
 else
-    note "  ok: zero hard-zero-class strings (X-Kat- / devnet hosts / /mining/ / machinery)"
+    note "  ok: zero other hard-zero-class strings (X-Kat- / devnet hosts / /mining/ / machinery)"
 fi
 # MAINNET host class — disclosed + capped (the net-pin allowed-set + the
 # refusal text naming what it allows; the pin build's honest diagnostics).
@@ -345,7 +381,7 @@ $R2_PINS
 R2PINS
 r2_exact=$(printf '%s\n' "$r2_names" | grep -F -x -f "$r2_pin_file" || true)
 printf '%s\n' "$r2_exact" | grep -v '^$' >"$work/r2_exact.txt" || true
-r2_merged=$(printf '%s\n' "$r2_names" | grep -E '^RIIR_REFINE_KAT_(ACCOUNT_DIR|CRANK_TOKEN)[A-Z_]*$' || true)
+r2_merged=$(printf '%s\n' "$r2_names" | grep -E '^RIIR_REFINE_KAT_ACCOUNT_DIR[A-Z_]*$' || true)
 r2_merged=$(printf '%s\n' "$r2_merged" | grep -v -E '^RIIR_REFINE_KAT_[A-Z_]*KAT' || true)
 # a merged-candidate row that is ALSO an exact pin is an exact match, not an artifact
 if [ -s "$work/r2_exact.txt" ]; then

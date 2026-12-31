@@ -1,5 +1,9 @@
 ## HISTORY.md — riir-refine
 
+## 2026-12-31 — Issue 316 CLOSED + file removed: `charitable_gate.sh` bar 3 is green again
+
+Delegated Claude verdict: both strings stay, as exact tokens pinned by count (`HARD_DISCLOSED`). They arrived with the points `sync` verb (`bc557079`). `X-Kat-Signer-Pubkey` is the untrusted signer hint on the points `POST /sync`; `mining_consent.json` is the legacy opt-out record that sync reads before it builds a payload, so ⛔ compiling it out would send for a machine that opted out. Only the token is excused: the rest of its line is still scanned, and an inline canary plus the exact count guard the excision (the canary caught a macOS `awk` failure that had made the scan read nothing). The `RIIR_REFINE_KAT_CRANK_TOKEN` pin is gone, so that name now fails if it returns.
+
 ## 2026-12-31 — `join` can move an identity off a lost account key (riir-dapps issue 181, client half)
 
 On `identity_taken`, `cargo refine join` now offers the move at a terminal (default No) and calls `POST /points/rebind` with the device-flow token, which the service re-checks and never stores. A non-TTY run only prints the remedy. Wire: riir-ledger `bda305a`; service: riir-dapps `2b8de8f`. Release this client only after that service is deployed: an older service answers a typed `not_found` and nothing changes.
