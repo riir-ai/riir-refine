@@ -1,6 +1,7 @@
 # Issue 318: `cargo refine fix` applies `shrink-to-fit-after-build` to short-lived vectors
 
 **Status:** OPEN — wrong heals, reverted by hand in the target repo; found 2026-12-31
+**Claimed:** katgpt-rs-15@amo, 1798733345, expires 2027-01-01T16:09:05Z
 
 `cargo-refine 0.7.1` (build `2c57fe6d16ad`), `cargo refine fix .` on the public repo
 `katopz/ajian-motion-rs` at `7045c0c`. The only three edits of the run were
