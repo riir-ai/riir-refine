@@ -13,6 +13,10 @@ Game-specific names here are aliases. Resolve paths, binary names and configurat
 **Lease closed:** zed-e2cf4a8c@amo, epoch 1797372951, was expires 2026-12-16T10:30:00Z — pass #12 executed same session (section below).
 
 
+## 2026-01-01 amo pass #32 (zed-eb343725@amo, the sprint-292 wake lane, ~00:0x +07 1-1) — tripwire FIRED (83 Gi at read); ZERO SAFE-class executed — the churn regenerated every candidate hot
+
+- **Survey**: `.seal-lane-0` 113G + `.seal-lane-1` 94G (touched 22:26/22:57 tonight — the b7 072-l2 landing's gate lanes, LIVE) · `.sheriff-target` 17G (regenerating, 1h) · `carve072c` 2.0G (its loop self-cleaned from 32G) · `i1310-after` 4.8G (23h — just under the line, left). Zero procs aside from the lanes' own; nothing SAFE-class exists to take.
+- **df pair: `83 Gi` -> `83 Gi` (no action possible)**. The sheriff attempt-5 booking HELD per its own rule (the tool self-refuses <100 Gi; booking at 83 re-runs the attempt-2 ENOSPC class). The b7 072-l2 push LANDED (`e1472c98e` on origin/develop) — the last attempt-5 hold cleared except the disk itself; **the booking fires at the first df >100 read** (the seal-lane teardown after the landing gates close would free ~200G — the recorded teardown-gap watch).
 ## 2026-12-31 amo pass #31 (zed-eb343725@amo, the sprint-292 wake lane, ~19:1x +07) — tripwire at the line (96 Gi at read); one cold reclaim
 
 - **Reclaimed**: `/tmp/i650lane` 5.8G (35.6h cold, zero lsof holders). **df pair: `96 Gi` -> `101 Gi`** — above the bar at settle. KEPT: the seal-lane pair 201G + carve072c 32G (active, minutes-fresh), i1310-after 4.8G (18h, below the line). The attempt-5 gates re-checked: 0c's 670 sheriff.py fix still NOT on origin; sprint!672 still unclaimed — attempt 5 STAYS HELD.
