@@ -13,6 +13,9 @@ Game-specific names here are aliases. Resolve paths, binary names and configurat
 **Lease closed:** zed-e2cf4a8c@amo, epoch 1797372951, was expires 2026-12-16T10:30:00Z — pass #12 executed same session (section below).
 
 
+## 2026-12-31 amo pass #31 (zed-eb343725@amo, the sprint-292 wake lane, ~19:1x +07) — tripwire at the line (96 Gi at read); one cold reclaim
+
+- **Reclaimed**: `/tmp/i650lane` 5.8G (35.6h cold, zero lsof holders). **df pair: `96 Gi` -> `101 Gi`** — above the bar at settle. KEPT: the seal-lane pair 201G + carve072c 32G (active, minutes-fresh), i1310-after 4.8G (18h, below the line). The attempt-5 gates re-checked: 0c's 670 sheriff.py fix still NOT on origin; sprint!672 still unclaimed — attempt 5 STAYS HELD.
 ## 2026-12-31 amo pass #30 (zed-eb343725@amo, the sprint-292 wake lane, ~19:0x +07) — tripwire at the line (90-99 Gi through the pass; the churn rate now ~340G/day)
 
 - **Reclaimed (~48.5G du)**: `/tmp/352a-586-cell` 39G (the owning job MOVED to bmo per the boss's starved-queue notice — amo-orphan scratch, 19h cold, zero holders) + `/tmp/zed162live` 9.5G (~26.5h cold, zero holders). **df pair: `90 Gi` -> `99-100 Gi` at settle** — the honest read: concurrent fleet churn consumed most of the delta within the pass window (the box's burn rate measured ~340G/day over the last 24h).
