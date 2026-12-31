@@ -35,7 +35,7 @@
 //!
 //! ## Why the rewrite is pass-behavior identical (the FIXABLE bar)
 //!
-//! `assert!(c)` and `assert_eq!(c, true)` share the same pass path
+//! For boolean `c`, `assert!(c)` and `assert_eq!(c, true)` share the same pass path
 //! (`assert_eq!(a, b)` is defined by std as exactly
 //! `assert!(*a == *b)`), same condition, same evaluation order, same
 //! evaluation count. The PANIC OUTPUT differs — and that difference IS
@@ -49,6 +49,8 @@
 //!
 //! ## Guards (the bounded fix-space)
 //!
+//! - An indexed payload refuses even through grouping. The index output
+//!   can implement `PartialEq<bool>` without supporting boolean negation.
 //! - Exactly ONE side is a bare bool literal; BOTH sides literal
 //!   (`assert_eq!(true, true)`) refuses — that is
 //!   `assertions_on_constants`' territory and the rewrite would
@@ -133,6 +135,18 @@ impl Collector<'_> {
             (None, Some(lit)) => (polarity(lit, negates_on_false), &lhs.expr),
             _ => return None,
         };
+        // Grouping preserves the index output type. Both polarities need
+        // a boolean even though assert_eq! only required PartialEq<bool>.
+        // A comparison *using* an index still produces a boolean.
+        let mut root = payload;
+        loop {
+            root = match root {
+                Expr::Paren(p) => &p.expr,
+                Expr::Group(g) => &g.expr,
+                Expr::Index(_) => return None,
+                _ => break,
+            };
+        }
         // The payload's own bytes survive verbatim; a `!`-headed payload in
         // a negation arm would emit `!!` — refused v1 (the hand form is
         // `assert!(x)`, not invented here).
@@ -345,6 +359,29 @@ mod tests {
     }
 
     // ── the refusal arms ──
+
+    #[test]
+    fn indexed_values_may_compare_to_bool_without_being_bool() {
+        for assertion in [
+            r#"assert_eq!(report["profiles"]["gpu64"]["pass"], false)"#,
+            r#"assert_eq!(true, (report["pass"]))"#,
+            r#"debug_assert_ne!(report[0], false, "expected a pass")"#,
+            r#"debug_assert_eq!(false, ((report[0])))"#,
+            r#"assert_ne!(true, report["pass"])"#,
+        ] {
+            let source = format!("fn f(report: serde_json::Value) {{ {assertion}; }}");
+            assert!(fix(&source).is_none(), "{assertion}");
+        }
+    }
+
+    #[test]
+    fn index_inside_a_comparison_does_not_block_the_boolean_result() {
+        let source = "fn f(xs: &[u8]) { assert_eq!(xs[0] > 0, false); }";
+        assert_eq!(
+            fix(source).as_deref(),
+            Some("fn f(xs: &[u8]) { assert!(!(xs[0] > 0)); }")
+        );
+    }
 
     #[test]
     fn silent_on_plain_assert_and_eq_forms() {
