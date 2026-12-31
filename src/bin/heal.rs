@@ -2882,7 +2882,7 @@ fn run_points_join() {
     println!(
         "join: GitHub device login (read:user only — the flow proves who you are, it never takes write scope)"
     );
-    let (_token, identity) = {
+    let (token, identity) = {
         let transport = riir_kat::kat_recovery_client::UreqProviderTransport;
         // ONE line, then wait: the poll cadence is the server-stated
         // interval (GitHub says 5 s — faster polls trip `slow_down`,
@@ -2898,7 +2898,8 @@ fn run_points_join() {
         match flow {
             Ok(pair) => {
                 // The token is in-memory only, never persisted, never
-                // logged (the provider-login law) — dropped at scope end.
+                // logged (the provider-login law). It leaves this process
+                // only if the user agrees to a rebind below.
                 pair
             }
             Err(e) => {
@@ -2951,19 +2952,24 @@ fn run_points_join() {
         }
         Err(e) => {
             println!("{}", e.line());
-            println!(
-                "join: the LOCAL consent stands, but the SERVER binding did NOT land — \
-                 fix the named refusal and run `cargo refine join` again"
+            let taken = matches!(
+                &e,
+                riir_refine::points_client::PointsError::Server(env) if env.code == "identity_taken"
             );
-            if let riir_refine::points_client::PointsError::Server(env) = &e {
-                if env.code == "identity_taken" {
-                    println!(
-                        "  the identity ({}) is bound to an OLDER account key — \
-                         run `cargo refine leave` from the machine/key that holds it, \
-                         then join here",
-                        identity.login
-                    );
-                }
+            let moved = taken
+                && offer_points_rebind(
+                    &client,
+                    &signing,
+                    &client_uuid,
+                    &identity.login,
+                    identity.numeric_id,
+                    &token,
+                );
+            if !moved {
+                println!(
+                    "join: the LOCAL consent stands, but the SERVER binding did NOT land — \
+                     fix the named refusal and run `cargo refine join` again"
+                );
             }
         }
     }
@@ -2977,6 +2983,61 @@ fn run_points_join() {
         not(feature = "kat_service")
     ))]
     offer_backlog_after_join(&signing);
+}
+
+/// The `identity_taken` remedy (riir-dapps issue 181): the identity is
+/// bound to another account key, usually this user's own rotated or lost
+/// one. Moving it unbinds that key and sends the GitHub token to the
+/// service for the ownership check, so it is asked (default No) and never
+/// happens on a non-TTY run. `true` = the binding landed on this key.
+#[cfg(feature = "points")]
+fn offer_points_rebind(
+    client: &riir_refine::points_client::PointsClient<'_>,
+    signing: &ed25519_dalek::SigningKey,
+    client_uuid: &str,
+    github_login: &str,
+    github_id: u64,
+    token: &str,
+) -> bool {
+    use std::io::{IsTerminal as _, Write as _};
+    println!(
+        "  {} is bound to another account key (often your own, before a key change)",
+        github_login
+    );
+    if !std::io::stdin().is_terminal() {
+        println!(
+            "  run `cargo refine join` in a terminal to move it here, or \
+             `cargo refine leave` with the key that holds it"
+        );
+        return false;
+    }
+    print!(
+        "  move it to this key? The other key is unbound, and your GitHub token is sent \
+         to the service once to prove the account is yours (never stored) [y/N] "
+    );
+    let _ = std::io::stdout().flush();
+    let mut answer = String::new();
+    if std::io::stdin().read_line(&mut answer).is_err()
+        || !matches!(answer.trim().to_ascii_lowercase().as_str(), "y" | "yes")
+    {
+        return false;
+    }
+    let now_unix = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    match client.rebind(signing, client_uuid, github_id, token, now_unix) {
+        Ok(response) => {
+            println!(
+                "🎉 joined: {github_login} moved to this key (epoch {}) — points earned under the other key stay there",
+                response.epoch
+            );
+            true
+        }
+        Err(e) => {
+            println!("{}", e.line());
+            false
+        }
+    }
 }
 
 /// `cargo refine leave` (alias `left`) — log off, zero data sent

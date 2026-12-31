@@ -56,6 +56,7 @@ account key; every read is scoped to the caller's own rows or to public aggregat
 | Endpoint | Method | Auth | Behavior |
 |---|---|---|---|
 | `/points/join` | POST | account-key signature + GitHub OAuth token (the existing device flow) | validates the token (`read:user`), writes the binding row `(client_uuid, github_id, account_pubkey)`, returns the joined posture. Idempotent per `(github_id, account_pubkey)`. |
+| `/points/rebind` | POST | account-key signature (`created_at_unix` within 600 s) + GitHub OAuth token, re-checked server-side, fail-closed | moves an identity bound to another account key (lost or rotated) to the signer: leave + join in one batch, balances stay put. Added 2026-12-31 (riir-dapps issue 181). |
 | `/points/leave` | POST | account-key signature | deletes/deactivates the binding row server-side, stops all rank eligibility, returns ok. **Zero data is sent afterwards** — the client simply never calls again; there is no goodbye round-trip dependency. |
 | `/points/balance` | GET | account-key signature (or client UUID for anonymous local-view echo) | own current balance + epoch + rank eligibility (joined only). Never another account's rows. |
 | `/points/rank` | GET | none for the top-ten (public aggregate); account-key signature adds "own rank" | top-ten joined identities + (if signed) the caller's rank. Anonymous callers get the public top-ten and a local-stats pointer, never a rank. |

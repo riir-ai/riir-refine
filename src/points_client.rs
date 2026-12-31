@@ -27,7 +27,7 @@ use riir_ledger::FORMAT_VERSION;
 use riir_ledger::dto::{
     BalanceResponse, ContributeRequest, ContributeResponse, ContributeRuleOutcome,
     CoverageResponse, ErrorEnvelope, InfoResponse, JoinRequest, JoinResponse, LeaveRequest,
-    LeaveResponse, MissesPushResponse, RankResponse,
+    LeaveResponse, MissesPushResponse, RankResponse, RebindRequest,
 };
 
 /// The operator override env for the points service base URL.
@@ -54,6 +54,9 @@ pub const DEFAULT_SERVICE_URL: &str = "https://tuna.riir.ai";
 
 /// The join path (Proposal 026 §2).
 pub const JOIN_PATH: &str = "/points/join";
+/// The rebind path (riir-dapps issue 181): take an identity over from a
+/// lost or rotated account key.
+pub const REBIND_PATH: &str = "/points/rebind";
 /// The leave path.
 pub const LEAVE_PATH: &str = "/points/leave";
 /// The balance path.
@@ -380,6 +383,45 @@ impl<'a> PointsClient<'a> {
         let header_refs: Vec<(&str, &str)> =
             headers.iter().map(|(k, v)| (*k, v.as_str())).collect();
         let url = format!("{}{JOIN_PATH}", self.base);
+        let answered = self
+            .transport
+            .request("POST", &url, Some(&body), &header_refs);
+        self.classify(answered)
+    }
+
+    /// POST /points/rebind — move a GitHub identity bound to an older
+    /// account key to THIS key (the `identity_taken` remedy when that key
+    /// is gone). The device-flow token rides the signed body because the
+    /// service must check ownership itself; it is never persisted on
+    /// either side. Call only after the user agreed to the move.
+    ///
+    /// # Errors
+    /// [`PointsError`] — typed; the CLI renders the line.
+    pub fn rebind(
+        &self,
+        signing: &ed25519_dalek::SigningKey,
+        client_uuid: &str,
+        github_id: u64,
+        github_token: &str,
+        now_unix: u64,
+    ) -> Result<JoinResponse, PointsError> {
+        let request = RebindRequest {
+            format_version: FORMAT_VERSION,
+            client_uuid: client_uuid.to_string(),
+            account_pubkey_hex: hex(&signing.verifying_key().to_bytes()),
+            github_id,
+            created_at_unix: now_unix,
+            github_token: github_token.to_string(),
+        };
+        let body =
+            serde_json::to_string(&request).map_err(|e| PointsError::Protocol(e.to_string()))?;
+        let message = request
+            .signed_message_bytes()
+            .map_err(|e| PointsError::Protocol(e.to_string()))?;
+        let headers = Self::signature_headers(signing, &message);
+        let header_refs: Vec<(&str, &str)> =
+            headers.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        let url = format!("{}{REBIND_PATH}", self.base);
         let answered = self
             .transport
             .request("POST", &url, Some(&body), &header_refs);
@@ -937,6 +979,36 @@ mod tests {
         assert!(seen[0].starts_with("POST https://tuna.riir.ai/points/join"));
         assert!(seen[0].contains("octocat"));
         assert!(seen[0].contains("583231"));
+    }
+
+    // Unpinned builds only, as above.
+    #[cfg(not(any(feature = "net-mainnet", feature = "net-devnet")))]
+    #[test]
+    fn rebind_sends_the_token_in_the_signed_body_and_parses_the_answer() {
+        let _env = SERVICE_URL_ENV_LOCK.lock().unwrap();
+        let fake = FakeTransport::new(vec![(
+            200,
+            r#"{"format_version":3,"joined":true,"epoch":9}"#.to_string(),
+        )]);
+        let response = PointsClient::new(&fake)
+            .rebind(
+                &key(),
+                "550e8400-e29b-41d4-a716-446655440000",
+                583_231,
+                "gho_example",
+                1_798_700_000,
+            )
+            .unwrap_or_else(|e| panic!("{e:?}"));
+        assert_eq!((response.joined, response.epoch), (true, 9));
+        let seen = fake.seen.borrow();
+        assert!(
+            seen[0].starts_with("POST https://tuna.riir.ai/points/rebind"),
+            "{}",
+            seen[0]
+        );
+        for part in ["gho_example", "583231", "1798700000"] {
+            assert!(seen[0].contains(part), "{part}: {}", seen[0]);
+        }
     }
 
     // Any NET PIN invalidates these tests: the pinned builds only allow
