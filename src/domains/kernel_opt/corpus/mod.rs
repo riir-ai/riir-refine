@@ -2043,6 +2043,7 @@ mod entries_gpu_230;
 mod entries_gpu_231;
 mod entries_gpu_232;
 mod entries_gpu_233;
+mod entries_gpu_234;
 mod entries_gpu_24;
 mod entries_gpu_25;
 mod entries_gpu_26;
@@ -2347,6 +2348,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     // staged batch gather.
     entries.extend(entries_gpu_232::entries());
     entries.extend(entries_gpu_233::entries());
+    entries.extend(entries_gpu_234::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -2475,6 +2477,11 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         // NotBenchable-by-domain (streamed-prefill wall clock), fixture =
         // move-count amortization G1.
         &[
+            // Batch 648 +1 (Plan 668 / Research 663, the phase-attn
+            // transcription): the pre-RoPE carrier-mean gauge — exact
+            // unwind, stationary carrier, residual quantized (phase-attn
+            // d9477e7c).
+            "pre-rope-carrier-mean-gauge",
             // Batch 647 +1 (Plan 666 / Research 662, the leads-1230 kernel
             // slice): the fragment-load sink — each multi-reader fragment load
             // moves down its block to its first product under the
@@ -3548,6 +3555,12 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         // thresholds, gpu_184 owns the FIXED-chain-length pricing — R5
         // owns gate-adaptive device-side truncation (compose).
         &[
+            // Batch 648 +2 (Plan 668 / Research 663, the phase-attn
+            // transcription): the two-moment equalization FORM + the
+            // per-tier split-LSE bias, and the KV-invariant adapter
+            // certificate (phase-attn d9477e7c).
+            "two-moment-mmse-equalization-split-lse-bias",
+            "kv-invariant-adapter-certificate",
             // Batch 633 +1 (Plan 635 T6 pool clause / Research 639 wave-2, the
             // pool remainder): the staged batch gather — workgroup batches
             // stage tile-relevant candidates by counted admission, every cell
@@ -5082,6 +5095,11 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
         KernelCategory::DtypeAlignment,
         "N: dtype + alignment",
         &[
+            // Batch 648 +1 (Plan 668 / Research 663, the phase-attn
+            // transcription): the E8 240-root shell pack + branchless
+            // packed half-LUT decode, the exact shipped bytes pinned
+            // (phase-attn d9477e7c).
+            "e8-gosset-kv-pack-branchless-lut-decode",
             // Batch 610 +1 (Plan 594 / Research 600, the softspace-local-ai
             // batch): the D4 dual-shell lattice KV pack — quantization
             // onto the even-parity D4 lattice packed into exact 16 bits

@@ -366,7 +366,7 @@ mod tests {
             r#"assert_eq!(report["profiles"]["gpu64"]["pass"], false)"#,
             r#"assert_eq!(true, (report["pass"]))"#,
             r#"debug_assert_ne!(report[0], false, "expected a pass")"#,
-            r#"debug_assert_eq!(false, ((report[0])))"#,
+            r"debug_assert_eq!(false, ((report[0])))",
             r#"assert_ne!(true, report["pass"])"#,
         ] {
             let source = format!("fn f(report: serde_json::Value) {{ {assertion}; }}");
