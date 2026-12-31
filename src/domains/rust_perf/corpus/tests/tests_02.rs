@@ -94,7 +94,7 @@ fn fourteen_rules_are_not_benchable() {
 #[test]
 fn not_benchable_fixable_pin() {
     // P39 (2026-09-25): the default-features-visible NOT_BENCHABLE_FIXABLE
-    // const (the --repo-posture fix lane's decline gate) must equal
+    // const (the fix lane's decline gate) must equal
     // FIXABLE_RULES ∩ no-bench-spec, BOTH directions — a fixable rule that
     // gains a bench spec leaves the list (the gate would over-decline); a
     // new fixable landed without a spec joins it (the gate would silently

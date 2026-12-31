@@ -9203,6 +9203,11 @@ USAGE:
                     run REFUSES exit 2 rather than apply unverified edits.
                     The rust_perf/sec lanes and the oracle-consumed edits
                     are unaffected (not target-gate mirrors).
+    --apply-notbenchable
+                    With --fix ONLY: also apply perf rules nobody has
+                    benchmarked (shrink-to-fit-after-build). By default
+                    they are suggested and the run reports how many edits
+                    it declined.
     --groups <g,..> With --fix ONLY (Issue 135): also apply edits for
                     allow-by-default clippy groups (pedantic, nursery,
                     restriction, cargo, or all) the TARGET crate does not
@@ -9345,23 +9350,20 @@ struct Args {
     /// code the target's own gate never flagged (the 26:1 `doc_markdown`
     /// churn that motivated the mode). The P21 oracle-edits lane (consumed
     /// FROM the diagnostics — confirmed by construction) and the sec lane
-    /// are unaffected; the rust_perf lane is POSTURE-GATED for its
-    /// NotBenchable fixables (`NOT_BENCHABLE_FIXABLE`, P39 2026-09-25):
-    /// those are declined under the mode (never benchmarked — the mode's
-    /// contract is "only what a gate verified"), with `--apply-
-    /// notbenchable` as the explicit override. REQUIRES a feed: with neither an
+    /// are unaffected (the rust_perf lane's NotBenchable decline is not
+    /// this mode's: it holds in every fix run, see `apply_notbenchable`).
+    /// REQUIRES a feed: with neither an
     /// auto-oracle run nor a manual feed the mode REFUSES (exit 2) rather
     /// than apply unverified edits wearing the posture name.
     repo_posture: bool,
-    /// `--apply-notbenchable` (post-mining intake P39, 2026-09-25): the
-    /// explicit override for the posture lane's NotBenchable decline —
-    /// under `--repo-posture` the rust_perf fix lane declines rules whose
-    /// corpus entry carries no bench spec (never benchmarked by us; the
-    /// target's clippy cannot speak to them either), because the mode's
-    /// whole contract is "only what a gate verified". This flag re-enables
-    /// them for operators who have judged the specific repo themselves.
-    /// Requires `--repo-posture` (setting it without the mode is misuse —
-    /// there is nothing to override).
+    /// `--apply-notbenchable` (P39 2026-09-25; every fix run since issue
+    /// 318): the explicit override for the NotBenchable decline. The fix
+    /// lane suggests, and does not apply, the rust_perf rules whose corpus
+    /// entry carries no bench spec (`NOT_BENCHABLE_FIXABLE`): nobody
+    /// measured the win, and the compile gate cannot see the loss. This
+    /// flag applies them for operators who have judged the specific repo
+    /// themselves. Requires `--fix` (without it there is nothing to
+    /// override).
     apply_notbenchable: bool,
     /// `--groups pedantic,nursery` (Issue 135 T3): opt the clippy fix lane
     /// into allow-by-default groups the TARGET crate does not enable.
@@ -11831,17 +11833,17 @@ fn validate_mode_flags(args: &Args) -> Result<(), &'static str> {
     if args.propose_reversal && !args.composition_report {
         return Err("--propose-reversal requires --composition-report");
     }
-    // P39: the override names the posture lane's decline — without the
-    // mode there is nothing to override, and a silently-inert flag is the
-    // confusion class this check exists to prevent.
     // Issue 135 T3: the opt-in names the fix lane's level gate — without
     // --fix there is nothing to opt into.
     if !args.fix_groups.is_empty() && !args.fix {
         return Err("--groups requires --fix (it opts the fix lane into allow-by-default groups)");
     }
-    if args.apply_notbenchable && !args.repo_posture {
+    // P39: the override names the fix lane's NotBenchable decline — without
+    // --fix there is nothing to override, and a silently-inert flag is the
+    // confusion class this check exists to prevent.
+    if args.apply_notbenchable && !args.fix {
         return Err(
-            "--apply-notbenchable requires --repo-posture (it overrides the posture lane's NotBenchable decline)",
+            "--apply-notbenchable requires --fix (it overrides the fix lane's NotBenchable decline)",
         );
     }
     let (suggest, fix, fix_compile, dump_trajectories) = (
@@ -18835,9 +18837,8 @@ fn main() {
     let mut n_oracle_edits = 0usize;
     // P30 bench-guard: rust_perf edits declined on bench targets, run total.
     let mut n_bench_declined_total = 0usize;
-    // P39: NotBenchable rust_perf edits declined under --repo-posture, run
-    // total (never benchmarked — the posture mode declines them unless
-    // --apply-notbenchable says otherwise).
+    // P39: NotBenchable rust_perf edits declined, run total (never
+    // benchmarked — declined unless --apply-notbenchable says otherwise).
     let mut n_notbench_declined_total = 0usize;
     // Issue 118 T2: oracle suggestions declined on bench targets (the P21
     // lane rides the P30 door), run total.
@@ -19269,15 +19270,14 @@ fn main() {
             // and a bench file's numbers ARE its artifact. Decline loudly,
             // never silently; the operator can still apply manually.
             let bench_guard = run_perf && bench_target;
-            // P39 (post-mining intake, 2026-09-25): under --repo-posture the
-            // rust_perf lane is exempt from the posture MECHANISM (the
-            // target's clippy says nothing about our rules) — but the MODE's
-            // contract is "only what a gate verified", and a NotBenchable
-            // fixable was verified by nobody. Decline those rules' edits
-            // (loudly, with the explicit --apply-notbenchable override) —
-            // the bench-guard pattern one lane over. Scope: the posture mode
-            // ONLY; plain --fix keeps the operator's full intent.
-            let notbench_guard = run_perf && args.repo_posture && !args.apply_notbenchable;
+            // P39: a NotBenchable fixable was verified by nobody, and the
+            // compile gate cannot see that it loses. Decline those rules'
+            // edits (loudly, with the explicit --apply-notbenchable
+            // override) — the bench-guard pattern one lane over. Every fix
+            // run, not only --repo-posture: a plain run applied three
+            // shrink_to_fit calls to short-lived vectors, all wrong
+            // (issue 318).
+            let notbench_guard = run_perf && !args.apply_notbenchable;
             let mut n_bench_declined = 0usize;
             let mut n_notbench_declined = 0usize;
             // Issue 146 T0.3: hotpath-instrumentation-line declines, this
@@ -19382,7 +19382,7 @@ fn main() {
                             n_bench_declined += perf_edits.len();
                         }
                     } else if notbench_guard {
-                        // P39: the posture lane declines the NotBenchable
+                        // P39: decline the NotBenchable
                         // rules' edits (pass-0 counting, the bench-guard
                         // law) and applies the rest untouched.
                         for re in perf_edits {
@@ -19796,9 +19796,9 @@ fn main() {
             if n_notbench_declined > 0 {
                 n_notbench_declined_total += n_notbench_declined;
                 eprintln!(
-                    "repo-posture: declined {n_notbench_declined} NotBenchable rust_perf edit(s) \
-                     on {display} — never benchmarked, and the posture mode applies only what a \
-                     gate verified (--apply-notbenchable overrides)"
+                    "notbenchable: declined {n_notbench_declined} NotBenchable rust_perf edit(s) \
+                     on {display} — never benchmarked, so suggested only \
+                     (--apply-notbenchable overrides)"
                 );
             }
             // Issue 146 T0.3: the instrumentation-guard decline line — same
@@ -21441,7 +21441,7 @@ fn main() {
     // a scan of hundreds of files).
     if n_notbench_declined_total > 0 {
         println!(
-            "repo-posture: declined {n_notbench_declined_total} NotBenchable rust_perf edit(s) \
+            "notbenchable: declined {n_notbench_declined_total} NotBenchable rust_perf edit(s) \
              (never benchmarked — --apply-notbenchable overrides; see the per-file lines above)"
         );
     }
@@ -23009,7 +23009,7 @@ fn reheat_fix_pass(
     // loudly (count reported once, pass 0), never silently.
     let bench_guard =
         run_perf && riir_refine::domains::rust_perf::bench_guard::is_bench_target(&display, &src);
-    // P39: the posture lane's NotBenchable decline rides the reheat too —
+    // P39: the NotBenchable decline rides the reheat too —
     // the guard semantic must be uniform across both fix paths.
     let notbench_guard = run_perf && notbench_guard;
     // Issue 135 T2: the level gate rides the reheat too (uniform across
@@ -23062,7 +23062,7 @@ fn reheat_fix_pass(
                 }
                 if pass == 0 && declined > 0 {
                     println!(
-                        "reheat: repo-posture declined {declined} NotBenchable rust_perf edit(s) on {display} (never benchmarked)"
+                        "reheat: notbenchable: declined {declined} NotBenchable rust_perf edit(s) on {display} (never benchmarked)"
                     );
                 }
             } else {
@@ -23295,7 +23295,7 @@ fn run_reheat_pass(
                         args.verify,
                         !args.no_fmt,
                         active_set,
-                        args.repo_posture && !args.apply_notbenchable,
+                        !args.apply_notbenchable,
                         &args.fix_groups,
                     );
                 }
@@ -23773,6 +23773,31 @@ mod mode_flag_tests {
             ..Args::default()
         };
         assert!(v(&ok).is_ok(), "--fix --repo-posture must validate");
+    }
+
+    /// Issue 318: the NotBenchable decline holds in every fix run, so its
+    /// override needs `--fix` and nothing else.
+    #[test]
+    fn apply_notbenchable_requires_fix_only() {
+        let alone = Args {
+            apply_notbenchable: true,
+            ..Args::default()
+        };
+        assert_eq!(
+            v(&alone),
+            Err(
+                "--apply-notbenchable requires --fix (it overrides the fix lane's NotBenchable decline)"
+            )
+        );
+        let plain = Args {
+            apply_notbenchable: true,
+            fix: true,
+            ..Args::default()
+        };
+        assert!(
+            v(&plain).is_ok(),
+            "--fix --apply-notbenchable must validate"
+        );
     }
 
     /// Issue 232 T5: `--propose-reversal` is a `--composition-report`

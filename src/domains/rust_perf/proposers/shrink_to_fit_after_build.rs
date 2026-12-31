@@ -48,6 +48,11 @@
 //!   mismatched product (`n * 2` + one loop) is the shipped
 //!   over-provisioned win, and the miss costs nothing while the wrong
 //!   heal costs a revert.
+//! - `with_capacity(src.len() / 4 * 3 + 3)` + a pushing loop whose HEADER
+//!   names `src` is a computed output bound (a decoder's ratio), not a guess:
+//!   the spare is a few elements — skip (issue 318, a base64 decoder). Only
+//!   a hint that DIVIDES the source's own length counts; scaling up
+//!   (`src.len() * 2`) keeps the fire.
 //! - `with_capacity(count * 2)` + `0..count` (over-provisioned) or
 //!   `with_capacity(4096)` + a data-driven loop (a guess) DO fire — the
 //!   excess is real.
@@ -278,11 +283,7 @@ fn collect_block_edits(
     if let Some(Expr::Path(hint_path)) = info.cap_arg {
         if let Some(hint) = hint_path.path.get_ident() {
             let hint = hint.to_string();
-            let bounded = header_texts.iter().any(|h| {
-                h.split(|c: char| !c.is_alphanumeric() && c != '_')
-                    .any(|w| w == hint)
-            });
-            if bounded {
+            if header_texts.iter().any(|h| names_word(h, &hint)) {
                 return;
             }
         }
@@ -305,6 +306,17 @@ fn collect_block_edits(
         return;
     }
 
+    // G5d — a hint that divides the length of the very source the push loop
+    // walks is a computed output bound: at most a few spare elements (318).
+    if let Some(arg) = info.cap_arg {
+        let mut ratio = DividedLen::default();
+        ratio.visit_expr(arg);
+        let walked = |src: &String| header_texts.iter().any(|h| names_word(h, src));
+        if ratio.sources.iter().any(walked) {
+            return;
+        }
+    }
+
     // Zero-width insertion at the tail start; the tail keeps its own line.
     let tail_start = byte_range(tail).start;
     let indent = line_indent(source, tail_start);
@@ -313,6 +325,42 @@ fn collect_block_edits(
         end: tail_start,
         replacement: format!("{tail_ident}.shrink_to_fit();\n{indent}"),
     });
+}
+
+/// Whether `text` names `word` as a whole identifier.
+fn names_word(text: &str, word: &str) -> bool {
+    text.split(|c: char| !c.is_alphanumeric() && c != '_')
+        .any(|w| w == word)
+}
+
+/// The idents whose `.len()` stands in the numerator of a division (`src` in
+/// `src.len() / 4 * 3 + 3`) — G5d's computed-bound shape.
+#[derive(Default)]
+struct DividedLen {
+    in_numerator: bool,
+    sources: Vec<String>,
+}
+
+impl<'a> Visit<'a> for DividedLen {
+    fn visit_expr_binary(&mut self, b: &'a syn::ExprBinary) {
+        if !matches!(b.op, BinOp::Div(_)) {
+            return visit::visit_expr_binary(self, b);
+        }
+        let outer = std::mem::replace(&mut self.in_numerator, true);
+        self.visit_expr(&b.left);
+        self.in_numerator = outer;
+        self.visit_expr(&b.right);
+    }
+
+    fn visit_expr_method_call(&mut self, m: &'a syn::ExprMethodCall) {
+        if self.in_numerator && m.method == "len" {
+            if let Expr::Path(p) = &*m.receiver {
+                self.sources
+                    .extend(p.path.get_ident().map(Ident::to_string));
+            }
+        }
+        visit::visit_expr_method_call(self, m);
+    }
 }
 
 /// The derivable-capacity TEXT of a for-loop iterable, plus whether the
@@ -864,6 +912,33 @@ mod tests {
         let out = propose_fix("shrink-to-fit-after-build", code).expect("pattern matched");
         assert!(out.contains("v.shrink_to_fit();"), "{out}");
         parses(&out);
+    }
+
+    /// G5d (issue 318): a base64 decoder's `len / 4 * 3 + 3` is a computed
+    /// output bound over the walked source — at most a few spare bytes.
+    #[test]
+    fn divided_source_len_hint_stays_silent() {
+        let code = "fn decode(s: &str) -> Vec<u8> {\n    \
+             let mut out = Vec::with_capacity(s.len() / 4 * 3 + 3);\n    \
+             for ch in s.bytes().take_while(|c| *c != b'=') {\n        \
+             if ch > 8 {\n            out.push(ch);\n        }\n    }\n    out\n}\n";
+        assert!(propose_fix("shrink-to-fit-after-build", code).is_none());
+    }
+
+    /// G5d's edge: scaling the source UP, or dividing the length of something
+    /// the loop does not walk, is still a guess — fires.
+    #[test]
+    fn scaled_up_or_unrelated_len_hint_still_fires() {
+        for hint in ["s.len() * 2", "other.len() / 2"] {
+            let code = format!(
+                "fn decode(s: &str, other: &str) -> Vec<u8> {{\n    \
+                 let mut out = Vec::with_capacity({hint});\n    \
+                 for ch in s.bytes() {{\n        out.push(ch);\n    }}\n    out\n}}\n"
+            );
+            let out = propose_fix("shrink-to-fit-after-build", &code).expect(hint);
+            assert!(out.contains("out.shrink_to_fit();"), "{out}");
+            parses(&out);
+        }
     }
 
     // ── G5c — the exact-fill proof (I236 wrong-heal class) ──────────────

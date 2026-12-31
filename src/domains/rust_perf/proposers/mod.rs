@@ -215,14 +215,13 @@ pub const FIXABLE_RULES: &[&str] = &[
 /// under `rust_perf_bench`, so this list is the default-features-visible
 /// half of a derived pin: `corpus::tests::tests_02::not_benchable_fixable_pin`
 /// asserts it equals `FIXABLE_RULES` ∩ no-bench-spec, both directions.
-/// Under `--repo-posture` the fix lane declines these (post-mining intake
-/// P39, 2026-09-25): the mode's contract is "only what a gate verified",
-/// and an un-benchmarked fixable was verified by nobody — the target's
-/// clippy cannot speak to our rules, so the conservative mode defaults to
-/// declining them rather than exempting them silently. `--apply-
-/// notbenchable` is the explicit override. `shrink-to-fit-after-build` is
-/// the founding specimen (the 09-25 riir-dapps request-scoped-Vec landing;
-/// its corpus entry's own words name LONG-LIVED Vecs as the win regime).
+/// The fix lane suggests these and does not apply them (P39 under
+/// `--repo-posture`; every fix run since issue 318): an un-benchmarked
+/// fixable was verified by nobody, and the compile gate cannot see that it
+/// loses. `--apply-notbenchable` is the explicit override.
+/// `shrink-to-fit-after-build` is the founding specimen (request-scoped
+/// and loop-local Vecs healed in two target repos; its corpus entry's own
+/// words name LONG-LIVED Vecs as the win regime).
 pub const NOT_BENCHABLE_FIXABLE: &[&str] = &["shrink-to-fit-after-build"];
 
 /// Proposer option flags (Issue 015 verify-mode).

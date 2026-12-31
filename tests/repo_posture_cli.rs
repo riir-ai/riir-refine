@@ -15,7 +15,9 @@
 //! | the refusal | `--repo-posture` with no feed (auto-oracle off, no `--clippy-json`) exits **2** — never a silently-unverified apply wearing the posture name |
 //! | P39 the NotBenchable gate | under posture the BENCHABLE perf edit applies and the NotBenchable one (`shrink-to-fit-after-build`, the dapps specimen class) is declined loudly; exit 0 |
 //! | P39 the override | `--apply-notbenchable` re-enables the declined edit; the benchable edit still applies |
-//! | P39 the misuse | `--apply-notbenchable` without `--repo-posture` exits **2** — the flag overrides nothing there |
+//! | P39 the misuse | `--apply-notbenchable` without `--fix` exits **2** — the flag overrides nothing there |
+//! | 318 plain `--fix` | the same decline and the same override hold without `--repo-posture` |
+//! | 318 the field report | the three functions a plain run healed wrongly stay byte-identical |
 //!
 //! Hermetic: `RIIR_REFINE_KAT_LEASE=0` (the lease phase's own CI knob —
 //! never touches the network), `RIIR_REFINE_KAT_METER=0` + `RIIR_REFINE_KAT_GATE=0`
@@ -196,7 +198,8 @@ fn rejects_posture_without_fix() {
 /// specimen class) beside ONE benchable perf site (`vec-with-capacity`, a
 /// measured rule). Under `--repo-posture` the benchable edit applies and
 /// the NotBenchable one is declined loudly; `--apply-notbenchable`
-/// re-enables it; the flag without the mode is misuse. The feed is an
+/// re-enables it; the flag without `--fix` is misuse. Since issue 318 a plain
+/// `--fix` run declines the same way. The feed is an
 /// EMPTY file — a clean-tree posture run proceeds (the documented
 /// behavior) and the perf lane is what moves.
 const NOTBENCH_FIXTURE: &str = "pub fn live_avatar_ids(roster: &[u64]) -> Vec<u64> {
@@ -300,17 +303,120 @@ fn apply_notbenchable_overrides_the_decline() {
     );
 }
 
+/// Issue 318: a plain `--fix` run declines too, and takes the same override.
 #[test]
-fn rejects_apply_notbenchable_without_posture() {
+fn plain_fix_declines_notbenchable_unless_overridden() {
+    for overridden in [false, true] {
+        let dir = notbench_fixture_dir();
+        let mut args = vec!["--fix", "--no-fmt", "--no-verify"];
+        if overridden {
+            args.push("--apply-notbenchable");
+        }
+        args.push("src/lib.rs");
+        let (code, text) = heal(&dir, &args);
+        let healed = std::fs::read_to_string(dir.join("src/lib.rs")).unwrap_or_default();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(code, Some(0), "plain fix run must exit 0. output:\n{text}");
+        assert!(
+            healed.contains("Vec::with_capacity(n)"),
+            "the BENCHABLE perf edit must apply:\n{healed}"
+        );
+        assert_eq!(
+            healed.contains("ids.shrink_to_fit();"),
+            overridden,
+            "the NotBenchable edit applies only under the override:\n{healed}"
+        );
+        assert_eq!(
+            text.contains("declined 1 NotBenchable rust_perf edit"),
+            !overridden,
+            "the decline must be reported when it happens:\n{text}"
+        );
+    }
+}
+
+/// The three functions of issue 318 (types reduced to what they need): short
+/// vectors built in a loop and consumed at once by the caller.
+const SHORT_LIVED_FIXTURE: &str = "pub struct Marker<'a> {
+    pub name: &'a str,
+    pub joint: usize,
+    pub tip: Option<f64>,
+}
+
+pub fn markers<'a>(names: &'a [String], ids: &[usize], par: &[i32]) -> Vec<Marker<'a>> {
+    let mut out = Vec::new();
+    for (name, &joint) in names.iter().zip(ids) {
+        out.push(Marker {
+            name,
+            joint,
+            tip: None,
+        });
+        if !ids.iter().any(|&i| par[i] == joint as i32) {
+            out.push(Marker {
+                name,
+                joint,
+                tip: Some(0.017),
+            });
+        }
+    }
+    out
+}
+
+pub fn runs(mask: impl IntoIterator<Item = bool>) -> Vec<(usize, usize)> {
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    let mut open = false;
+    for (i, on) in mask.into_iter().enumerate() {
+        match (open, on) {
+            (false, true) => out.push((i, i + 1)),
+            (true, true) => out.last_mut().expect(\"an open run\").1 = i + 1,
+            _ => {}
+        }
+        open = on;
+    }
+    out
+}
+
+pub fn base64_decode(s: &str, values: &[u8; 256]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(s.len() / 4 * 3 + 3);
+    let mut buf = 0u32;
+    let mut bits = 0u32;
+    for ch in s.bytes().take_while(|c| *c != b'=') {
+        buf = (buf << 6) | u32::from(values[ch as usize]);
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((buf >> bits) as u8);
+        }
+    }
+    out
+}
+";
+
+#[test]
+fn plain_fix_leaves_short_lived_vectors_unchanged() {
     let dir = fixture_dir(None);
-    let (code, text) = heal(
-        &dir,
-        &["--fix", "--no-fmt", "--apply-notbenchable", "src/lib.rs"],
+    std::fs::write(dir.join("src/lib.rs"), SHORT_LIVED_FIXTURE).expect("write fixture");
+    let (code, text) = heal(&dir, &["--fix", "--no-fmt", "--no-verify", "src/lib.rs"]);
+    let healed = std::fs::read_to_string(dir.join("src/lib.rs")).unwrap_or_default();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(code, Some(0), "plain fix run must exit 0. output:\n{text}");
+    assert_eq!(healed, SHORT_LIVED_FIXTURE, "{text}");
+    // Two declined, not three: the decoder's hint is a computed bound the
+    // proposer itself leaves alone. A count of 0 would mean this fixture no
+    // longer reaches the rule and the test proves nothing.
+    assert!(
+        text.contains("declined 2 NotBenchable rust_perf edit"),
+        "the fixture must reach the decline:\n{text}"
     );
+}
+
+#[test]
+fn rejects_apply_notbenchable_without_fix() {
+    let dir = fixture_dir(None);
+    let (code, text) = heal(&dir, &["--apply-notbenchable", "src/lib.rs"]);
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(code, Some(2), "misuse must exit 2. output:\n{text}");
     assert!(
-        text.contains("--apply-notbenchable requires --repo-posture"),
+        text.contains("--apply-notbenchable requires --fix"),
         "the misuse message must name the requirement:\n{text}"
     );
 }
