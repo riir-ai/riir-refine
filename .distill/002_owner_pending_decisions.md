@@ -90,7 +90,7 @@ The dependency chain: the M5 Ultra hardware gates all four; no partial unblockin
 1. **riir-infer `.issues/015`** — FluidAudio/CoreML audio lane PoC (load FluidInference's published
    models from Rust). DEFERRED 2026-09-28 by owner directive: "audio until M5 Ultra". T0 boundary
    landed; T1–T6 deferred, recon recorded — pickup is turnkey.
-2. **riir-auth `.issues/005`** — Voiceprint shard PoC: speaker embedding as a SOFT trust signal. OPEN.
+2. **riir-auth Issue 005** — Voiceprint shard PoC: speaker embedding as a SOFT trust signal. PARKED 2026-12-31 on its trigger (riir-auth `.research/WAITING.md`).
 3. **rethink `.issues/025`** — v1 hosted lane billing: the $5/month allowance plan (consumer side).
    Owner call 2026-10-09: M5-Ultra-gated ("not now, wait for m5 ultra") — allowance-pack lane stays
    lib-side until the M5 Ultra host exists. Economy design: riir-dapps Proposal 007 / Plan 044;

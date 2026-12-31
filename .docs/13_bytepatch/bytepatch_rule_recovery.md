@@ -4,7 +4,8 @@
 the ` ```gfflow ` block below by reflex-site `scripts/render_flows.py` into
 riir-dapps `cloudflare/kat-service/src/assets/refine_bytepatch_flow.svg` +
 `refine_bytepatch_flow_m.svg` (inlined on refine.riir.ai `#bytepatch`), same
-bytes beside this doc. Live work: [Issue 289](../../.issues/289_bytepatch_fuzzy_rule_recovery.md).
+bytes beside this doc. Parked 2026-12-31: [WAITING.md](../../.research/WAITING.md).
+Full tables: `git show 8a2f3965:.issues/289_bytepatch_fuzzy_rule_recovery.md`.
 
 The public chart reads the selected-file counts from the pinned replay JSON.
 The flow diagram shows the research status separately.
@@ -164,7 +165,7 @@ from = "hit"; to = "gates"
 from = "win"; to = "gates"; label = "only if it wins"
 ```
 
-## Where it stands (2026-12-19, Issue 289)
+## Where it stands (2026-12-19, Issue 289; parked 2026-12-31)
 
 - **T1 coverage census** at `d2322b767`: of 2,128 historical spans, 1,066
   carry at least one lint the clippy seed corpus knows (six repositories);
@@ -240,14 +241,14 @@ from = "win"; to = "gates"; label = "only if it wins"
   Median overhead versus the incumbent was 4.64% by default and 7.20%
   with MSRV 1.58. The worst rounds reached 5.16% and 7.83%. Guarded
   and unguarded recovery agreed on all 3,548 rankings in each scenario
-  with 7 and 47 additions respectively. See the [paired measurements
-  and host conditions](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#guarded-release-result).
+  with 7 and 47 additions respectively. See the paired measurements
+  and host conditions (Issue 289).
 - **Six-rule recovery remains experimental.** Require every literal edit to
   have at least six leading decimal digits in an integer or fractional part.
   Skip semicolon recovery when any edited expression ends in a closing brace.
   These checks removed five unmatched suggestions while keeping 13 top-one
   and 14 top-five rescues over guarded five on 14 projects (amo c92ef027).
-  Three missing builds failed the 17-project gate. See the [frozen follow-up](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#independent-six-rule-transfer-freeze--2026-12-18-gmt7).
+  Three missing builds failed the 17-project gate. See the frozen follow-up (Issue 289).
 - **Training stopped at the support check.** On twelve reused crates,
   three extra rule families recovered nine previously missed spans over
   the two-rule control. Ten proposed edits cleared eleven distinct lint
@@ -274,13 +275,13 @@ this for an arbitrary macro. A mixed span with an unverified logging
 edit must abstain because insertion authorizes the whole rule.
 Diagnostic-backed format edits retain their existing behavior.
 
-On the [next independent cohort](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#guarded-transfer-results),
+On the next independent cohort (Issue 289),
 five and six rules produced identical rankings on 529 spans across
 11 projects. Both recovered four top-one and ten top-five misses over
 baseline. Five more projects failed to build, leaving the full test
 incomplete. The sixth rule remains experimental.
 
-A [second sample](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#paired-transfer-on-the-15-eligible-archives)
+A second sample (Issue 289)
 screened 18 archives for build compatibility before scoring. All 15
 eligible projects built, but three had no positive spans. The only two
 gains over five rules came from duplicate allocation code in one project.
@@ -298,7 +299,7 @@ million-iteration loop bound. Adding digit separators cleared both
 tests passed before and after (amo `c22a7456`). Both examples ran silently.
 This replay verifies the edits without adding independent ranking evidence.
 
-The [32-archive replay](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#frozen-32-results-and-legacy-panic-guard)
+The 32-archive replay (Issue 289)
 found two unsupported format suggestions in rust-ini. Its minimum Rust
 version permits captured format arguments, but its 2018 edition treats
 a single panic string literally. Offline recovery now abstains when an
@@ -317,7 +318,7 @@ coreaudio-rs improved at rank one. Both improved at rank five.
 
 ## Frozen six-rule timing
 
-The [paired release run and host record](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#frozen-six-rule-cost-verdict)
+The paired release run and host record (Issue 289)
 showed 5.29% median overhead at default settings and 7.56% at MSRV 1.58
 against the incumbent. The worst of 24 rounds reached 8.28%, below the
 10% ceiling. All 3,548 rankings matched the independently parsed six-rule
@@ -334,7 +335,7 @@ Rust version. A file with multiple owners stays ineligible.
 Cargo 1.100.1 placed dependency files under
 `debug/build/<package>/<hash>/out/` in two projects. Reading only the
 earlier locations missed 177 of 315 eligible paths per rule at MSRV 1.58.
-The [five-project comparison](../../.issues/289_bytepatch_fuzzy_rule_recovery.md#cargo-layout-parity)
+The five-project comparison (Issue 289)
 verified exact path equality after `38604dfb0`, including empty results
 under default settings. The frozen timing binary embeds the earlier reader.
 
