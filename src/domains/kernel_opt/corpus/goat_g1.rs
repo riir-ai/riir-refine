@@ -196,7 +196,8 @@ pub fn expected_corpus_files() -> Vec<String> {
     // phase-attn transcription): entries_gpu_234 joins AT LANDING — the
     // discipline holding. Batch 650 (Plan 669 / Research 664, the lumen
     // transcription): entries_gpu_235 joins AT LANDING.
-    for n in 1..=235 {
+    // Batch 651 (Plan 670 / Research 665): entries_gpu_236 joins AT LANDING.
+    for n in 1..=236 {
         if n < 10 {
             names.push(format!("entries_gpu_{n:02}"));
         } else {
@@ -625,6 +626,8 @@ fn per_file_entries() -> Vec<(String, Vec<KernelRule>)> {
         entries_gpu_234,
         // Batch 650 (Plan 669 / Research 664, the lumen transcription).
         entries_gpu_235,
+        // Batch 651 (Plan 670 / Research 665, the konyok transcription).
+        entries_gpu_236,
         entries_gpu_217,
         entries_gpu_37,
         entries_gpu_36,
@@ -1551,7 +1554,7 @@ mod tests {
     #[test]
     fn expected_corpus_files_cover_all_batches() {
         let names = expected_corpus_files();
-        assert_eq!(names.len(), 236); // Numbered modules plus popcorn (235 numbered + popcorn; entries_gpu_235 at Batch 650 (Plan 669 / Research 664, the lumen transcription); prior entries_gpu_234 at Batch 648 — Plan 668 / Research 663, the phase-attn KV-compression transcription — joins AT LANDING, the discipline holding; prior entries_gpu_233 at Batch 647 — Plan 666 / Research 662, the leads-1230 kernel slice; prior entries_gpu_232 at Batch 633 — Plan 635 T6 pool clause / Research 639 wave-2, the xirtus pool remainder kernel half).
+        assert_eq!(names.len(), 237); // Numbered modules plus popcorn (236 numbered + popcorn; entries_gpu_236 at Batch 651 (Plan 670 / Research 665, the konyok transcription); prior entries_gpu_235 at Batch 650 (Plan 669 / Research 664, the lumen transcription); prior entries_gpu_234 at Batch 648 — Plan 668 / Research 663, the phase-attn KV-compression transcription — joins AT LANDING, the discipline holding; prior entries_gpu_233 at Batch 647 — Plan 666 / Research 662, the leads-1230 kernel slice; prior entries_gpu_232 at Batch 633 — Plan 635 T6 pool clause / Research 639 wave-2, the xirtus pool remainder kernel half).
         assert_eq!(names[0], "entries_popcorn");
         assert!(names.contains(&"entries_gpu_09".to_string()));
         assert!(names.contains(&"entries_gpu_10".to_string()));

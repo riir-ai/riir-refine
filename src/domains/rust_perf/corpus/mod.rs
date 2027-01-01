@@ -1422,6 +1422,7 @@ mod entries_227;
 mod entries_228;
 mod entries_229;
 mod entries_23;
+mod entries_230;
 mod entries_24;
 mod entries_25;
 mod entries_26;
@@ -1886,6 +1887,8 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     // half — the wasm exact-bound arena + the sqrt-domain packed channel;
     // the tag-dispatch fourth byte rides R4 as a count-neutral face.
     entries.extend(entries_229::entries());
+    // Batch 651 (Plan 670 / Research 665): the konyok pool rules.
+    entries.extend(entries_230::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());

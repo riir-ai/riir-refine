@@ -2045,6 +2045,7 @@ mod entries_gpu_232;
 mod entries_gpu_233;
 mod entries_gpu_234;
 mod entries_gpu_235;
+mod entries_gpu_236;
 mod entries_gpu_24;
 mod entries_gpu_25;
 mod entries_gpu_26;
@@ -2351,6 +2352,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_233::entries());
     entries.extend(entries_gpu_234::entries());
     entries.extend(entries_gpu_235::entries());
+    entries.extend(entries_gpu_236::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -3039,6 +3041,9 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             // word, compare keys, read the winner back from the key
             // (tensorfold 3164fa7c8).
             "integer-word-total-order-argmax-key",
+            // Batch 651 +1 (Plan 670 / Research 665): a value range proven
+            // at load admits the narrow arithmetic.
+            "has-no-code-three-gates-int8",
             // Batch 615 +1 (Plan 590 / Research 596).
             "quota-selection-histogram-cap-from-vote-pigeonhole",
             // Batch 598 (Plan 592 / Research 598):
@@ -3566,6 +3571,10 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             // Batch 650 +1 (Plan 669 / Research 664): a copy out of another
             // library's image updates that library's sync record.
             "borrowed-foreign-image-sync-writeback",
+            // Batch 651 +2 (Plan 670 / Research 665): what the pool and the
+            // other threads may do while a graph capture is open.
+            "capture-page-pinning-addonly",
+            "capture-window-process-lock",
             // Batch 633 +1 (Plan 635 T6 pool clause / Research 639 wave-2, the
             // pool remainder): the staged batch gather — workgroup batches
             // stage tile-relevant candidates by counted admission, every cell

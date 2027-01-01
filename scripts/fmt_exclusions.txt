@@ -108,3 +108,4 @@ src/domains/sec/fixtures/b539_sec_fixtures.rs notripwire # measured entry-clean 
 src/domains/sec/fixtures/b616_sec_fixtures.rs notripwire # entered rustfmt-clean at ee0bc582 (only commit, unchanged blob d33af65e09d0d37b1560c2bc23e441e330449d09)
 src/domains/sec/fixtures/b623_sec_fixtures.rs notripwire # measured entry-clean (bytes unchanged since entry 6cbe1c64; rustfmt --check exit 0 — the Batch 623 lane landed the fixture already-formatted; the executed-provenance reading is preserved by the fixture's own committed state, plan-608 guard adjudication 2026-12-28)
 src/domains/sec/fixtures/b669_sec_fixtures.rs notripwire # measured entry-clean (rustfmt ran before the debug and -O runs, 8/8 each; Batch 650, Plan 669)
+src/domains/sec/fixtures/b670_sec_fixtures.rs notripwire # measured entry-clean (rustfmt ran before the debug and -O runs, 4/4 each; Batch 651, Plan 670)

@@ -463,6 +463,7 @@ mod entries_22;
 mod entries_23;
 mod entries_24;
 mod entries_25;
+mod entries_26;
 
 #[cfg(test)]
 mod tests;
@@ -505,5 +506,8 @@ fn entries() -> Vec<SecRule> {
     // Batch 650 (Plan 669 / Research 664): the lumen pair, the in-process
     // media allowlist and the credential-bearing URL in request errors.
     entries.extend(entries_25::entries());
+    // Batch 651 (Plan 670 / Research 665): the konyok rule, internal error
+    // text goes to the log and the client gets its number.
+    entries.extend(entries_26::entries());
     entries
 }

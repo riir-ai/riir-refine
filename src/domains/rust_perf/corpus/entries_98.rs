@@ -298,7 +298,7 @@ fn flushed_ranking_flip_is_disclosed() {
              check names the flip; the agree arm where postures coincide; the \
              tamper arm = the silent flushed-only report). NotBenchable \
              suggestion-only. Source: Together AI road blog, Part 1 Finding #2 \
-             first mechanism. Batch 408 / Plan 407."
+             first mechanism. Batch 408 / Plan 407. FACE (Batch 651, Plan 670 / Research 665, count-neutral; oy-ai/konyok @ 1fcd55f0a305d980c18c2d1d02b3e025c8b6a696, Apache-2.0): the ranking INVERTS. crates/konyok-quant/src/cube/tensor_ops.rs picks its tile on whole prompt passes, 'not on the isolated kernel': an isolated bench ranked three tile shapes first (1.69 against 1.75 ms for one of them), 'but in the pass they lose', at 800 to 842 t/s against 870 to 872 for the tile that shipped. One binary, interleaved arms, one M5 Ultra."
                 .to_string(),
         ),
         // Not benchable: the win axis is a posture-honesty verdict; no

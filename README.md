@@ -92,9 +92,9 @@ is a per-span annotation, never a gate.
 | Domain | Feature | Default | Rules | What it fixes |
 |---|---|---|---|---|
 | **clippy_lints** | `clippy_lints` | on | 125 corpus lints | `clippy::*` — mechanical rewrites proven value-preserving (102 fixable + 20 verify-tier + 3 self-evolve) + the oracle-consumed rustc-builtin `unused_mut` (P21 allowlist, feature-casualty-gated, no corpus row) |
-| **rust_perf** | `rust_perf` | on | 820 rules | CPU hot paths — allocation, concurrency, io, layout, iterators, dispatch, caching, measurement honesty |
-| **kernel_opt** | `kernel_pregate` | on | 1313 rules | GPU kernels + host orchestration (Metal / CUDA / wgpu); joins a file only when the kernel-signal gate fires |
-| **sec** | `sec` | off | 185 rules | security classes — web trust, crypto hygiene, input validation, numerics, FFI/unsafe, protocol state machines (7 fixable, 178 suggest-only) |
+| **rust_perf** | `rust_perf` | on | 821 rules | CPU hot paths — allocation, concurrency, io, layout, iterators, dispatch, caching, measurement honesty |
+| **kernel_opt** | `kernel_pregate` | on | 1316 rules | GPU kernels + host orchestration (Metal / CUDA / wgpu); joins a file only when the kernel-signal gate fires |
+| **sec** | `sec` | off | 186 rules | security classes — web trust, crypto hygiene, input validation, numerics, FFI/unsafe, protocol state machines (7 fixable, 179 suggest-only) |
 | **docker** | `docker` | on | 31 rules | Dockerfile bounded fixes against the hadolint oracle |
 | **dist** | `dist` | on | 10 suggest-only rules | shipped-artifact build-config advice over `Cargo.toml` manifests |
 | **shader_perf** | `shader_perf` | on | 34 rules | WGSL render-pipeline (`@vertex`/`@fragment`) bounded fixes + embedded-`.rs` reach (line rules); the Raymarch family (SDF/volume march) + the impostor-march family (Batch 503) + the xirtus shader half (Batch 626a: px-fade, variance-absorbed mips, dilation-invariant maps, CDLOD morphs) |

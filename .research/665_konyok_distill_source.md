@@ -1,5 +1,11 @@
 # 665 — Konyok Mining Source (oy-ai/konyok)
-**Status:** DISTILLED — accepted for mining under Plan 670. Source checked 2027-01-01 at claim a5230aa9.
+**Status:** LANDED — Batch 651 (Plan 670), 2027-01-02: rules 1 to 3 in kernel_opt `entries_gpu_236`, rule 4 in rust_perf `entries_230`, rule 6 in sec `entries_26`. S1 waits for its cell.
+
+**Corrections from the landing (they overrule the tables below):**
+
+- Rule 5 (`order-changing-knobs-pinned-under-exact-profile`) is a face, not a rule. Its owner is in `entries_gpu_138`, which this note had missed.
+- Rule 2: the process lock alone does not protect a capture (0 of 3 in the fixture). The capture also needs a single stream.
+- Rule 3: the proof that no code is 3 gates `TopsMode::Int8`. The fold to 63 belongs to the other kernel.
 
 **Source:** https://github.com/oy-ai/konyok @ `1fcd55f0a305d980c18c2d1d02b3e025c8b6a696` (tip commit-dated 2026-12-30 22:47:37 +0100, "Export: the internal checks stay internal, and 4 more"), Apache-2.0 in-tree (workspace `license = "Apache-2.0"`; NOTICE covers llama.cpp-ported parts + CubeCL + burn). Commit count "21" cited from the GitHub repo page (History: 21 Commits) at fetch time — the clone is depth-1, so git cannot confirm it locally. Born Oct 2026, 817 stars. Blobless shallow clone `.raw/konyok` REMOVED at the recording commit (the batch plan carries T0 re-clone at the pin + quote re-verification + body reads).
 

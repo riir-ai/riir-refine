@@ -1,5 +1,5 @@
 # 670 — konyok mining batch (oy-ai/konyok @ 1fcd55f0)
-**Status:** IN PROGRESS — pinned source verified under a5230aa9. See Research 665 for the evidence. Corpus gates remain open.
+**Status:** IN PROGRESS — Batch 651 landed 2027-01-02 with 5 rules (3 kernel_opt, 1 rust_perf, 1 sec) and 7 faces. Only T3, the S1 cell, is open: it waits for an isolated slot on bmo.
 **Claimed:** katgpt-rs-e2@amo, 1798812844, expires 2027-01-03T14:00:44Z
 **Lease closed:** codex-391d28241eb0@m3, 1798812538 — handed to the amo mining lane by its holder (agent-mail 01a2d199-4138-7793-9b10-5da8f891c18c).
 
@@ -7,14 +7,14 @@
 - [x] T0b body reads for the Batch-1 rules (the unread residue in Research 665 §Unread residue): vendor/cubecl-server stream/capture.rs hunk + arena.rs, konyok-ops/graph.rs context, konyok-quant/cube/{mod,int8_gemm,kq_gemv_cube}.rs context, konyok-server/lib.rs public_message context; konyok-kernel/tune.rs body (S24's gate)
 - [x] T0c fix-5 upstream check: tracel-ai/cubecl HEAD vs the vendor patches — record present/absent/unknown PER ROW for capture-page-pinning-addonly, pool-cleanup-flushes-queued-frees, outdated-pool-drain-period (outbound-PR-eligible rows only if ABSENT upstream)
 - [x] T0d fix-6 fork check: our riir-infer vendored cubecl-runtime 0.11.0-pre.2 — confirm no arena.rs + DynamicPool::cleanup flush; record as upgrade-time checks in the lane intel, never port-now fixes
-- [ ] T1 dedup re-verification BY MECHANISM for every Batch-1 row (fix 1's lesson: konyok's own wording missed entries_14) — 3+ operator-vocabulary variants per candidate, every hit read and classified; entries_169 adjudication on rule 5; gpu_171 cite on rule 1; entries_14 face fold
-- [ ] T2 authoring entries files: kernel_opt (capture-page-pinning-addonly B+, capture-window-process-lock B, has-no-code-three-gates-int8 B) · rust_perf (pool-cleanup-flushes-queued-frees B; order-changing-knobs-pinned-under-exact-profile B IF the T1 adjudication vs entries_169 passes — else face) · sec (internal-error-redaction-log-correlation B) — all suggestion-only, bench_spec None except S1's candidate cell
+- [x] T1 dedup re-verification BY MECHANISM for every Batch-1 row (fix 1's lesson: konyok's own wording missed entries_14) — 3+ operator-vocabulary variants per candidate, every hit read and classified; entries_169 adjudication on rule 5; gpu_171 cite on rule 1; entries_14 face fold
+- [x] T2 authoring entries files: kernel_opt (capture-page-pinning-addonly B+, capture-window-process-lock B, has-no-code-three-gates-int8 B) · rust_perf (pool-cleanup-flushes-queued-frees B; order-changing-knobs-pinned-under-exact-profile B IF the T1 adjudication vs entries_169 passes — else face) · sec (internal-error-redaction-log-correlation B) — all suggestion-only, bench_spec None except S1's candidate cell
 - [ ] T3 the S1 candidate cell (rust_perf bench, NOT a GOAT lead until it passes per verdict fix 4): time a REAL page walk inside a reserve loop; sweep retained-page count; INCLUDE the small-pool arm where the gain must vanish; report the COST side (empty memory held × duration). Pre-registered outcomes: cell passes with the cost side disclosed → the rule may claim B+; cell fails or small-pool arm does not vanish → decision content NotBenchable, never a demotion claim
   - Pre-registered 2027-01-01, before any run: `.plans/p670_drain_cell.rs`, bars B1 to B4 in its header. A `change` arm (walk only after a handle of an outdated page was dropped) is reported beside the two and has no bar.
-- [ ] T4 fixtures (b670) standalone-compiled AND executed debug AND -O, original Rust, four-arm discipline where the law has a buggy/fixed contrast (rule 2's two-thread capture invalidation, rule 3's code-3 fold identity, rule 4's sawtooth flush, rule 6's correlation-number shape)
-- [ ] T5 gates: corpus tests, clippy -D ×3 postures, retrieval floors both lanes, fmt, pins_manifest --write, kernel_goat_g1 --full --emit-status (kernel_opt delta), numbering gate + dual_allocation pre-push
-- [ ] T6 count web one-landing (AGENTS §Role heads, README domain table, .docs/11_domains, health_views, pins chains) + Research 665 Status → LANDED + the queue snapshot LANDING row
-- [ ] T7 teardown: .raw/konyok removed at close; /tmp scratch removed; workspace-hack/vendor clones not persisted
+- [x] T4 fixtures (b670) standalone-compiled AND executed debug AND -O, original Rust, four-arm discipline where the law has a buggy/fixed contrast (rule 2's two-thread capture invalidation, rule 3's code-3 fold identity, rule 4's sawtooth flush, rule 6's correlation-number shape)
+- [x] T5 gates: corpus tests, clippy -D ×3 postures, retrieval floors both lanes, fmt, pins_manifest --write, kernel_goat_g1 --full --emit-status (kernel_opt delta), numbering gate + dual_allocation pre-push
+- [x] T6 count web one-landing (AGENTS §Role heads, README domain table, .docs/11_domains, health_views, pins chains) + Research 665 Status → LANDED + the queue snapshot LANDING row
+- [x] T7 teardown: .raw/konyok removed at close; /tmp scratch removed; workspace-hack/vendor clones not persisted
 - [ ] Deferred (staged pool — each its own window, gated on its own body reads + by-mechanism dedup; NEVER batched silently into T2): S1 (after the T3 cell) · S2 gpu-fairness · S3 prefill-isolation (with the invariance LIMIT quoted; gpu_152 adjudication) · S4 idle-ramp · S5 device-qualified selection · S6 metal4-n16 zero-pad · S7 lut-registry · S8 staged-copy tri-state · S9 scale-tie pin · S10 stride-1 contract · S11 failed-buffer next-read · S12 dp4a lowering (gpu_01 + intrinsic-bound adjudication) · S13-S23 serving/sec pool · S24 autotune-contamination (tune.rs body gate)
 
 Notes for the claiming lane:
@@ -22,3 +22,5 @@ Notes for the claiming lane:
 - The plan/bricks/ir planner is being REMOVED upstream (limits.md) — do not mine that surface into rules; cite code anchors, not the internal docs (docs/security.md, docs/memory-guard.md, docs/rfc/sleep-tune.md are NOT in the public repo).
 - Every rule stays suggestion-only (the Batch-136 annotation class) — the win metrics live in GPU serving; the ONLY benchable axis is S1's redesigned cell (T3).
 - The reviewer's verdict session: `f2cd5bc2-be5a-424e-be56-f4cc770360d3` (r1 REVISE, seven fixes folded; recording authorized without a second round). Research 665 is the controlling record.
+
+Gate results, 2027-01-02 on amo: fixtures kernel 19/19, rust_perf 3/3 and sec 4/4, each in debug and -O3. Removal test: 25 of 25 protections caught. 24 source quotes matched at the pin. Kernel G1 410 green, 0 failed. Lib 4979 passed, 0 failed. Retrieval 31/31 in both lanes. Clippy clean in the three postures and fmt passed. Rule 5 landed as a face on `entries_gpu_138`, so the batch has 5 rules, not 6.
