@@ -20,9 +20,11 @@
 //! - Inherent impls only (`trait_` none). The self type must be a plain
 //!   ident (`W`) — generic impls (`impl<T> X<T>`) refuse in v1.
 //! - The `new` shape: zero inputs, no generics, not `unsafe`, returns
-//!   exactly `Self`, and is `pub` (clippy's firing premise is effective
-//!   exportation; plain `pub` is the conservative reading). `const fn new`
-//!   is admitted — a const fn is callable from `default()`.
+//!   exactly `Self`, and is `pub`. `const fn new` is admitted — a const fn
+//!   is callable from `default()`.
+//! - clippy fires on EXPORTED types only. A type this file declares without
+//!   plain `pub` refuses here; a `pub` type in a private module is declined
+//!   by the fix lane's `clippy_lints::export_gate` (issue 320).
 //! - No `impl Default for W` anywhere in the FILE, no `#[derive(Default)]`
 //!   on any same-named type, and no inherent `default` fn in any `W` impl.
 //!   A Default impl living in ANOTHER module/file is invisible to a
@@ -40,7 +42,7 @@ use syn::visit::Visit;
 use syn::{File, ImplItem, ItemImpl, ReturnType, Type, Visibility};
 
 use super::SourceEdit;
-use super::helpers::byte_range;
+use super::helpers::{byte_range, non_pub_types};
 
 /// One admissible `new`-bearing inherent impl: the type to name in the
 /// inserted `impl Default for …` plus where/how to insert it.
@@ -183,6 +185,7 @@ pub(crate) fn collect_edits(source: &str, file: &File) -> Vec<SourceEdit> {
         derive_defaults: BTreeSet::new(),
     };
     scan.visit_file(file);
+    let non_pub = non_pub_types(file);
     let mut edits = Vec::new();
     for cand in scan.new_impls {
         let Candidate {
@@ -193,6 +196,7 @@ pub(crate) fn collect_edits(source: &str, file: &File) -> Vec<SourceEdit> {
         if scan.default_impls.contains(&type_name)
             || scan.inherent_default_fns.contains(&type_name)
             || scan.derive_defaults.contains(&type_name)
+            || non_pub.contains(&type_name)
         {
             continue;
         }
@@ -263,6 +267,17 @@ mod tests {
     fn non_pub_new_refuses() {
         let src = "pub struct W { pub x: u8 }\nimpl W { fn new() -> Self { W { x: 1 } } }";
         assert!(propose_fix("new_without_default", src).is_none());
+    }
+
+    #[test]
+    fn non_pub_type_refuses() {
+        // A `pub fn new` on a type nobody outside can name: clippy is silent.
+        for vis in ["", "pub(crate) ", "pub(super) "] {
+            let src = format!(
+                "{vis}struct W {{ x: u8 }}\nimpl W {{ pub fn new() -> Self {{ W {{ x: 1 }} }} }}"
+            );
+            assert!(propose_fix("new_without_default", &src).is_none(), "{src}");
+        }
     }
 
     #[test]

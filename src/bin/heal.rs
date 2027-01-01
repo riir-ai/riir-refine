@@ -37,6 +37,7 @@
 use std::path::{Path, PathBuf};
 
 use riir_refine::EvolveRecorder;
+use riir_refine::domains::clippy_lints::export_gate::ExportResolver;
 use riir_refine::domains::clippy_lints::lint_level::{
     ALLOW_BY_DEFAULT_GROUPS, LevelResolver, gated_lints,
 };
@@ -18809,6 +18810,12 @@ fn main() {
     let mut level_resolver = LevelResolver::new();
     let mut level_skipped_by_lint: std::collections::BTreeMap<String, usize> =
         std::collections::BTreeMap::new();
+    // Issue 320: clippy-lane edits declined because the lint fires on
+    // exported items only and the crate does not export this one (per-lint
+    // run totals; pass-0 counted).
+    let mut export_resolver = ExportResolver::new();
+    let mut export_declined_by_lint: std::collections::BTreeMap<String, usize> =
+        std::collections::BTreeMap::new();
     // Issue 116: the per-span `[no corpus rule]` lists, kept so the run can
     // report WHICH of the two messages that marker is delivering. Collected
     // rather than counted because the delta is per-LINT: the existing
@@ -19460,6 +19467,13 @@ fn main() {
                                     collected.len();
                             }
                             continue;
+                        }
+                        let (collected, unexported) =
+                            export_resolver.retain_exported(file, &parsed, lint, collected);
+                        if pass == 0 && unexported > 0 {
+                            eprintln!("{}", export_declined_line(lint, unexported, &display));
+                            *export_declined_by_lint.entry(lint.to_string()).or_default() +=
+                                unexported;
                         }
                         match &posture_pass {
                             None => edits.extend(collected),
@@ -21604,6 +21618,15 @@ fn main() {
             breakdown_of(&level_skipped_by_lint)
         )
     };
+    let export_note = if export_declined_by_lint.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " · {} declined: item not exported ({})",
+            export_declined_by_lint.values().sum::<usize>(),
+            breakdown_of(&export_declined_by_lint)
+        )
+    };
 
     // ── Issue 151: the in-run secret disclosure (after the summary, the
     // corpus-delta placement convention — under the count it refines).
@@ -21745,7 +21768,7 @@ fn main() {
     // after — read if wanted, never in the way).
     println!(
         "\nscanned {} {file_pl} · {} {span_pl} · {} with {sugg_pl} (top-{} per \
-         domain){mode}{non_syn_note}{fmt_note}{oracle_note}{level_note}",
+         domain){mode}{non_syn_note}{fmt_note}{oracle_note}{level_note}{export_note}",
         files.len(),
         n_chunks,
         n_suggestions,
@@ -22213,7 +22236,7 @@ fn main() {
                 outcomes.entry(k.clone()).or_insert((0, 0)).1 +=
                     u32::try_from(*v).unwrap_or(u32::MAX);
             }
-            for (k, v) in &level_skipped_by_lint {
+            for (k, v) in level_skipped_by_lint.iter().chain(&export_declined_by_lint) {
                 outcomes.entry(k.clone()).or_insert((0, 0)).1 +=
                     u32::try_from(*v).unwrap_or(u32::MAX);
             }
@@ -22291,6 +22314,7 @@ fn main() {
         let bp_declined: usize = posture_declined_by_lint
             .values()
             .chain(level_skipped_by_lint.values())
+            .chain(export_declined_by_lint.values())
             .sum();
         let mut bp_strata: std::collections::BTreeMap<String, riir_refine::blueprint::RuleOutcome> =
             std::collections::BTreeMap::new();
@@ -22310,9 +22334,11 @@ fn main() {
         for (rule, n) in posture_declined_by_lint
             .iter()
             .chain(level_skipped_by_lint.iter())
+            .chain(export_declined_by_lint.iter())
         {
-            bp_strata.entry(rule.clone()).or_default().declined =
-                u32::try_from(*n).unwrap_or(u32::MAX);
+            // One lint can be in more than one map (different crates).
+            let declined = &mut bp_strata.entry(rule.clone()).or_default().declined;
+            *declined = declined.saturating_add(u32::try_from(*n).unwrap_or(u32::MAX));
         }
         let bp_cap = bp_verify.unwrap_or_default();
         let bp_now = std::time::SystemTime::now()
@@ -22904,6 +22930,14 @@ struct ReheatCtx {
     spans_seen: usize,
 }
 
+/// The export gate's decline line (issue 320), shared by both fix paths.
+fn export_declined_line(lint: &str, n: usize, display: &str) -> String {
+    format!(
+        "export-gate: declined {n} {lint} edit(s) on {display} — clippy fires on exported items \
+         only, and no `pub` path from the crate root to this item was found"
+    )
+}
+
 /// `lint×n, lint×n` — the per-lint decline breakdown shape.
 fn breakdown_of(by_lint: &std::collections::BTreeMap<String, usize>) -> String {
     by_lint
@@ -23024,6 +23058,8 @@ fn reheat_fix_pass(
     };
     let mut level_skipped: std::collections::BTreeMap<String, usize> =
         std::collections::BTreeMap::new();
+    // Issue 320: the export gate rides the reheat too.
+    let mut export_resolver = ExportResolver::new();
     let mut current = src.clone();
     let mut total_applied = 0usize;
     let mut changed = false;
@@ -23090,6 +23126,14 @@ fn reheat_fix_pass(
                         *level_skipped.entry((*lint).to_string()).or_default() += collected.len();
                     }
                     continue;
+                }
+                let (collected, unexported) =
+                    export_resolver.retain_exported(path, &parsed, lint, collected);
+                if pass == 0 && unexported > 0 {
+                    println!(
+                        "reheat: {}",
+                        export_declined_line(lint, unexported, &display)
+                    );
                 }
                 edits.extend(collected);
             }

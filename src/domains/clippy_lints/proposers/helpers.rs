@@ -249,6 +249,37 @@ pub(crate) fn byte_range<T: Spanned>(t: &T) -> std::ops::Range<usize> {
     t.span().byte_range()
 }
 
+/// Type names this file declares and never as plain `pub`. A lint that fires
+/// on exported types only is silent on them (issue 320). The module side of
+/// the question needs the crate: `clippy_lints::export_gate`.
+pub(super) fn non_pub_types(file: &syn::File) -> std::collections::BTreeSet<String> {
+    #[derive(Default)]
+    struct Decls {
+        public: std::collections::BTreeSet<String>,
+        all: std::collections::BTreeSet<String>,
+    }
+    impl<'ast> syn::visit::Visit<'ast> for Decls {
+        fn visit_item(&mut self, item: &'ast syn::Item) {
+            let decl = match item {
+                syn::Item::Struct(i) => Some((&i.ident, &i.vis)),
+                syn::Item::Enum(i) => Some((&i.ident, &i.vis)),
+                syn::Item::Union(i) => Some((&i.ident, &i.vis)),
+                _ => None,
+            };
+            if let Some((ident, vis)) = decl {
+                self.all.insert(ident.to_string());
+                if matches!(vis, syn::Visibility::Public(_)) {
+                    self.public.insert(ident.to_string());
+                }
+            }
+            syn::visit::visit_item(self, item);
+        }
+    }
+    let mut decls = Decls::default();
+    syn::visit::Visit::visit_file(&mut decls, file);
+    decls.all.difference(&decls.public).cloned().collect()
+}
+
 /// Whether a use tree binds the bare name `name` (an alias target
 /// or a final segment) — the rename/glob shapes a syntax-only proposer
 /// cannot resolve.

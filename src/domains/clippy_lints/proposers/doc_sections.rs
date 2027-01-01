@@ -32,10 +32,10 @@
 //!
 //! ## Fire scope (parse-only, clippy-aligned where parse-only can be)
 //!
-//! - **Exported-at-site** fn items (`pub` at the file root). syn cannot see
-//!   re-exports; clippy's own `effective_visibility` is typeck territory —
-//!   a private-site fire inserts into a doc clippy never reads (harmless,
-//!   disclosed; prose edits are compile-invisible either way).
+//! - **Exported-at-site** fn items (`pub` at the file root). One file cannot
+//!   show its module's visibility or a re-export; the fix lane's
+//!   `clippy_lints::export_gate` declines the sites clippy never reads
+//!   (issue 320).
 //! - `missing_errors_doc`: returns `Result<T, E>` where E is a CONCRETE
 //!   type path (no generic params/`impl Trait`/`dyn`/refs, and not a
 //!   single-short-uppercase name — `E`/`Err` refuse as type PARAMETERS).

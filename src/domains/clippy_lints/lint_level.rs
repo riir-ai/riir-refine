@@ -488,7 +488,7 @@ pub fn crate_root_for(pkg_root: &Path, file: &Path) -> Option<PathBuf> {
 
 /// Nearest ancestor directory holding a `Cargo.toml` with a `[package]`
 /// table (a virtual workspace manifest is not a package).
-fn package_root(file: &Path) -> Option<PathBuf> {
+pub(super) fn package_root(file: &Path) -> Option<PathBuf> {
     let file = std::path::absolute(file).ok()?;
     let mut dir = file.parent()?.to_path_buf();
     loop {

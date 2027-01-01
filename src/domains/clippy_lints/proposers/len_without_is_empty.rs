@@ -23,11 +23,12 @@
 //!   class, semantic not measured; the documented narrower-than-clippy
 //!   divergence).
 //! - The `len` shape: exactly `&self` (by-ref, non-mut, no subpat) + zero
-//!   other inputs, no method generics, not `unsafe`, `pub` (plain `pub`
-//!   is the conservative reading of the description's "public" term), and
-//!   returning a primitive INT (`self.len() == 0` needs `PartialEq` with
+//!   other inputs, no method generics, not `unsafe`, `pub`, and returning a primitive INT (`self.len() == 0` needs `PartialEq` with
 //!   `0`; a non-int return would not compile). `const fn len` is admitted
 //!   — callable from a non-const `is_empty`.
+//! - clippy fires on EXPORTED types only. A type this file declares without
+//!   plain `pub` refuses here; a `pub` type in a private module is declined
+//!   by the fix lane's `clippy_lints::export_gate` (issue 320).
 //! - **No `is_empty` fn anywhere on the type in this file** — same impl,
 //!   another inherent impl, or a trait impl (inherent methods shadow trait
 //!   methods for method-call syntax, so a trait-`is_empty` sibling is the
@@ -45,7 +46,7 @@ use syn::visit::Visit;
 use syn::{File, ImplItem, ItemImpl, ReturnType, Type, Visibility};
 
 use super::SourceEdit;
-use super::helpers::byte_range;
+use super::helpers::{byte_range, non_pub_types};
 
 /// One admissible `len`-bearing inherent impl: where/how to insert.
 struct Candidate {
@@ -185,6 +186,7 @@ pub(crate) fn collect_edits(source: &str, file: &File) -> Vec<SourceEdit> {
         claimed: HashSet::new(),
     };
     scan.visit_file(file);
+    let non_pub = non_pub_types(file);
     let mut edits = Vec::new();
     for cand in scan.len_impls {
         let Candidate {
@@ -193,7 +195,7 @@ pub(crate) fn collect_edits(source: &str, file: &File) -> Vec<SourceEdit> {
             multiline,
             indent,
         } = cand;
-        if scan.types_with_is_empty.contains(&type_name) {
+        if scan.types_with_is_empty.contains(&type_name) || non_pub.contains(&type_name) {
             continue;
         }
         let ind = &indent;

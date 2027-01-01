@@ -1,5 +1,9 @@
 ## HISTORY.md — riir-refine
 
+## 2027-01-01 — Issue 320 CLOSED + file removed: the fix lane asks whether an item is exported
+
+clippy's `new_without_default`, `len_without_is_empty`, `missing_errors_doc` and `missing_panics_doc` fire on EXPORTED items only. The proposers read `pub` at the site, so a `pub` type in a private module got dead code that compiles and therefore passed the compile gate. `clippy_lints::export_gate` now walks the crate from its root and follows `pub mod` and `pub use`; both fix paths decline and count what it cannot reach. Two facts to keep: one name can be a private module and a re-exported fn at once (petgraph), so a `pub use` follows only bindings that are `pub` themselves; and `cfg` is not evaluated, so an item that is public under some feature counts as exported. Checked by adding a probe type to every module of 29 crates.io crates and comparing with the pinned driver: none of the 328 reported sites was declined. A feed's span covers `fn new`, not the insertion point, so `--repo-posture` still declines every insertion of this kind.
+
 ## 2026-12-31 — Issue 316 CLOSED + file removed: `charitable_gate.sh` bar 3 is green again
 
 Delegated Claude verdict: both strings stay, as exact tokens pinned by count (`HARD_DISCLOSED`). They arrived with the points `sync` verb (`bc557079`). `X-Kat-Signer-Pubkey` is the untrusted signer hint on the points `POST /sync`; `mining_consent.json` is the legacy opt-out record that sync reads before it builds a payload, so ⛔ compiling it out would send for a machine that opted out. Only the token is excused: the rest of its line is still scanned, and an inline canary plus the exact count guard the excision (the canary caught a macOS `awk` failure that had made the scan read nothing). The `RIIR_REFINE_KAT_CRANK_TOKEN` pin is gone, so that name now fails if it returns.
