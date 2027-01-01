@@ -210,3 +210,12 @@ call-site edits independently. Both preserve copied values in the fixture,
 but either edit on the instrumented type skips a counter increment. Keep
 `non_canonical_clone_impl` review-only. A MachineApplicable `clone_on_copy`
 diagnostic alone does not justify widening the existing receiver checks.
+
+## Constructor and ordering edits
+
+[Research 667](../../.research/667_trait_dispatch_screen.md) keeps
+`default_constructed_unit_structs` and `non_canonical_partial_ord_impl`
+review-only. A unit constructor can update a counter. An inherent
+`cmp` can reverse the order selected by a suggested method call.
+Both changes passed compilation. The replay checks the observable
+results of each edit separately.

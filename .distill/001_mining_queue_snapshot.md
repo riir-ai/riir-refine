@@ -1,4 +1,4 @@
-> **CLAIM 2027-01-01** [Plan 673](../.plans/673_trait_dispatch_screen.md) screens default_constructed_unit_structs and non_canonical_partial_ord_impl against Bench 094.
+> **SCREENED 2027-01-01** [Plan 673](../.plans/673_trait_dispatch_screen.md), claim `e70df364`. [Research 667](../.research/667_trait_dispatch_screen.md) keeps default_constructed_unit_structs and non_canonical_partial_ord_impl review-only. One edit skips a constructor side effect and the other can reverse the ordering.
 
 > **SCREENED 2027-01-01** — [Plan 672](../.plans/672_some_filter_screen.md), claim `75260405`. [Research 666](../.research/666_some_filter.md) keeps some_filter review-only after a compiled evaluation-order change.
 
