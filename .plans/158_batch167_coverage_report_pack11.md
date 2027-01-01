@@ -1,6 +1,5 @@
 # Plan 158 — Batch 167: the coverage-report re-arm pack XI (`unnecessary_cast` + `clone_on_copy`)
-
-**Status:** COMPLETE 2026-09-21 — landed at `29915f11` (all T0–T13 `[x]`); follow-up hash-recording commit lands same day.
+**Status:** COMPLETE 2026-09-21 — landed at `29915f11` (all T0–T13 `[x]`); issue 322 corrected the literal arm at `04437d5c` on 2027-01-02. See [verification](../.docs/05_clippy_verify/README.md).
 
 Frontier-lead mining pack XI for `clippy_lints`, following the Batch 164
 coverage-report re-arm pipeline (the recorded-spare queue ran empty at

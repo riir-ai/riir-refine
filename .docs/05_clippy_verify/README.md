@@ -1,5 +1,9 @@
 # 05 — clippy_verify (Phase 3 lint resolution)
 
+Issue 322 closed on 2027-01-02. Refine `04437d5c` checks the parsed literal suffix before rewriting a cast. Changing float precision can discard a rounding step. A hexadecimal digit sequence ending in `f32` or `f64` stays intact. All 22 focused tests and library Clippy passed with the `clippy_lints` feature in a clean copy. The local ignored lock selected an older serde_json than the current auth dependency permits.
+
+A December 20–24 scan of 42 local origin/develop histories found five removed cross-precision float casts on three lines in the December sweep. The two original tests failed in isolated Rust replays. Both passed with the same assertions after restoring the intermediate f32 values in riir-train `7e669f7c` and katgpt-rs `8b9aebdb1`. The 072 sweep received the revisions for integrated coverage. seal-online-site had no origin/develop ref.
+
 [Plan 672](../../.plans/672_some_filter_screen.md) keeps `some_filter` review-only. The [compiled replay](../../.research/666_some_filter.md) changes a shared cell read from `Some(false)` to `None`.
 
 [Plan 665](../../.plans/665_ref_arg_expect_screen.md) keeps `toplevel_ref_arg` and `expect_fun_call` review-only. The [replay](../../scripts/plan665_ref_expect_probe.py) shows how lazy message construction skips an observable call on success.
