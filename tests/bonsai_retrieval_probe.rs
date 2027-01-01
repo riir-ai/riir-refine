@@ -152,6 +152,8 @@ fn dense_rerank_precision() {
             tokenizer: IndexTokenizer::OpAwareBigram,
             latent_weight: RetrievalConfig::DEFAULT_LATENT_WEIGHT,
             dense_weight: 0.0,
+            #[cfg(feature = "wedge_rerank")]
+            wedge_rerank: false,
         },
     )
     .expect("build clippy index");
