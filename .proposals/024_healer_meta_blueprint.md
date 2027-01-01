@@ -4,7 +4,7 @@ Status: **draft** (executes the first step of `issue 178`)
 Branch: `develop` (per global rule — no feature branches)
 Owner: unassigned
 Fusion of: [riir-ai Research 401 §7](../../riir-ai/.research/401_Harness_Evolution_Game_Autoplay_Guide.md) × [katgpt-rs Plan 631](../../katgpt-rs/.plans/631_harness_evolution_loop.md) / [Research 637](../../katgpt-rs/.research/637_Harness_Evolution_Loop_Primitive.md) × the healer's shipped Level-1 stack (evolve/elo/traj_store/score_bench/active_set/escalation_dispatch)
-Related: [riir-game-sdk Plan 009](../../riir-game-sdk/.plans/009_arena_harness_evolution_generations.md) (consumer #1) · [riir-ai Plan 642 Phase 2](../../riir-ai/.plans/642_harness_evolution_autoplay.md) (the game-side sibling) · [riir-refine Research 178](../.research/178_Schmidhuber_RSI_Essay_ThreeTrack_Distill.md) (meta-evolution lineage)
+Related: [riir-game-sdk Plan 009](../../riir-game-sdk/.plans/009_arena_harness_evolution_generations.md) (consumer #1) · [riir-ai Plan 642 Phase 2](../../riir-games/.plans/642_harness_evolution_autoplay.md) (the game-side sibling) · [riir-refine Research 178](../.research/178_Schmidhuber_RSI_Essay_ThreeTrack_Distill.md) (meta-evolution lineage)
 
 ## TL;DR
 
@@ -66,7 +66,7 @@ The measurement reports exist (`--necessity-bench` prices a rule retirement; `--
 
 ## Fusion lineage
 
-1. **[riir-ai Research 401](../../riir-ai/.research/401_Harness_Evolution_Game_Autoplay_Guide.md) §7 + [Plan 642 Phase 2](../../riir-ai/.plans/642_harness_evolution_autoplay.md)** — the meta level's shape (blueprint Λ, ESC-gated intensity, never-lever guards, held-out judging) is transplanted from the game-runtime fusion at the same level; the healer is the priority-#2 consumer reframe recorded there. What the combination produces that neither has alone: the first consumer whose campaign outcomes are compiler-checked verdicts (stronger ground truth than scenario gates).
+1. **[riir-ai Research 401](../../riir-ai/.research/401_Harness_Evolution_Game_Autoplay_Guide.md) §7 + [Plan 642 Phase 2](../../riir-games/.plans/642_harness_evolution_autoplay.md)** — the meta level's shape (blueprint Λ, ESC-gated intensity, never-lever guards, held-out judging) is transplanted from the game-runtime fusion at the same level; the healer is the priority-#2 consumer reframe recorded there. What the combination produces that neither has alone: the first consumer whose campaign outcomes are compiler-checked verdicts (stronger ground truth than scenario gates).
 2. **[katgpt-rs Plan 631](../../katgpt-rs/.plans/631_harness_evolution_loop.md) / [Research 637](../../katgpt-rs/.research/637_Harness_Evolution_Loop_Primitive.md)** — the extracted comparator (`two_tier_score`, landed) + the conditional primitives this proposal un-blocks; `hint_regret::beta_lcb_order_into` + `wilson_score_ci` consumed as-is (no new LCB, the round-2 law).
 3. **The healer's own Level-1 stack** (`evolve.rs` + `elo.rs` + `traj_store.rs` + `score_bench` + `active_set.rs` + `escalation_dispatch.rs`) — the meta level sits one level up and consumes their outputs; it replaces none of them.
 4. **[riir-refine Research 178](../.research/178_Schmidhuber_RSI_Essay_ThreeTrack_Distill.md)** — the meta-evolution lineage (Schmidhuber 1987: the meta level inherits the object level's selection; the keeper half is closed-form arithmetic) — the reason the selector here is `beta_lcb` arithmetic and not a learned model.
