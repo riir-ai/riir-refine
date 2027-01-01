@@ -294,3 +294,9 @@ lint qualifies for automatic application.
 histogram pair in `e23206ab`. The literal `const_is_empty` report offered
 no edit. Three simple `redundant_pattern` edits preserved output and
 binding mode. Both remain review-only.
+
+[Plan 683](../../.plans/683_observable_effects.md) replayed
+`field_reassign_with_default` and `unbuffered_bytes` in `2301bf5b`.
+Clippy offered no edits. Manual struct update reversed two calls, and
+buffering a partial read advanced the source by four bytes instead of one.
+Both remain review-only.
