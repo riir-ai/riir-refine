@@ -512,6 +512,19 @@ coverage_gap_event = ["katgpt-core/attention_memory", "clippy_lints"]
 # precedent).
 set_rerank = ["katgpt-core/set_admission", "latent_retrieval"]
 
+# Issue 319: the Clifford-wedge diversity rerank on the fused seam — greedy
+# max-wedge-span shaping of the FINAL ranked rule list (rank-1 pinned, slots
+# 1..k only — the substrate's seed contract; the fusion is an order-invariant
+# max-fold so pre-fusion pool reordering is a no-op). Zero new deps:
+# consumes katgpt_core::linalg::geometric_product_wedge_into (already the
+# default build's only public dep — publish-safe, issue 221 P2b posture
+# intact). Opt-in (never in default/release): the G5 Pareto cell (recall@5
+# LB95 floor AND pool wedge-span >= 1.15x on the oracle composite fixtures,
+# falsifier -> demote in same commit) is pending — see
+# .issues/319_wedge_rerank_arm_fused_seam.md. Arming: RetrievalConfig or the
+# PROMOTE-ONLY env RIIR_REFINE_WEDGE_RERANK (exact 1/true/on).
+wedge_rerank = []
+
 # katgpt-rs Issue 975 T5(c) consumer (landed `280f15766`; its commit said
 # "issue 190", a double-allocated number — riir-refine Issue 190 is the
 # Mozilla-grant/charitable item, not this): the evidence-damped Elo
@@ -2059,6 +2072,15 @@ required-features = ["latent_retrieval", "clippy_lints", "rust_perf"]
 [[test]]
 name = "t063_tpr_structure"
 required-features = ["tpr_structure"]
+
+# Issue 319 G1 gates — seed pin, duplicate collapse, identity posture
+# (identical embeddings preserve fused order), determinism x2, scratch warm
+# reuse, env matcher exact literals. Whole-file `#![cfg]` protects the
+# COUNT; this row protects the READER. Run:
+#   cargo test --test wedge_rerank_gates --features wedge_rerank
+[[test]]
+name = "wedge_rerank_gates"
+required-features = ["wedge_rerank"]
 
 [[test]]
 name = "t062_t4a_withheld_clippy"

@@ -125,12 +125,17 @@ pub mod set_rerank;
 pub mod span_source;
 #[cfg(feature = "latent_retrieval")]
 pub mod switch_cost;
+// Issue 319: the Clifford-wedge diversity rerank on the fused seam — the
+// final-list shaping arm (rank-1 pinned). Opt-in; the G5 Pareto cell is
+// pending (the issue's falsifier governs any demotion).
 #[cfg(all(feature = "tpr_structure", feature = "latent_retrieval"))]
 pub mod tpr_fit;
 #[cfg(all(feature = "tpr_structure", feature = "latent_retrieval"))]
 pub mod tpr_t4a_withheld;
 #[cfg(all(feature = "tpr_structure", feature = "latent_retrieval"))]
 pub mod tpr_t6a_counterfactual;
+#[cfg(feature = "wedge_rerank")]
+pub mod wedge_rerank;
 #[cfg(feature = "latent_retrieval")]
 pub mod withheld_pair_ood;
 

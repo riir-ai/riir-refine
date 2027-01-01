@@ -299,6 +299,13 @@ impl RuleRetriever {
         std::sync::Arc::clone(&self.bm25)
     }
 
+    /// The chunk embedding for a zone hash (Issue 319 — the wedge-shaping
+    /// arm's rule-embedding lookup). `None` for an unknown hash.
+    #[cfg(feature = "wedge_rerank")]
+    pub(crate) fn dir_for(&self, zone_hash: &[u8; 32]) -> Option<&[f32; LATENT_DIM]> {
+        self.by_hash.get(zone_hash).map(|&i| &self.rows[i].dir)
+    }
+
     /// Retrieve scored candidates for `query` into `scratch` (cleared at
     /// entry) and return the candidate list. Score-only packed path: no
     /// content or source is populated (the corpus index reads

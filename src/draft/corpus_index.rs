@@ -114,6 +114,10 @@ pub struct SuggestScratch {
     pub(crate) best: HashMap<String, f32>,
     /// Ranked output (cleared per call; capacity persists).
     pub(crate) ranked: Vec<ScoredRule>,
+    /// Issue 319 — the wedge-shaping scratch (cleared per call, capacity
+    /// persists; the same reuse law as every field above).
+    #[cfg(feature = "wedge_rerank")]
+    pub(crate) wedge: super::wedge_rerank::WedgeScratch,
 }
 
 impl SuggestScratch {
@@ -270,6 +274,14 @@ pub enum IndexTokenizer {
 pub struct RetrievalConfig {
     /// BM25 tokenizer. See [`IndexTokenizer`].
     pub tokenizer: IndexTokenizer,
+    /// Issue 319 — arm the wedge-diversity shaping of the FINAL ranked list
+    /// (rank-1 pinned, slots 1..k only). Compile-gated: the field exists only
+    /// under `wedge_rerank` (a knob with no behavior must not exist — the
+    /// retired-mode refusal law). The env fallback `RIIR_REFINE_WEDGE_RERANK`
+    /// (exact `1`/`true`/`on`, PROMOTE-ONLY) arms in [`RuleIndex::build_with`]
+    /// when this is `false`.
+    #[cfg(feature = "wedge_rerank")]
+    pub wedge_rerank: bool,
     /// Weight on the latent term in the fused score
     /// (`latent_weight * latent + bm25`).
     ///
@@ -304,6 +316,8 @@ impl Default for RetrievalConfig {
             tokenizer: IndexTokenizer::default(),
             latent_weight: Self::DEFAULT_LATENT_WEIGHT,
             dense_weight: 0.0,
+            #[cfg(feature = "wedge_rerank")]
+            wedge_rerank: false,
         }
     }
 }
@@ -435,8 +449,15 @@ impl RuleIndex {
     /// Infallible today (see [`build`](Self::build)).
     pub fn build_with(
         patterns: Vec<(String, String)>,
-        config: RetrievalConfig,
+        #[cfg_attr(not(feature = "wedge_rerank"), allow(unused_mut))] mut config: RetrievalConfig,
     ) -> Result<Self, String> {
+        // Issue 319: the env fallback arms promote-only — an explicit caller
+        // `true` arms regardless; the default (`false`) + unset env is the
+        // byte-identical incumbent posture.
+        #[cfg(feature = "wedge_rerank")]
+        if !config.wedge_rerank && super::wedge_rerank::env_arms() {
+            config.wedge_rerank = true;
+        }
         let embedder = ModellessEmbedder;
         let n_rules = patterns.len();
         let matcher_timing = std::env::var("RIIR_REFINE_MATCHER_TIMING").as_deref() == Ok("1");
@@ -707,6 +728,8 @@ impl RuleIndex {
             top_k,
             &mut scratch.best,
             &mut scratch.ranked,
+            #[cfg(feature = "wedge_rerank")]
+            Some(&mut scratch.wedge),
         )
     }
 
@@ -822,6 +845,8 @@ impl RuleIndex {
             top_k,
             &mut scratch.best,
             &mut scratch.ranked,
+            #[cfg(feature = "wedge_rerank")]
+            Some(&mut scratch.wedge),
         )
     }
 
@@ -878,6 +903,7 @@ impl RuleIndex {
         top_k: usize,
         best: &'s mut HashMap<String, f32>,
         ranked: &'s mut Vec<ScoredRule>,
+        #[cfg(feature = "wedge_rerank")] wedge: Option<&'s mut super::wedge_rerank::WedgeScratch>,
     ) -> &'s [ScoredRule] {
         merge_retrieved_best(&self.by_zone_hash, &self.config, retrieved, best);
         // The trained posture (Issue 126): score EVERY indexed rule through
@@ -899,7 +925,35 @@ impl RuleIndex {
                 }
             }
         }
-        finalize_ranked(best, ranked, top_k)
+        let out = finalize_ranked(best, ranked, top_k);
+        let len = out.len();
+        // Issue 319: the wedge-diversity shaping — rank-1 pinned, slots
+        // 1..len only. Scores are never touched (permutation, not
+        // re-scoring); unarmed = byte-identical incumbent.
+        #[cfg(feature = "wedge_rerank")]
+        if let (true, Some(wedge)) = (self.config.wedge_rerank, wedge) {
+            if len > 1 {
+                super::wedge_rerank::wedge_shape_into(
+                    &mut ranked[..len],
+                    |rule| {
+                        // The rule's representative embedding: the
+                        // FIRST-seen candidate chunk bound to this rule
+                        // (deterministic: the multi-scale loop's append
+                        // order; the T1.2 named decision).
+                        for chunk in retrieved {
+                            if self.by_zone_hash.get(&chunk.zone_hash).map(String::as_str)
+                                == Some(rule.rule_id.as_str())
+                            {
+                                return self.retriever.dir_for(&chunk.zone_hash).copied();
+                            }
+                        }
+                        None
+                    },
+                    wedge,
+                );
+            }
+        }
+        &ranked[..len]
     }
 
     /// Retrieve scored candidates for `text` into `out` (append) — the ONE
