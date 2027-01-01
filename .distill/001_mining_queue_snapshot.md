@@ -1,3 +1,5 @@
+> **SCREENED 2027-01-01** [Plan 678](../.plans/678_binding_return_brace_screen.md), claim `111c0050`. [Research 672](../.research/672_binding_return_brace_screen.md) keeps match_single_binding, nonstandard_macro_braces and new_ret_no_self review-only. The match edit drops guards and locks before the code that used them, and it compiles.
+
 > **LANDED 2027-01-01** [Plan 669](../.plans/669_lumen_mining_batch.md), Batch 650, katgpt-rs-e2@amo. lumiscia/lumen @ `98f33e4c` gave 3 rules (`in-process-media-input-allowlist-probe-bypass`, `request-error-messages-drop-credential-bearing-url`, `borrowed-foreign-image-sync-writeback`) and 6 faces. sec 183 to 185, kernel_opt 1312 to 1313, total 2556 to 2559. See [Research 664](../.research/664_lumen_distill_source.md).
 
 > **SCREENED 2027-01-01** [Plan 674](../.plans/674_operand_form_screen.md), claim `fc5dcdf3`. [Research 668](../.research/668_operand_form_screen.md) keeps cmp_owned and op_ref review-only. Edits marked MachineApplicable changed the result of a comparison and the operator impl that ran.
