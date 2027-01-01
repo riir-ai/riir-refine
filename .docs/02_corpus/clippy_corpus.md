@@ -240,3 +240,7 @@ for either `useless_transmute` control.
 `deprecated_cfg_attr` review-only because the replacement can discard
 comments. `just_underscores_and_digits` supplied no rename and appeared
 only in a failed crate in wave 5.
+
+[Research 671](../../.research/671_wave5_diagnostics.md) found one
+two-span `write_literal` candidate among five diagnostics. Both versions
+of the doctest passed separately. No rule was promoted.
