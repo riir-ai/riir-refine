@@ -2,7 +2,13 @@
 
 Issue 322 closed on 2027-01-02. Refine `04437d5c` checks the parsed literal suffix before rewriting a cast. Changing float precision can discard a rounding step. A hexadecimal digit sequence ending in `f32` or `f64` stays intact. All 22 focused tests and library Clippy passed with the `clippy_lints` feature in a clean copy. The local ignored lock selected an older serde_json than the current auth dependency permits.
 
-A December 20–24 scan of 42 local origin/develop histories found five removed cross-precision float casts on three lines in the December sweep. The two original tests failed in isolated Rust replays. Both passed with the same assertions after restoring the intermediate f32 values in riir-train `7e669f7c` and katgpt-rs `8b9aebdb1`. The 072 sweep received the revisions for integrated coverage. seal-online-site had no origin/develop ref.
+A December 20–24 scan of 42 local origin/develop histories found five removed cross-precision float casts on three lines in the December sweep. The two original tests failed in isolated Rust replays. Both passed with the same assertions after restoring the intermediate f32 values in riir-train `7e669f7c` and katgpt-rs `8b9aebdb1`. The 072 sweep received both revisions. seal-online-site had no origin/develop ref.
+
+On 2027-01-02 ICT, amo job `01a2d2b6-3173-7552-8df4-679e88299de2` ran in a clean katgpt-rs worktree at `8b9aebdb1`. All 16 tests passed, including `test_build_topology_small_tree`. The job checked for the named pass and a nonzero test count. This run covered the GDN module only.
+
+```sh
+cargo test --locked -p katgpt-core --lib --no-default-features --features gdn_tree_verify gdn_tree_verify::tests::
+```
 
 [Plan 672](../../.plans/672_some_filter_screen.md) keeps `some_filter` review-only. The [compiled replay](../../.research/666_some_filter.md) changes a shared cell read from `Some(false)` to `None`.
 
