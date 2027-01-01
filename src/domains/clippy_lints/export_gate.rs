@@ -35,22 +35,9 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use syn::visit::Visit;
 use syn::{Item, UseTree, Visibility};
 
-use super::lint_level::{crate_root_for, package_root};
-use crate::edit_emitter::RuleEdit;
-
-/// The lints whose clippy premise is an exported item, and which edit a site
-/// the proposer reads as `pub`. Lints with the OPPOSITE premise (silent on
-/// exported items: `needless_pass_by_ref_mut`, `wrong_self_convention`)
-/// refuse every `pub` site, so they are already on the safe side.
-pub const EXPORT_GATED_LINTS: [&str; 4] = [
-    "len_without_is_empty",
-    "missing_errors_doc",
-    "missing_panics_doc",
-    "new_without_default",
-];
+use super::lint_level::{Directive, attr_directives, crate_root_for, package_root};
 
 /// Nesting bound for the module walk (a `#[path]` loop would not end).
 const MAX_MODULE_DEPTH: usize = 64;
@@ -96,6 +83,8 @@ struct Module {
     parent: Option<usize>,
     decls: HashMap<String, Vec<Decl>>,
     imports: Vec<Import>,
+    /// Lint levels set on the `mod` item and at the top of its file.
+    levels: Vec<Directive>,
 }
 
 /// One crate's module tree and the items its root exports.
@@ -122,7 +111,7 @@ fn is_pub(vis: &Visibility) -> bool {
 }
 
 /// An ident's name without the raw prefix (`r#type` lives in `type.rs`).
-fn plain(ident: &syn::Ident) -> String {
+pub(super) fn plain(ident: &syn::Ident) -> String {
     let s = ident.to_string();
     s.strip_prefix("r#").map_or_else(|| s.clone(), String::from)
 }
@@ -208,7 +197,7 @@ fn flatten_use(tree: &UseTree, prefix: &[String], public: bool, out: &mut Vec<Im
 
 /// The name and visibility of an item that can be exported. Modules and
 /// imports are read separately.
-fn named_item(item: &Item) -> Option<(&syn::Ident, &Visibility)> {
+pub(super) fn named_item(item: &Item) -> Option<(&syn::Ident, &Visibility)> {
     Some(match item {
         Item::Struct(i) => (&i.ident, &i.vis),
         Item::Enum(i) => (&i.ident, &i.vis),
@@ -225,6 +214,7 @@ impl CrateExports {
         let mut krate = Self::default();
         krate.add_module(
             &parsed.items,
+            attr_directives(&parsed.attrs),
             None,
             &Place {
                 site: (canonical(root), Vec::new()),
@@ -237,10 +227,17 @@ impl CrateExports {
         Some(krate)
     }
 
-    fn add_module(&mut self, items: &[Item], parent: Option<usize>, place: &Place) -> usize {
+    fn add_module(
+        &mut self,
+        items: &[Item],
+        levels: Vec<Directive>,
+        parent: Option<usize>,
+        place: &Place,
+    ) -> usize {
         let id = self.modules.len();
         self.modules.push(Module {
             parent,
+            levels,
             ..Module::default()
         });
         self.sites.entry(place.site.clone()).or_default().push(id);
@@ -291,7 +288,7 @@ impl CrateExports {
                 path_base: dir,
                 depth,
             };
-            return vec![self.add_module(items, Some(parent), &inner)];
+            return vec![self.add_module(items, attr_directives(&m.attrs), Some(parent), &inner)];
         }
         // (file, directory of its own children)
         let mut files: Vec<(PathBuf, PathBuf)> = paths
@@ -313,7 +310,8 @@ impl CrateExports {
                 children,
                 depth,
             };
-            out.push(self.add_module(&parsed.items, Some(parent), &inner));
+            let levels = attr_directives(m.attrs.iter().chain(&parsed.attrs));
+            out.push(self.add_module(&parsed.items, levels, Some(parent), &inner));
         }
         out
     }
@@ -410,6 +408,19 @@ impl CrateExports {
         }
     }
 
+    /// The directives in effect at the top of module `id`, outermost first.
+    fn levels(&self, id: usize) -> Vec<Directive> {
+        let mut chain = vec![id];
+        while let Some(parent) = self.modules[chain[chain.len() - 1]].parent {
+            chain.push(parent);
+        }
+        chain
+            .iter()
+            .rev()
+            .flat_map(|&m| self.modules[m].levels.iter().cloned())
+            .collect()
+    }
+
     /// Is the item `name`, as written at `site`, exported by this crate?
     fn exports(&self, site: &Site, name: &str) -> bool {
         self.sites.get(site).into_iter().flatten().any(|&id| {
@@ -417,73 +428,6 @@ impl CrateExports {
                 .into_iter()
                 .any(|t| self.exported.contains(&t))
         })
-    }
-}
-
-/// One `impl` block or root-level fn, with the exported verdict.
-struct Region {
-    start: usize,
-    end: usize,
-    exported: bool,
-}
-
-/// Visits a parsed file and judges each region against the crates that
-/// contain the file.
-struct Regions<'a> {
-    crates: &'a [&'a CrateExports],
-    site: Site,
-    /// Item names declared by the enclosing fn bodies, innermost last.
-    locals: Vec<HashSet<String>>,
-    out: Vec<Region>,
-}
-
-impl Regions<'_> {
-    fn exported(&self, name: &str) -> bool {
-        !self.locals.iter().any(|l| l.contains(name))
-            && self.crates.iter().any(|c| c.exports(&self.site, name))
-    }
-
-    fn push(&mut self, span: std::ops::Range<usize>, exported: bool) {
-        self.out.push(Region {
-            start: span.start,
-            end: span.end,
-            exported,
-        });
-    }
-}
-
-impl<'ast> Visit<'ast> for Regions<'_> {
-    fn visit_item_mod(&mut self, m: &'ast syn::ItemMod) {
-        self.site.1.push(plain(&m.ident));
-        syn::visit::visit_item_mod(self, m);
-        self.site.1.pop();
-    }
-
-    fn visit_block(&mut self, b: &'ast syn::Block) {
-        let names = b.stmts.iter().filter_map(|s| match s {
-            syn::Stmt::Item(i) => named_item(i).map(|(ident, _)| plain(ident)),
-            _ => None,
-        });
-        self.locals.push(names.collect());
-        syn::visit::visit_block(self, b);
-        self.locals.pop();
-    }
-
-    fn visit_item_fn(&mut self, f: &'ast syn::ItemFn) {
-        let exported = self.exported(&plain(&f.sig.ident));
-        self.push(syn::spanned::Spanned::span(f).byte_range(), exported);
-        syn::visit::visit_item_fn(self, f);
-    }
-
-    fn visit_item_impl(&mut self, i: &'ast syn::ItemImpl) {
-        let exported = match &*i.self_ty {
-            syn::Type::Path(p) if p.qself.is_none() => {
-                p.path.get_ident().is_some_and(|n| self.exported(&plain(n)))
-            }
-            _ => false,
-        };
-        self.push(syn::spanned::Spanned::span(i).byte_range(), exported);
-        syn::visit::visit_item_impl(self, i);
     }
 }
 
@@ -556,19 +500,8 @@ impl ExportResolver {
         Self::default()
     }
 
-    /// Keep the edits of `lint` whose item is exported; the second value is
-    /// the number declined. `parsed` is the text the edits were collected
-    /// from. A lint outside [`EXPORT_GATED_LINTS`] passes unread.
-    pub fn retain_exported(
-        &mut self,
-        file: &Path,
-        parsed: &syn::File,
-        lint: &str,
-        mut edits: Vec<RuleEdit>,
-    ) -> (Vec<RuleEdit>, usize) {
-        if edits.is_empty() || !EXPORT_GATED_LINTS.contains(&lint) {
-            return (edits, 0);
-        }
+    /// The crates that may contain `file`, read on first use.
+    pub(super) fn crates_of(&mut self, file: &Path) -> FileCrates<'_> {
         let abs = std::path::absolute(file).unwrap_or_else(|_| file.to_path_buf());
         let roots = candidate_roots(&abs);
         for root in &roots {
@@ -576,38 +509,38 @@ impl ExportResolver {
                 .entry(root.clone())
                 .or_insert_with(|| CrateExports::load(root));
         }
-        let crates: Vec<&CrateExports> = roots
-            .iter()
-            .filter_map(|r| self.crates.get(r)?.as_ref())
-            .collect();
-        let mut regions = Regions {
-            crates: &crates,
-            site: (canonical(&abs), Vec::new()),
-            locals: Vec::new(),
-            out: Vec::new(),
-        };
-        regions.visit_file(parsed);
-        let on_impl = matches!(lint, "len_without_is_empty" | "new_without_default");
-        let before = edits.len();
-        edits.retain(|re| {
-            // The impl lints insert at the block's end, the doc lints at or
-            // after the fn's start; the innermost region owns the edit.
-            let at = re.edit.start;
-            regions
-                .out
+        FileCrates {
+            file: canonical(&abs),
+            crates: roots
                 .iter()
-                .filter(|r| {
-                    if on_impl {
-                        r.start < at && at <= r.end
-                    } else {
-                        r.start <= at && at < r.end
-                    }
-                })
-                .min_by_key(|r| r.end - r.start)
-                .is_some_and(|r| r.exported)
-        });
-        let declined = before - edits.len();
-        (edits, declined)
+                .filter_map(|r| self.crates.get(r)?.as_ref())
+                .collect(),
+        }
+    }
+}
+
+/// One file, seen from every crate that may contain it.
+pub(super) struct FileCrates<'a> {
+    file: PathBuf,
+    crates: Vec<&'a CrateExports>,
+}
+
+impl FileCrates<'_> {
+    /// Is `name`, as written in the file's inline module `inline`, exported
+    /// by any of the crates?
+    pub(super) fn exports(&self, inline: &[String], name: &str) -> bool {
+        let site = (self.file.clone(), inline.to_vec());
+        self.crates.iter().any(|c| c.exports(&site, name))
+    }
+
+    /// The lint directives the file's module inherits and sets, outermost
+    /// first: every parent module's file, and the `mod` items on the way.
+    pub(super) fn levels(&self) -> Vec<Directive> {
+        let site = (self.file.clone(), Vec::new());
+        self.crates
+            .iter()
+            .find_map(|c| Some(c.levels(*c.sites.get(&site)?.first()?)))
+            .unwrap_or_default()
     }
 }
 

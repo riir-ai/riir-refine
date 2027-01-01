@@ -37,7 +37,7 @@
 use std::path::{Path, PathBuf};
 
 use riir_refine::EvolveRecorder;
-use riir_refine::domains::clippy_lints::export_gate::ExportResolver;
+use riir_refine::domains::clippy_lints::edit_gate::{EditGate, FileView, Judged};
 use riir_refine::domains::clippy_lints::lint_level::{
     ALLOW_BY_DEFAULT_GROUPS, LevelResolver, gated_lints,
 };
@@ -18813,8 +18813,11 @@ fn main() {
     // Issue 320: clippy-lane edits declined because the lint fires on
     // exported items only and the crate does not export this one (per-lint
     // run totals; pass-0 counted).
-    let mut export_resolver = ExportResolver::new();
+    let mut edit_gate = EditGate::new();
     let mut export_declined_by_lint: std::collections::BTreeMap<String, usize> =
+        std::collections::BTreeMap::new();
+    // Issue 321: declined because the project turned the lint off there.
+    let mut allow_declined_by_lint: std::collections::BTreeMap<String, usize> =
         std::collections::BTreeMap::new();
     // Issue 116: the per-span `[no corpus rule]` lists, kept so the run can
     // report WHICH of the two messages that marker is delivering. Collected
@@ -19323,13 +19326,11 @@ fn main() {
             let mut n_posture_declined_file = 0usize;
             // Issue 135 T2: the lints this file's crate never enabled (an
             // unparseable file breaks out of the pass loop anyway).
+            let lint_levels = syn::parse_file(&src)
+                .map(|parsed| level_resolver.levels_for(file, &parsed))
+                .unwrap_or_default();
             let level_gated: Vec<&'static str> = if run_clippy {
-                syn::parse_file(&src).map_or_else(
-                    |_| Vec::new(),
-                    |parsed| {
-                        gated_lints(&level_resolver.levels_for(file, &parsed), &args.fix_groups)
-                    },
-                )
+                gated_lints(&lint_levels, &args.fix_groups)
             } else {
                 Vec::new()
             };
@@ -19468,34 +19469,50 @@ fn main() {
                             }
                             continue;
                         }
-                        let (collected, unexported) =
-                            export_resolver.retain_exported(file, &parsed, lint, collected);
-                        if pass == 0 && unexported > 0 {
-                            eprintln!("{}", export_declined_line(lint, unexported, &display));
-                            *export_declined_by_lint.entry(lint.to_string()).or_default() +=
-                                unexported;
-                        }
-                        match &posture_pass {
-                            None => edits.extend(collected),
-                            Some(idx) => {
-                                for re in collected {
-                                    if riir_refine::draft::clippy_feed::posture_allows(
-                                        idx,
-                                        lint,
-                                        re.edit.start,
-                                        re.edit.end,
-                                    ) {
-                                        edits.push(re);
-                                    } else if pass == 0 {
-                                        // Count at pass 0 only (the bench-guard
-                                        // re-proposal law); the FILTER itself
-                                        // runs every pass.
-                                        n_posture_declined_file += 1;
-                                        *posture_declined_by_lint
-                                            .entry(lint.to_string())
-                                            .or_default() += 1;
-                                    }
+                        let judged = edit_gate.judge(
+                            &FileView {
+                                path: file,
+                                source: &current,
+                                parsed: &parsed,
+                                levels: &lint_levels,
+                            },
+                            lint,
+                            collected,
+                        );
+                        if pass == 0 {
+                            for line in gate_declined_lines(lint, &judged, &display) {
+                                eprintln!("{line}");
+                            }
+                            for (by_lint, n) in [
+                                (&mut export_declined_by_lint, judged.unexported),
+                                (&mut allow_declined_by_lint, judged.turned_off),
+                            ] {
+                                if n > 0 {
+                                    *by_lint.entry(lint.to_string()).or_default() += n;
                                 }
+                            }
+                        }
+                        for kept in judged.kept {
+                            // Clippy's span, which an insertion can lie outside of.
+                            let (start, end) = (
+                                kept.site.start.min(kept.edit.edit.start),
+                                kept.site.end.max(kept.edit.edit.end),
+                            );
+                            let confirmed = posture_pass.as_ref().is_none_or(|idx| {
+                                riir_refine::draft::clippy_feed::posture_allows(
+                                    idx, lint, start, end,
+                                )
+                            });
+                            if confirmed {
+                                edits.push(kept.edit);
+                            } else if pass == 0 {
+                                // Count at pass 0 only (the bench-guard
+                                // re-proposal law); the FILTER itself runs
+                                // every pass.
+                                n_posture_declined_file += 1;
+                                *posture_declined_by_lint
+                                    .entry(lint.to_string())
+                                    .or_default() += 1;
                             }
                         }
                     }
@@ -21618,15 +21635,22 @@ fn main() {
             breakdown_of(&level_skipped_by_lint)
         )
     };
-    let export_note = if export_declined_by_lint.is_empty() {
-        String::new()
-    } else {
-        format!(
-            " · {} declined: item not exported ({})",
-            export_declined_by_lint.values().sum::<usize>(),
-            breakdown_of(&export_declined_by_lint)
-        )
-    };
+    let mut gate_note = String::new();
+    for (by_lint, why) in [
+        (&export_declined_by_lint, "item not exported"),
+        (&allow_declined_by_lint, "allowed by the project"),
+    ] {
+        if !by_lint.is_empty() {
+            let _ = std::fmt::Write::write_fmt(
+                &mut gate_note,
+                format_args!(
+                    " · {} declined: {why} ({})",
+                    by_lint.values().sum::<usize>(),
+                    breakdown_of(by_lint)
+                ),
+            );
+        }
+    }
 
     // ── Issue 151: the in-run secret disclosure (after the summary, the
     // corpus-delta placement convention — under the count it refines).
@@ -21768,7 +21792,7 @@ fn main() {
     // after — read if wanted, never in the way).
     println!(
         "\nscanned {} {file_pl} · {} {span_pl} · {} with {sugg_pl} (top-{} per \
-         domain){mode}{non_syn_note}{fmt_note}{oracle_note}{level_note}{export_note}",
+         domain){mode}{non_syn_note}{fmt_note}{oracle_note}{level_note}{gate_note}",
         files.len(),
         n_chunks,
         n_suggestions,
@@ -22236,7 +22260,11 @@ fn main() {
                 outcomes.entry(k.clone()).or_insert((0, 0)).1 +=
                     u32::try_from(*v).unwrap_or(u32::MAX);
             }
-            for (k, v) in level_skipped_by_lint.iter().chain(&export_declined_by_lint) {
+            for (k, v) in level_skipped_by_lint
+                .iter()
+                .chain(&export_declined_by_lint)
+                .chain(&allow_declined_by_lint)
+            {
                 outcomes.entry(k.clone()).or_insert((0, 0)).1 +=
                     u32::try_from(*v).unwrap_or(u32::MAX);
             }
@@ -22315,6 +22343,7 @@ fn main() {
             .values()
             .chain(level_skipped_by_lint.values())
             .chain(export_declined_by_lint.values())
+            .chain(allow_declined_by_lint.values())
             .sum();
         let mut bp_strata: std::collections::BTreeMap<String, riir_refine::blueprint::RuleOutcome> =
             std::collections::BTreeMap::new();
@@ -22335,6 +22364,7 @@ fn main() {
             .iter()
             .chain(level_skipped_by_lint.iter())
             .chain(export_declined_by_lint.iter())
+            .chain(allow_declined_by_lint.iter())
         {
             // One lint can be in more than one map (different crates).
             let declined = &mut bp_strata.entry(rule.clone()).or_default().declined;
@@ -22930,12 +22960,24 @@ struct ReheatCtx {
     spans_seen: usize,
 }
 
-/// The export gate's decline line (issue 320), shared by both fix paths.
-fn export_declined_line(lint: &str, n: usize, display: &str) -> String {
-    format!(
-        "export-gate: declined {n} {lint} edit(s) on {display} — clippy fires on exported items \
-         only, and no `pub` path from the crate root to this item was found"
-    )
+/// The edit gate's decline lines, shared by both fix paths.
+fn gate_declined_lines(lint: &str, judged: &Judged, display: &str) -> Vec<String> {
+    let mut lines = Vec::new();
+    if judged.unexported > 0 {
+        lines.push(format!(
+            "export-gate: declined {} {lint} edit(s) on {display} — clippy fires on exported items \
+             only, and no `pub` path from the crate root to this item was found",
+            judged.unexported
+        ));
+    }
+    if judged.turned_off > 0 {
+        lines.push(format!(
+            "lint-level: declined {} {lint} edit(s) on {display} — the project allows or expects \
+             the lint there",
+            judged.turned_off
+        ));
+    }
+    lines
 }
 
 /// `lint×n, lint×n` — the per-lint decline breakdown shape.
@@ -23048,18 +23090,18 @@ fn reheat_fix_pass(
     let notbench_guard = run_perf && notbench_guard;
     // Issue 135 T2: the level gate rides the reheat too (uniform across
     // both fix paths).
+    let lint_levels = syn::parse_file(&src)
+        .map(|parsed| LevelResolver::new().levels_for(path, &parsed))
+        .unwrap_or_default();
     let level_gated: Vec<&'static str> = if run_clippy {
-        syn::parse_file(&src).map_or_else(
-            |_| Vec::new(),
-            |parsed| gated_lints(&LevelResolver::new().levels_for(path, &parsed), fix_groups),
-        )
+        gated_lints(&lint_levels, fix_groups)
     } else {
         Vec::new()
     };
     let mut level_skipped: std::collections::BTreeMap<String, usize> =
         std::collections::BTreeMap::new();
-    // Issue 320: the export gate rides the reheat too.
-    let mut export_resolver = ExportResolver::new();
+    // Issues 320 and 321: the edit gate rides the reheat too.
+    let mut edit_gate = EditGate::new();
     let mut current = src.clone();
     let mut total_applied = 0usize;
     let mut changed = false;
@@ -23127,15 +23169,22 @@ fn reheat_fix_pass(
                     }
                     continue;
                 }
-                let (collected, unexported) =
-                    export_resolver.retain_exported(path, &parsed, lint, collected);
-                if pass == 0 && unexported > 0 {
-                    println!(
-                        "reheat: {}",
-                        export_declined_line(lint, unexported, &display)
-                    );
+                let judged = edit_gate.judge(
+                    &FileView {
+                        path,
+                        source: &current,
+                        parsed: &parsed,
+                        levels: &lint_levels,
+                    },
+                    lint,
+                    collected,
+                );
+                if pass == 0 {
+                    for line in gate_declined_lines(lint, &judged, &display) {
+                        println!("reheat: {line}");
+                    }
                 }
-                edits.extend(collected);
+                edits.extend(judged.kept.into_iter().map(|k| k.edit));
             }
             if pass == 0 && !level_skipped.is_empty() {
                 println!(

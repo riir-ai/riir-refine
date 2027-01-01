@@ -300,15 +300,28 @@ pub struct LintLevels {
 
 impl LintLevels {
     /// Whether `lint` runs in this crate: its pinned default, overridden by
-    /// every directive naming the lint or its group, in order. `all` names
-    /// only the default-on groups, so it never raises an allow-by-default
-    /// lint. `forbid` is sticky.
+    /// the last directive that reaches it.
     #[must_use]
     pub fn enables(&self, lint: &str) -> bool {
+        self.last(lint)
+            .map_or_else(|| !is_allow_by_default(lint), |l| l != Level::Allow)
+    }
+
+    /// Whether the project itself accepts what `lint` reports: the last
+    /// directive that reaches it is `allow`, or `expect` (the lint runs, and
+    /// a fix would leave the expectation unfulfilled). Issue 321.
+    #[must_use]
+    pub fn turned_off(&self, lint: &str) -> bool {
+        matches!(self.last(lint), Some(Level::Allow | Level::Expect))
+    }
+
+    /// The level of the last directive naming the lint or its group. `all`
+    /// names only the default-on groups, so it never reaches an
+    /// allow-by-default lint. `forbid` is sticky.
+    fn last(&self, lint: &str) -> Option<Level> {
         let group = default_group(lint);
-        let allow_default = group.is_some_and(|g| ALLOW_BY_DEFAULT_GROUPS.contains(&g));
-        let mut on = !allow_default;
-        let mut forbidden = false;
+        let allow_default = is_allow_by_default(lint);
+        let mut last = None;
         for d in &self.directives {
             // The `all` escape governs CLIPPY lints only — a rustc builtin
             // (the P21 rustc-lane allowlist members) is not silenced by
@@ -320,20 +333,20 @@ impl LintLevels {
                 || group.is_some_and(|g| d.name == g)
                 || (d.name == "all"
                     && !allow_default
-                    && !crate::draft::clippy_feed::is_rustc_lane_lint(lint));
-            if !hits || forbidden {
-                continue;
-            }
-            match d.level {
-                Level::Allow => on = false,
-                Level::Forbid => {
-                    on = true;
-                    forbidden = true;
+                    && !crate::draft::clippy_feed::is_rustc_lane_lint(lint))
+                // `allow(warnings)` reaches what is at warn, nothing else.
+                || (d.name == "warnings"
+                    && d.level == Level::Allow
+                    && matches!(last, None | Some(Level::Warn))
+                    && (last.is_some() || !allow_default));
+            if hits {
+                last = Some(d.level);
+                if d.level == Level::Forbid {
+                    break;
                 }
-                Level::Warn | Level::Deny | Level::Expect => on = true,
             }
         }
-        on
+        last
     }
 }
 
@@ -417,20 +430,29 @@ fn parse_level_value(value: &str) -> Option<(Level, i64)> {
     level.map(|l| (l, priority))
 }
 
-/// The inner `#![level(clippy::…)]` directives of a parsed file, in source
-/// order. Non-clippy lints, `reason = …` entries and `cfg_attr` wrappers
-/// are ignored.
+/// The inner `#![level(…)]` directives of a parsed file, in source order.
 #[must_use]
 pub fn parse_inner_attrs(file: &syn::File) -> Vec<Directive> {
+    attr_directives(
+        file.attrs
+            .iter()
+            .filter(|a| matches!(a.style, syn::AttrStyle::Inner(_))),
+    )
+}
+
+/// The lint level directives in an attribute list, in source order: clippy
+/// lints and groups, and rustc's own by bare name. Other tools' lints,
+/// `reason = …` entries and `cfg_attr` wrappers are ignored.
+pub(super) fn attr_directives<'a>(
+    attrs: impl IntoIterator<Item = &'a syn::Attribute>,
+) -> Vec<Directive> {
     let mut out = Vec::new();
-    for attr in &file.attrs {
-        if !matches!(attr.style, syn::AttrStyle::Inner(_)) {
-            continue;
-        }
-        let Some(ident) = attr.path().get_ident() else {
-            continue;
-        };
-        let Some(level) = Level::parse(&ident.to_string()) else {
+    for attr in attrs {
+        let Some(level) = attr
+            .path()
+            .get_ident()
+            .and_then(|i| Level::parse(&i.to_string()))
+        else {
             continue;
         };
         let Ok(metas) = attr.parse_args_with(
@@ -443,10 +465,10 @@ pub fn parse_inner_attrs(file: &syn::File) -> Vec<Directive> {
                 continue;
             };
             let segs: Vec<String> = path.segments.iter().map(|s| s.ident.to_string()).collect();
-            if let [tool, name] = segs.as_slice() {
-                if tool == "clippy" {
-                    out.push(directive(name, level));
-                }
+            match segs.as_slice() {
+                [tool, name] if tool == "clippy" => out.push(directive(name, level)),
+                [name] => out.push(directive(name, level)),
+                _ => {}
             }
         }
     }

@@ -375,11 +375,11 @@ fn manifest_dotted_keys_workspace_flag_and_workspace_table() {
 }
 
 #[test]
-fn inner_attrs_parse_clippy_paths_only() {
+fn inner_attrs_parse_clippy_paths_and_rustc_names() {
     let f = syn::parse_file(
         "#![warn(clippy::all, clippy::pedantic)]\n\
          #![allow(clippy::doc_markdown, reason = \"prose\")]\n\
-         #![deny(unsafe_code)]\n\
+         #![deny(unsafe_code, rustdoc::all)]\n\
          #![cfg_attr(test, warn(clippy::nursery))]\n\
          #[warn(clippy::match_bool)]\nfn f() {}\n",
     )
@@ -390,6 +390,7 @@ fn inner_attrs_parse_clippy_paths_only() {
             directive("all", Level::Warn),
             directive("pedantic", Level::Warn),
             directive("doc_markdown", Level::Allow),
+            directive("unsafe_code", Level::Deny),
         ]
     );
 }
