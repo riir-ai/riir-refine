@@ -1,6 +1,7 @@
 # Issue 320: `new_without_default` heals types that are not exported — clippy is silent there
 
-**Status:** open — reproduced, root cause read, not started
+**Status:** IN PROGRESS — reproduced, root cause read.
+**Claimed:** katgpt-rs-e2@amo, 1798817044, expires 2027-01-03T15:24:04Z
 
 `cargo refine fix` inserted a `Default` impl that clippy does not ask for and nothing calls.
 It compiles, so the compile gate passes it: the result is dead code, not a break.
