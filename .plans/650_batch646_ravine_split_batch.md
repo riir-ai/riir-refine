@@ -1,7 +1,7 @@
 # 650 — Batch 646: ravine split batch (kernel_opt + shader_perf + rust_perf)
 
 **Status:** OPEN — verdict recorded; T1 verification stage COMPLETE 2026-12-30; rule authoring next
-**Claimed:** zed-4d2cee2f@amo, 1798768517, expires 2027-01-03T08:35:17Z
+**Claimed:** zed-4d2cee2f@amo, 1798768517, expires 2027-01-03T02:35:17Z
 
 Prior lease: zed-amo-i650@amo epoch 1798586582 expired 2026-12-31T23:23:02Z unlanded — resumed at T2 rule authoring.
 
