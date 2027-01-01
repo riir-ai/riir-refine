@@ -4,6 +4,37 @@ The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
 
+## Resolving names in map_or calls
+
+On 2027-01-02, Clippy 1.99.0 (Rust 2024) marked two edits machine-applicable.
+`option_map_or_none` suggested `value.and_then(|x| x.checked_add(1))`.
+`result_map_or_into_option` suggested `result.ok()` only for the outer call.
+Applying the two JSON suggestion spans and recompiling preserved all seven
+output lines, including overflow, absent input and both error cases.
+
+Keep both rewrites tied to compiler diagnostics. The inner call looks
+identical, but its local `Some` returns `Some(45)` for `Ok(3)`. Replacing it
+with `result.ok()` would silently return `Some(3)`.
+
+```rust
+fn main() {
+    for value in [Some(4_i32), Some(i32::MAX), None] {
+        println!("{:?}", value.map_or(None, |x| x.checked_add(1)));
+    }
+    for result in [Ok(3), Err("error")] {
+        println!("{:?}", result.map_or(None, Some));
+        {
+            #[allow(non_snake_case)]
+            fn Some(value: i32) -> Option<i32> { Option::Some(value + 42) }
+            println!("{:?}", result.map_or(None, Some));
+        }
+    }
+}
+
+```
+
+## Previous screens
+
 [Plan 681](../../.research/675_option_fallback_screen.md) replayed six Option fallback edits (`da1f344b`).
 Both branches preserved output. Keep `manual_unwrap_or_default` and
 `option_if_let_else` review-only given their suggestion applicability.

@@ -1,3 +1,5 @@
+> **SCREENED 2027-01-02** [Two map_or rewrites](../.docs/02_corpus/clippy_corpus.md#resolving-names-in-map_or-calls). Both compiler edits passed replay. A shadowed constructor rules out matching by spelling alone.
+
 > **SCREENED 2027-01-02** [Plan 681](../.plans/681_option_fallback_screen.md), probe `da1f344b`. [Research 675](../.research/675_option_fallback_screen.md) keeps both Option fallback lints review-only.
 
 > **SCREENED 2027-01-02** [Plan 680](../.plans/680_doc_conversion_screen.md), probe `7de190c3`. [Research 674](../.research/674_doc_conversion_screen.md) keeps `empty_docs` and `from_over_into` review-only.
