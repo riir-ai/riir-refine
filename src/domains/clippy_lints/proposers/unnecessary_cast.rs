@@ -35,6 +35,8 @@
 //!   suffix form), and an EXISTING suffix (either spelling, `5u64` or
 //!   `5_u64`) is stripped before the canonical `5_u64` emit — clippy's own
 //!   suggestion for `5u64 as u64` is `5_u64`, verified in the probe.
+//!   A float suffix must match the target. Replacing it with another
+//!   precision would skip the first rounding step.
 //!   **P42 soundness guards** (the rewrite must hold standalone — the fix
 //!   lane can fire without an oracle span): a float token takes only a
 //!   float target; int→float requires a DECIMAL token (in hex, `f` is a
@@ -172,12 +174,17 @@ impl Collector<'_> {
             return None;
         }
         let Expr::Lit(l) = &*c.expr else { return None };
-        let digits = match &l.lit {
-            Lit::Int(li) => li.token().to_string(),
-            Lit::Float(fl) => fl.token().to_string(),
+        let (digits, suffix) = match &l.lit {
+            Lit::Int(li) => (li.token().to_string(), li.suffix()),
+            Lit::Float(fl) => (fl.token().to_string(), fl.suffix()),
             _ => return None,
         };
-        let is_float_lit = matches!(&l.lit, Lit::Float(_));
+        // syn can classify 1f32 as LitInt. Only the parsed suffix distinguishes
+        // its rounding step from the hexadecimal digits in 0x1f32.
+        let is_float_lit = matches!(&l.lit, Lit::Float(_)) || matches!(suffix, "f32" | "f64");
+        if is_float_lit && !suffix.is_empty() && suffix != target {
+            return None;
+        }
         let is_float_target = target == "f32" || target == "f64";
         if is_float_lit && !is_float_target {
             // `2.0_u64` is not a literal spelling — refuse.
@@ -191,9 +198,9 @@ impl Collector<'_> {
         // Strip an existing integer/float suffix (either spelling) and emit
         // the canonical `digits_target` form — the probe-verified upstream
         // suggestion for `5u64 as u64` is `5_u64`.
-        let bare = strip_numeric_suffix(&digits);
+        let bare = digits.strip_suffix(suffix)?.trim_end_matches('_');
         if !is_float_target {
-            let value = parse_int_value(&bare)?;
+            let value = parse_int_value(bare)?;
             if !fits_int_target(value, target) {
                 return None;
             }
@@ -261,30 +268,6 @@ fn fits_int_target(value: u128, target: &str) -> bool {
         "i128" => value <= i128::MAX as u128,
         _ => false,
     }
-}
-
-/// Split a numeric literal token into its digits, stripping a KNOWN suffix
-/// (`5u64`, `5_u64`, `2.0f32`) when present. An unsuffixed token returns the
-/// whole text; a token whose tail is not a known suffix (e.g. a hex literal
-/// `0xFF` — no `FF` suffix exists) returns it unchanged.
-fn strip_numeric_suffix(tok: &str) -> String {
-    const SUFFIXES: &[&str] = &[
-        "u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize",
-        "f32", "f64",
-    ];
-    for s in SUFFIXES {
-        // The underscore spelling (`5_u64`) and the tight spelling (`5u64`)
-        // both strip; the boundary check keeps `0xFF` intact (no suffix
-        // starts with `F`).
-        for spelling in [format!("_{s}"), s.to_string()] {
-            if let Some(digits) = tok.strip_suffix(spelling.as_str()) {
-                if !digits.is_empty() {
-                    return digits.to_string();
-                }
-            }
-        }
-    }
-    tok.to_string()
 }
 
 #[cfg(test)]
@@ -462,6 +445,30 @@ mod tests {
             )
             .is_none()
         );
+    }
+
+    #[test]
+    fn preserve_float_rounding_before_cast() {
+        for (literal, target) in [
+            ("1e-3f32", "f64"),
+            ("1e-3_f32", "f64"),
+            ("1f32", "f64"),
+            ("1.0000000596046448_f64", "f32"),
+        ] {
+            let src = format!("fn f() -> {target} {{ {literal} as {target} }}");
+            assert!(propose_fix("unnecessary_cast", &src).is_none(), "{src}");
+        }
+        for (literal, target) in [("2.0f32", "f32"), ("2.0_f64", "f64"), ("2.0", "f32")] {
+            let src = format!("fn f() -> {target} {{ {literal} as {target} }}");
+            let out = propose_fix("unnecessary_cast", &src).unwrap();
+            assert!(out.contains(&format!("2.0_{target}")), "{out}");
+        }
+    }
+
+    #[test]
+    fn hex_digits_are_never_a_float_suffix() {
+        let out = propose_fix("unnecessary_cast", "fn f() -> u32 { 0x1_f32 as u32 }").unwrap();
+        assert!(out.contains("0x1_f32_u32"), "{out}");
     }
 
     #[test]
