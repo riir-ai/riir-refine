@@ -1,5 +1,6 @@
 # Issue 322: `unnecessary_cast` rewrites `1e-3f32 as f64` to `1e-3_f64`, which is a different number
-**Status:** OPEN, unclaimed. Found 2027-01-02 by the Proposal 072 consumer sweep.
+**Status:** IN PROGRESS. Found 2027-01-02 by the Proposal 072 consumer sweep.
+**Claimed:** codex-b8e75f7d5b65@m3, 1798830907, expires 2027-01-01T22:15:07Z
 
 ## What happened
 
