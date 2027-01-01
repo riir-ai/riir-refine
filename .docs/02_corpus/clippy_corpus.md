@@ -244,3 +244,8 @@ only in a failed crate in wave 5.
 [Research 671](../../.research/671_wave5_diagnostics.md) found one
 two-span `write_literal` candidate among five diagnostics. Both versions
 of the doctest passed separately. No rule was promoted.
+
+[Research 673](../../.research/673_guard_question_screen.md) replayed
+multipart suggestions in `4f1e3a38`. Both `redundant_guards` and
+`needless_question_mark` can discard inline comments. A guard replacement
+also failed under `deny(unreachable_patterns)`. Both remain review-only.
