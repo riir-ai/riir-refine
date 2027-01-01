@@ -1,6 +1,7 @@
 # Plan 669 — Lumen Mining Batch (lumiscia/lumen)
 **Status:** IN PROGRESS — pinned source verified under a5230aa9. See Research 664 for the evidence. Corpus gates remain open.
-**Claimed:** codex-391d28241eb0@m3, 1798812538, expires 2027-01-03T14:08:58Z
+**Claimed:** katgpt-rs-e2@amo, 1798812844, expires 2027-01-03T14:00:44Z
+**Lease closed:** codex-391d28241eb0@m3, 1798812538 — handed to the amo mining lane by its holder (agent-mail 01a2d199-4138-7793-9b10-5da8f891c18c).
 
 Converts Research 664's verdict (YES B− corpus / LEAGUE-INTEL HIGH / procedure NO; verdict session `daa322c6-029a-4d11-8e28-5f26d4445189`, AGREE r2) into corpus entries: 3 rules (R1 media-input allowlist / R2 borrowed-foreign-image sync writeback / R3 signed-URL error drop) + up to 6 count-neutral faces (R4, F1–F5) on their named owners. Source pin `98f33e4c0323ce301d7d5c5d1fa80f3db7ab062f` (Apache-2.0, v0.9.0); the `.raw/lumen` clone was removed at the research filing — re-clone at the pin before any quote re-check.
 

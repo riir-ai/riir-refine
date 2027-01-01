@@ -1,6 +1,7 @@
 # 670 — konyok mining batch (oy-ai/konyok @ 1fcd55f0)
 **Status:** IN PROGRESS — pinned source verified under a5230aa9. See Research 665 for the evidence. Corpus gates remain open.
-**Claimed:** codex-391d28241eb0@m3, 1798812538, expires 2027-01-03T14:08:58Z
+**Claimed:** katgpt-rs-e2@amo, 1798812844, expires 2027-01-03T14:00:44Z
+**Lease closed:** codex-391d28241eb0@m3, 1798812538 — handed to the amo mining lane by its holder (agent-mail 01a2d199-4138-7793-9b10-5da8f891c18c).
 
 - [x] T0 re-clone `.raw/konyok` at the pin `1fcd55f0a305d980c18c2d1d02b3e025c8b6a696` (two-pin diff vs this verdict's read) + byte-verify EVERY Research 665 quote at the clone
 - [x] T0b body reads for the Batch-1 rules (the unread residue in Research 665 §Unread residue): vendor/cubecl-server stream/capture.rs hunk + arena.rs, konyok-ops/graph.rs context, konyok-quant/cube/{mod,int8_gemm,kq_gemv_cube}.rs context, konyok-server/lib.rs public_message context; konyok-kernel/tune.rs body (S24's gate)
