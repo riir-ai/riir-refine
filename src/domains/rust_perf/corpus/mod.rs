@@ -1420,6 +1420,7 @@ mod entries_225;
 mod entries_226;
 mod entries_227;
 mod entries_228;
+mod entries_229;
 mod entries_23;
 mod entries_24;
 mod entries_25;
@@ -1880,6 +1881,11 @@ pub fn build_perf_seed_corpus() -> Corpus<RustPerfDomain> {
     // failing-then-passing fixture GO'd it; faces on their owners,
     // count-neutral.
     entries.extend(entries_228::entries());
+    // Batch 649 (Plan 650, renumbered 646→649 at landing — 646 was the
+    // mr-boxington landing's number): the ravine split batch's rust_perf
+    // half — the wasm exact-bound arena + the sqrt-domain packed channel;
+    // the tag-dispatch fourth byte rides R4 as a count-neutral face.
+    entries.extend(entries_229::entries());
     entries.extend(entries_21::entries());
     entries.extend(entries_22::entries());
     entries.extend(entries_23::entries());

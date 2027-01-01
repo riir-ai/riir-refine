@@ -171,8 +171,8 @@ fn forty_three_annotated_rules_carry_context_notes() {
         .collect();
     assert_eq!(
         annotated.len(),
-        776, // Batch 622 adds the HKV membership-cut rule (entries_228, annotated); prior Batch 646 adds the mr-boxington admission-calibration rule (entries_227, annotated); prior Batch 645 adds the two Neuron.ttf transcription rules (entries_226); prior Plan 641 adds three annotated renderer review rules.
-        "expected 754 annotated rules after Batch 624 (entries_218 x2); prior Batch 625 (entries_217 x2); prior Batch 623 (entries_216 x4); prior Batch 621 (entries_214 x4); prior Batch 615 (entries_212); prior Batch 614 (entries_211 x2 + the simd-chunk host face); prior Batch 612 (entries_210 — the whizzler driver-side batch, Plan 607 / Research 612); prior Batch 563 (entries_209); prior Batch 611 (entries_208 + the entries_03 R2 host face first); then Batch 610 (entries_207 first; then Batch 609 (entries_206); then Batch 605 (entries_204); then Batch 604 ( then Batch 605 (entries_204); then Batch 604 (entries_203); then Batch 603 (entries_202); then Batch 601 (entries_201 — the three omlx rules carry context_notes; Batch 599 entries_200; Batch 598 entries_199 before them)"
+        778, // Batch 649 adds the ravine pair (entries_229, both annotated); prior Batch 622 adds the HKV membership-cut rule (entries_228, annotated); prior Batch 646 adds the mr-boxington admission-calibration rule (entries_227, annotated).
+        "expected 756 annotated rules after Batch 624 (entries_218 x2); prior Batch 625 (entries_217 x2); prior Batch 623 (entries_216 x4); prior Batch 621 (entries_214 x4); prior Batch 615 (entries_212); prior Batch 614 (entries_211 x2 + the simd-chunk host face); prior Batch 612 (entries_210 — the whizzler driver-side batch, Plan 607 / Research 612); prior Batch 563 (entries_209); prior Batch 611 (entries_208 + the entries_03 R2 host face first); then Batch 610 (entries_207 first; then Batch 609 (entries_206); then Batch 605 (entries_204); then Batch 604 ( then Batch 605 (entries_204); then Batch 604 (entries_203); then Batch 603 (entries_202); then Batch 601 (entries_201 — the three omlx rules carry context_notes; Batch 599 entries_200; Batch 598 entries_199 before them)"
     );
     assert!(annotated.contains(&"neon-tbl-replicate-2bit-codec-sdot-block-rescale")); // Batch 204 -- the NotBenchable-on-x86_64 note + the staged M3 GOAT + the B62 bench-design law
     assert!(annotated.contains(&"dataflow-fixpoint-convergence-traversal-order")); // Batch 202 -- the NotBenchable decision-content note (the pin B202's landing missed)
@@ -290,7 +290,7 @@ fn context_notes_backward_compatible_serde() {
     let annotated = back.iter().filter(|e| e.context_notes.is_some()).count();
     assert_eq!(
         annotated,
-        776, // Batch 622 adds the HKV membership-cut rule (entries_228, annotated); prior Batch 646 adds the mr-boxington admission-calibration rule (entries_227, annotated); prior Batch 645 adds the two Neuron.ttf transcription rules (entries_226); prior Plan 641 adds three annotated renderer review rules.
+        778, // Batch 649 adds the ravine pair (entries_229, both annotated); prior Batch 622 adds the HKV membership-cut rule (entries_228, annotated); prior Batch 646 adds the mr-boxington admission-calibration rule (entries_227, annotated).
     );
     // Simulate a pre-field snapshot: strip `context_notes` from JSON.
     // (A real old snapshot simply omits the key; serde(default) → None.)
@@ -334,8 +334,8 @@ fn drafter_propagates_context_notes_from_perf_corpus() {
         .collect();
     assert_eq!(
         annotated.len(),
-        776, // Batch 622 adds the HKV membership-cut rule (entries_228, annotated); prior Batch 646 adds the mr-boxington admission-calibration rule (entries_227, annotated); prior Batch 645 adds the two Neuron.ttf transcription rules (entries_226); prior Plan 641 adds three annotated renderer review rules.
-        "expected 754 annotated rules after Batch 624 (entries_218 x2); prior Batch 625 (entries_217 x2); prior Batch 623 (entries_216 x4); prior Batch 621 (entries_214 x4); prior Batch 615 (entries_212); prior Batch 614 (entries_211 x2 + the simd-chunk host face); prior Batch 612 (entries_210 — the whizzler driver-side batch, Plan 607 / Research 612); prior Batch 563 (entries_209); prior Batch 611 (entries_208 + the entries_03 R2 host face first); then Batch 610 (entries_207 first; then Batch 609 (entries_206); then Batch 605 (entries_204); then Batch 604 ( then Batch 605 (entries_204); then Batch 604 (entries_203); then Batch 603 (entries_202); then Batch 601 (entries_201 — the three omlx rules carry context_notes; Batch 599 entries_200; Batch 598 entries_199 before them)"
+        778, // Batch 649 adds the ravine pair (entries_229, both annotated); prior Batch 622 adds the HKV membership-cut rule (entries_228, annotated); prior Batch 646 adds the mr-boxington admission-calibration rule (entries_227, annotated).
+        "expected 756 annotated rules after Batch 624 (entries_218 x2); prior Batch 625 (entries_217 x2); prior Batch 623 (entries_216 x4); prior Batch 621 (entries_214 x4); prior Batch 615 (entries_212); prior Batch 614 (entries_211 x2 + the simd-chunk host face); prior Batch 612 (entries_210 — the whizzler driver-side batch, Plan 607 / Research 612); prior Batch 563 (entries_209); prior Batch 611 (entries_208 + the entries_03 R2 host face first); then Batch 610 (entries_207 first; then Batch 609 (entries_206); then Batch 605 (entries_204); then Batch 604 ( then Batch 605 (entries_204); then Batch 604 (entries_203); then Batch 603 (entries_202); then Batch 601 (entries_201 — the three omlx rules carry context_notes; Batch 599 entries_200; Batch 598 entries_199 before them)"
     );
     assert!(
         annotated

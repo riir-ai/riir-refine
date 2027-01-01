@@ -786,6 +786,77 @@ fn vs_tile(local_grid: vec2<f32>, tile: Tile) -> VsOut {
 }",
                 ShaderFamily::StageTraffic,
             ),
+            // ── Batch 649 (Plan 650, renumbered 646→649 at landing — 646
+            // was the mr-boxington landing's number): the ravine split
+            // batch's shader half. diffusionstudio/
+            // procedural-webgpu-vegitation @ 0aa45e9d, MIT.
+            rule(
+                "two-phase-wrapped-advection",
+                "THE DECISION SOURCE (Research 653, diffusionstudio/procedural-webgpu-vegitation @ 0aa45e9ddb3008472da2518be7f75d680aa9022c MIT, quotes byte-verified at the pin — fresh T0 clone 2027-01-01): a texture pattern DRIFTED by a velocity (uv − vel·t) breaks at the time wrap or the velocity change — the coordinate grows without bound and every re-wrap shears the sampled field. The source wraps EACH pattern in TWO PHASE-HALF-PERIOD-APART samples and mixes by the phase position, waves.wgsl:1-9, verbatim: '// Wrap each drifting pattern in two phases so the velocity field can turn' / '// without shearing texture coordinates further every second.' then 'fn transport(st:vec2f,vel:vec2f,t:f32,scale:vec2f,layer:i32,level:f32)->vec4f{ let a=fract(t)-0.5; let b=fract(t+0.5)-0.5; let first=lod((st-vel*a)*scale,layer,level); let second=lod((st-vel*b)*scale+0.5,layer,level); return mix(first,second,abs(a)*2.); }' — a ∈ [−0.5, 0.5), b the half-period-later phase; the mix weight abs(a)·2 crossfades from `first` (weight 0 at a≈0) to `second` (weight 1 at |a|→0.5), so the wrap discontinuity of each phase's own fract falls exactly where its weight is zero and the sampled coordinate offset −vel·a stays bounded (|a| ≤ ½) forever. THE IN-RULE CLAUSES: (1) each phase's weight is zero when it wraps — the crossfade IS the continuity mechanism (a single-phase form needs either an unbounded coordinate or a shear at every wrap); (2) the SECOND sample carries the half-offset AFTER scaling — `+0.5` rides outside the `*scale` — decorrelating the two phases' texel grids (quote it exactly; the offset is one half-texel at the scaled granularity, valid ONLY where the two samples are exchangeable views of stochastic/noise-like content — a half-texel shift of structured art IS a visible change); (3) both samples read the SAME level/layer (the LOD arg passes through unchanged — the scheme never mixes mips). THE AXIS THIS RULE OWNS: bounded-coordinate drift — the two-phase crossfade keeps the sampling coordinate in a fixed window across unbounded time and arbitrary velocity changes, at the price of TWO samples per pattern instead of one. ANTI-REGIMES: zero/static velocity (both samples identical — the second is dead work); consumers needing ONE continuous coordinate chain (feedback/sim textures that write back — a two-phase read of a self-writing field double-counts); structured art (the exchangeability clause); single-frame or explicitly-bounded time (nothing wraps, the scheme is overhead). Suggest-only (quality+perf decision content — no validator hosts the picture-difference axis, the dial9/Batch-136 annotation class); no scanner pattern (corpus + fixtures authoritative — the B501s2 R12 precedent). Plan 650 / Research 653. FACE (count-neutral, folded HERE — the media-boundary clamp, wind.wgsl:10-17, quotes byte-verified at the pin): the same vegetation shader bounds a sample coordinate a SECOND way before its interpolation kernel — the wind gusts are a volume texture straddling the water line, and a filtered sample whose footprint crosses the media boundary blends aquatic agitation into dry-bank plants unless the coordinate is clamped into its medium first: 'fn windUVW(p:vec3f,aquatic:bool)->vec3f{ // Do not leak surface agitation into a dry bank through the // interpolation kernel when a plant straddles the water line. let centre=g.windOrigin.w*0.5; let y=select(max(centre,p.y),min(-centre,p.y),aquatic); let extent=vec3f(textureDimensions(gustNow))*g.windOrigin.w; return (vec3f(p.x,y,p.z)-g.windOrigin.xyz)/extent; }' — the clamp is on the COORDINATE (pre-kernel, a half-space select keyed by the plant's aquatic flag), never on the sampled value (post-sample clamping cannot undo a blend that already happened). THE AXIS THE FACE ADDS beside the owner's phase-wrap: both are coordinate guards placed BEFORE the filter — wrap (this rule) vs clamp (this face) — the guard position is the shared law, the mechanism is per-boundary (a periodic domain wraps, a media boundary clamps). Batch 649.",
+                "// THE DEFECT: one drifting sample. The coordinate offset
+// vel*t grows without bound; each time wrap or velocity change
+// shears the sampled field (the pattern jumps or smears).
+fn drift(st: vec2<f32>, vel: vec2<f32>, t: f32, tex: texture_2d<f32>,
+         s: sampler, level: f32) -> vec4<f32> {
+  let uv = (st - vel * t);
+  return textureSampleLevel(tex, s, uv, level);
+}",
+                "// FIXED: two phases half a period apart, mixed by the phase
+// position; each phase's fract-wrap falls where its weight is zero,
+// so the coordinate offset stays bounded and no wrap shears.
+// NOTE: the +0.5 half-offset rides AFTER the scale, and the two
+// samples must be exchangeable (stochastic content).
+fn drift(st: vec2<f32>, vel: vec2<f32>, t: f32, tex: texture_2d<f32>,
+         s: sampler, level: f32) -> vec4<f32> {
+  let a = fract(t) - 0.5;
+  let b = fract(t + 0.5) - 0.5;
+  let first = textureSampleLevel(tex, s, st - vel * a, level);
+  let second = textureSampleLevel(tex, s, st - vel * b + 0.5, level);
+  return mix(first, second, abs(a) * 2.0);
+}",
+                ShaderFamily::SampleBudget,
+            ),
+            rule(
+                "analytic-cubic-bspline-two-linear-taps",
+                "THE DECISION SOURCE (Research 653, diffusionstudio/procedural-webgpu-vegitation @ 0aa45e9ddb3008472da2518be7f75d680aa9022c MIT, quotes byte-verified at the pin — fresh T0 clone 2027-01-01): a bicubic texture reconstruction (a 4×4-texel support: 16 taps through hardware bilinear, or a gather ladder) is replaced by FOUR linear taps at analytically offset positions — per axis with px the sample position in texel-center units, i = floor(px), u = fract(px): a = (1−u)³/6, d = u³/6, s = B₁(u) = (4−6u²+3u³)/6, then a LEFT tap at (base − a/s)/size covering texels {i−1, i} and a RIGHT tap at (base+1 + d/(1−s))/size covering {i+1, i+2}, blended s / 1−s — and the separable corner form reproduces the uniform cubic B-spline EXACTLY. waves.wgsl:30-52, verbatim (the reason is load-bearing, carried in-rule): '// Cubic reconstruction of both wave bands. Slope continuity matters' / '// for the reflection because the glitter path magnifies tiny tilts.' then 'let base=floor(px)+vec2f(0.5,3072.5); let size=vec2f(textureDimensions(torrent)); let lo=(base-a/s)/size; let hi=(base+1.+d/(1.-s))/size; let bl=textureSampleLevel(torrent,linearClamp,lo,0.); let br=textureSampleLevel(torrent,linearClamp,vec2f(hi.x,lo.y),0.); let tl=textureSampleLevel(torrent,linearClamp,vec2f(lo.x,hi.y),0.); let tr=textureSampleLevel(torrent,linearClamp,hi,0.); return mix(mix(tr,tl,s.x),mix(br,bl,s.x),s.y)*fade;' — MEASURED: this batch's fixture sweeps 320 positions against the direct 4-center-tap B-spline sum and pins max|Δ| = 0 (the identity is exact; Catmull-Rom diverges 0.92 — the scheme is the B-spline, not any cubic). THE IN-RULE CLAUSES: (1) LINEAR sampling only — the trick builds on the hardware bilinear weights (a nearest/point sampler breaks the identity); (2) the tap offsets are a/s and d/(1−s) (note the code's s = a + B₁(u) — the partition-of-unity pair sum), provably within [0, 1/5] for all u (left ≤ 1/5 at u→0, → 0 at u→1; right → 1/5 as u→1, 0 at u→0) so each tap never leaves its texel pair; (3) clamp addressing at the borders (the source's linearClamp — edge texels duplicate, and the caller's fade ramp to zero at the region edges makes the border band invisible); (4) the blend factor is s (left/low weight) — the mix argument order is the identity's sign, a swap silently moves half a texel of weight. THE AXIS THIS RULE OWNS: sample-count — 16 → 4 taps for exact bicubic, the win bought with two adds, a divide pair and the analytic weights. ANTI-REGIMES: content that does not need cubic (bilinear is the right budget where slope continuity is not consumed — the reason clause cuts both ways); mip-mapped reads needing the derivative chain (the taps read ONE level, level 0 in-source — an implicit-LOD consumer needs the loop-carried-sample owner's analysis first); non-clamp addressing near borders without the fade guard. Suggest-only (decision content — no validator hosts the picture axis; the identity itself is CPU-fixture-pinned); no scanner pattern (corpus + fixtures authoritative). COMPOSE: kernel_opt `deterministic-moe-accumulate-fixed-point-atomic` entries_gpu_208's neptune face (the P2G quadratic-B-spline SPLAT — the write-side scatter twin: that face splats weights to a grid, this rule reconstructs from one; same analytic-B-spline-weight family, read side vs write side — compose-cite, never merge). Plan 650 / Research 653. Batch 649.",
+                "// THE DEFECT: bicubic the naive way — 16 bilinear taps (one per
+// support texel), each row cubic-blended by hand. 16 fetches + 12 blends.
+fn bicubic(tex: texture_2d<f32>, s: sampler, px: vec2<f32>, size: vec2<f32>)
+          -> vec4<f32> {
+  let base = floor(px) - 1.0;
+  var acc = vec4<f32>(0.0);
+  for (var y = 0; y < 4; y = y + 1) {
+    for (var x = 0; x < 4; x = x + 1) {
+      let w = bspline_weight(px - (base + vec2<f32>(f32(x), f32(y))));
+      acc = acc + w * textureSampleLevel(tex, s,
+            (base + vec2<f32>(f32(x), f32(y))) / size, 0.0);
+    }
+  }
+  return acc;
+}",
+                "// FIXED: four linear taps at analytic offsets reproduce the
+// cubic B-spline exactly (fixture-pinned): per axis, left tap at
+// base - a/s covers {i-1, i}, right tap at base+1 + d/(1-s) covers
+// {i+1, i+2}, blended s / (1-s). LINEAR sampling only; clamp at borders.
+fn bicubic(tex: texture_2d<f32>, s: sampler, px: vec2<f32>, size: vec2<f32>)
+          -> vec4<f32> {
+  let i = floor(px);
+  let u = fract(px);
+  let v = 1.0 - u;
+  let a = v * v * v / 6.0;
+  let d = u * u * u / 6.0;
+  let bs = a + (4.0 - 6.0 * u * u + 3.0 * u * u * u) / 6.0;
+  let base = i + 0.5;
+  let lo = (base - a / bs) / size;
+  let hi = (base + 1.0 + d / (1.0 - bs)) / size;
+  let bl = textureSampleLevel(tex, s, lo, 0.0);
+  let br = textureSampleLevel(tex, s, vec2<f32>(hi.x, lo.y), 0.0);
+  let tl = textureSampleLevel(tex, s, vec2<f32>(lo.x, hi.y), 0.0);
+  let tr = textureSampleLevel(tex, s, hi, 0.0);
+  return mix(mix(tr, tl, bs.x), mix(br, bl, bs.x), bs.y);
+}",
+                ShaderFamily::SampleBudget,
+            ),
         ],
     }
 }
