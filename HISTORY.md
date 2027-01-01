@@ -2291,3 +2291,7 @@ A plain `cargo refine fix .` on `katopz/ajian-motion-rs` (`7045c0c`) made three 
 - **Pinned by** `tests/repo_posture_cli.rs`: the decline and override without `--repo-posture`, and the three functions byte-identical after a fix run.
 
 **Lease closed:** katgpt-rs-15@amo, 1798733345 (claimed), 1798733984 (closed).
+
+## Plan 051 Clippy batch 90
+
+2027-01-01. `a657f4f2` added guarded fixes for `items_after_statements` and `manual_let_else`. The team rejected `option_if_let_else` because the rewrite could cycle with `single_match_else`. The final cleanup was verified in `ccafc38b`.
