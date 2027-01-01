@@ -1,5 +1,7 @@
 # 05 — clippy_verify (Phase 3 lint resolution)
 
+[Plan 672](../../.plans/672_some_filter_screen.md) keeps `some_filter` review-only. The [compiled replay](../../.research/666_some_filter.md) changes a shared cell read from `Some(false)` to `None`.
+
 [Plan 665](../../.plans/665_ref_arg_expect_screen.md) keeps `toplevel_ref_arg` and `expect_fun_call` review-only. The [replay](../../scripts/plan665_ref_expect_probe.py) shows how lazy message construction skips an observable call on success.
 
 [Plan 663](../../.plans/663_format_borrow_rescreen.md) keeps `useless_borrows_in_formatting` review-only. Removing a borrow can invalidate a repeated pointer argument. The [probe](../../scripts/plan663_format_borrow_probe.py) compiles the actual suggestions.
