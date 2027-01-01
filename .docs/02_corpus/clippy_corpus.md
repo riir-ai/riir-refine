@@ -233,3 +233,10 @@ select another operator impl. Edits on `str` and `String` kept their results.
 `double_must_use` review-only because removing a function attribute can
 silence a warning in another configuration. The driver supplied no edit
 for either `useless_transmute` control.
+
+## Rustfmt attributes and numeric bindings
+
+[Research 670](../../.research/670_cfg_binding_screen.md) keeps
+`deprecated_cfg_attr` review-only because the replacement can discard
+comments. `just_underscores_and_digits` supplied no rename and appeared
+only in a failed crate in wave 5.
