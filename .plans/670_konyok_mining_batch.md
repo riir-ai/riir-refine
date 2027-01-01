@@ -1,6 +1,6 @@
 # 670 — konyok mining batch (oy-ai/konyok @ 1fcd55f0)
-
-**Status:** STAGED — plan-first, UNCLAIMED (claim per the lease law: append `**Claimed:** <session>, <epoch>, expires <ISO-UTC>` under this line and push BEFORE the first corpus edit)
+**Status:** IN PROGRESS — source verification and deduplication for Plan 670.
+**Claimed:** codex-391d28241eb0@m3, 1798812538, expires 2027-01-03T14:08:58Z
 
 - [ ] T0 re-clone `.raw/konyok` at the pin `1fcd55f0a305d980c18c2d1d02b3e025c8b6a696` (two-pin diff vs this verdict's read) + byte-verify EVERY Research 665 quote at the clone
 - [ ] T0b body reads for the Batch-1 rules (the unread residue in Research 665 §Unread residue): vendor/cubecl-server stream/capture.rs hunk + arena.rs, konyok-ops/graph.rs context, konyok-quant/cube/{mod,int8_gemm,kq_gemv_cube}.rs context, konyok-server/lib.rs public_message context; konyok-kernel/tune.rs body (S24's gate)
