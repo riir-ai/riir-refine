@@ -219,3 +219,10 @@ review-only. A unit constructor can update a counter. An inherent
 `cmp` can reverse the order selected by a suggested method call.
 Both changes passed compilation. The replay checks the observable
 results of each edit separately.
+
+## Comparison and operator operands
+
+[Research 668](../../.research/668_operand_form_screen.md) keeps `cmp_owned`
+and `op_ref` review-only. Both are MachineApplicable. Skipping an owned
+conversion can change which values are equal, and dropping a reference can
+select another operator impl. Edits on `str` and `String` kept their results.
