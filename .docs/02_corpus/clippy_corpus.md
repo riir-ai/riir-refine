@@ -4,6 +4,10 @@ The foundation (L0) of the clippy-fix pipeline. Each admitted lint is
 distilled into a named rule with a bounded fix-space, stored as a
 `(lint_name, buggy_code, fixed_code, lint_group)` tuple.
 
+[Plan 681](../../.research/675_option_fallback_screen.md) replayed six Option fallback edits (`da1f344b`).
+Both branches preserved output. Keep `manual_unwrap_or_default` and
+`option_if_let_else` review-only given their suggestion applicability.
+
 Issue 317 (`01dad067`) narrowed the [boolean assertion proposer](../../src/domains/clippy_lints/proposers/bool_assert_comparison.rs).
 An indexed result can compare equal to a boolean while lacking `Not`. In
 serde_json 1.0.154, rewriting `assert_eq!(report["pass"], false)` to

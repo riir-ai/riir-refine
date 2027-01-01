@@ -1,3 +1,5 @@
+> **SCREENED 2027-01-02** [Plan 681](../.plans/681_option_fallback_screen.md), probe `da1f344b`. [Research 675](../.research/675_option_fallback_screen.md) keeps both Option fallback lints review-only.
+
 > **SCREENED 2027-01-02** [Plan 680](../.plans/680_doc_conversion_screen.md), probe `7de190c3`. [Research 674](../.research/674_doc_conversion_screen.md) keeps `empty_docs` and `from_over_into` review-only.
 
 > **SCREENED 2027-01-02** [Plan 679](../.plans/679_guard_question_screen.md), probe `4f1e3a38`. [Research 673](../.research/673_guard_question_screen.md) keeps redundant_guards and needless_question_mark review-only. Both can erase comments and a guard rewrite can invalidate a fallback arm.
