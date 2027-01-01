@@ -8,8 +8,8 @@ cases below are synthetic and say nothing about the sampled crates.
 
 Run `uv run --no-project --offline python scripts/plan674_operand_form_probe.py`.
 It applies each suggestion of Clippy 0.1.99 (`b940084d7e`) on its own,
-compiles the result under Rust 2024 and compares the output. All eight edits
-are marked MachineApplicable and all eight compile.
+compiles the result under Rust 2024 and compares the output. All nine edits
+are marked MachineApplicable and compile. Five changed the output.
 
 | Lint | Case | Before | After |
 |---|---|---|---|
