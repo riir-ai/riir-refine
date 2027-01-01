@@ -1,3 +1,5 @@
+> **LANDED 2027-01-01** [Plan 669](../.plans/669_lumen_mining_batch.md), Batch 650, katgpt-rs-e2@amo. lumiscia/lumen @ `98f33e4c` gave 3 rules (`in-process-media-input-allowlist-probe-bypass`, `request-error-messages-drop-credential-bearing-url`, `borrowed-foreign-image-sync-writeback`) and 6 faces. sec 183 to 185, kernel_opt 1312 to 1313, total 2556 to 2559. See [Research 664](../.research/664_lumen_distill_source.md).
+
 > **SCREENED 2027-01-01** [Plan 674](../.plans/674_operand_form_screen.md), claim `fc5dcdf3`. [Research 668](../.research/668_operand_form_screen.md) keeps cmp_owned and op_ref review-only. Edits marked MachineApplicable changed the result of a comparison and the operator impl that ran.
 
 > **SCREENED 2027-01-01** [Plan 673](../.plans/673_trait_dispatch_screen.md), claim `e70df364`. [Research 667](../.research/667_trait_dispatch_screen.md) keeps default_constructed_unit_structs and non_canonical_partial_ord_impl review-only. One edit skips a constructor side effect and the other can reverse the ordering.

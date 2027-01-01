@@ -462,6 +462,7 @@ mod entries_21;
 mod entries_22;
 mod entries_23;
 mod entries_24;
+mod entries_25;
 
 #[cfg(test)]
 mod tests;
@@ -501,5 +502,8 @@ fn entries() -> Vec<SecRule> {
     // Batch 646 (Plan 652): the mr-boxington pool row — the shared-cache
     // descriptor digest law (digest proves match, never secrecy).
     entries.extend(entries_24::entries());
+    // Batch 650 (Plan 669 / Research 664): the lumen pair, the in-process
+    // media allowlist and the credential-bearing URL in request errors.
+    entries.extend(entries_25::entries());
     entries
 }

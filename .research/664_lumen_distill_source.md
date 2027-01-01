@@ -1,5 +1,5 @@
 # 664 — Lumen Mining Source (lumiscia/lumen)
-**Status:** DISTILLED — accepted for mining under Plan 669. Source checked 2027-01-01 at claim a5230aa9.
+**Status:** LANDED — Batch 650 (Plan 669), 2027-01-01: R1 and R3 in sec `entries_25`, R2 in kernel_opt `entries_gpu_235`, R4 and F1 to F5 as faces on their owners.
 
 **Source:** https://github.com/lumiscia/lumen @ `98f33e4c0323ce301d7d5c5d1fa80f3db7ab062f` (HEAD 2026-12-28, "chore: version packages (#975)"), Apache-2.0, v0.9.0 self-described heavy beta, 1,161 commits, active commercial backing (Lumiscia LLC). Shallow clone `.raw/lumen` (removed at filing). Release profile lto=true + codegen-units=1. Repo-wide clippy deny set, CI, docs, fuzz dir.
 
@@ -40,6 +40,18 @@ All quotes read at the pin. All decision-content-only — the source IS upstream
 ## Source check at a5230aa9
 
 Both the checkout and remote HEAD matched the recorded pin. The CLI fallback comment in `crates/ffmpeg/src/encode/choice.rs:98` contains a comma after “back”, and the admission comment ends at `http/state.rs:35`. The release subject includes parentheses around #975. Rechecked the quoted text with comment markers and line wrapping removed. Repeated the dedup searches above. R3 also matches the query-parameter discussion in sec entries_04, which does not strip a URL from an error before formatting.
+
+## Corrections at authoring (Batch 650, 2027-01-01)
+
+Every quote in the entries was matched against the checkout by script. Five points in this note did not survive the re-read:
+
+- **F1, mapped IPv4.** The note lists `to_canonical()` among the guards. At the pin the IPv6 rule refuses everything outside `2000::/3`, so mapped internal addresses are refused without it. It only lets PUBLIC mapped addresses through. Removing it broke no test until one was written for that direction.
+- **F2, slots.** "Check slots sized to render slots" is right for `check_slots`. The admission semaphore taken before the body is sized to running plus waiting (`http/state.rs:94-99`).
+- **F4, the errno table.** Three of its five codes already have an ErrorKind. What it adds is EMFILE and ENFILE, which std gives no kind.
+- **F5, location.** The behaviour is `types.rs:324-338`. `http/state.rs:327` is its test.
+- **Plan counts.** The plan expected rust_perf +1. R4 landed as a face, so rust_perf does not move.
+
+Nearest owners found by the wider search and cited in the rules: `auth-header-not-marked-sensitive` and `credential-material-in-command-argv` (R3).
 
 ## Yield estimate
 

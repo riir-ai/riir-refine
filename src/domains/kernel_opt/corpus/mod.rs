@@ -2044,6 +2044,7 @@ mod entries_gpu_231;
 mod entries_gpu_232;
 mod entries_gpu_233;
 mod entries_gpu_234;
+mod entries_gpu_235;
 mod entries_gpu_24;
 mod entries_gpu_25;
 mod entries_gpu_26;
@@ -2349,6 +2350,7 @@ pub fn build_kernel_seed_corpus() -> Corpus<KernelOptDomain> {
     entries.extend(entries_gpu_232::entries());
     entries.extend(entries_gpu_233::entries());
     entries.extend(entries_gpu_234::entries());
+    entries.extend(entries_gpu_235::entries());
     entries.extend(entries_gpu_37::entries());
     entries.extend(entries_gpu_36::entries());
     entries.extend(entries_gpu_01::entries());
@@ -3561,6 +3563,9 @@ pub const KERNEL_CATEGORIES: [(KernelCategory, &str, &[&str]); 15] = [
             // certificate (phase-attn d9477e7c).
             "two-moment-mmse-equalization-split-lse-bias",
             "kv-invariant-adapter-certificate",
+            // Batch 650 +1 (Plan 669 / Research 664): a copy out of another
+            // library's image updates that library's sync record.
+            "borrowed-foreign-image-sync-writeback",
             // Batch 633 +1 (Plan 635 T6 pool clause / Research 639 wave-2, the
             // pool remainder): the staged batch gather — workgroup batches
             // stage tile-relevant candidates by counted admission, every cell
