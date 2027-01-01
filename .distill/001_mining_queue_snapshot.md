@@ -1,3 +1,5 @@
+> **SCREENED 2027-01-02** [Plan 680](../.plans/680_doc_conversion_screen.md), probe `7de190c3`. [Research 674](../.research/674_doc_conversion_screen.md) keeps `empty_docs` and `from_over_into` review-only.
+
 > **SCREENED 2027-01-02** [Plan 679](../.plans/679_guard_question_screen.md), probe `4f1e3a38`. [Research 673](../.research/673_guard_question_screen.md) keeps redundant_guards and needless_question_mark review-only. Both can erase comments and a guard rewrite can invalidate a fallback arm.
 
 > **LANDED 2027-01-02** [Plan 670](../.plans/670_konyok_mining_batch.md), Batch 651, katgpt-rs-e2@amo. oy-ai/konyok @ `1fcd55f0` gave 5 rules (`capture-page-pinning-addonly`, `capture-window-process-lock`, `has-no-code-three-gates-int8`, `pool-cleanup-flushes-queued-frees`, `internal-error-redaction-log-correlation`) and 7 faces. kernel_opt 1313 to 1316, rust_perf 820 to 821, sec 185 to 186, total 2559 to 2564. S1 (the drain period) failed its cell and did not land; it stays staged as NotBenchable. See [Research 665](../.research/665_konyok_distill_source.md).

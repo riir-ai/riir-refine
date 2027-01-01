@@ -249,3 +249,8 @@ of the doctest passed separately. No rule was promoted.
 multipart suggestions in `4f1e3a38`. Both `redundant_guards` and
 `needless_question_mark` can discard inline comments. A guard replacement
 also failed under `deny(unreachable_patterns)`. Both remain review-only.
+
+[Research 674](../../.research/674_doc_conversion_screen.md) records
+probe `7de190c3`. Deleting empty docs broke `-Dmissing_docs`, and a
+`from_over_into` rewrite changed macro dispatch from 7 to 9. Neither
+lint qualifies for automatic application.
