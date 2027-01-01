@@ -226,3 +226,10 @@ results of each edit separately.
 and `op_ref` review-only. Both are MachineApplicable. Skipping an owned
 conversion can change which values are equal, and dropping a reference can
 select another operator impl. Edits on `str` and `String` kept their results.
+
+## Conditional attributes and identity conversions
+
+[Research 669](../../.research/669_attribute_transmute_screen.md) keeps
+`double_must_use` review-only because removing a function attribute can
+silence a warning in another configuration. The driver supplied no edit
+for either `useless_transmute` control.
