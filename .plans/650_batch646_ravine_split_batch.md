@@ -1,7 +1,8 @@
 # 650 — Batch 646: ravine split batch (kernel_opt + shader_perf + rust_perf)
 
-**Status:** OPEN — verdict recorded; T1 verification stage COMPLETE 2026-12-30 (zed-amo-i650@amo, lease below); rule authoring next
-**Claimed:** zed-amo-i650@amo, 1798586582, expires 2026-12-31T23:23:02Z
+**Status:** OPEN — verdict recorded; T1 verification stage COMPLETE 2026-12-30; rule authoring next
+**Claimed:** zed-4d2cee2f@amo, 1798768517, expires 2027-01-03T08:35:17Z
+**Claim renewal (T2 authoring):** zed-4d2cee2f@amo took over the expired zed-amo-i650 lease (was 2026-12-31T23:23:02Z) and resumes at T2 rule authoring
 
 Verdict: YES B− (research note `.research/653_ravine_procedural_webgpu_verdict.md`, gate session `688e9629-6efd-4702-8caf-f32a46160d4f` — REVISE r1 folded in full; conditional bar: fewer than 3 surviving rules ⇒ faces-only batch).
 
