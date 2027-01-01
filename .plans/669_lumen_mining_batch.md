@@ -1,12 +1,12 @@
 # Plan 669 — Lumen Mining Batch (lumiscia/lumen)
-**Status:** IN PROGRESS — source verification and deduplication for Plan 669.
+**Status:** IN PROGRESS — pinned source verified under a5230aa9. See Research 664 for the evidence. Corpus gates remain open.
 **Claimed:** codex-391d28241eb0@m3, 1798812538, expires 2027-01-03T14:08:58Z
 
 Converts Research 664's verdict (YES B− corpus / LEAGUE-INTEL HIGH / procedure NO; verdict session `daa322c6-029a-4d11-8e28-5f26d4445189`, AGREE r2) into corpus entries: 3 rules (R1 media-input allowlist / R2 borrowed-foreign-image sync writeback / R3 signed-URL error drop) + up to 6 count-neutral faces (R4, F1–F5) on their named owners. Source pin `98f33e4c0323ce301d7d5c5d1fa80f3db7ab062f` (Apache-2.0, v0.9.0); the `.raw/lumen` clone was removed at the research filing — re-clone at the pin before any quote re-check.
 
 **Proof path (pre-registered, per the ungoat law):** fixtures are original Rust reproductions, standalone-compiled AND executed debug AND -O before entry, one per rule + one per face where the owner's law needs a distinguishing arm. All rules suggestion-only NotBenchable-by-domain — no GOAT cells owed, asserted per rule in the entry strings.
 
-- [ ] Re-clone `.raw/lumen` at the pin; re-verify every quote in Research 664 against the checkout before authoring (batch and verdict can be days apart).
+- [x] Re-clone `.raw/lumen` at the pin; re-verify every quote in Research 664 against the checkout before authoring (batch and verdict can be days apart).
 - [ ] Dedup re-verification at claim HEAD (all greps from Research 664 §Dedup re-run; record one evidence line per pattern in the entries).
 - [ ] R1 `in-process-media-input-allowlist-probe-bypass` (sec, new family media-decode trust): entry + fixtures — the allowlist arm (format/protocol whitelist + pattern_type=none), the probe-bypass arm (probe-driven demuxer defeats extension/format allowlists → post-open codec-ID refusal), the real-file precondition arm, the named-refusal arm (EINVAL → UNSUPPORTED_INPUT).
 - [ ] R2 `borrowed-foreign-image-sync-writeback` (kernel_opt): entry + fixtures — read-owner-words arm (img/sem/sem_value/layout, NOT access[0]), wait+signal value/value+1, writeback-only-after-successful-submit arm, lock_frame window arm; compose-cites entries_gpu_63 + sec entries_11 (never merged).

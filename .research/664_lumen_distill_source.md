@@ -1,8 +1,7 @@
 # 664 — Lumen Mining Source (lumiscia/lumen)
+**Status:** DISTILLED — accepted for mining under Plan 669. Source checked 2027-01-01 at claim a5230aa9.
 
-**Status:** DISTILLED — pending owner decision
-
-**Source:** https://github.com/lumiscia/lumen @ `98f33e4c0323ce301d7d5c5d1fa80f3db7ab062f` (HEAD 2026-12-28, "chore: version packages #975"), Apache-2.0, v0.9.0 self-described heavy beta, 1,161 commits, active commercial backing (Lumiscia LLC). Shallow clone `.raw/lumen` (removed at filing). Release profile lto=true + codegen-units=1. Repo-wide clippy deny set, CI, docs, fuzz dir.
+**Source:** https://github.com/lumiscia/lumen @ `98f33e4c0323ce301d7d5c5d1fa80f3db7ab062f` (HEAD 2026-12-28, "chore: version packages (#975)"), Apache-2.0, v0.9.0 self-described heavy beta, 1,161 commits, active commercial backing (Lumiscia LLC). Shallow clone `.raw/lumen` (removed at filing). Release profile lto=true + codegen-units=1. Repo-wide clippy deny set, CI, docs, fuzz dir.
 
 **What it is:** node-based GPU-accelerated video renderer. Compositions are typed node graphs (JSON) rendered on Linux Vulkan / macOS Metal / browser WebGPU; encode via Vulkan Video (h264_vulkan/hevc_vulkan/av1_vulkan), optional CUDA/NVENC (cudarc driver FFI), VideoToolbox on macOS (CVPixelBufferPool). `crates/ffmpeg` links ffmpeg-sys-next IN-PROCESS (not subprocess); `crates/gpu` opens a wgpu device that SHARES itself with FFmpeg; `crates/server` is an embeddable render library + HTTP job server (admission semaphores, WS progress).
 
@@ -21,13 +20,13 @@ All quotes read at the pin. All decision-content-only — the source IS upstream
 | R3 | **Request-failure messages drop the credential-bearing URL**: reqwest errors Display the URL; `.without_url()` before any message/to_string because signed query params ride the URL; cause rebuilt from the source chain. LIMIT (stated): `.without_url()` cleans only reqwest's own message — the rebuilt source chain is still printed unredacted | crates/server/src/media_staging.rs:419-429 | sec, SensitiveData/InputValidation, suggest-only | C+ |
 | R4 (FACE) | **Atomic-replace preserves destination metadata**, count-neutral on `fsync-before-rename-atomic-save`: partial tempfile inherits the EXISTING file's mode (`0o666` fallback), symlink destinations RESOLVE to the target (the link survives — the target is replaced, never the link), dangling/non-regular targets refused, interrupt checked between render-done and persist ("Publication starts here"), tests pin mode+symlink. Face scope: REPLACING AN EXISTING FILE ONLY — the owner rule's 0o600 is a safe default for a NEW private file; it goes wrong when a save replaces a file that had a different mode, because the replacement silently changes that mode. Disclosure: lumen's path shows NO fsync — not a durability example | crates/cli/src/partial.rs:11-82, 93-210 | rust_perf io, face | face |
 | F1 (FACE) | **SSRF at the resolver seam**, count-neutral on `egress-resolve-pinned-address-validate` (sec entries_02): custom reqwest `Resolve` impl filters resolved ADDRESSES at DNS-resolve time (allowlisted hosts pass; others must be public per an enumerated special-purpose-block table incl. CGNAT/benchmarking; IPv6 `to_canonical()` mapped-v4; empty set → typed NonPublicHost carried through the error source chain). The two halves that make the guard work: `.no_proxy()` ("A proxy would resolve the media host itself, out of reach of the resolver") + custom `redirect::Policy` re-running `check_media_url` on EVERY hop with a MAX_MEDIA_REDIRECTS cap | crates/server/src/media_staging.rs:57-70, 225-263, 388-455 | sec, face | face |
-| F2 (FACE) | **Admission semaphore taken BEFORE body read** ("a check past it is refused without being parsed"); check slots sized to render slots | crates/server/src/http/state.rs:39-41 | face on `request-amplification-guard-before-expensive-path` | face |
+| F2 (FACE) | **Admission semaphore taken BEFORE body read** ("a check past it is refused without being parsed"); check slots sized to render slots | crates/server/src/http/state.rs:33-35 | face on `request-amplification-guard-before-expensive-path` | face |
 | F3 (FACE) | **Trusted pipeline-cache seed**, count-neutral on `driver-pipeline-cache-sealed-adapter-keyed` (rust_perf entries_78): wgpu PIPELINE_CACHE bytes collected offline (Collect mode), digest-pinned via env pair, 32 MiB cap, "never comes from a composition or an asset" (trust provenance — deployment artifact vs runtime-integrity axes). Fail semantics: ONLY a validation error (incompatible seed) warns + `Ok(None)` fresh-compile; OOM/internal errors return `Err`; a bad digest or size disables with a warning | crates/gpu/src/pipeline_cache.rs | rust_perf, face | face |
 | F4 (FACE) | **Retryable-by-shortage classifier**, count-neutral on `batch-retry-ladder-classifies-failure-before-permanent-state` (rust_perf entries_64); kin `transient-executable-busy-bounded-spawn-retry` (entries_202): `is_shortage` (crates/engine/src/error.rs:797-820) — ErrorKind match (OutOfMemory/WouldBlock/Interrupted/ResourceBusy) runs on EVERY platform; the errno table (ENOMEM/EMFILE/ENFILE/EAGAIN/EBUSY) is `#[cfg(unix)]` — say so, never portable-errno logic | crates/engine/src/error.rs:795-820 | rust_perf, face | face |
 | F5 (FACE) | **Progress wake discipline**: WS wakes fire per stage AND per progress delta, but status ALWAYS updates ("frames_wake_sockets_per_stage_and_delta_but_always_update_the_status") | crates/server/src/http/state.rs:327 | face on rust_perf entries_02's Batch-510 face (tiered-drop + wake-on-empty-edge) | face |
 
 **Drops (recorded, the gate worked):**
-- R5 effect-fenced fallback ladder (`VideoEncoderChoice::open`, crates/ffmpeg/src/encode/choice.rs) — DROPPED: the "can't fall back because frames have already been written" line is a DOC COMMENT on `open` explaining the structural shape (open-once before frames), not an enforced fence; no bounded fix-space.
+- R5 effect-fenced fallback ladder (`VideoEncoderChoice::open`, crates/ffmpeg/src/encode/choice.rs) — DROPPED: the "can't fall back, because frames have already been written" line is a DOC COMMENT on `open` explaining the structural shape (open-once before frames), not an enforced fence; no bounded fix-space.
 - R6 GpuEncoder planning (encode_target.rs:107-126 derives the renderer's output-surface mode from the encoder ladder) — DROPPED from corpus, kept as lane intel (domain-narrow planning shape).
 
 ## Dedup evidence
@@ -37,6 +36,10 @@ All quotes read at the pin. All decision-content-only — the source IS upstream
 - R3: `without_url|signed query|query param` — no owners; redaction-audit owns log-side, argv-exposure owns command-side; the error-Display axis is unowned.
 - R4: atomic-save family owns the durability axis; destination-metadata axis unowned (face, not a rule).
 - F1: resolver-seam is the same law as entries_02's egress-resolve in its strongest form (filter at resolve time so the connection never opens) — face, never a new rule.
+
+## Source check at a5230aa9
+
+Both the checkout and remote HEAD matched the recorded pin. The CLI fallback comment in `crates/ffmpeg/src/encode/choice.rs:98` contains a comma after “back”, and the admission comment ends at `http/state.rs:35`. The release subject includes parentheses around #975. Rechecked the quoted text with comment markers and line wrapping removed. Repeated the dedup searches above. R3 also matches the query-parameter discussion in sec entries_04, which does not strip a URL from an error before formatting.
 
 ## Yield estimate
 
