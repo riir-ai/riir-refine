@@ -289,3 +289,8 @@ also failed under `deny(unreachable_patterns)`. Both remain review-only.
 probe `7de190c3`. Deleting empty docs broke `-Dmissing_docs`, and a
 `from_over_into` rewrite changed macro dispatch from 7 to 9. Neither
 lint qualifies for automatic application.
+
+[Plan 682](../../.plans/682_const_pattern_screen.md) replayed the merged
+histogram pair in `e23206ab`. The literal `const_is_empty` report offered
+no edit. Three simple `redundant_pattern` edits preserved output and
+binding mode. Both remain review-only.
