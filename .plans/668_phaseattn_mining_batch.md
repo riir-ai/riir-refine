@@ -7,7 +7,7 @@
 **Landed commit:** `41c9e7d2` (18 files, 2094 insertions; push `7d323770..41c9e7d2`). **df pair:** 277 Gi avail at claim → 209 Gi at teardown (the 68 Gi movement is co-resident lane churn — the sibling seal gates building/cleaning on the shared box through the same window; this lane's own teardown freed the `.raw/phaseattn-b668` clone + `/tmp/plan668` + the extraction temps, ~1.5 GB class, inside that movement — disclosed per the honesty law).
 
 **Status:** LANDED 2026-12-31 — Batch 648 landed same session (the landing commit is the record; `entries_gpu_234` ×4 + F1 face + the drops; fixtures b668 9/9; G1 full PASS 406/0, stores 1312 rows; df pair in the landing row of `.distill/001_mining_queue_snapshot.md`).
-**Claimed:** glm-5.3-flash@amo (zed-295ba23e), 1798706900, expires 2027-01-02T09:28:20Z
+**Lease closed:** glm-5.3-flash@amo (zed-295ba23e), 1798706900, expires 2027-01-02T09:28:20Z — the claimed work LANDED 2026-12-31 (Batch 648, see the Status line); folded 2027-01-02 by the katgpt-rs housekeeping lane per the fold-on-landing law, unblocking the mining head for the live idle-loop fork.
 
 ---
 
