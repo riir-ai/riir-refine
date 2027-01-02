@@ -1,5 +1,23 @@
 ## HISTORY.md — riir-refine
 
+## 2027-01-02 — AGENTS.md compaction (standing rules + current posture only; dated records moved here)
+
+- Role · clippy_lints: the solo-lane intake chain (2026-12-05/12-12/12-17) + the Batch 348/619/634 additions compressed to the standing `--fix`/`--verify` member list (`needless_option_as_deref`, `needless_raw_string_hashes`, `bool_assert_comparison`, `manual_abs_diff`, `derivable_impls`, `approx_constant`, `useless_vec`); counts (125/103/20/3), the P21 allowlist verdicts (C1/C2) and the `AHEAD_OF_PIN_1_99` law unchanged.
+- Role · rust_perf: the ~236KB batch chain (Batches 324–650) compressed to the standing summary — count 821, Batch 651 lead `pool-cleanup-flushes-queued-frees` + its face, the family roster, the GOAT/Pareto-cell + entries-header demotion-record discipline; per-batch records already in this ledger.
+- Role · kernel_opt: the ~143KB chain compressed to count 1316 + Batch 651's three rules + the standing discipline lines (15 category experts, standalone fixtures debug AND -O, count-neutral faces compose-never-merge, `kernel_goat_g1 --full --emit-status` re-emit per landing).
+- Role · sec: the ~84KB chain compressed to counts 186/7/179 + Batch 651's rule + family roster + the adjudication conventions (compose-never-merge, honest drops, `Detector none at landing` disclosed default).
+- Role · shader_perf: batch bodies compressed to rule names per batch; 34 rules standing; the Issue-212 G5 cure (DomainMask path gate, quiet-bmo re-run PASS, G3 rank-1 byte-identical) kept as the standing constraint.
+- Role · ane: the prior waves (Batches 376–598, the two-pin `8e5cb999`→`8d5850662` omarchy-ane re-pin, the B526-clobbered rule_ids repair) compressed; 41 suggestion-only rules standing at Batch 606; parse-only validator + no-proposers posture unchanged.
+- Role · dist: the pins_manifest head-row count-repair incident (8→10, found at B610) dropped; 10 suggest-only rules + Batch 607/328 rule names kept.
+- Status: the behav_verify bench-182 gate-record detail (the impl-method miss, the resolution-failure formula fix) compressed to the verdict + the driver-surface scope note; env switches unchanged.
+- Production adoption: standing mechanics kept verbatim (symlink, required-features, charitable posture, install-probe hazard, Homebrew shadow check); nothing dated left to move.
+- Guard-landing protocol: the law, screen and scripts unchanged; the dated basis story already one line + a `HISTORY.md` pointer.
+- Open posture: the crates.io lane record compressed — verdict KEEP (221 P4, delegated `d9c2bb28`, single retire trigger = CAPABILITY PARITY), the deprecation sweep (221 P6 `6cdaffed3`) and the EULA retirement (D6 `6ab8ffc6`) to one line; the four hard rules untouched.
+- Feature Flag Discipline: dated measured arcs compressed for kernel_route_narrow, kernel_pregate, span_shape_dispatch, calibrated_dispatch, ane_pregate, elo_k_eff, epiplexity_census, rule_rebuild_audit, index_cache, batch_diversity(_trained), self_evolve, seat_rerank, hosted_expert, steer_retry, adoption_gate; every feature name, posture label, demote/promote literal, env var, verdict and re-open trigger kept verbatim.
+- CLI UX contract: dated incident prose compressed (the Issue 271 pct-line replacement story, the Issue 276 measured incident, the Issue 150 shadow narrative, the scan-perf measured A/B); every command, flag and env name verbatim.
+- Guard driver: the issue-264 balance-read + issue-267 cut arc compressed to the standing `LAYER_5C_OPT_LEVEL` default + the green re-read; routing table and grouping law untouched.
+- Bodies compressed; full prose in git history (the AGENTS.md diff in this commit).
+
 ## 2027-01-01 — Issue 321 CLOSED + file removed: the fix lane reads the project's own `allow`
 
 `lint_level::gated_lints` only ever gated allow-by-default lints, so `#![allow(clippy::needless_return)]` was edited anyway, and item attributes were not read at all. `clippy_lints::edit_gate` now judges every clippy edit at the place clippy REPORTS it, with the levels of the manifest, the crate root, the parent modules' files and every enclosing node; `--groups` no longer overrides an explicit `allow`. Keep: `expect` counts as turned off (a fix leaves the expectation unfulfilled); `allow(warnings)` reaches only what is at warn; an `allow` on the type silences `len_without_is_empty` but not `new_without_default`. The report place also repairs `--repo-posture`, which declined every insertion made outside the reported span. On the same 29 crates the edits now equal what clippy reports under each project's own levels, plus 3 sites that are public under a feature that was off.
